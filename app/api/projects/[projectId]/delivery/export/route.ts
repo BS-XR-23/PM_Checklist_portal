@@ -23,7 +23,7 @@ export async function GET(_req: NextRequest, { params }: { params: { projectId: 
   const sprints = await prisma.sprint.findMany({
     where: { projectId: params.projectId },
     orderBy: { createdAt: "asc" },
-    include: { tasks: { include: { person: { include: { roleRate: true } } } } },
+    include: { tasks: { include: { person: true } } },
   });
 
   const summaryRows: Record<string, unknown>[] = [];

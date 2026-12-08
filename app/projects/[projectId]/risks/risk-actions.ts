@@ -5,7 +5,37 @@ import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { RISK_LEVELS, RISK_STATUSES, RISK_TYPES } from "@/lib/constants";
-import { dateClosedForStatus } from "@/lib/risks";
+import { dateClosedForStatus, isOpenHighThreat } from "@/lib/risks";
+import { riskScore } from "@/lib/calculations";
+import { dayKey, notify, personUserId, projectPmUserIds } from "@/lib/notify";
+
+/**
+ * Alerts the project's PMs and the risk's owner when a risk or issue becomes
+ * an open high (score 6-9) — the same rule that turns project health red.
+ * Best effort: a failed alert never fails the save.
+ */
+async function alertIfBecameHigh(
+  before: { type: string; status: string; probability: string; impact: string } | null,
+  after: { id: string; projectId: string; type: string; status: string; probability: string; impact: string; description: string; ownerPersonId: string | null },
+  actorId: string
+) {
+  if (!isOpenHighThreat(after) || (before && isOpenHighThreat(before))) return;
+  try {
+    const owner = await personUserId(after.ownerPersonId);
+    await notify({
+      userIds: [...(await projectPmUserIds(after.projectId)), ...(owner ? [owner] : [])],
+      excludeUserIds: [actorId],
+      projectId: after.projectId,
+      type: "HIGH_RISK",
+      title: `High ${after.type.toLowerCase()} opened: ${after.description.slice(0, 80)}`,
+      body: `Probability ${after.probability}, impact ${after.impact} (score ${riskScore(after.probability, after.impact)}). Open high risks make the project Critical until they're mitigated.`,
+      href: `/projects/${after.projectId}/risks`,
+      dedupeKey: `high-risk:${after.id}:${dayKey(new Date())}`,
+    });
+  } catch (err) {
+    console.error("[alerts] high-risk alert failed", err);
+  }
+}
 
 // Open high risks drive project health, which also shows on the Projects
 // list and Portfolio.
@@ -56,6 +86,7 @@ export async function createRisk(
     summary: `Added ${created.type.toLowerCase()} "${description.slice(0, 60)}"`,
   });
 
+  await alertIfBecameHigh(null, created, user.id);
   revalidateRisks(projectId);
 }
 
@@ -91,7 +122,7 @@ export async function updateRisk(
       ? dateClosedForStatus(data.status, existing.dateClosed, new Date(new Date().setHours(0, 0, 0, 0)))
       : undefined;
 
-  await prisma.riskItem.update({
+  const updated = await prisma.riskItem.update({
     where: { id },
     data: {
       ...(data.type !== undefined ? { type: data.type } : {}),
@@ -119,6 +150,7 @@ export async function updateRisk(
     diff: { before: existing, changes: data },
   });
 
+  await alertIfBecameHigh(existing, updated, user.id);
   revalidateRisks(existing.projectId);
 }
 

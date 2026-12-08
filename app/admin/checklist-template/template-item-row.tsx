@@ -1,16 +1,20 @@
 "use client";
 
-import { useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { InlineText } from "@/components/ui/inline-edit";
 import { IconPencil, IconTrash } from "@/components/layout/icons";
 import { updateTemplateItem, deleteTemplateItem, moveTemplateItem } from "./template-actions";
+import { OWNER_ROLES, OWNER_ROLE_LABELS, PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 
 export type TemplateItemRowData = {
   id: string;
   order: number;
   itemText: string;
-  milestoneName: string | null;
   isRecurring: boolean;
+  dueAnchor: string | null;
+  dueOffsetDays: number | null;
+  ownerRole: string | null;
+  notApplicableFor: string[];
 };
 
 export function TemplateItemRow({
@@ -27,37 +31,24 @@ export function TemplateItemRow({
 }) {
   const [pending, startTransition] = useTransition();
   const itemTextRef = useRef<HTMLTableCellElement>(null);
-  const isMilestone = !!item.milestoneName;
 
   return (
     <tr className="border-b border-slate-100 last:border-0">
       <td className="px-4 py-2 text-xs text-slate-400 align-top">{index}</td>
       <td className="px-4 py-2 align-top" ref={itemTextRef}>
         <InlineText value={item.itemText} onSave={(v) => updateTemplateItem(item.id, { itemText: v })} />
-      </td>
-      <td className="px-4 py-2 align-top">
-        <span
-          className={
-            isMilestone
-              ? "inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700"
-              : "inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-400"
-          }
-        >
-          {item.milestoneName || "Not a checkpoint"}
-        </span>
+        <ScheduleControls item={item} />
       </td>
       <td className="px-4 py-2 align-top">
         <span
           className={
             item.isRecurring
               ? "inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700"
-              : isMilestone
-                ? "inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700"
-                : "inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600"
+              : "inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600"
           }
           title={item.isRecurring ? "Recurring cadence item — excluded from completion % and stage progress" : undefined}
         >
-          {item.isRecurring ? "Recurring" : isMilestone ? "Checkpoint" : "Task"}
+          {item.isRecurring ? "Recurring" : "Task"}
         </span>
       </td>
       <td className="px-4 py-2 align-top">
@@ -117,5 +108,115 @@ export function TemplateItemRow({
         </div>
       </td>
     </tr>
+  );
+}
+
+const selectClass = "rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-600 focus:outline-none focus:ring-1 focus:ring-slate-300";
+
+/**
+ * Due rule, default owner role and project-type exclusions — what the New
+ * Project wizard and a project's Setup tab use to schedule and assign this
+ * item (lib/schedule.ts). Changes affect projects scheduled afterwards.
+ */
+function ScheduleControls({ item }: { item: TemplateItemRowData }) {
+  const [pending, startTransition] = useTransition();
+  const [days, setDays] = useState(item.dueOffsetDays === null ? "" : String(Math.abs(item.dueOffsetDays)));
+  const [direction, setDirection] = useState<"after" | "before">((item.dueOffsetDays ?? 0) < 0 ? "before" : "after");
+  useEffect(() => {
+    setDays(item.dueOffsetDays === null ? "" : String(Math.abs(item.dueOffsetDays)));
+    setDirection((item.dueOffsetDays ?? 0) < 0 ? "before" : "after");
+  }, [item.dueOffsetDays]);
+
+  const save = (data: Parameters<typeof updateTemplateItem>[1]) =>
+    startTransition(async () => {
+      try {
+        await updateTemplateItem(item.id, data);
+      } catch (e) {
+        window.alert(e instanceof Error ? e.message : "Couldn't save that.");
+      }
+    });
+  const saveOffset = (rawDays: string, dir: "after" | "before") => {
+    const n = rawDays.trim() === "" ? null : Math.round(Number(rawDays));
+    if (n !== null && Number.isNaN(n)) return;
+    save({ dueOffsetDays: n === null ? null : dir === "before" ? -n : n });
+  };
+
+  return (
+    <div className={`mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 ${pending ? "opacity-60" : ""}`}>
+      {item.isRecurring ? (
+        <span className="text-slate-400">No due date (recurring)</span>
+      ) : (
+        <span className="inline-flex items-center gap-1">
+          Due
+          {item.dueAnchor ? (
+            <>
+              <input
+                type="number"
+                min={0}
+                max={730}
+                value={days}
+                aria-label="Days"
+                onChange={(e) => setDays(e.target.value)}
+                onBlur={() => saveOffset(days, direction)}
+                className="w-12 rounded border border-slate-200 px-1 py-0.5 text-[11px]"
+              />
+              days
+              <select
+                aria-label="Before or after"
+                value={direction}
+                onChange={(e) => {
+                  const dir = e.target.value as "after" | "before";
+                  setDirection(dir);
+                  saveOffset(days, dir);
+                }}
+                className={selectClass}
+              >
+                <option value="after">after</option>
+                <option value="before">before</option>
+              </select>
+            </>
+          ) : null}
+          <select
+            aria-label="Due date counts from"
+            value={item.dueAnchor ?? ""}
+            onChange={(e) => save({ dueAnchor: e.target.value || null, ...(e.target.value && item.dueOffsetDays === null ? { dueOffsetDays: 0 } : {}) })}
+            className={selectClass}
+          >
+            <option value="">no automatic date</option>
+            <option value="START">project start</option>
+            <option value="END">project end</option>
+          </select>
+        </span>
+      )}
+      <span className="inline-flex items-center gap-1">
+        Owner
+        <select aria-label="Default owner role" value={item.ownerRole ?? ""} onChange={(e) => save({ ownerRole: e.target.value || null })} className={selectClass}>
+          <option value="">none</option>
+          {OWNER_ROLES.map((r) => (
+            <option key={r} value={r}>
+              {OWNER_ROLE_LABELS[r]}
+            </option>
+          ))}
+        </select>
+      </span>
+      <span className="inline-flex items-center gap-1">
+        N/A for
+        {PROJECT_TYPES.map((t) => {
+          const on = item.notApplicableFor.includes(t);
+          return (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={on}
+              title={on ? `Marked N/A on ${PROJECT_TYPE_LABELS[t]} projects` : `Applies to ${PROJECT_TYPE_LABELS[t]} projects`}
+              onClick={() => save({ notApplicableFor: on ? item.notApplicableFor.filter((x) => x !== t) : [...item.notApplicableFor, t] })}
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${on ? "bg-slate-700 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+            >
+              {PROJECT_TYPE_LABELS[t]}
+            </button>
+          );
+        })}
+      </span>
+    </div>
   );
 }

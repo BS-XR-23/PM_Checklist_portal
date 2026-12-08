@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { SignOutLink } from "@/components/ui/sign-out-link";
 import { ChangePasswordModal } from "@/components/ui/change-password-modal";
-import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX } from "./icons";
+import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle } from "./icons";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@prisma/client";
@@ -16,10 +16,12 @@ type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSV
 export function Sidebar({
   user,
   reminderCount = 0,
+  alertCount = 0,
   hasLinkedPerson = false,
 }: {
   user: { name: string; role: Role };
   reminderCount?: number;
+  alertCount?: number;
   hasLinkedPerson?: boolean;
 }) {
   const pathname = usePathname();
@@ -60,7 +62,7 @@ export function Sidebar({
   // Item-level reminders — same role scope as lib/notifications.ts
   // (PROGRAM_MANAGER stays aggregate-only, CLIENT/LIMITED never see it).
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
-    primaryItems.push({ href: "/notifications", label: "Reminders", icon: IconBell, badge: reminderCount });
+    primaryItems.push({ href: "/my-work", label: "My Work", icon: IconCheckCircle, badge: reminderCount });
   }
   // LIMITED always sees this (even unlinked, so the page can tell them to
   // ask an Admin) — every other role only once their account actually has
@@ -84,7 +86,8 @@ export function Sidebar({
   if (user.role === "ADMIN") {
     adminItems.push(
       { href: "/admin/checklist-template", label: "Checklist Template", icon: IconLayers },
-      { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList }
+      { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList },
+      { href: "/admin/jobs", label: "Jobs & Email", icon: IconClock }
     );
   }
 
@@ -100,7 +103,8 @@ export function Sidebar({
         >
           <IconMenu className="w-5 h-5" width={20} height={20} />
         </button>
-        <span className="text-sm font-semibold text-slate-900">XR PM Checklist</span>
+        <span className="flex-1 text-sm font-semibold text-slate-900">XR PM Checklist</span>
+        <AlertBell count={alertCount} active={pathname === "/alerts"} />
       </div>
 
       {open && (
@@ -129,6 +133,7 @@ export function Sidebar({
             <p className="text-sm font-semibold text-slate-900 leading-tight truncate">XR PM Checklist</p>
             <p className="text-xs text-slate-400">Portal</p>
           </div>
+          <AlertBell count={alertCount} active={pathname === "/alerts"} />
           {/* The mobile top bar's own toggle sits at the same x-position this
               open drawer covers (z-50, full height), so it's unreachable once
               open — this close button lives inside the drawer itself instead. */}
@@ -165,12 +170,41 @@ export function Sidebar({
             </div>
           </div>
           <div className="flex items-center gap-3 pl-0.5">
+            <Link href="/settings" prefetch={false} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
+              <IconSettings className="h-3.5 w-3.5" width={14} height={14} />
+              Settings
+            </Link>
             <ChangePasswordModal />
             <SignOutLink />
           </div>
         </div>
       </aside>
     </>
+  );
+}
+
+// Unread alerts (lib/notify.ts) — high risks, overdue milestones and urgent
+// dependencies. Shown to every role: an alert is only ever addressed to the
+// person who should act on it.
+function AlertBell({ count, active }: { count: number; active: boolean }) {
+  return (
+    <Link
+      href="/alerts"
+      prefetch={false}
+      aria-label={count > 0 ? `Alerts, ${count} unread` : "Alerts"}
+      title="Alerts"
+      className={clsx(
+        "relative shrink-0 rounded-md p-1.5 transition-colors",
+        active ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+      )}
+    >
+      <IconBell className="h-4.5 w-4.5" width={18} height={18} />
+      {count > 0 && (
+        <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </Link>
   );
 }
 

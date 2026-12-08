@@ -23,7 +23,7 @@ export type MembershipLike = {
 export function computeProjectAccess(userRole: Role, membership: MembershipLike): boolean {
   // ADMIN/TPM/PROGRAM_MANAGER all read every project regardless of
   // membership — PROGRAM_MANAGER (Management) drills into projects
-  // read-only, same blanket rule as TPM, not scoped by ProgramOversight
+  // read-only, same blanket rule as TPM
   // (that table is organizational bookkeeping only, never consulted here).
   if (userRole === "ADMIN" || userRole === "TPM" || userRole === "PROGRAM_MANAGER") return true;
   // PM / CLIENT / LIMITED: only via an explicit membership row
@@ -33,14 +33,10 @@ export function computeProjectAccess(userRole: Role, membership: MembershipLike)
 /** Fine-grained, per-module access. Absence of a permission row means NONE. */
 export function computeModuleAccess(userRole: Role, membership: MembershipLike, module: ModuleName): AccessLevel {
   if (userRole === "ADMIN") return "WRITE";
-  // Budget Tracker is Admin-only, testing-purposes-only now that real
-  // budget tracking lives in a separate portal — no TPM/PM/permission path
-  // can ever grant it, regardless of membership or per-user overrides.
-  if (module === "BUDGET_TRACKER") return "NONE";
   if (userRole === "TPM") return "READ_FULL"; // never WRITE through the normal path — see performTpmOverride
   // PROGRAM_MANAGER (Management): read-only drill-down into every project's
   // delivery modules, except Decision Log/Action Items — those stay off
-  // limits, same exclusion as Escalations/Activity (hardcoded elsewhere).
+  // limits, same exclusion as Activity (hardcoded elsewhere).
   if (userRole === "PROGRAM_MANAGER") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_FULL";
 
   if (!membership) return "NONE";
@@ -65,7 +61,6 @@ export const DEFAULT_CLIENT_PERMISSIONS: { module: ModuleName; access: AccessLev
   { module: "MILESTONES", access: "READ_FULL" },
   { module: "RISK_REGISTER", access: "NONE" },
   { module: "CR_LOG", access: "NONE" },
-  { module: "BUDGET_TRACKER", access: "NONE" },
   { module: "PM_PLAN", access: "NONE" },
   { module: "DECISION_LOG", access: "NONE" },
   { module: "ACTION_ITEMS", access: "NONE" },
@@ -85,7 +80,6 @@ export const ALL_MODULES: ModuleName[] = [
   "MILESTONES",
   "RISK_REGISTER",
   "CR_LOG",
-  "BUDGET_TRACKER",
   "PM_PLAN",
   "DECISION_LOG",
   "ACTION_ITEMS",
@@ -98,15 +92,11 @@ export const ALL_MODULES: ModuleName[] = [
 
 /**
  * Default permission set seeded for a newly-created LIMITED (Guest)
- * membership — READ_LIMITED across every real per-module grid slot,
- * BUDGET_TRACKER excluded since it's forced NONE for everyone but Admin
- * regardless of what's stored. Unlike CLIENT (locked down by default),
- * Guest starts with baseline visibility and is narrowed from there.
+ * membership — READ_LIMITED across every per-module grid slot. Unlike
+ * CLIENT (locked down by default), Guest starts with baseline visibility and
+ * is narrowed from there.
  */
-export const DEFAULT_LIMITED_PERMISSIONS: { module: ModuleName; access: AccessLevel }[] = ALL_MODULES.map((module) => ({
-  module,
-  access: module === "BUDGET_TRACKER" ? "NONE" : "READ_LIMITED",
-}));
+export const DEFAULT_LIMITED_PERMISSIONS: { module: ModuleName; access: AccessLevel }[] = ALL_MODULES.map((module) => ({ module, access: "READ_LIMITED" }));
 
 export type AccessPreset = {
   key: string;
@@ -118,10 +108,7 @@ export type AccessPreset = {
 /**
  * One-click starting points for a CLIENT/LIMITED member's module grid on
  * the Team tab — still freely editable per-module afterward, this just
- * saves setting all 14 dropdowns by hand for the common cases. BUDGET_TRACKER
- * is always left NONE: computeModuleAccess forces it to NONE for everyone
- * but Admin regardless of what's stored, so setting it to anything else
- * here would be a silently-ignored no-op.
+ * saves setting every dropdown by hand for the common cases.
  */
 export const ACCESS_PRESETS: AccessPreset[] = [
   {
@@ -133,8 +120,8 @@ export const ACCESS_PRESETS: AccessPreset[] = [
   {
     key: "full-visibility",
     label: "Full Visibility (Read-Only)",
-    description: "Read-only on every module except Budget Tracker (Admin-only regardless) — no write access anywhere.",
-    permissions: ALL_MODULES.map((module) => ({ module, access: module === "BUDGET_TRACKER" ? "NONE" : "READ_FULL" })),
+    description: "Read-only on every module — no write access anywhere.",
+    permissions: ALL_MODULES.map((module) => ({ module, access: "READ_FULL" })),
   },
   {
     key: "no-access",

@@ -15,61 +15,6 @@ export function crAmount(billableManDays: number | null, rate: number | null): n
   return billableManDays * rate;
 }
 
-export type EvmPoint = {
-  weekEnding: Date;
-  pctPlannedComplete: number;
-  pctActualComplete: number;
-  actualCost: number; // cumulative to this point
-  sprintActualCost: number; // this period's own spend (= actualCost when not supplied)
-  pv: number;
-  ev: number;
-  /** EV - AC: gross margin earned so far, in money. */
-  cv: number;
-  spi: number | null;
-  /** (EV - AC) / EV — share of earned contract value left after cost. Null until something is earned. */
-  margin: number | null;
-};
-
-/**
- * Budget Tracker: PV = %Planned x ContractValue, EV = %Actual x ContractValue,
- * SPI = EV/PV, and margin = (EV - AC) / EV.
- *
- * There is deliberately no dollar CPI (EV/AC). EV is in contract PRICE
- * (contract value per story point) while AC is role-rate COST, so EV/AC
- * measured margin, not cost efficiency — any profitable project read as
- * "CPI 6.3". It's reported as what it is: gross margin on earned work.
- * Effort efficiency is Delivery's Effort Index.
- */
-export function computeEvm(
-  entries: { weekEnding: Date; pctPlannedComplete: number; pctActualComplete: number; actualCost: number; sprintActualCost?: number }[],
-  contractValue: number
-): EvmPoint[] {
-  return entries.map((e) => {
-    const pv = contractValue * e.pctPlannedComplete;
-    const ev = contractValue * e.pctActualComplete;
-    const cv = ev - e.actualCost;
-    const spi = pv ? ev / pv : null;
-    const margin = ev ? cv / ev : null;
-    return {
-      weekEnding: e.weekEnding,
-      pctPlannedComplete: e.pctPlannedComplete,
-      pctActualComplete: e.pctActualComplete,
-      actualCost: e.actualCost,
-      sprintActualCost: e.sprintActualCost ?? e.actualCost,
-      pv,
-      ev,
-      cv,
-      spi,
-      margin,
-    };
-  });
-}
-
-/** Budget Tracker B6: Man-Day Rate = Contract Value / Total Planned Man-Days. */
-export function manDayRate(contractValue: number, plannedManDays: number): number {
-  return plannedManDays ? contractValue / plannedManDays : 0;
-}
-
 /** Milestones & Payments H column: Tranche Amount = Total Contract Value x Payment %. */
 export function trancheAmount(contractValue: number, paymentPct: number): number {
   return contractValue * paymentPct;
@@ -128,8 +73,7 @@ export function sprintEarnedValue(tasks: { points: number; pctComplete: number }
 /**
  * Actual effort is manually typed in as hours (e.g. read off Jira), not
  * man-days directly — this is the single conversion point, shared by
- * Sprint's live/frozen Actual Value and Budget Tracker's role-breakdown,
- * so it can't drift between the two.
+ * Sprint's live/frozen Actual Value and the Effort Index.
  */
 export const HOURS_PER_MAN_DAY = 8;
 export function manDaysFromHours(hours: number): number {
@@ -138,7 +82,7 @@ export function manDaysFromHours(hours: number): number {
 
 /**
  * actualHours is lifetime-cumulative on WbsTask (the Task tab always shows
- * it in full) — a sprint's own Actual Value/cost must only count hours
+ * it in full) — a sprint's own Actual Value must only count hours
  * logged *since* the task joined its current sprint, or a task moved
  * mid-flight would bring its whole history with it and the new sprint's AV
  * would jump the instant it landed. sprintEntryHours is the actualHours
@@ -155,10 +99,11 @@ export function sprintOwnHours(actualHours: number, sprintEntryHours: number): n
  * both `Sprint.departedTaskSnapshot` (a task detached from this sprint
  * while it was still open) and `Sprint.frozenTaskSnapshot` (every task's
  * final contribution once the sprint closes, live ones and departed ones
- * alike — see closeSprint()). sprintOwnHours/competencyMultiplier/
- * manDayRate/roleName are snapshotted at the moment of capture so a later
- * rate change or reassignment can never retroactively rewrite what a
- * departed or closed sprint already reported.
+ * alike — see closeSprint()). sprintOwnHours/competencyMultiplier are
+ * snapshotted at the moment of capture so a later change or reassignment
+ * can never retroactively rewrite what a departed or closed sprint already
+ * reported. (Older snapshots also carry manDayRate/roleName from the retired
+ * Budget Tracker; they're ignored.)
  */
 export type SprintTaskContribution = {
   taskId: string;
@@ -168,8 +113,6 @@ export type SprintTaskContribution = {
   pctComplete: number;
   sprintOwnHours: number;
   competencyMultiplier: number;
-  manDayRate: number;
-  roleName: string | null;
 };
 
 /** Builds a contribution entry from a *live* task still committed to the sprint in question. */
@@ -182,7 +125,6 @@ export function liveSprintContribution(t: {
   actualHours: number;
   sprintEntryHours: number;
   competencyMultiplier: number;
-  person?: { roleRate?: { manDayRate: number; roleName: string } | null } | null;
 }): SprintTaskContribution {
   return {
     taskId: t.id,
@@ -192,16 +134,14 @@ export function liveSprintContribution(t: {
     pctComplete: t.pctComplete,
     sprintOwnHours: sprintOwnHours(t.actualHours, t.sprintEntryHours),
     competencyMultiplier: t.competencyMultiplier,
-    manDayRate: t.person?.roleRate?.manDayRate ?? 0,
-    roleName: t.person?.roleRate?.roleName ?? null,
   };
 }
 
 /**
  * Tolerant JSON -> SprintTaskContribution[] parse for departedTaskSnapshot/
  * frozenTaskSnapshot — both are Json columns, and frozenTaskSnapshot in
- * particular may pre-date this shape (rows closed before sprintOwnHours/
- * manDayRate/roleName existed). Missing fields default to 0/null rather
+ * particular may pre-date this shape (rows closed before sprintOwnHours
+ * existed). Missing fields default to 0/null rather
  * than throwing, so an old closed sprint keeps rendering instead of
  * crashing the page.
  */
@@ -217,52 +157,32 @@ export function parseSprintContributions(value: unknown): SprintTaskContribution
       pctComplete: Number(r.pctComplete ?? 0),
       sprintOwnHours: Number(r.sprintOwnHours ?? 0),
       competencyMultiplier: Number(r.competencyMultiplier ?? 1),
-      manDayRate: Number(r.manDayRate ?? 0),
-      roleName: typeof r.roleName === "string" ? r.roleName : null,
     };
   });
 }
 
 /**
- * PV/EV/AV/cost from a unified list of contribution entries — used
+ * PV/EV/AV from a unified list of contribution entries — used
  * identically whether the entries are all-live (an open sprint with no
  * departures, the common case), all-frozen (a closed sprint), or a mix of
  * live + departedTaskSnapshot (an open sprint that's lost a task mid-
- * flight). One function so those three call sites (Sprint page, Budget
- * Tracker, closeSprint) can't compute this differently from each other.
+ * flight). One function so its call sites (Sprint page, project health,
+ * closeSprint) can't compute this differently from each other.
  */
 export function sprintTotalsFromContributions(entries: SprintTaskContribution[]): {
   plannedValue: number;
   earnedValue: number;
   actualValue: number;
-  actualCost: number;
 } {
   const plannedValue = wbsPlannedValue(entries.map((e) => ({ points: e.storyPoints })));
   const earnedValue = sprintEarnedValue(entries.map((e) => ({ points: e.storyPoints, pctComplete: e.pctComplete })));
   const actualValue = wbsActualValue(
     entries.map((e) => ({ actualManDays: manDaysFromHours(e.sprintOwnHours), competencyMultiplier: e.competencyMultiplier }))
   );
-  const actualCost = entries.reduce((sum, e) => sum + manDaysFromHours(e.sprintOwnHours) * e.manDayRate, 0);
-  return { plannedValue, earnedValue, actualValue, actualCost };
+  return { plannedValue, earnedValue, actualValue };
 }
 
-export type RoleBreakdownEntry = { roleName: string; manDaysEquivalent: number; manDayRate: number; cost: number };
-
-/** Budget Tracker's per-role cost table, from the same unified contribution list as sprintTotalsFromContributions. */
-export function roleBreakdownFromContributions(entries: SprintTaskContribution[]): RoleBreakdownEntry[] {
-  const groups = new Map<string, RoleBreakdownEntry>();
-  for (const e of entries) {
-    const roleName = e.roleName ?? "Unassigned / No Rate Role";
-    const manDaysEquivalent = manDaysFromHours(e.sprintOwnHours);
-    const existing = groups.get(roleName) ?? { roleName, manDaysEquivalent: 0, manDayRate: e.manDayRate, cost: 0 };
-    existing.manDaysEquivalent += manDaysEquivalent;
-    existing.cost += manDaysEquivalent * e.manDayRate;
-    groups.set(roleName, existing);
-  }
-  return Array.from(groups.values()).filter((g) => g.manDaysEquivalent > 0);
-}
-
-export type SprintForBudget = {
+export type SprintForTotals = {
   endDate: Date;
   closedAt: Date | null;
   startedAt: Date | null;
@@ -278,13 +198,11 @@ export type SprintForBudget = {
 };
 
 /**
- * Shapes a Prisma `Sprint.findMany({ include: { tasks: { include: {
- * person: { include: { roleRate } } } } } })` result into
- * `budgetEntriesFromSprints`'s expected input — factored out so the four
- * call sites (Budget Tracker, Dashboard, Projects list, Portfolio) can't
- * drift out of sync with each other on how a rate gets resolved.
+ * Shapes a Prisma `Sprint.findMany({ include: { tasks: true } })` result into
+ * sprintTotalsFor's input — factored out so the call sites (Dashboard,
+ * Delivery, Projects list, Portfolio) can't drift out of sync.
  */
-export function toSprintsForBudget(
+export function toSprintsForTotals(
   sprints: {
     endDate: Date;
     closedAt: Date | null;
@@ -303,10 +221,9 @@ export function toSprintsForBudget(
       actualHours: number;
       sprintEntryHours: number;
       competencyMultiplier: number;
-      person: { roleRate: { manDayRate: number; roleName: string } | null } | null;
     }[];
   }[]
-): SprintForBudget[] {
+): SprintForTotals[] {
   return sprints.map((s) => ({
     endDate: s.endDate,
     closedAt: s.closedAt,
@@ -321,120 +238,30 @@ export function toSprintsForBudget(
 }
 
 /**
- * One sprint's own PV/EV/AV/cost, resolved by lifecycle state — the single
+ * One sprint's own PV/EV/AV, resolved by lifecycle state — the single
  * place that decides which numbers a sprint reports. Closed sprints read
- * their permanent frozen* snapshot (PV/EV/AV) and frozenEntries (cost); a
+ * their permanent frozen* snapshot (PV/EV/AV); a
  * Draft sprint (never started) reports all zeros, since nothing has been
  * planned-value committed yet; an open sprint computes live from its
  * liveEntries + departedEntries (a task detached from it while open still
  * counts — see Sprint.departedTaskSnapshot), the same union closeSprint()
- * itself freezes. Shared by budgetEntriesFromSprints (Budget Tracker) and
- * lib/project-health.ts (Dashboard/Delivery/Projects/Portfolio), so every
+ * itself freezes. Shared by lib/project-health.ts (Dashboard/Delivery/Projects/Portfolio), so every
  * page agrees on what a sprint contributed.
  */
-export function sprintTotalsFor(s: SprintForBudget): {
+export function sprintTotalsFor(s: SprintForTotals): {
   plannedValue: number;
   earnedValue: number;
   actualValue: number;
-  actualCost: number;
 } {
   if (s.closedAt) {
-    const { actualCost } = sprintTotalsFromContributions(s.frozenEntries);
     return {
       plannedValue: s.frozenPlannedPoints ?? 0,
       earnedValue: s.frozenEarnedPoints ?? 0,
       actualValue: s.frozenActualValue ?? 0,
-      actualCost,
     };
   }
-  if (!s.startedAt) return { plannedValue: 0, earnedValue: 0, actualValue: 0, actualCost: 0 };
+  if (!s.startedAt) return { plannedValue: 0, earnedValue: 0, actualValue: 0 };
   return sprintTotalsFromContributions([...s.liveEntries, ...s.departedEntries]);
-}
-
-/** Hours logged by assignees with no Role Rate — they cost $0 in AC, so they're surfaced instead of silently dropped. */
-function uncostedHoursOf(entries: SprintTaskContribution[]): number {
-  return entries.reduce((sum, e) => sum + (e.manDayRate > 0 ? 0 : e.sprintOwnHours), 0);
-}
-
-function sprintCostEntries(s: SprintForBudget): SprintTaskContribution[] {
-  if (s.closedAt) return s.frozenEntries;
-  if (!s.startedAt) return [];
-  return [...s.liveEntries, ...s.departedEntries];
-}
-
-/**
- * Budget Tracker: derives the exact shape computeEvm() already expects, live
- * from Delivery's Sprint tracking — no separate BudgetEntry data entry.
- * `sprints` must be pre-sorted ascending by startDate (this walks running
- * cumulative totals, so order matters).
- *
- * One data point per CLOSED sprint — the same closed-sprints-only rule as
- * Delivery's SPI (lib/project-health.ts#deliveryIndices), so the two pages
- * can't disagree. A running sprint commits all its points on day one but
- * earns ~none until tasks hit 100% (0/100 rule), which used to halve SPI at
- * every sprint start; it's reported separately by runningSprintBudget().
- * Draft sprints contribute nothing and get no (future-dated) point.
- *
- * `baselinePoints` is the project's total WBS story points (see
- * wbsBaselinePoints in lib/project-health.ts) — the denominator that turns
- * cumulative earned/planned points into the % of the whole job done.
- *
- * Every series is cumulative — PV, EV, and actualCost alike — so CV and
- * margin compare like with like. sprintActualCost is the sprint's own spend
- * for the per-sprint role breakdown.
- */
-export function budgetEntriesFromSprints(
-  sprints: SprintForBudget[],
-  baselinePoints: number
-): { weekEnding: Date; pctPlannedComplete: number; pctActualComplete: number; actualCost: number; sprintActualCost: number; uncostedHours: number }[] {
-  let cumulativePlanned = 0;
-  let cumulativeEarned = 0;
-  let cumulativeCost = 0;
-
-  return sprints
-    .filter((s) => s.closedAt)
-    .map((s) => {
-      const totals = sprintTotalsFor(s);
-      cumulativePlanned += totals.plannedValue;
-      cumulativeEarned += totals.earnedValue;
-      cumulativeCost += totals.actualCost;
-
-      return {
-        weekEnding: s.endDate,
-        pctPlannedComplete: baselinePoints ? cumulativePlanned / baselinePoints : 0,
-        pctActualComplete: baselinePoints ? cumulativeEarned / baselinePoints : 0,
-        actualCost: cumulativeCost,
-        sprintActualCost: totals.actualCost,
-        uncostedHours: uncostedHoursOf(sprintCostEntries(s)),
-      };
-    });
-}
-
-/**
- * Live totals of the sprint(s) started but not yet closed — shown on
- * Budget Tracker as "in progress, not in the totals yet". Null when nothing
- * is running.
- */
-export function runningSprintBudget(
-  sprints: SprintForBudget[],
-  contractValue: number,
-  baselinePoints: number
-): { plannedValue: number; earnedValue: number; actualCost: number; committedPoints: number; earnedPoints: number; uncostedHours: number } | null {
-  const running = sprints.filter((s) => s.startedAt && !s.closedAt);
-  if (!running.length) return null;
-  let committedPoints = 0;
-  let earnedPoints = 0;
-  let actualCost = 0;
-  let uncostedHours = 0;
-  for (const s of running) {
-    const t = sprintTotalsFor(s);
-    committedPoints += t.plannedValue;
-    earnedPoints += t.earnedValue;
-    actualCost += t.actualCost;
-    uncostedHours += uncostedHoursOf(sprintCostEntries(s));
-  }
-  const perPoint = baselinePoints ? contractValue / baselinePoints : 0;
-  return { plannedValue: committedPoints * perPoint, earnedValue: earnedPoints * perPoint, actualCost, committedPoints, earnedPoints, uncostedHours };
 }
 
 /** Actual Date slipped past Planned Date on an incomplete item (non-blocking flag). */

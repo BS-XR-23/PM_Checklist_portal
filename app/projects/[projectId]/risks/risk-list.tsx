@@ -10,6 +10,7 @@ import { riskScore } from "@/lib/calculations";
 import { isRiskOpen } from "@/lib/risks";
 import { formatDate, toDateInputValue } from "@/lib/format";
 import { createRisk, updateRisk, deleteRisk } from "./risk-actions";
+import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
 
 export type RiskRow = {
   id: string;
@@ -26,6 +27,7 @@ export type RiskRow = {
   dateRaised: Date | null;
   dateClosed: Date | null;
   notes: string | null; // null for Read Limited viewers
+  escalation: EscalationInfo;
 };
 
 const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
@@ -58,11 +60,14 @@ export function RiskList({
   projectId,
   rows,
   canWrite,
+  canEscalate = false,
   people,
 }: {
   projectId: string;
   rows: RiskRow[]; // already sorted (lib/risks.ts sortRisks)
   canWrite: boolean;
+  /** PM, TPM or Super Admin — escalation is the TPM's write path. */
+  canEscalate?: boolean;
   people: { id: string; name: string }[];
 }) {
   const [filter, setFilter] = useState<(typeof TYPE_FILTERS)[number]>("All");
@@ -100,7 +105,7 @@ export function RiskList({
         <>
           <ul className="divide-y divide-slate-100">
             {open.map((r) => (
-              <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} people={people} />
+              <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} />
             ))}
             {open.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Nothing open{closed.length ? " — everything here is closed." : "."}</li>}
           </ul>
@@ -112,7 +117,7 @@ export function RiskList({
               {showClosed && (
                 <ul className="divide-y divide-slate-100 border-t border-slate-100">
                   {closed.map((r) => (
-                    <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} people={people} />
+                    <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} />
                   ))}
                 </ul>
               )}
@@ -136,11 +141,13 @@ function RiskItem({
   projectId,
   row,
   canWrite,
+  canEscalate,
   people,
 }: {
   projectId: string;
   row: RiskRow;
   canWrite: boolean;
+  canEscalate: boolean;
   people: { id: string; name: string }[];
 }) {
   const [editing, setEditing] = useState(false);
@@ -171,6 +178,9 @@ function RiskItem({
             <Pill style={TYPE_STYLE[row.type] ?? TYPE_STYLE.Risk}>{row.type}</Pill>
             <Pill style={STATUS_STYLE[row.status] ?? STATUS_STYLE.Open}>{row.status}</Pill>
             {row.category && <Pill style={tagPillStyle(row.category)}>{row.category}</Pill>}
+            {(row.escalation || (canEscalate && open && !isOpportunity)) && (
+              <EscalationControl kind="risk" id={row.id} escalation={row.escalation} canEscalate={canEscalate} />
+            )}
           </div>
           <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-slate-900">{row.description}</p>
           <p className="mt-0.5 text-xs text-slate-500">

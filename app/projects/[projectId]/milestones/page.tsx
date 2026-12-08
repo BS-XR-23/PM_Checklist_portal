@@ -25,7 +25,6 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
       include: {
         payment: true,
         ownerPerson: { select: { name: true } },
-        checklistItems: { select: { status: true } },
       },
       orderBy: { order: "asc" },
     }),
@@ -60,8 +59,6 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
     invoiceStatus: showMoney ? m.payment?.invoiceStatus ?? "Not Invoiced" : null,
     clientSignoff: m.payment?.clientSignoff ?? "Pending",
     notes: showMoney ? m.payment?.notes ?? null : null,
-    checkpointsDone: m.checklistItems.filter((g) => g.status === "COMPLETED" || g.status === "NOT_APPLICABLE").length,
-    checkpointsTotal: m.checklistItems.length,
     flags: milestoneFlags(
       { ...m, payment: m.payment ? { paymentPct: m.payment.paymentPct, invoiceStatus: m.payment.invoiceStatus, clientSignoff: m.payment.clientSignoff } : null },
       today,

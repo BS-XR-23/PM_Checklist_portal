@@ -4,7 +4,7 @@ import { getDashboardData } from "@/lib/dashboard-data";
 import { formatPct, formatMoney, formatDate, formatShortDate } from "@/lib/format";
 import { RISK_SEVERITY_COLORS, INDEX_BAND_COLORS, indexBand } from "@/lib/colors";
 import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
-import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess } from "@/lib/rbac";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -18,21 +18,17 @@ import { DetailedReporting } from "./detailed-reporting";
 // What needs me? (attention) · How far along? (progress) · Money ·
 // then reporting depth, collapsed.
 export default async function DashboardPage({ params }: { params: { projectId: string } }) {
-  const [access, decisionLogAccess, riskRegisterAccess, milestonesAccess, pmPlanAccess, dependenciesAccess, user] = await Promise.all([
+  const [access, decisionLogAccess, riskRegisterAccess, milestonesAccess, pmPlanAccess, dependenciesAccess] = await Promise.all([
     requireModuleAccess(params.projectId, "DASHBOARD", "READ_LIMITED"),
     getModuleAccess(params.projectId, "DECISION_LOG"),
     getModuleAccess(params.projectId, "RISK_REGISTER"),
     getModuleAccess(params.projectId, "MILESTONES"),
     getModuleAccess(params.projectId, "PM_PLAN"),
     getModuleAccess(params.projectId, "DEPENDENCIES"),
-    requireUser(),
   ]);
   // READ_LIMITED (the Client default): overall progress only — no financial/
   // risk snapshot, no attention list, no health reasons.
   const financialsVisible = access !== "READ_LIMITED";
-  // Budget Burn (dollar PV/EV/AC) comes from the testing-only Budget
-  // Tracker, which is Super Admin only — same audience here.
-  const showBudgetBurn = user.role === "ADMIN";
 
   const data = await getDashboardData(params.projectId);
   const { financial } = data;
@@ -179,8 +175,8 @@ export default async function DashboardPage({ params }: { params: { projectId: s
               )}
               {data.reminders.length > 6 && (
                 <div className="mt-2 pt-2 border-t border-slate-100 text-right">
-                  <Link href="/notifications" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-                    +{data.reminders.length - 6} more on Reminders →
+                  <Link href="/my-work" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                    +{data.reminders.length - 6} more on My Work →
                   </Link>
                 </div>
               )}
@@ -375,9 +371,7 @@ export default async function DashboardPage({ params }: { params: { projectId: s
       {/* 5 · Reporting depth, collapsed */}
       <DetailedReporting
         projectId={data.project.id}
-        showBudgetBurn={showBudgetBurn}
         showMilestonesLink={milestonesAccess !== "NONE"}
-        evmChartData={data.evmChartData}
         stageSummaryByType={data.stageSummaryByType}
         showProjectGantt={pmPlanAccess !== "NONE"}
         projectGanttRows={data.projectGanttRows}

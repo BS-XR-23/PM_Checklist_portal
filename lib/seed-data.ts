@@ -2,7 +2,6 @@ export type ChecklistSeedItem = {
   order: number;
   stage: string;
   itemText: string;
-  milestoneName: string | null;
   // Ongoing cadence (weekly report, per-sprint testing, ...) rather than a
   // one-off step — see isTrackedChecklistItem. Optional: false when omitted.
   isRecurring?: boolean;
@@ -26,10 +25,9 @@ export type ChecklistSeedItem = {
 // environments, pipelines, security, operations; Creative & XR = creative
 // direction, 3D, UX, assets and on-headset validation.
 
-const seed = (stage: string, itemText: string, opts: { checkpoint?: string; recurring?: boolean; qms?: string[] } = {}) => ({
+const seed = (stage: string, itemText: string, opts: { recurring?: boolean; qms?: string[] } = {}) => ({
   stage,
   itemText,
-  milestoneName: opts.checkpoint ?? null,
   ...(opts.recurring ? { isRecurring: true } : {}),
   ...(opts.qms ? { qmsRefs: opts.qms } : {}),
 });
@@ -44,13 +42,13 @@ function numbered(items: Omit<ChecklistSeedItem, "order">[]): ChecklistSeedItem[
 // item, so currentStage() reads Development instead of skipping to Release.
 export const PM_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
   seed("Initiation", "Collect RFP, Proposal, Contract/PO, initiation email and pre-sales documents in the project repository", { qms: ["Q2"] }),
-  seed("Initiation", "Confirm client-approved platforms and performance expectations", { checkpoint: "Platforms Confirmed" }),
+  seed("Initiation", "Confirm client-approved platforms and performance expectations"),
   seed("Initiation", "Confirm data privacy and compliance requirements with the client (GDPR/HIPAA, data residency, consent)"),
   seed("Initiation", "Create MS Teams channel and SharePoint space for the project", { qms: ["Q1"] }),
   seed("Initiation", "Onboard the team: tool and environment access, NDAs signed"),
   seed("Initiation", "Set up the agile board in the PM tool", { qms: ["Q3"] }),
-  seed("Planning", "Complete and approve Definition of Ready (DoR): requirement, design, backend/3rd-party API, performance/security requirement, target platform", { checkpoint: "DoR Approved" }),
-  seed("Planning", "Prepare the Project Management Plan", { checkpoint: "PMP Approved", qms: ["Q4"] }),
+  seed("Planning", "Complete and approve Definition of Ready (DoR): requirement, design, backend/3rd-party API, performance/security requirement, target platform"),
+  seed("Planning", "Prepare the Project Management Plan", { qms: ["Q4"] }),
   seed("Planning", "Conduct initial risk identification workshop; populate the Risk Register with top risks, severity, and mitigation owners"),
   seed("Planning", "Define budget controls in the PM Plan: contingency %, CR rate, CPI/SPI thresholds"),
   seed("Planning", "Estimate Epics in story points (1 SP = 1 man-day) and set the delivery timeline", { qms: ["Q5", "Q6"] }),
@@ -60,8 +58,8 @@ export const PM_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
   seed("Planning", "Confirm Feature Definition Sheet and scope boundaries with client"),
   seed("Planning", "Share the SRS or sprint backlog version with the client", { qms: ["Q12"] }),
   seed("Planning", "Get client sign-off or acknowledgement of the SRS (don't block on it)", { qms: ["Q13"] }),
-  seed("Kickoff", "Map each milestone (~1 month cadence) to a payment tranche and confirm the payment terms with the client", { checkpoint: "Payment Schedule Approved" }),
-  seed("Kickoff", "Hold project kickoff meeting with client present; celebrate with team/client/sales", { checkpoint: "Kickoff Complete", qms: ["Q14"] }),
+  seed("Kickoff", "Map each milestone (~1 month cadence) to a payment tranche and confirm the payment terms with the client"),
+  seed("Kickoff", "Hold project kickoff meeting with client present; celebrate with team/client/sales", { qms: ["Q14"] }),
   seed("Kickoff", "Upload final pre-development documents to the project repository", { qms: ["Q15"] }),
   seed("Development", "Confirm development is complete; break down any partial WBS items and get client confirmation"),
   seed("Development", "Hold backlog refinement with team, TL and client; confirm priorities", { recurring: true, qms: ["Q16", "Q17"] }),
@@ -72,12 +70,12 @@ export const PM_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
   seed("Development", "Hold the retrospective and plan improvement tasks (minimum monthly)", { recurring: true, qms: ["Q28", "Q29"] }),
   seed("Development", "Upload the weekly status report with CPI/SPI to ERP; escalate beyond the threshold", { recurring: true, qms: ["Q24", "Q30", "Q31"] }),
   seed("Development", "Hold project status update meeting (minimum monthly, twice preferred)", { recurring: true, qms: ["Q32"] }),
-  seed("Release", "Submit and obtain platform/app-store certification (Meta Quest Store, Apple Vision Pro, SteamVR)", { checkpoint: "Store Approved" }),
-  seed("Release", "Obtain UAT sign-off from client", { checkpoint: "UAT Signed Off", qms: ["Q38"] }),
+  seed("Release", "Submit and obtain platform/app-store certification (Meta Quest Store, Apple Vision Pro, SteamVR)"),
+  seed("Release", "Obtain UAT sign-off from client", { qms: ["Q38"] }),
   seed("Release", "Send the completion and release report to stakeholders", { qms: ["Q35"] }),
   seed("Release", "Raise the invoice per the payment schedule"),
   seed("Release", "Hold the release ceremony with the client", { qms: ["Q40"] }),
-  seed("Closing", "Send the Project Closure Report", { checkpoint: "Project Closed", qms: ["Q41"] }),
+  seed("Closing", "Send the Project Closure Report", { qms: ["Q41"] }),
   seed("Closing", "Obtain the formal completion certificate", { qms: ["Q43"] }),
   seed("Closing", "Celebrate completion with the client; publish internally and externally if there is no NDA", { qms: ["Q42"] }),
   seed("Closing", "Conduct customer satisfaction survey", { qms: ["Q44"] }),
@@ -107,19 +105,19 @@ export const DELIVERY_QA_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
 ]);
 
 export const DEVOPS_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
-  seed("Infrastructure", "Create a Git repository AND set up asset version control for large files.", { checkpoint: "Repos Ready", qms: ["Q3"] }),
+  seed("Infrastructure", "Create a Git repository AND set up asset version control for large files.", { qms: ["Q3"] }),
   seed("Infrastructure", "Provision cloud infrastructure as code (Terraform/Bicep/ARM)"),
   seed("Infrastructure", "Set up Dev / Staging / Production environments"),
   seed("Infrastructure", "Containerize services (Docker) and set up registry"),
   seed("Infrastructure", "Set up orchestration (Kubernetes / Container Apps / App Service)"),
   seed("Infrastructure", "Register domains and set up SSL certificates with renewal reminders"),
   seed("CI/CD", "Define branching strategy & PR review process"),
-  seed("CI/CD", "Build CI pipeline (build, lint, unit test on PR)", { checkpoint: "CI Pipeline Green" }),
+  seed("CI/CD", "Build CI pipeline (build, lint, unit test on PR)"),
   seed("CI/CD", "Validate build pipeline (Unity to Android/iOS/PCVR/WebGL; AI model deployment infra; CDN for 3D assets)."),
   seed("CI/CD", "Build CD pipeline (auto-deploy to Dev/Staging, gated Prod)"),
   seed("CI/CD", "Set up automated integration/regression test stage"),
   seed("CI/CD", "Deploy release candidate to UAT; run and pass smoke test"),
-  seed("CI/CD", "Schedule and execute production deployment; run smoke test and post-deploy verification in production", { checkpoint: "Go-Live", qms: ["Q39"] }),
+  seed("CI/CD", "Schedule and execute production deployment; run smoke test and post-deploy verification in production", { qms: ["Q39"] }),
   seed("Security", "Configure secrets management (Key Vault / Vault / SSM)"),
   seed("Security", "Store app-signing keys and store/console credentials in the team vault"),
   seed("Security", "Set up access control / least-privilege IAM roles"),
@@ -129,17 +127,17 @@ export const DEVOPS_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
   seed("Monitoring", "Configure autoscaling & load balancing"),
   seed("Monitoring", "Define backup & disaster recovery plan"),
   seed("Monitoring", "Run load/performance testing pre-launch"),
-  seed("Monitoring", "Define the release and rollback runbook and deployment checklist", { checkpoint: "Release Process Approved", qms: ["Q37"] }),
+  seed("Monitoring", "Define the release and rollback runbook and deployment checklist", { qms: ["Q37"] }),
   seed("Monitoring", "Set up incident response process & on-call rotation"),
 ]);
 
 export const CREATIVE_XR_CHECKLIST_SEED: ChecklistSeedItem[] = numbered([
   seed("Storyboard", "Run the Creative Huddle workshop with the client: walk through concepts, validate the user journey, and agree on 3D asset direction."),
-  seed("Storyboard", "Finalize Experience Flow / storyboard", { checkpoint: "Creative Direction Approved" }),
+  seed("Storyboard", "Finalize Experience Flow / storyboard"),
   seed("3D", "Review 3D models, rigs and animations against the style reference"),
   seed("3D", "Get client approval of the key 3D assets"),
   seed("UX", "Prepare Figma / 3D UX mockups"),
-  seed("UX", "Approve experience flow & interaction map.", { checkpoint: "Experience Flow Approved" }),
+  seed("UX", "Approve experience flow & interaction map."),
   seed("Assets", "Approve Visual Style Reference"),
   seed("Assets", "Define assets plan; plan and validate environment graybox(UI/3D Assets)"),
   seed("XR Validation", "Validate interactions and comfort on the target headsets with the creative lead"),
@@ -181,10 +179,9 @@ export const CREATIVE_XR_STAGES = ["Storyboard", "3D", "UX", "Assets", "XR Valid
 // belong on the Tasks/Sprint tab).
 export const DEV_STAGES = ["Development Readiness", "Development Execution", "Quality Gate", "Development Completion"] as const;
 
-// Deliberately no checkpoint (milestoneName) on any item — Development
-// Checklist must never stand in for a client milestone; a PM adds one on
-// Milestones & Payments explicitly if this gate genuinely marks one.
-// Readiness items the PM's Definition of Ready already covers (requirements,
+// The Development Checklist never stands in for a client milestone; a PM
+// adds one on Milestones & Payments explicitly if this gate genuinely marks
+// one. Readiness items the PM's Definition of Ready already covers (requirements,
 // acceptance criteria, scope), environment/repo items DevOps owns, and items
 // other tabs track (dependencies, task assignment, milestone sign-off) were
 // removed so nothing is ticked in two places.

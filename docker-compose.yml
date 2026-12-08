@@ -11,4 +11,19 @@ services:
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      # Background jobs (daily digest, overdue alerts). On by default in the
+      # container; local `npm run dev` leaves them off.
+      JOBS_ENABLED: ${JOBS_ENABLED:-true}
+      JOB_SECRET: ${JOB_SECRET:-}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Dhaka}
+      DIGEST_SKIP_WEEKDAYS: ${DIGEST_SKIP_WEEKDAYS:-5,6}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # Email over the company SMTP relay or a Microsoft 365 mailbox. Leave
+      # SMTP_HOST empty to keep email off (alerts still show in the portal).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     restart: unless-stopped

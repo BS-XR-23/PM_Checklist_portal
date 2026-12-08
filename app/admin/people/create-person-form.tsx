@@ -6,11 +6,9 @@ import { createPerson } from "./people-actions";
 
 export function CreatePersonForm({
   linkableUsers,
-  roleRates,
   competencies,
 }: {
   linkableUsers: { id: string; name: string; email: string }[];
-  roleRates: { id: string; roleName: string }[];
   competencies: { id: string; level: string }[];
 }) {
   const [name, setName] = useState("");
@@ -18,7 +16,6 @@ export function CreatePersonForm({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [userId, setUserId] = useState("");
-  const [roleRateId, setRoleRateId] = useState("");
   const [competencyId, setCompetencyId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -36,7 +33,7 @@ export function CreatePersonForm({
         </span>
         <div className="flex-1">
           <h2 className="text-sm font-semibold text-slate-900">Add Person</h2>
-          <p className="text-xs text-slate-500">Add a team member and set their rate role and competency.</p>
+          <p className="text-xs text-slate-500">Add a team member and set their competency.</p>
         </div>
         <span className={`text-slate-400 text-xs transition-transform ${collapsed ? "-rotate-90" : ""}`}>▾</span>
       </button>
@@ -53,7 +50,6 @@ export function CreatePersonForm({
                 email,
                 phone,
                 userId: userId || undefined,
-                roleRateId: roleRateId || undefined,
                 competencyId: competencyId || undefined,
               });
               setName("");
@@ -61,7 +57,6 @@ export function CreatePersonForm({
               setEmail("");
               setPhone("");
               setUserId("");
-              setRoleRateId("");
               setCompetencyId("");
             } catch (err) {
               setError(err instanceof Error ? err.message : "Failed to create person.");
@@ -105,17 +100,6 @@ export function CreatePersonForm({
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 items-end">
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Rate Role (optional)</label>
-            <select value={roleRateId} onChange={(e) => setRoleRateId(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-              <option value="">None</option>
-              {roleRates.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.roleName}
-                </option>
-              ))}
-            </select>
-          </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Competency (optional)</label>
             <select value={competencyId} onChange={(e) => setCompetencyId(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">

@@ -4,6 +4,18 @@ const nextConfig = {
   // directory so it doesn't collide with `next dev`'s .next cache when both
   // run at once (dev and build write incompatible formats to the same dir).
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  experimental: {
+    // instrumentation.ts starts the background job scheduler (JOBS_ENABLED=true).
+    instrumentationHook: true,
+  },
+  // Reminders became My Work; links in emails already sent still land.
+  async redirects() {
+    return [
+      { source: "/notifications", destination: "/my-work", permanent: true },
+      // The Development checklist moved from Delivery to the Checklist tab.
+      { source: "/projects/:projectId/delivery/checklist", destination: "/projects/:projectId/checklist/dev", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

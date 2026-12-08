@@ -42,9 +42,7 @@ export default async function ProjectLayout({
   // to be separate tabs — visible if EITHER half is; the page itself (via
   // components/ui/sub-nav.tsx) only shows the half(s) the viewer can reach.
   const visibleTabs: Tab[] = [{ href: "/dashboard", label: "Dashboard" }];
-  // Development Checklist (DEV) is deliberately excluded from this rotation
-  // — it's reached only from within Delivery, not the general Checklist tab.
-  const generalChecklistTypes = CHECKLIST_TYPES.filter((c) => c.inGeneralChecklistNav);
+  const generalChecklistTypes = CHECKLIST_TYPES;
   if (generalChecklistTypes.some((c) => moduleAccess[c.moduleName] !== "NONE")) {
     visibleTabs.push({
       href: `/checklist/${CHECKLIST_TYPE_BY_KEY.PM.routeSegment}`,
@@ -57,30 +55,31 @@ export default async function ProjectLayout({
     visibleTabs.push({ href: "/risks", label: "Risk & CR", matchHrefs: ["/change-requests"] });
   }
   if (moduleAccess.DEPENDENCIES !== "NONE") visibleTabs.push({ href: "/dependencies", label: "Dependencies" });
-  if (moduleAccess.BUDGET_TRACKER !== "NONE") visibleTabs.push({ href: "/budget", label: "Budget Tracker" });
   // Delivery is the merge of DELIVERY (Overview/Tasks/Sprints) plus the
-  // DEV_CHECKLIST/RELEASE/UAT modules — visible if any one of them is, same
-  // "the page itself only shows the sub-tab(s) you can reach" pattern as
-  // Checklist/Risk & CR/Team above. MILESTONES stays its own tab: client
+  // RELEASE/UAT modules — visible if any one of them is, same "the page
+  // itself only shows the sub-tab(s) you can reach" pattern as
+  // Checklist/Risk & CR/Team above. The Development checklist lives under
+  // Checklist with the others. MILESTONES stays its own tab: client
   // milestones and their payments live only on "Milestones & Payments";
-  // Delivery, PM Plan, and the Dashboard just read them (docs/FIX_PLAN.md,
-  // Phase 3).
-  if ((["DELIVERY", "DEV_CHECKLIST", "RELEASE", "UAT"] as const).some((m) => moduleAccess[m] !== "NONE")) {
+  // Delivery, PM Plan, and the Dashboard just read them.
+  if ((["DELIVERY", "RELEASE", "UAT"] as const).some((m) => moduleAccess[m] !== "NONE")) {
     visibleTabs.push({
       href: "/delivery",
       label: "Delivery",
-      matchHrefs: ["/delivery/tasks", "/delivery/sprints", "/delivery/checklist", "/delivery/releases", "/delivery/uat"],
+      matchHrefs: ["/delivery/tasks", "/delivery/sprints", "/delivery/releases", "/delivery/uat"],
     });
   }
   if (moduleAccess.PM_PLAN !== "NONE") visibleTabs.push({ href: "/pm-plan", label: "PM Plan" });
   if (moduleAccess.DECISION_LOG !== "NONE" || moduleAccess.ACTION_ITEMS !== "NONE") {
-    visibleTabs.push({ href: "/decisions", label: "Decisions", matchHrefs: ["/action-items"] });
+    visibleTabs.push({ href: "/decisions", label: "Decisions" });
   }
   if (canSeeTeam || canSeeResourcing) {
     visibleTabs.push({ href: "/team", label: "Team", matchHrefs: ["/resourcing"] });
   }
-  if (user.role === "TPM" || user.role === "ADMIN") {
-    visibleTabs.push({ href: "/escalations", label: "Escalations" });
+  // Dates, project type, key people and copy-from — the people who can
+  // change them only (app/projects/[projectId]/setup).
+  if ((user.role === "ADMIN" || user.role === "PM") && moduleAccess.PM_CHECKLIST === "WRITE") {
+    visibleTabs.push({ href: "/setup", label: "Setup" });
   }
 
   return (

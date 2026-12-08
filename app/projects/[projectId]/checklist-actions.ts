@@ -20,17 +20,14 @@ function configFor(type: string) {
 
 function revalidateChecklist(projectId: string, checklistType: string) {
   const config = configFor(checklistType);
-  // DEV's real page lives under Delivery, not the general /checklist/[type]
-  // route (see inGeneralChecklistNav) — revalidate wherever it's actually
-  // rendered.
-  revalidatePath(config.inGeneralChecklistNav ? `/projects/${projectId}/checklist/${config.routeSegment}` : `/projects/${projectId}/delivery/checklist`);
+  revalidatePath(`/projects/${projectId}/checklist/${config.routeSegment}`);
   revalidatePath(`/projects/${projectId}/checklist/qms`);
   revalidatePath(`/projects/${projectId}/dashboard`);
   revalidatePath(`/projects/${projectId}/milestones`);
   revalidatePath(`/projects/${projectId}/activity`);
   revalidatePath("/projects");
   revalidatePath("/portfolio");
-  revalidatePath("/notifications");
+  revalidatePath("/my-work");
 }
 
 type ChecklistUpdateData = Partial<{

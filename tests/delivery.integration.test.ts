@@ -42,8 +42,8 @@ describe("Delivery isolation boundary", () => {
   let engagedPerson: { id: string };
 
   beforeAll(async () => {
-    projectA = await prisma.project.create({ data: { name: "[TEST] Delivery Project A", contractValue: 10000, plannedStoryPoints: 20 } });
-    projectB = await prisma.project.create({ data: { name: "[TEST] Delivery Project B", contractValue: 20000, plannedStoryPoints: 40 } });
+    projectA = await prisma.project.create({ data: { name: "[TEST] Delivery Project A", contractValue: 10000 } });
+    projectB = await prisma.project.create({ data: { name: "[TEST] Delivery Project B", contractValue: 20000 } });
 
     const passwordHash = await bcrypt.hash("test-password-not-used", 10);
     const pmA = await prisma.user.create({ data: { email: `test-delivery-pm-a-${Date.now()}@example.test`, name: "Test PM A", passwordHash, role: "PM" } });

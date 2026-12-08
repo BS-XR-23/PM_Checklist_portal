@@ -28,7 +28,6 @@ export async function createPerson(input: {
   email?: string;
   phone?: string;
   userId?: string;
-  roleRateId?: string;
   competencyId?: string;
 }) {
   const admin = await requirePersonAdmin();
@@ -47,7 +46,6 @@ export async function createPerson(input: {
       email,
       phone: input.phone?.trim() || null,
       userId: input.userId || null,
-      roleRateId: input.roleRateId || null,
       competencyId: input.competencyId || null,
     },
   });
@@ -64,7 +62,6 @@ export async function updatePerson(
     email?: string;
     phone?: string;
     userId?: string | null;
-    roleRateId?: string | null;
     competencyId?: string | null;
   }
 ) {
@@ -86,7 +83,6 @@ export async function updatePerson(
       ...(email !== undefined ? { email } : {}),
       ...(input.phone !== undefined ? { phone: input.phone.trim() || null } : {}),
       ...(input.userId !== undefined ? { userId: input.userId || null } : {}),
-      ...(input.roleRateId !== undefined ? { roleRateId: input.roleRateId || null } : {}),
       ...(input.competencyId !== undefined ? { competencyId: input.competencyId || null } : {}),
     },
   });
@@ -96,7 +92,7 @@ export async function updatePerson(
   revalidatePath("/admin/users");
 }
 
-type ImportRow = { name: string; title: string; email: string; phone: string; rateRole: string; competency: string };
+type ImportRow = { name: string; title: string; email: string; phone: string; competency: string };
 
 const IMPORT_HEADER_ALIASES: Record<string, keyof ImportRow> = {
   name: "name",
@@ -107,8 +103,6 @@ const IMPORT_HEADER_ALIASES: Record<string, keyof ImportRow> = {
   "email address": "email",
   phone: "phone",
   "phone number": "phone",
-  "rate role": "rateRole",
-  "role rate": "rateRole",
   competency: "competency",
   level: "competency",
 };
@@ -125,13 +119,13 @@ function parseImportRows(buffer: ArrayBuffer): ImportRow[] {
         const field = IMPORT_HEADER_ALIASES[key.trim().toLowerCase()];
         if (field) row[field] = String(value).trim();
       }
-      return { name: row.name ?? "", title: row.title ?? "", email: row.email ?? "", phone: row.phone ?? "", rateRole: row.rateRole ?? "", competency: row.competency ?? "" };
+      return { name: row.name ?? "", title: row.title ?? "", email: row.email ?? "", phone: row.phone ?? "", competency: row.competency ?? "" };
     })
     .filter((r) => r.name !== "");
 }
 
-/** CSV/XLSX bulk import — matches Rate Role/Competency by name (case-insensitive), skips rows whose email already exists. */
-export async function importPeopleCsv(formData: FormData): Promise<{ importedCount: number; skippedDuplicateCount: number; unmatchedRoleCount: number; unmatchedCompetencyCount: number; invalidEmailCount: number }> {
+/** CSV/XLSX bulk import — matches Competency by name (case-insensitive), skips rows whose email already exists. */
+export async function importPeopleCsv(formData: FormData): Promise<{ importedCount: number; skippedDuplicateCount: number; unmatchedCompetencyCount: number; invalidEmailCount: number }> {
   const admin = await requirePersonAdmin();
 
   const file = formData.get("file");
@@ -140,18 +134,12 @@ export async function importPeopleCsv(formData: FormData): Promise<{ importedCou
   const rows = parseImportRows(buffer);
   if (rows.length === 0) throw new Error("No rows found — check the file has a Name column.");
 
-  const [existingPeople, roleRates, competencies] = await Promise.all([
-    prisma.person.findMany({ select: { email: true } }),
-    prisma.roleRate.findMany(),
-    prisma.competency.findMany(),
-  ]);
+  const [existingPeople, competencies] = await Promise.all([prisma.person.findMany({ select: { email: true } }), prisma.competency.findMany()]);
   const existingEmails = new Set(existingPeople.filter((p) => p.email).map((p) => p.email!.toLowerCase()));
-  const roleRateByName = new Map(roleRates.map((r) => [r.roleName.toLowerCase(), r.id]));
   const competencyByLevel = new Map(competencies.map((c) => [c.level.toLowerCase(), c.id]));
 
   let importedCount = 0;
   let skippedDuplicateCount = 0;
-  let unmatchedRoleCount = 0;
   let unmatchedCompetencyCount = 0;
   let invalidEmailCount = 0;
   const seenEmailsInBatch = new Set<string>();
@@ -168,8 +156,6 @@ export async function importPeopleCsv(formData: FormData): Promise<{ importedCou
     }
     if (row.email) seenEmailsInBatch.add(emailKey);
 
-    const roleRateId = row.rateRole ? roleRateByName.get(row.rateRole.toLowerCase()) : undefined;
-    if (row.rateRole && !roleRateId) unmatchedRoleCount++;
     const competencyId = row.competency ? competencyByLevel.get(row.competency.toLowerCase()) : undefined;
     if (row.competency && !competencyId) unmatchedCompetencyCount++;
 
@@ -179,7 +165,6 @@ export async function importPeopleCsv(formData: FormData): Promise<{ importedCou
         title: row.title || null,
         email: row.email ? row.email.toLowerCase() : null,
         phone: row.phone || null,
-        roleRateId: roleRateId ?? null,
         competencyId: competencyId ?? null,
       },
     });
@@ -188,7 +173,7 @@ export async function importPeopleCsv(formData: FormData): Promise<{ importedCou
 
   await writeAudit({ actor: admin, action: "create", entityType: "Person", entityId: "bulk-import", summary: `Imported ${importedCount} people from a file` });
   revalidatePath("/admin/people");
-  return { importedCount, skippedDuplicateCount, unmatchedRoleCount, unmatchedCompetencyCount, invalidEmailCount };
+  return { importedCount, skippedDuplicateCount, unmatchedCompetencyCount, invalidEmailCount };
 }
 
 export async function deletePerson(personId: string) {

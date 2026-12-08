@@ -45,8 +45,8 @@ describe("isolation boundary", () => {
   let itemInA: { id: string; itemText: string };
 
   beforeAll(async () => {
-    projectA = await prisma.project.create({ data: { name: "[TEST] Isolation Project A", contractValue: 10000, plannedManDays: 20 } });
-    projectB = await prisma.project.create({ data: { name: "[TEST] Isolation Project B", contractValue: 20000, plannedManDays: 40 } });
+    projectA = await prisma.project.create({ data: { name: "[TEST] Isolation Project A", contractValue: 10000 } });
+    projectB = await prisma.project.create({ data: { name: "[TEST] Isolation Project B", contractValue: 20000 } });
 
     const passwordHash = await bcrypt.hash("test-password-not-used", 10);
     const pmA = await prisma.user.create({ data: { email: `test-pm-a-${Date.now()}@example.test`, name: "Test PM A", passwordHash, role: "PM" } });
@@ -124,7 +124,6 @@ describe("isolation boundary", () => {
     expect(await getModuleAccess(projectB.id, "MILESTONES")).toBe("READ_FULL");
     expect(await getModuleAccess(projectB.id, "RISK_REGISTER")).toBe("NONE");
     expect(await getModuleAccess(projectB.id, "CR_LOG")).toBe("NONE");
-    expect(await getModuleAccess(projectB.id, "BUDGET_TRACKER")).toBe("NONE");
     expect(await getModuleAccess(projectB.id, "DECISION_LOG")).toBe("NONE");
     expect(await getModuleAccess(projectB.id, "ACTION_ITEMS")).toBe("NONE");
   });
@@ -529,7 +528,7 @@ describe("isolation boundary", () => {
 
   it("permanentlyDeleteProject rejects a project that hasn't been soft-deleted first", async () => {
     const { permanentlyDeleteProject } = await import("@/app/projects/actions");
-    const throwaway = await prisma.project.create({ data: { name: "[TEST] Not yet soft-deleted", contractValue: 0, plannedManDays: 0 } });
+    const throwaway = await prisma.project.create({ data: { name: "[TEST] Not yet soft-deleted", contractValue: 0 } });
     actAs(adminUserId);
     try {
       await expect(permanentlyDeleteProject(throwaway.id)).rejects.toThrow();
@@ -541,7 +540,7 @@ describe("isolation boundary", () => {
 
   it("sanity check: Admin CAN permanently delete a project that's already in the trash", async () => {
     const { deleteProject, permanentlyDeleteProject } = await import("@/app/projects/actions");
-    const throwaway = await prisma.project.create({ data: { name: "[TEST] Permanent delete target", contractValue: 0, plannedManDays: 0 } });
+    const throwaway = await prisma.project.create({ data: { name: "[TEST] Permanent delete target", contractValue: 0 } });
     actAs(adminUserId);
 
     await deleteProject(throwaway.id);
@@ -973,113 +972,4 @@ describe("isolation boundary", () => {
     }
   });
 
-  it("Role Rates are Admin-only: a PM cannot create/update/delete one", async () => {
-    const { createRoleRate, updateRoleRate, deleteRoleRate } = await import("@/app/admin/people/role-rate-actions");
-    actAs(pmAUserId);
-    await expect(createRoleRate({ roleName: "[TEST] should fail", manDayRate: 100 })).rejects.toThrow();
-
-    const roleRate = await prisma.roleRate.create({ data: { roleName: "[TEST] Junior Engineer", manDayRate: 100 } });
-    try {
-      await expect(updateRoleRate(roleRate.id, { manDayRate: 999 })).rejects.toThrow();
-      await expect(deleteRoleRate(roleRate.id)).rejects.toThrow();
-      const stillThere = await prisma.roleRate.findUniqueOrThrow({ where: { id: roleRate.id } });
-      expect(stillThere.manDayRate).toBe(100);
-    } finally {
-      await prisma.roleRate.delete({ where: { id: roleRate.id } });
-    }
-  });
-
-  it("sanity check: Admin CAN create, update, and delete a Role Rate", async () => {
-    const { createRoleRate, updateRoleRate, deleteRoleRate } = await import("@/app/admin/people/role-rate-actions");
-    actAs(adminUserId);
-
-    await createRoleRate({ roleName: "[TEST] Senior Engineer", manDayRate: 300 });
-    const created = await prisma.roleRate.findFirstOrThrow({ where: { roleName: "[TEST] Senior Engineer" } });
-
-    await updateRoleRate(created.id, { manDayRate: 350 });
-    expect((await prisma.roleRate.findUniqueOrThrow({ where: { id: created.id } })).manDayRate).toBe(350);
-
-    await deleteRoleRate(created.id);
-    expect(await prisma.roleRate.findUnique({ where: { id: created.id } })).toBeNull();
-  });
-
-  it("Admin can set and clear a Person's Rate Role via updatePerson", async () => {
-    const { updatePerson } = await import("@/app/admin/people/people-actions");
-    const rate = await prisma.roleRate.create({ data: { roleName: "[TEST] Rate role field", manDayRate: 175 } });
-    const person = await prisma.person.create({ data: { name: "[TEST] Rate role toggling" } });
-
-    try {
-      actAs(adminUserId);
-      await updatePerson(person.id, { roleRateId: rate.id });
-      expect((await prisma.person.findUniqueOrThrow({ where: { id: person.id } })).roleRateId).toBe(rate.id);
-
-      await updatePerson(person.id, { roleRateId: null });
-      expect((await prisma.person.findUniqueOrThrow({ where: { id: person.id } })).roleRateId).toBeNull();
-    } finally {
-      await prisma.person.delete({ where: { id: person.id } });
-      await prisma.roleRate.delete({ where: { id: rate.id } });
-    }
-  });
-
-  // Budget Tracker has no actions of its own anymore (fully derived,
-  // read-only — see app/projects/[projectId]/budget/page.tsx) so there's no
-  // guessed-ID surface left to test here. That coverage now lives in
-  // tests/delivery.integration.test.ts against the real Sprint/WbsTask
-  // actions Budget Tracker's numbers are derived from. This test instead
-  // sanity-checks the derivation itself against real Prisma-shaped rows
-  // (not hand-typed fixtures — lib/calculations.test.ts covers those),
-  // since a mismatch between the query's `include` shape and what
-  // toSprintsForBudget()/budgetEntriesFromSprints() expect wouldn't be
-  // caught by pure unit tests alone.
-  it("Budget Tracker's derived PV/EV/AC resolves correctly from real Sprint/WbsTask/RoleRate rows", async () => {
-    const { runningSprintBudget, toSprintsForBudget } = await import("@/lib/calculations");
-
-    const seniorRate = await prisma.roleRate.create({ data: { roleName: "[TEST] Senior for budget derivation", manDayRate: 300 } });
-    const seniorPerson = await prisma.person.create({ data: { name: "[TEST] Senior for budget derivation", roleRateId: seniorRate.id } });
-    await prisma.projectEngagement.create({ data: { personId: seniorPerson.id, projectId: projectA.id, roleOnProject: "Senior" } });
-    const sprint = await prisma.sprint.create({
-      data: {
-        projectId: projectA.id,
-        name: "[TEST] Budget derivation sprint",
-        startDate: new Date("2026-08-25"),
-        endDate: new Date("2026-09-01"),
-        startedAt: new Date("2026-08-25"),
-      },
-    });
-    const task = await prisma.wbsTask.create({
-      data: {
-        projectId: projectA.id,
-        wbsNumber: "1",
-        title: "[TEST] Budget derivation task",
-        storyPoints: 10,
-        sprintId: sprint.id,
-        pctComplete: 1,
-        actualHours: 32, // 4 man-days
-        personId: seniorPerson.id,
-        personName: seniorPerson.name,
-      },
-    });
-
-    try {
-      const sprints = await prisma.sprint.findMany({
-        where: { projectId: projectA.id },
-        orderBy: { startDate: "asc" },
-        include: { tasks: { include: { person: { include: { roleRate: true } } } } },
-      });
-      // The sprint is running (started, not closed), so it's reported by
-      // runningSprintBudget — closed sprints alone feed the cumulative series.
-      const running = runningSprintBudget(toSprintsForBudget(sprints), 10000 /* contractValue */, 20 /* baseline points */)!;
-
-      expect(running.committedPoints).toBe(10);
-      expect(running.earnedPoints).toBe(10); // fully done (0/100 rule)
-      expect(running.earnedValue).toBeCloseTo(10000 * (10 / 20));
-      expect(running.actualCost).toBe(4 * 300); // (actualHours / 8) x resolved RoleRate
-    } finally {
-      await prisma.wbsTask.delete({ where: { id: task.id } });
-      await prisma.sprint.delete({ where: { id: sprint.id } });
-      await prisma.projectEngagement.deleteMany({ where: { personId: seniorPerson.id } });
-      await prisma.person.delete({ where: { id: seniorPerson.id } });
-      await prisma.roleRate.delete({ where: { id: seniorRate.id } });
-    }
-  });
 });

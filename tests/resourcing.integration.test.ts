@@ -41,8 +41,8 @@ describe("resourcing isolation boundary", () => {
   let selfServicePerson: { id: string };
 
   beforeAll(async () => {
-    projectA = await prisma.project.create({ data: { name: "[TEST] Resourcing Project A", contractValue: 10000, plannedManDays: 20 } });
-    projectB = await prisma.project.create({ data: { name: "[TEST] Resourcing Project B", contractValue: 20000, plannedManDays: 40 } });
+    projectA = await prisma.project.create({ data: { name: "[TEST] Resourcing Project A", contractValue: 10000 } });
+    projectB = await prisma.project.create({ data: { name: "[TEST] Resourcing Project B", contractValue: 20000 } });
 
     const passwordHash = await bcrypt.hash("test-password-not-used", 10);
     const pmA = await prisma.user.create({ data: { email: `test-res-pm-a-${Date.now()}@example.test`, name: "Test PM A", passwordHash, role: "PM" } });

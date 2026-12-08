@@ -29,7 +29,6 @@ export type ChecklistTableItem = {
   order: number;
   stage: string;
   itemText: string;
-  milestoneName: string | null;
   owner: string | null;
   ownerPersonId: string | null;
   ownerPersonName: string | null;
@@ -103,9 +102,6 @@ export function ChecklistTable({
     .map((stage) => ({ stage, rows: stagedItems.filter((i) => i.stage === stage) }))
     .filter((g) => g.rows.length > 0);
 
-  // Dev Checklist (and any other checklist type that never tags an item
-  // with a checkpoint) would otherwise show an empty chip slot on every row.
-  const showMilestone = items.some((i) => i.milestoneName);
   // A writer always has "Move to ongoing cadence"; a TPM viewer has Override.
   const showActions = canOverride || canWrite;
 
@@ -212,7 +208,6 @@ export function ChecklistTable({
             canOverride={canOverride}
             viewerRole={viewerRole}
             people={people}
-            showMilestone={showMilestone}
             showActions={showActions}
             showQms={showQms}
             today={today}
@@ -264,7 +259,6 @@ function StageGroupCard({
   canOverride,
   viewerRole,
   people,
-  showMilestone,
   showActions,
   showQms,
   today,
@@ -281,7 +275,6 @@ function StageGroupCard({
   canOverride: boolean;
   viewerRole: Role;
   people: { id: string; name: string }[];
-  showMilestone: boolean;
   showActions: boolean;
   showQms: boolean;
   today: Date;
@@ -346,7 +339,6 @@ function StageGroupCard({
                     canOverride={canOverride}
                     viewerRole={viewerRole}
                     people={people}
-                    showMilestone={showMilestone}
                     showActions={showActions}
                     showQms={showQms}
                     today={today}
@@ -629,7 +621,6 @@ function ChecklistItemRow({
   canOverride,
   viewerRole,
   people,
-  showMilestone,
   showActions,
   showQms,
   today,
@@ -644,7 +635,6 @@ function ChecklistItemRow({
   canOverride: boolean;
   viewerRole: Role;
   people: { id: string; name: string }[];
-  showMilestone: boolean;
   showActions: boolean;
   showQms: boolean;
   today: Date;
@@ -670,20 +660,12 @@ function ChecklistItemRow({
                 {item.itemText}
               </p>
             )}
-            {(flag || item.isCustom || linkedToQms || (showMilestone && item.milestoneName)) && (
+            {(flag || item.isCustom || linkedToQms) && (
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 {flag && (
                   <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", FLAG_CLASS[flag.tone])}>
                     {flag.tone === "red" && <IconAlertTriangle className="h-3 w-3" />}
                     {flag.text}
-                  </span>
-                )}
-                {/* milestoneName is a checklist *checkpoint* label — an internal step,
-                    never a payment milestone (those live on Milestones & Payments),
-                    and not a G0-G6 gate (those live in the PM Plan). */}
-                {showMilestone && item.milestoneName && (
-                  <span className="inline-flex items-center rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[11px] font-medium" title="Checkpoint — an internal step, not a payment milestone">
-                    Checkpoint: {item.milestoneName}
                   </span>
                 )}
                 {linkedToQms && <QmsBadge item={item} />}

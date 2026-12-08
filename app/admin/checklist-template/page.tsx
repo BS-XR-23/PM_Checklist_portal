@@ -37,6 +37,10 @@ export default async function ChecklistTemplatePage() {
             The master checklists new projects/opportunities are created from. Editing here only affects
             projects/opportunities created afterward — existing ones keep the checklist they already have.
           </p>
+          <p className="text-sm text-slate-500 mt-1 max-w-2xl">
+            Under each item: when it&apos;s due (days from the project start or end), who owns it by default, and the project types it doesn&apos;t apply to.
+            New projects and each project&apos;s Setup tab use these to fill in dates and owners.
+          </p>
         </div>
         <ExportTemplatesMenu />
       </header>

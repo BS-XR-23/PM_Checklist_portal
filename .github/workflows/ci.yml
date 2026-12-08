@@ -1,0 +1,65 @@
+name: CI
+
+# Runs on every push and pull request. The checks job needs no secrets and
+# never touches a database. The smoke job runs only when the staging secrets
+# exist (Settings → Secrets → Actions): STAGING_DATABASE_URL,
+# STAGING_DIRECT_URL, STAGING_NEXTAUTH_SECRET. It builds the app against
+# staging and opens every route as every role; it never runs migrations.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Unit tests (DB-free)
+        run: npm test
+
+  smoke:
+    needs: checks
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.STAGING_DIRECT_URL }}
+      NEXTAUTH_SECRET: ${{ secrets.STAGING_NEXTAUTH_SECRET }}
+      NEXTAUTH_URL: http://localhost:3000
+      BASE_URL: http://localhost:3000
+    steps:
+      - name: Skip without staging secrets
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$NEXTAUTH_SECRET" ]; then
+            echo "No staging secrets configured; skipping the smoke crawl."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 18
+          cache: npm
+      - if: steps.gate.outputs.run == 'true'
+        run: npm ci && npx prisma generate && npm run build
+      - name: Start the app and crawl every route as every role
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:3000/login && break; sleep 2; done
+          npm run smoke
+      - name: Server log
+        if: failure() && steps.gate.outputs.run == 'true'
+        run: cat server.log

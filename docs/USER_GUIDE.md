@@ -5,7 +5,7 @@ explains **every feature**, **who can see and do what**, and **how the
 numbers on screen are calculated** — written so a PM can onboard a new
 teammate without reading code.
 
-_Last updated: 2026-10-14 (after the audit fixes in [FIX_PLAN.md](FIX_PLAN.md))._
+_Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar feed, Setup tab, template due rules, presales hand-off, PM Plan auto-fill)._
 
 ---
 
@@ -21,8 +21,8 @@ _Last updated: 2026-10-14 (after the audit fixes in [FIX_PLAN.md](FIX_PLAN.md)).
 8. [Milestones & Payments](#8-milestones--payments)
 9. [Risk & CR](#9-risk--cr)
 10. [Dependencies](#10-dependencies)
-11. [Delivery (Tasks, Sprints, Dev Checklist, Releases, UAT)](#11-delivery)
-12. [Budget Tracker](#12-budget-tracker)
+11. [Delivery (Tasks, Sprints, Releases, UAT)](#11-delivery)
+12. [Budget Tracker (removed)](#12-budget-tracker-removed)
 13. [PM Plan](#13-pm-plan)
 14. [Decisions & Action Items](#14-decisions--action-items)
 15. [Team & Resourcing](#15-team--resourcing)
@@ -31,11 +31,13 @@ _Last updated: 2026-10-14 (after the audit fixes in [FIX_PLAN.md](FIX_PLAN.md)).
 18. [Presales pipeline](#18-presales-pipeline)
 19. [My Engagement](#19-my-engagement)
 20. [Portfolio](#20-portfolio)
-21. [Reminders](#21-reminders)
+21. [My Work](#21-my-work)
 22. [Admin tools](#22-admin-tools)
 23. [Login & account](#23-login--account)
 24. [Cheat sheet: how the numbers are calculated](#24-cheat-sheet-how-the-numbers-are-calculated)
 25. [Quick answers to "why can't I see X?"](#25-quick-answers-to-why-cant-i-see-x)
+26. [Setup tab](#26-setup-tab)
+27. [Alerts, email digest and calendar](#27-alerts-email-digest-and-calendar)
 
 ---
 
@@ -48,8 +50,7 @@ the whole team: day-to-day engineering tasks stay in Jira; the portal holds
 the governance, delivery, and commercial picture.
 
 - **Checklists** — the standard stage-by-stage governance process (PM,
-  QA & Testing, DevOps, Creative & XR, plus a Development checklist inside
-  Delivery).
+  QA & Testing, DevOps, Creative & XR, Development).
 - **Milestones & Payments** — what the project delivers to the client, when,
   and how it gets paid.
 - **Delivery** — WBS tasks, sprints, releases, and UAT, with schedule
@@ -61,14 +62,13 @@ the governance, delivery, and commercial picture.
 - **Portfolio** — one health picture across every project for management.
 - A full **audit trail** of every change.
 
-## 2. Three concepts to get right
+## 2. Two concepts to get right
 
 These are the ideas people most often mix up. Each has exactly one home.
 
 | Concept | What it is | Example | Where it lives |
 |---|---|---|---|
 | **Milestone** | A client-facing delivery commitment. Carries dates, status, owner, **payment %, invoice status, client sign-off**. | "Phase 1 MVP delivered" | **Milestones & Payments** tab (everything else only reads it) |
-| **Checkpoint** | An internal step tagged on a checklist item. Never carries payment. | "DoR Approved", "CI Pipeline Green" | **Checklist** tab ("Checkpoint" column) |
 | **Gate (G0–G6)** | The PMO stage-gate framework — formal sign-off evidence per phase. | "G4 UAT Ready" | **PM Plan** → PMO Health & Control Gates |
 
 And two progress numbers, always shown side by side:
@@ -85,12 +85,12 @@ system role (in code font) is what the code checks.
 
 | Display name | System role | Opens projects | Can write | Notes |
 |---|---|---|---|---|
-| **Super Admin** | `ADMIN` | Every project | Everything | Only role that creates/archives/deletes projects, edits Users/People/Checklist Template, sees the global Audit Log and Budget Tracker, reopens closed sprints, and sees rate/competency figures. |
-| **Admin** | `TPM` | Every project (read) | Escalations, the audited **Override** on checklist items, and sprint names | Read-only on Users/People (rates hidden). Can't quietly edit a PM's data — every write is an Escalation or a logged override. |
-| **Management** | `PROGRAM_MANAGER` | Every project (read) | Nothing | Read-only drill-down into every project except Decisions, Action Items, Escalations, Activity, Budget Tracker. Sees Portfolio and Presales (read-only) and People (read-only). No Users, Reminders, or My Engagement. |
-| **PM** | `PM` | Projects they're a member of | Everything on their projects (except Budget Tracker) | Can also create/edit Presales opportunities. Read-only Users/People. |
+| **Super Admin** | `ADMIN` | Every project | Everything | Only role that creates/archives/deletes projects, edits Users/People/Checklist Template, sees the global Audit Log and Jobs & Email, reopens closed sprints, and sees competency figures. |
+| **Admin** | `TPM` | Every project (read) | **Escalate** risks, issues and action items, the audited **Override** on checklist items, and sprint names | Read-only on Users/People (competency figures hidden). Can't quietly edit a PM's data — every write is an escalation or a logged override. |
+| **Management** | `PROGRAM_MANAGER` | Every project (read) | Nothing | Read-only drill-down into every project except Decisions, Action Items and Activity. Sees Portfolio and Presales (read-only) and People (read-only). No Users, My Work, or My Engagement. |
+| **PM** | `PM` | Projects they're a member of | Everything on their projects | Can also create/edit Presales opportunities. Read-only Users/People. |
 | **Client** | `CLIENT` | Projects they're added to | Per module, as configured | Starts locked down (see below). |
-| **Guest** | `LIMITED` | Projects they're added to | Per module, as configured | Starts at read-limited on every module except Budget Tracker. |
+| **Guest** | `LIMITED` | Projects they're added to | Per module, as configured | Starts at read-limited on every module. |
 
 **Per-module access** (Client/Guest only), set on a project's Team tab:
 `NONE` → `READ_LIMITED` → `READ_FULL` → `WRITE`. `READ_LIMITED` hides
@@ -99,7 +99,7 @@ financial fields and Notes. Presets: **Standard Client**, **Full Visibility
 
 **Default for a new Client:** Dashboard and checklists read-limited,
 **Milestones read-full** (so the client sees their milestones and sign-off),
-Releases/UAT/Dev Checklist read-limited; Risk, CR, Budget, PM Plan,
+Releases/UAT/Development checklist read-limited; Risk, CR, PM Plan,
 Decisions, Action Items, Delivery, Dependencies hidden.
 
 "BA" isn't a separate role — Business Analysts running presales use `PM`.
@@ -111,7 +111,7 @@ Decisions, Action Items, Delivery, Dependencies hidden.
 - **Sidebar** shows only what your role can reach.
 - **Change password** from the sidebar (needs your current password; new
   password at least 8 characters).
-- **Reminders** badge — your count of overdue/due-soon items (§21).
+- **My Work** badge — your count of overdue/due-soon items (§21). The **bell** at the top is for urgent alerts (§27).
 
 ## 5. Projects list
 
@@ -148,11 +148,15 @@ Deleted tab).
 
 **New Project** (Super Admin) opens a dialog: name, client, contract value,
 and optionally the **PM** (must be an active user with the PM role; others
-are added on the Team tab). Seeds every checklist from the Checklist
+are added on the Team tab). Its **Schedule and team** part (optional) takes
+the start and end dates, the project type and the key people (Project
+Manager, Tech Lead, QA Lead, DevOps Engineer, Creative Lead): every checklist
+item then gets its planned date and owner straight away, key people join the
+Engagement list, and items that don't apply to the project type are marked
+N/A with the reason. All of it can be set later on the Setup tab (§26). Seeds every checklist from the Checklist
 Template (the dialog shows the live item counts) and a PM Plan with default
 stakeholder/comms/RACI rows. **No milestones are created** — the PM adds
-the real client milestones on Milestones & Payments. Planned man-days (only
-used by the testing Budget Tracker) is set on the Budget Tracker page.
+the real client milestones on Milestones & Payments. 
 Winning a presales opportunity uses the same creation path.
 
 ## 6. Inside a project — Dashboard
@@ -187,8 +191,7 @@ status strip (health without reasons), Governance and Delivery % only.
   payment and any active change-request man-days.
 - **Detailed reporting** (expand): checklist stages table (done, first
   planned, last actual), the project Gantt from PM Plan → Timeline (flags
-  phases still on their default names), the client milestones table, and
-  — Super Admin only — the Budget Tracker's budget burn chart.
+  phases still on their default names), the client milestones table, .
 
 ## 7. Checklists
 
@@ -201,7 +204,7 @@ Checklist Template when a project is created:
 | **QA & Testing** | Test Planning · Functional Testing · Device Testing · Regression · UAT | Checklist tab |
 | **DevOps** | Infrastructure · CI/CD · Security · Monitoring | Checklist tab |
 | **Creative & XR** | Storyboard · 3D · UX · Assets · XR Validation | Checklist tab |
-| **Development** | Development Readiness · Development Execution · Quality Gate · Development Completion | Delivery → Dev Checklist |
+| **Development** | Development Readiness · Development Execution · Quality Gate · Development Completion | Checklist tab |
 
 The **Presales** stage only exists on projects won from a presales
 opportunity (its items are copied from the deal).
@@ -214,7 +217,7 @@ and operations; Creative & XR = creative direction, 3D, UX, assets and
 on-headset validation. Per-sprint activities (sprint planning, test
 execution, device testing, …) are Ongoing cadence items.
 
-**Each item:** text, **Checkpoint** label (if tagged), status, owner (from
+**Each item:** text, status, owner (from
 the People registry), planned date, actual date, link, notes (hidden at
 read-limited). Status: Not Started · In Progress · Completed · At Risk ·
 Delayed · Blocked · Not Applicable.
@@ -226,14 +229,12 @@ Delayed · Blocked · Not Applicable.
 - **Flags under an item:** "N days late" (red) · "Due today" / "Due in N
   days" (amber, within a week) · "Done N days late" (grey, completed after
   its planned date). The same overdue rule drives the Dashboard, Portfolio
-  and Reminders.
+  and My Work.
 - **Completing** an item fills today as its Actual Date when it's empty;
   reopening a completed item clears it. The date stays editable.
 - **Links** must be web addresses — a bare `drive.google.com/…` gets
   `https://` added; anything else (e.g. `javascript:`) is refused.
 - **Not Applicable** removes an item from Governance % entirely.
-- **Checkpoint** — an internal checkpoint tag (e.g. "DoR Approved"). It never
-  carries payment; see §2.
 - **Ongoing cadence** — recurring activities (weekly CPI/SPI report, monthly
   retro, status meetings, sprint demo, daily scrum) sit in their own block
   below the stages with **Owner**, **Last done** ("8 days ago") and
@@ -251,6 +252,10 @@ Delayed · Blocked · Not Applicable.
 - **Stage pills** show completed/tracked per stage and turn green when
   done. The page opens on the **current stage** — the first stage with
   unfinished tracked items.
+- **Planned dates and owners** come from the item's due rule and default owner
+  role (Admin → Checklist Template) when the project has dates and key people
+  — at creation or from the Setup tab (§26). Nothing someone set by hand is
+  overwritten.
 - **Add** — type into "+ Add a project-specific item to …" at the bottom of
   a stage. Only custom items can be deleted (it asks first). Only a Super
   Admin can reword a template item.
@@ -293,14 +298,14 @@ Delivery, Portfolio, PM Plan, health, and the `.docx` export all read this
 list.
 
 - **Money** (hidden from Read Limited): the contract value (editable by a
-  PM or Super Admin — the same value Budget Tracker uses), how much of it is
+  PM or Super Admin), how much of it is
   on milestones, and the same bar as the Dashboard: collected · invoiced,
   awaiting payment · on milestones, not invoiced · not on any milestone.
 - **Tiles:** Delivered (done of applicable) · Next milestone · Overdue (past
   the due date — forecast if moved, else planned) · Need attention.
 - **Timeline**, in date order (done ones by when they were done; undated
   last). Each milestone shows its status, when it's due or was done (with
-  the original plan if it moved), type, owner, checkpoints n/m, the tranche
+  the original plan if it moved), type, owner, the tranche
   (amount and %) with its invoice status, client sign-off, description and
   acceptance criteria.
 - **Flags** on a milestone: invoiced or paid but not completed · overdue by
@@ -380,7 +385,7 @@ received), notes.
 - **Overdue** = not received (Due or Blocked) and the expected date has
   passed. Overdue items show as a Dashboard warning and on Portfolio's
   attention list; overdue **High/Extreme** ones also turn project health
-  **At Risk** and appear in **Reminders**. Blocked items still show on
+  **At Risk** and appear in **My Work**. Blocked items still show on
   Portfolio as before.
 - Delete asks first — set Done instead to keep a record.
 - **Read Limited** viewers don't see Notes (page and export). The export is
@@ -388,7 +393,7 @@ received), notes.
 
 ## 11. Delivery
 
-Sub-tabs: **Overview · Tasks · Sprints · Dev Checklist · Releases · UAT.**
+Sub-tabs: **Overview · Tasks · Sprints · Releases · UAT.** (The Development checklist is on the Checklist tab.)
 
 ### Overview
 Nothing is entered here — everything is read from the other tabs.
@@ -437,10 +442,6 @@ one, from the **Admin — rename sprint** box. Only the name changes; a closed
 sprint's dates and frozen numbers stay as recorded. An Admin (TPM) rename is
 logged as an override in the Activity tab.
 
-### Dev Checklist
-The Development checklist (§7) — a quality/governance checklist, not a task
-tracker.
-
 ### Releases
 A shipped version/build ("1.4.0 deployed to UAT"): version, name, type
 (Internal · Development · QA · Staging · UAT · Production · Hotfix),
@@ -448,7 +449,10 @@ environment, release date, owner, related milestone, build number, release
 notes, deployment status (Planned · In Progress · Deployed · Rolled Back ·
 Failed), approval (Pending · Approved · Rejected), rollback version,
 post-release validation, known issues, and **UAT sign-off** (Pending · Signed
-· Rejected) with date and feedback.
+· Rejected) with date and feedback. The release's UAT sign-off is the one
+record of client sign-off: marking a release **Signed** completes the PM
+checklist's "Obtain UAT sign-off from client" item (date and release as its
+evidence), and un-signing reopens it if the sign-off had completed it.
 
 ### UAT
 Client acceptance testing, separate from internal QA.
@@ -460,33 +464,23 @@ High · Critical), priority, status (Open · In Progress · Fixed · Retest ·
 Closed · Rejected), owner, reported date, target fix date, retest result,
 closed date.
 
-## 12. Budget Tracker
+## 12. Budget Tracker (removed)
 
-**Super Admin only, testing purposes only** — real budget tracking lives in
-a separate portal. It never affects project Health.
-
-- Inputs: Total Contract Value (shared with Milestones & Payments) and
-  Planned Man-Days (reference man-day rate only). **Baseline story points**
-  are not typed in — they're the WBS total.
-- Summary: **Earned value**, **Cost to date**, **Gross margin on earned
-  work** ((EV − AC) ÷ EV) and **SPI**.
-- One row per **closed** sprint — the same rule as Delivery's SPI, so the
-  two always agree: % planned / % actual complete (cumulative), PV, EV,
-  **cumulative actual cost** (with this sprint's own cost and a per-role
-  breakdown), margin, SPI. The running sprint is shown separately as live
-  progress; draft sprints aren't shown.
-- **No dollar CPI.** EV is contract *price* and AC is role-rate *cost*, so
-  EV ÷ AC measured profit margin, not efficiency — it's shown as margin
-  instead. For effort efficiency use Delivery's Effort Index.
-- Hours logged by someone with **no Role Rate** cost nothing here; the page
-  says how many hours that is.
-- If Planned Man-Days is far off what the closed sprints' pace implies for
-  the whole WBS, the page points it out (the auto man-day rate is reference
-  only and isn't used in any figure).
+Removed in the December 2026 cleanup, with the role rate card and the
+planned man-day/story-point fields it used. Budgets are tracked in BS23's
+separate budget portal. Schedule is measured by SPI and effort by the Effort
+Index on Delivery.
 
 ## 13. PM Plan
 
-One plan per project, matching BS23's `PMP_Template.docx`, in 15 sections:
+One plan per project, matching BS23's `PMP_Template.docx`, in 15 sections.
+**Auto-fill from project data** (PM / Super Admin) fills only empty fields and
+tables: prepared-by, plan date, timeline and budget lines, methodology, test
+and deployment plans and the escalation path (BS23 standard text, adjusted for
+the project type and naming the key people), links the default stakeholder
+rows to the key people, adds a Resource row per person on the project, and
+builds Timeline phases from the dated client milestones. Run it again any time;
+it never changes what's written.
 
 1. Rationale · 2. Stakeholders & Access (with influence/interest) ·
 3. Charter · 4. Scope & Deliverables Baseline · 5. **Milestones** (read-only —
@@ -515,7 +509,7 @@ stakeholder, communications and RACI rows):
 | Gates | Every gate **Approved** ("0/7 approved") |
 
 Read-only sections link to their source tab. Long text fields are rich text
-and can carry a reference link (web addresses only). **Budget** is hidden
+**Budget** is hidden
 from read-limited viewers, on the page and in the export. Deleting a table
 row asks first. Table edits update **Last Updated**. **Export .docx**
 regenerates the Word plan, with risk owners and each stakeholder's linked
@@ -530,9 +524,9 @@ The old Action Items link redirects here.
 - **Action items** — a to-do list. Tick the circle to mark done; open items
   are sorted by due date (overdue in red), done items fold away. Counts at
   the top: open · overdue · due this week · done. Items with **no owner or
-  no due date** are flagged — they never reach Reminders or the Dashboard.
+  no due date** are flagged — they never reach My Work or the Dashboard.
   Add with the one-line quick-add (text, then owner and due date). Overdue
-  action items feed Reminders and the Dashboard.
+  action items feed My Work and the Dashboard.
 - **Decision log** — a permanent, dated record: newest first, grouped by
   month, shown as text (decision · **Why** · notes · decided by). **Edit**
   on an entry opens its fields; **Delete** sits inside Edit and asks first.
@@ -550,12 +544,12 @@ Super Admin edits**. Super Admin, Admin and Management see every project
 already and don't need a row here.
 
 - Add an existing user (Admin → Users) as PM, Client, or Guest.
-- A PM sees and edits every area except the Budget Tracker — nothing to set.
+- A PM sees and edits every area — nothing to set.
 - Each Client/Guest card shows a one-line summary ("Sees 12 of 16 areas ·
   read-only · all with details hidden"). **Change access** opens the
   settings, laid out by project tab (Checklist → PM / QA & Testing / DevOps /
   Creative & XR, Risk & CR → Risks / Change requests, Delivery → Overview,
-  tasks & sprints / Dev checklist / Releases / UAT, Decisions → Decision log /
+  tasks & sprints / Releases / UAT, Checklist → … / Development, Decisions → Decision log /
   Action items, …). Levels: No Access · Read Limited (sensitive detail hidden)
   · Read Full · Write. A preset sets every area at once.
 
@@ -576,8 +570,13 @@ PM for their own project; read-only for Admin and Management.
 
 ## 16. Escalations
 
-Super Admin and Admin (TPM) only — the Admin's own write surface. Type,
-title, notes, status (Open · Acknowledged · Resolved), raised by.
+An escalation is a flag on a risk or issue (Risk Register) or an action item
+(Decisions tab), not a separate list. **Escalate** asks for an optional note;
+the item then shows a red **Escalated** pill (hover for who, when and the
+note), the project's PMs and the item's owner get an alert (§27), and the
+Activity log records it. **De-escalate** clears it. The project's PM, an
+Admin (TPM) and a Super Admin can escalate; for a TPM it's their write path
+alongside Override.
 
 ## 17. Activity Log
 
@@ -619,7 +618,12 @@ Management; only Super Admin and PM edit.
 - **Mark as Won** creates a real project (same seeding as Create Project) and
   copies the deal's decisions and action items into it, and its checklist
   items into the PM checklist's **Presales** stage. The new project links
-  back to the deal. **Mark as Lost** asks for a reason; **Reopen** reverses
+  back to the deal. It also carries over: the **deal owner as PM** (when their
+  account is a PM), the **start date** (start-timed checklist items get dates),
+  **practice area** and **technology** (and a project type guessed from them),
+  the **presales folder** as the link on "Collect RFP, Proposal, Contract…"
+  (evidence only; the item stays Not Started), and the **description** as the
+  PM Plan's in-scope text. A BDT value becomes USD at the fixed rate. **Mark as Lost** asks for a reason; **Reopen** reverses
   it. Delete is soft; Permanent Delete is Super Admin only.
 
 ## 19. My Engagement
@@ -659,9 +663,10 @@ only** (archived projects appear only under the table's "All" tab).
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
   sprint (shown once there are at least two), and active projects by stage.
 
-## 21. Reminders
+## 21. My Work
 
-Super Admin, Admin, and PM only (a PM sees their own projects). Everything
+Super Admin, Admin, and PM only (a PM sees their own projects). Formerly
+"Reminders"; old links redirect here. Everything
 overdue or due within 7 days from: checklist items (not done, with a planned
 date, **excluding recurring cadence items**), action items, **overdue
 High/Extreme dependencies** (overdue only), open presales
@@ -684,21 +689,25 @@ and stale presales opportunities. Overdue first, then soonest.
     Admin, Management, PM) with no People record — clients and guests don't
     need one.
 - **People** — the registry every owner field picks from: name and title,
-  email and phone, linked portal account, **rate role** and **competency**
+  email and phone, linked portal account and **competency**
   (figures visible to Super Admin only — the numbers never leave the server
-  for anyone else). Also manages the role rate card and competency
-  multipliers. Super Admin edits; Admin, Management, PM read.
+  for anyone else). Also manages the competency multipliers. Super Admin
+  edits; Admin, Management, PM read.
   - An unlinked person with a matching account (same email, else the only
     same-name account) shows **Link to …?** — one click links them.
   - **Delete** asks first and says what goes with it (engagements, owned
     items lose their owner). Someone with logged sprint hours can't be
-    deleted — those hours are cost history.
-  - Deleting a rate role or competency asks first and says how many people
-    use it.
+    deleted — those hours feed sprint actuals.
+  - Deleting a competency asks first and says how many people use it.
 - **Checklist Template** — the master items new projects (and presales
   opportunities) are seeded from; editing affects **future** projects only.
-  Per item: text, **checkpoint** label, and the **↻ recurring** toggle.
-  Add, reorder, delete; export to Excel.
+  Per item: text, the **↻ recurring** toggle, and under
+  the text its **due rule** (N days after/before the project start or end, or
+  no automatic date), **default owner** role, and the **project types** it's
+  N/A for. Add, reorder, delete; export to Excel.
+- **Jobs & Email** (Super Admin) — whether the scheduler and email are on,
+  each background job's schedule and last result, **Run now**, the last 100
+  runs, and **Send me a test email**.
 - **Audit Log** — every write across the portal, filterable by project,
   actor, and action.
 
@@ -737,17 +746,14 @@ including the project roles that follow a role change.
 | **Open high risk** | Type Risk or Issue (not Opportunity), status Open/Monitoring/Realized, score ≥ 6 |
 | **CR amount** | Billable man-days × rate |
 | **Paid CR value** | Sum of CR amounts where type is Paid and status is Approved, In Progress or Completed |
-| **Budget Tracker PV / EV** | Cumulative committed / earned story points across **closed** sprints ÷ baseline × contract value |
-| **Budget Tracker margin** | (EV − cumulative actual cost) ÷ EV — EV is contract price, AC is role-rate cost (testing only; replaces the old dollar CPI) |
 | **Overlap conflict** | Two+ engagements ≥ 60% on different projects with overlapping dates |
 
 ## 25. Quick answers to "why can't I see X?"
 
-- **"I can't see Risk/Budget/CR."** You're probably a Client on default
-  access. Ask a Super Admin to widen your access on the Team tab. Budget
-  Tracker is Super Admin only for everyone.
+- **"I can't see Risk/CR."** You're probably a Client on default
+  access. Ask a Super Admin to widen your access on the Team tab.
 - **"I can only view, not edit."** Admin (TPM) and Management are
-  read-only by design (Admin writes through Escalations/Override); Client and
+  read-only by design (Admin writes by escalating, or through Override); Client and
   Guest depend on their module access.
 - **"I can't open this project."** PM/Client/Guest need membership on the
   project's Team tab.
@@ -756,12 +762,63 @@ including the project roles that follow a role change.
   which.
 - **"My recurring item isn't counted."** By design — cadence items never
   count toward progress. Update its **Last done** date instead.
-- **"Where did the milestones from the checklist go?"** Checklist tags are
-  **checkpoints**. Client milestones are added on Milestones & Payments.
+- **"Where did the Budget Tracker, Escalations tab or checkpoint labels go?"**
+  Removed in the December 2026 cleanup: budgets live in the separate budget
+  portal, escalation is a flag on risks and action items (§16), and client
+  milestones are added on Milestones & Payments.
 - **"Why is Health red when the project feels fine?"** Hover the health
   badge or read the reasons under the Health tile — it's either an open high
   risk or issue (Risk & CR → Risk Register, "Open — high") or SPI below 0.9.
-- **"I get no reminders."** Only Super Admin, Admin, and PM get them, and
-  only for items that have a date.
+- **"My Work is empty / I'm not in My Work."** Only Super Admin, Admin, and
+  PM have it, and only items with a date appear.
 - **"I can't permanently delete something."** Only a Super Admin can, and
   only after it's been soft-deleted.
+
+## 26. Setup tab
+
+Project tab for the project's **PM** and **Super Admin** only (hidden from
+everyone else). It turns the template's due rules and owner roles into this
+project's dates and owners.
+
+- **Dates and project type** — start date, end date, project type (VR, AR,
+  WebXR, Non-XR), practice area, technology. Moving a date offers **Save and
+  move N items**: every not-started, dated one-off item moves by the same
+  number of days (items timed from the start follow the start date; items timed
+  from the end follow the end date). **Save dates only** leaves them.
+  Changing the project type marks untouched items it excludes as N/A (with the
+  reason QMS needs) and restores items an earlier type had marked.
+- **Key people** — one person per role. Picking someone adds them to the
+  Engagement list and gives them that role's open items that are unassigned or
+  still with the previous person; items reassigned by hand keep their owner.
+  One person can hold several roles.
+- **Fill empty dates and owners** — shows how many not-started items can get a
+  date or an owner, and fills them. Never overwrites.
+- **Start from a past project** — copies client milestones (names, types,
+  acceptance criteria, payment %), the WBS skeleton (WBS #, titles, story
+  points), open risks and PM Plan text from a project you can open. Each part
+  copies only into an empty section, without dates, progress, owners,
+  invoices or sign-offs.
+
+Due-date maths: planned date = start (or end) + the rule's days. Rules are
+written for a ~4-month project; a shorter project compresses them in
+proportion (never below a quarter) so the order of stages still fits.
+
+## 27. Alerts, email digest and calendar
+
+- **Alerts** (bell at the top of the sidebar, every role) — something that
+  needs you straight away: a risk or issue becomes an **open high** (alerts the
+  project's PMs and the risk's owner), a **client milestone goes overdue**, or
+  a **High/Extreme dependency passes its expected date** (both alert the
+  project's PMs, once per due date), or a risk or action item is **escalated**
+  (alerts the PMs and its owner). Mark one or all as read.
+- **Daily digest** — one email each working morning (not Friday or Saturday)
+  with your overdue items and what's due in the next 7 days; nothing on a day
+  with nothing due. On by default for PMs and for anyone who owns items; off by
+  default for Super Admin and TPM.
+- **Settings** (sidebar footer) — turn the digest and alert emails on or off,
+  and create a private **calendar link** to subscribe to in Outlook (Add
+  calendar → Subscribe from web). It shows open checklist items, milestones and
+  action items on projects you manage, plus anything assigned to you, and
+  updates by itself. Replace or turn off the link if it leaks.
+- Email needs the server's SMTP settings (Admin → Jobs & Email says whether
+  it's on). Without them, alerts still appear in the portal.

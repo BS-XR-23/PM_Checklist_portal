@@ -33,7 +33,6 @@ function revalidateDelivery(projectId: string) {
   revalidatePath(`/projects/${projectId}/delivery`);
   revalidatePath(`/projects/${projectId}/delivery/tasks`);
   revalidatePath(`/projects/${projectId}/delivery/sprints`);
-  revalidatePath(`/projects/${projectId}/budget`);
   revalidatePath(`/projects/${projectId}/dashboard`);
 }
 
@@ -476,7 +475,7 @@ export async function renameSprint(id: string, _projectId: string, name: string)
 export async function closeSprint(id: string, _projectId: string) {
   const existing = await prisma.sprint.findUniqueOrThrow({
     where: { id },
-    include: { tasks: { include: { person: { include: { roleRate: true } } } } },
+    include: { tasks: { include: { person: true } } },
   });
   const user = await requireModuleWrite(existing.projectId, "DELIVERY");
 
@@ -496,8 +495,6 @@ export async function closeSprint(id: string, _projectId: string) {
     pctComplete: e.pctComplete,
     sprintOwnHours: e.sprintOwnHours,
     competencyMultiplier: e.competencyMultiplier,
-    manDayRate: e.manDayRate,
-    roleName: e.roleName,
   }));
 
   await prisma.sprint.update({
@@ -663,7 +660,7 @@ export async function deleteSprint(id: string, _projectId: string) {
 export async function assignTaskToSprint(taskId: string, sprintId: string | null, _projectId: string) {
   const task = await prisma.wbsTask.findUniqueOrThrow({
     where: { id: taskId },
-    include: { person: { include: { roleRate: true } } },
+    include: { person: true },
   });
 
   if (sprintId === task.sprintId) return; // already exactly here — nothing to do

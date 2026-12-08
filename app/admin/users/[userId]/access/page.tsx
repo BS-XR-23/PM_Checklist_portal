@@ -8,14 +8,10 @@ import { AppShell } from "@/components/layout/app-shell";
 import { avatarColorFromString, tagPillStyle } from "@/lib/colors";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
-import { OversightEditor } from "./oversight-editor";
 
 export const dynamic = "force-dynamic";
 
-// BUDGET_TRACKER is Admin-only regardless of membership (lib/rbac-core.ts),
-// so showing it per-project would always read NONE — same exclusion the
-// Team tab's module grid already makes.
-const REPORT_MODULES = ALL_MODULES.filter((m) => m !== "BUDGET_TRACKER");
+const REPORT_MODULES = ALL_MODULES;
 
 const ACCESS_LEVEL_STYLE: Record<AccessLevel, { bg: string; text: string }> = {
   NONE: { bg: "#F1F5F9", text: "#94A3B8" },
@@ -41,27 +37,12 @@ export default async function UserAccessPage({ params }: { params: { userId: str
   // Super Admin edits; Admin (TPM) and PM can view read-only — Management
   // (PROGRAM_MANAGER) gets no access to this admin screen at all.
   if (currentUser.role !== "ADMIN" && currentUser.role !== "TPM" && currentUser.role !== "PM") redirect("/projects");
-  const canEdit = currentUser.role === "ADMIN";
 
   const targetUser = await prisma.user.findUnique({
     where: { id: params.userId },
     include: { memberships: { include: { project: true, permissions: true }, orderBy: { createdAt: "asc" } } },
   });
   if (!targetUser) notFound();
-
-  const isProgramManager = targetUser.role === "PROGRAM_MANAGER";
-  const [oversightRows, allProjects] = isProgramManager
-    ? await Promise.all([
-        prisma.programOversight.findMany({
-          where: { programManagerId: targetUser.id },
-          include: { project: true },
-          orderBy: { createdAt: "asc" },
-        }),
-        prisma.project.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" } }),
-      ])
-    : [[], []];
-  const overseenProjectIds = new Set(oversightRows.map((r) => r.projectId));
-  const assignableProjects = allProjects.filter((p) => !overseenProjectIds.has(p.id));
 
   const rolePill = tagPillStyle(targetUser.role);
 
@@ -72,9 +53,9 @@ export default async function UserAccessPage({ params }: { params: { userId: str
     targetUser.role === "ADMIN"
       ? "Full write access on every project and every module — the only role that can manage Users, People, Checklist Templates, and the global Audit Log."
       : targetUser.role === "TPM"
-        ? "Read-only on every project's delivery modules (Budget Tracker excluded), for every project — no membership row needed. Also read-only on Users and People (rates hidden). Write access is limited to their own Escalations tab, plus the audited Override control on checklist items."
+        ? "Read-only on every project's delivery modules, for every project — no membership row needed. Also read-only on Users and People. Write access is limited to escalating risks, issues and action items, plus the audited Override control on checklist items."
         : targetUser.role === "PROGRAM_MANAGER"
-          ? "Read-only drill-down into every project's delivery modules, except Decision Log and Action Items (off limits, same as Escalations/Activity/Budget Tracker) — no membership row needed. Also read-only on People (rates hidden), but no access to Users at all."
+          ? "Read-only drill-down into every project's delivery modules, except Decision Log and Action Items (off limits, same as Activity) — no membership row needed. Also read-only on People, but no access to Users at all."
           : null;
 
   return (
@@ -113,14 +94,6 @@ export default async function UserAccessPage({ params }: { params: { userId: str
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <h2 className="text-sm font-semibold text-slate-900 mb-1">Effective access</h2>
             <p className="text-sm text-slate-600">{blanketNote}</p>
-            {isProgramManager && (
-              <OversightEditor
-                programManagerId={targetUser.id}
-                overseen={oversightRows.map((r) => ({ id: r.id, projectId: r.projectId, projectName: r.project.name }))}
-                assignableProjects={assignableProjects.map((p) => ({ id: p.id, name: p.name }))}
-                canEdit={canEdit}
-              />
-            )}
           </div>
         ) : (
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">

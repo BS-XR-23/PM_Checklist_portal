@@ -56,16 +56,14 @@ describe("computeModuleAccess — role x module matrix", () => {
     }
   });
 
-  it("TPM gets READ_FULL on every module except Budget Tracker (Admin-only), never WRITE through the normal path", () => {
+  it("TPM gets READ_FULL on every module, never WRITE through the normal path", () => {
     for (const m of ALL_MODULES) {
-      if (m === "BUDGET_TRACKER") continue;
       expect(computeModuleAccess("TPM", null, m)).toBe("READ_FULL");
     }
-    expect(computeModuleAccess("TPM", null, "BUDGET_TRACKER")).toBe("NONE");
   });
 
-  it("PROGRAM_MANAGER gets READ_FULL on every module except Decision Log, Action Items, and Budget Tracker", () => {
-    const excluded: ModuleName[] = ["DECISION_LOG", "ACTION_ITEMS", "BUDGET_TRACKER"];
+  it("PROGRAM_MANAGER gets READ_FULL on every module except Decision Log and Action Items", () => {
+    const excluded: ModuleName[] = ["DECISION_LOG", "ACTION_ITEMS"];
     for (const m of ALL_MODULES) {
       const expected = excluded.includes(m) ? "NONE" : "READ_FULL";
       expect(computeModuleAccess("PROGRAM_MANAGER", null, m)).toBe(expected);
@@ -74,13 +72,11 @@ describe("computeModuleAccess — role x module matrix", () => {
     }
   });
 
-  it("PM gets WRITE on every module of their assigned project except Budget Tracker (Admin-only), NONE without membership", () => {
+  it("PM gets WRITE on every module of their assigned project, NONE without membership", () => {
     for (const m of ALL_MODULES) {
-      if (m === "BUDGET_TRACKER") continue;
       expect(computeModuleAccess("PM", membership("PM"), m)).toBe("WRITE");
       expect(computeModuleAccess("PM", null, m)).toBe("NONE");
     }
-    expect(computeModuleAccess("PM", membership("PM"), "BUDGET_TRACKER")).toBe("NONE");
   });
 
   it("a PM membership stops writing once the person's global role drops below PM", () => {
@@ -90,14 +86,6 @@ describe("computeModuleAccess — role x module matrix", () => {
     }
   });
 
-  it("Budget Tracker is Admin-only regardless of role, membership, or per-user permission overrides", () => {
-    expect(computeModuleAccess("ADMIN", null, "BUDGET_TRACKER")).toBe("WRITE");
-    expect(computeModuleAccess("TPM", null, "BUDGET_TRACKER")).toBe("NONE");
-    expect(computeModuleAccess("PM", membership("PM"), "BUDGET_TRACKER")).toBe("NONE");
-    // Even an explicit CLIENT permission override granting WRITE can't get through the special-case.
-    const mem = membership("CLIENT", [{ module: "BUDGET_TRACKER", access: "WRITE" }]);
-    expect(computeModuleAccess("CLIENT", mem, "BUDGET_TRACKER")).toBe("NONE");
-  });
 
   it("CLIENT/LIMITED get NONE for any module with no explicit permission row (secure by default)", () => {
     expect(computeModuleAccess("CLIENT", membership("CLIENT", []), "MILESTONES")).toBe("NONE");
@@ -127,11 +115,10 @@ describe("computeModuleAccess — role x module matrix", () => {
 });
 
 describe("DEFAULT_CLIENT_PERMISSIONS", () => {
-  it("locks down Risk Register, CR Log, Budget Tracker, and PM Plan by default", () => {
+  it("locks down Risk Register, CR Log, and PM Plan by default", () => {
     const byModule = Object.fromEntries(DEFAULT_CLIENT_PERMISSIONS.map((p) => [p.module, p.access]));
     expect(byModule.RISK_REGISTER).toBe("NONE");
     expect(byModule.CR_LOG).toBe("NONE");
-    expect(byModule.BUDGET_TRACKER).toBe("NONE");
     expect(byModule.PM_PLAN).toBe("NONE");
   });
 
@@ -152,10 +139,10 @@ describe("DEFAULT_CLIENT_PERMISSIONS", () => {
 });
 
 describe("DEFAULT_LIMITED_PERMISSIONS", () => {
-  it("grants READ_LIMITED on every module except Budget Tracker (Admin-only regardless)", () => {
+  it("grants READ_LIMITED on every module", () => {
     const byModule = Object.fromEntries(DEFAULT_LIMITED_PERMISSIONS.map((p) => [p.module, p.access]));
     for (const m of ALL_MODULES) {
-      expect(byModule[m]).toBe(m === "BUDGET_TRACKER" ? "NONE" : "READ_LIMITED");
+      expect(byModule[m]).toBe("READ_LIMITED");
     }
   });
 
@@ -175,17 +162,10 @@ describe("ACCESS_PRESETS", () => {
     }
   });
 
-  it("never sets BUDGET_TRACKER to anything but NONE — it's Admin-only regardless of what's stored", () => {
-    for (const preset of ACCESS_PRESETS) {
-      const budget = preset.permissions.find((p) => p.module === "BUDGET_TRACKER");
-      expect(budget?.access).toBe("NONE");
-    }
-  });
-
-  it("'full-visibility' grants READ_FULL everywhere except Budget Tracker", () => {
+  it("'full-visibility' grants READ_FULL everywhere", () => {
     const preset = ACCESS_PRESETS.find((p) => p.key === "full-visibility")!;
     for (const p of preset.permissions) {
-      expect(p.access).toBe(p.module === "BUDGET_TRACKER" ? "NONE" : "READ_FULL");
+      expect(p.access).toBe("READ_FULL");
     }
   });
 

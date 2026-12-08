@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireModuleAccess, getModuleAccess } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
 import { SubNav } from "@/components/ui/sub-nav";
 import { PageGuide } from "@/components/ui/page-guide";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -8,11 +8,14 @@ import { summarizeRisks, sortRisks } from "@/lib/risks";
 import { RiskList } from "./risk-list";
 
 export default async function RiskRegisterPage({ params }: { params: { projectId: string } }) {
-  const [access, crAccess] = await Promise.all([
+  const [access, crAccess, user] = await Promise.all([
     requireModuleAccess(params.projectId, "RISK_REGISTER", "READ_LIMITED"),
     getModuleAccess(params.projectId, "CR_LOG"),
+    requireUser(),
   ]);
   const canWrite = access === "WRITE";
+  // Escalating is the TPM's write path, and the PM's and Super Admin's.
+  const canEscalate = user.role === "TPM" || ((user.role === "ADMIN" || user.role === "PM") && canWrite);
   // Read Limited hides Notes (docs/USER_GUIDE.md §3) — stripped here, not
   // just hidden in the browser.
   const notesHidden = access === "READ_LIMITED";
@@ -30,7 +33,12 @@ export default async function RiskRegisterPage({ params }: { params: { projectId
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
   ]);
   const risks = sortRisks(
-    rawRisks.map(({ ownerPerson, ...r }) => ({ ...r, ownerPersonName: ownerPerson?.name ?? null, notes: notesHidden ? null : r.notes }))
+    rawRisks.map(({ ownerPerson, escalatedAt, escalatedBy, escalationNote, ...r }) => ({
+      ...r,
+      ownerPersonName: ownerPerson?.name ?? null,
+      notes: notesHidden ? null : r.notes,
+      escalation: escalatedAt ? { at: escalatedAt.toISOString(), by: escalatedBy, note: notesHidden ? null : escalationNote } : null,
+    }))
   );
   const s = summarizeRisks(risks);
 
@@ -80,7 +88,7 @@ export default async function RiskRegisterPage({ params }: { params: { projectId
         <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-slate-100 text-slate-500" label="Closed" value={String(s.closed)} subtitle="mitigated, closed, not pursued" />
       </div>
 
-      <RiskList projectId={params.projectId} rows={risks} canWrite={canWrite} people={people} />
+      <RiskList projectId={params.projectId} rows={risks} canWrite={canWrite} canEscalate={canEscalate} people={people} />
     </div>
   );
 }

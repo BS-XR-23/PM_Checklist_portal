@@ -11,9 +11,7 @@ import { ACCESS_PRESETS, ALL_MODULES as RBAC_ALL_MODULES } from "@/lib/rbac-core
 import { removeProjectMember, setModulePermission, applyAccessPreset } from "./team-actions";
 
 // The grid is laid out by the project tab each module lives under, with the
-// names people see on screen — not the internal enum names. BUDGET_TRACKER
-// is left out: it's Super-Admin-only (lib/rbac-core.ts computeModuleAccess),
-// so a per-member setting for it would be ignored.
+// names people see on screen — not the internal enum names.
 const MODULE_GROUPS: { tab: string; modules: { module: ModuleName; label: string }[] }[] = [
   { tab: "Dashboard", modules: [{ module: "DASHBOARD", label: "Dashboard" }] },
   {
@@ -55,7 +53,7 @@ const MODULE_GROUPS: { tab: string; modules: { module: ModuleName; label: string
 // Anything added to lib/rbac-core.ts's ALL_MODULES but not placed above
 // still shows up (under "Other") rather than silently missing from the grid.
 const GROUPED = new Set(MODULE_GROUPS.flatMap((g) => g.modules.map((m) => m.module)));
-const UNGROUPED = RBAC_ALL_MODULES.filter((m) => m !== "BUDGET_TRACKER" && !GROUPED.has(m));
+const UNGROUPED = RBAC_ALL_MODULES.filter((m) => !GROUPED.has(m));
 const GROUPS = UNGROUPED.length
   ? [...MODULE_GROUPS, { tab: "Other", modules: UNGROUPED.map((m) => ({ module: m, label: m.replace(/_/g, " ").toLowerCase() })) }]
   : MODULE_GROUPS;

@@ -21,10 +21,6 @@ export default async function ChecklistPage({ params }: { params: { projectId: s
 
   const active = CHECKLIST_TYPE_BY_ROUTE[params.type];
   if (!active) notFound();
-  // Development Checklist only shows inside Delivery, not the general
-  // Checklist tab — send anyone who lands here (bookmark, typed URL) to its
-  // real home instead of rendering it under this tab's chrome.
-  if (!active.inGeneralChecklistNav) redirect(`/projects/${params.projectId}/delivery/checklist`);
 
   const [access, user] = await Promise.all([requireModuleAccess(params.projectId, active.moduleName, "READ_LIMITED"), getCurrentUser()]);
 
@@ -49,7 +45,7 @@ export default async function ChecklistPage({ params }: { params: { projectId: s
           points={[
             <>Set a <strong>Planned Date</strong> on each item — a late item gets a red &ldquo;N days late&rdquo; flag, and the <strong>Overdue</strong> tile shows just those. Marking it <strong>Completed</strong> fills today as the Actual Date if it&apos;s empty.</>,
             <>Marking an item <strong>Not Applicable</strong> removes it from the completion % entirely — it counts as out of scope, not as incomplete.</>,
-            <>A <strong>Checkpoint</strong> label marks an internal step (e.g. DoR Approved) — no payment. Client milestones and payments live on <strong>Milestones &amp; Payments</strong>.</>,
+            <>Client milestones and payments live on <strong>Milestones &amp; Payments</strong>, not here.</>,
             <>In Ongoing cadence, use <strong>Log</strong> each time an activity happens, with a link to the evidence.</>,
             ...(user && canViewQms(user.role)
               ? [<>An item with a <strong>QMS</strong> badge feeds the QMS Audit tab. It counts as done once it&apos;s Completed with an owner, actual date and link.</>]

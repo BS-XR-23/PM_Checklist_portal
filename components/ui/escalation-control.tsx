@@ -1,0 +1,43 @@
+"use client";
+
+import { useTransition } from "react";
+import { setEscalation, type EscalationKind } from "@/app/projects/[projectId]/escalation-actions";
+
+export type EscalationInfo = { at: string; by: string | null; note: string | null } | null;
+
+/** "Escalated" pill, plus Escalate / De-escalate for the PM, TPM and Super Admin. */
+export function EscalationControl({ kind, id, escalation, canEscalate }: { kind: EscalationKind; id: string; escalation: EscalationInfo; canEscalate: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const when = escalation ? new Date(escalation.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {escalation && (
+        <span
+          className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700"
+          title={`Escalated ${when}${escalation.by ? ` by ${escalation.by}` : ""}${escalation.note ? `: ${escalation.note}` : ""}`}
+        >
+          Escalated
+        </span>
+      )}
+      {canEscalate && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (escalation) {
+              if (window.confirm("De-escalate this item?")) startTransition(() => setEscalation(kind, id, false));
+              return;
+            }
+            const note = window.prompt("Escalate: what needs attention? (optional)");
+            if (note === null) return;
+            startTransition(() => setEscalation(kind, id, true, note));
+          }}
+          className="text-[11px] font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+        >
+          {escalation ? "De-escalate" : "Escalate"}
+        </button>
+      )}
+    </span>
+  );
+}

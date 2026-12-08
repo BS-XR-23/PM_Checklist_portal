@@ -484,7 +484,6 @@ function RowActionsMenu({ projectId }: { projectId: string }) {
     { label: "View Dashboard", href: `/projects/${projectId}/dashboard` },
     { label: "View Risks", href: `/projects/${projectId}/risks` },
     { label: "View Dependencies", href: `/projects/${projectId}/dependencies` },
-    { label: "View Budget", href: `/projects/${projectId}/budget` },
     { label: "View Delivery", href: `/projects/${projectId}/delivery` },
   ];
 

@@ -5,7 +5,7 @@ import { canViewQms } from "@/lib/qms";
 
 /** The Checklist tab's sub-nav: the checklists this viewer can open, plus QMS Audit when allowed. */
 export async function checklistSubNavOptions(projectId: string) {
-  const generalTypes = CHECKLIST_TYPES.filter((c) => c.inGeneralChecklistNav);
+  const generalTypes = CHECKLIST_TYPES;
   const [accesses, counts, user, pmAccess] = await Promise.all([
     Promise.all(generalTypes.map((c) => getModuleAccess(projectId, c.moduleName))),
     prisma.checklistItem.groupBy({ by: ["type"], where: { projectId }, _count: true }),

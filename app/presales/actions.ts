@@ -6,6 +6,10 @@ import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireUser, writeAudit, type CurrentUser } from "@/lib/rbac";
 import { createProject } from "@/lib/create-project";
+import { USD_TO_BDT_RATE } from "@/lib/presales-stage";
+import { guessProjectType, type KeyPeople } from "@/lib/schedule";
+import { normalizeLink } from "@/lib/checklist";
+import { escapeHtml } from "@/lib/email-templates";
 import type { PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType } from "@prisma/client";
 
 // Presales isn't a module of a project — it's its own entity — so
@@ -284,11 +288,54 @@ export async function winPresalesProject(id: string) {
     throw new Error("Only an open opportunity can be marked Won.");
   }
 
+  // Hand-off: everything the deal already knows starts the project, so the
+  // delivery PM doesn't re-type it (Zero-cost plan, Phase 1).
+  // The deal owner becomes the project's PM when their account is a PM.
+  const dealOwner = existing.dealOwnerPersonId
+    ? await prisma.person.findUnique({ where: { id: existing.dealOwnerPersonId }, select: { id: true, user: { select: { id: true, role: true, isActive: true, email: true } } } })
+    : null;
+  const ownerIsPm = !!dealOwner?.user && dealOwner.user.role === "PM" && dealOwner.user.isActive;
+  const keyPeople: KeyPeople = ownerIsPm && dealOwner ? { PM: dealOwner.id } : {};
+  // Contract value is kept in USD (the projects list and Portfolio sum it as
+  // dollars), so a BDT estimate is converted at the pipeline's fixed rate.
+  const contractValue =
+    existing.estimatedValueCurrency === "BDT" ? Math.round(((existing.estimatedValue ?? 0) / USD_TO_BDT_RATE) * 100) / 100 : existing.estimatedValue ?? 0;
+
   const project = await createProject({
     name: existing.name,
     client: existing.client ?? undefined,
-    contractValue: existing.estimatedValue ?? 0,
+    contractValue,
+    startDate: existing.startDate,
+    practiceArea: existing.practiceArea,
+    technology: existing.technology,
+    projectType: guessProjectType(existing.technology, existing.name, existing.description),
+    keyPeople,
   });
+
+  if (ownerIsPm && dealOwner?.user) {
+    await prisma.projectMembership.create({ data: { userId: dealOwner.user.id, projectId: project.id, role: "PM" } });
+    await writeAudit({
+      actor: user,
+      projectId: project.id,
+      action: "create",
+      entityType: "ProjectMembership",
+      summary: `Added the deal owner (${dealOwner.user.email}) to the project as PM`,
+    });
+  }
+  // The presales folder is the initiation evidence for "collect RFP, proposal,
+  // contract… in the project repository" (QMS Q2). Evidence only — the PM
+  // still marks the item done once the repository is complete.
+  const folder = normalizeLink(existing.presaleFolderLink);
+  if (folder) {
+    await prisma.checklistItem.updateMany({ where: { projectId: project.id, type: "PM", qmsRefs: { has: "Q2" }, link: null }, data: { link: folder } });
+  }
+  // The deal's description seeds the PM Plan's in-scope text.
+  if (existing.description?.trim()) {
+    await prisma.pMPlan.updateMany({
+      where: { projectId: project.id, charterScopeIn: null },
+      data: { charterScopeIn: existing.description.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p.trim()).replace(/\n/g, "<br>")}</p>`).join("") },
+    });
+  }
 
   // Everything already discussed/decided during the pitch should be sitting
   // there for the delivery PM on day one, not left behind in the presales

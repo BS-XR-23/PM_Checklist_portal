@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/rbac";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
 import { CHECKLIST_TYPES, templateStagesFor } from "@/lib/checklist-types";
+import { OWNER_ROLE_LABELS, PROJECT_TYPE_LABELS, isOwnerRole, isProjectType } from "@/lib/schedule";
 
 function xlsxResponse(buffer: Buffer, filename: string): NextResponse {
   return new NextResponse(new Uint8Array(buffer), {
@@ -48,8 +49,13 @@ export async function GET(req: NextRequest) {
           "#": `${stageIdx + 1}.${itemIdx + 1}`,
           Section: stage,
           "Item Text": item.itemText,
-          Checkpoint: item.milestoneName ?? "",
-          Type: item.isRecurring ? "Recurring" : item.milestoneName ? "Checkpoint" : "Task",
+          Type: item.isRecurring ? "Recurring" : "Task",
+          Due:
+            item.dueAnchor && item.dueOffsetDays !== null
+              ? `${Math.abs(item.dueOffsetDays)} days ${item.dueOffsetDays < 0 ? "before" : "after"} project ${item.dueAnchor === "START" ? "start" : "end"}`
+              : "",
+          "Default Owner": isOwnerRole(item.ownerRole) ? OWNER_ROLE_LABELS[item.ownerRole] : "",
+          "N/A For": item.notApplicableFor.filter(isProjectType).map((t) => PROJECT_TYPE_LABELS[t]).join(", "),
         });
       });
   });
