@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { createProjectAction } from "./actions";
+import { OWNER_ROLES, OWNER_ROLE_LABELS, PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -12,7 +13,15 @@ const labelClass = "block text-xs font-medium text-slate-600 mb-1";
  * creates is read from the live Checklist Template (checklistSummary), not
  * hard-coded counts that drift when the template is edited.
  */
-export function NewProjectDialog({ pmUsers, checklistSummary }: { pmUsers: { id: string; name: string }[]; checklistSummary: string }) {
+export function NewProjectDialog({
+  pmUsers,
+  people,
+  checklistSummary,
+}: {
+  pmUsers: { id: string; name: string }[];
+  people: { id: string; name: string; title: string | null }[];
+  checklistSummary: string;
+}) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +58,7 @@ export function NewProjectDialog({ pmUsers, checklistSummary }: { pmUsers: { id:
                 }
               })
             }
-            className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+            className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
           >
             <div>
               <h2 id="new-project-title" className="text-lg font-semibold text-slate-900">
@@ -88,6 +97,52 @@ export function NewProjectDialog({ pmUsers, checklistSummary }: { pmUsers: { id:
               </select>
               {pmUsers.length === 0 && <p className="mt-1 text-[11px] text-slate-400">No active users with the PM role yet — add one in Admin → Users.</p>}
             </div>
+
+            <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Schedule and team</legend>
+              <p className="text-xs text-slate-500">
+                Fill these in and every checklist item gets its planned date and owner straight away. All optional; you can set them later on the project&apos;s
+                Setup tab.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className={labelClass}>Start date</label>
+                  <input name="startDate" type="date" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>End date</label>
+                  <input name="endDate" type="date" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Project type</label>
+                  <select name="projectType" defaultValue="" className={inputClass}>
+                    <option value="">Not set</option>
+                    {PROJECT_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {PROJECT_TYPE_LABELS[t]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {OWNER_ROLES.map((role) => (
+                  <div key={role}>
+                    <label className={labelClass}>{OWNER_ROLE_LABELS[role]}</label>
+                    <select name={`key_${role}`} defaultValue="" className={inputClass}>
+                      <option value="">{role === "PM" ? "The PM above (if linked to a person)" : "Not yet"}</option>
+                      {people.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                          {p.title ? ` — ${p.title}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              {people.length === 0 && <p className="text-[11px] text-slate-400">No people yet — add them in Admin → People.</p>}
+            </fieldset>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 

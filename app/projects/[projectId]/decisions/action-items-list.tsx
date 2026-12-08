@@ -6,6 +6,7 @@ import { InlineText, InlineDate } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { formatDate, formatShortDate, toDateInputValue } from "@/lib/format";
 import { createActionItem, updateActionItem, deleteActionItem } from "../action-items/action-item-actions";
+import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
 
 export type ActionItemData = {
   id: string;
@@ -16,6 +17,7 @@ export type ActionItemData = {
   dueDate: Date | null;
   status: string;
   notes: string | null;
+  escalation: EscalationInfo;
 };
 
 const DAY_MS = 86_400_000;
@@ -35,11 +37,14 @@ export function ActionItemsList({
   projectId,
   items,
   canWrite,
+  canEscalate = false,
   people,
 }: {
   projectId: string;
   items: ActionItemData[];
   canWrite: boolean;
+  /** PM, TPM or Super Admin — escalation is the TPM's write path. */
+  canEscalate?: boolean;
   people: { id: string; name: string }[];
 }) {
   const [showDone, setShowDone] = useState(false);
@@ -73,7 +78,7 @@ export function ActionItemsList({
 
       <ul className="divide-y divide-slate-100">
         {open.map((item) => (
-          <ActionRow key={item.id} projectId={projectId} item={item} canWrite={canWrite} people={people} today={today} />
+          <ActionRow key={item.id} projectId={projectId} item={item} canWrite={canWrite} canEscalate={canEscalate} people={people} today={today} />
         ))}
         {open.length === 0 && <li className="px-5 py-4 text-sm text-slate-400">Nothing open{done.length ? " — everything's done." : "."}</li>}
       </ul>
@@ -86,7 +91,7 @@ export function ActionItemsList({
           {showDone && (
             <ul className="divide-y divide-slate-100 border-t border-slate-100">
               {done.map((item) => (
-                <ActionRow key={item.id} projectId={projectId} item={item} canWrite={canWrite} people={people} today={today} />
+                <ActionRow key={item.id} projectId={projectId} item={item} canWrite={canWrite} canEscalate={canEscalate} people={people} today={today} />
               ))}
             </ul>
           )}
@@ -100,12 +105,14 @@ function ActionRow({
   projectId,
   item,
   canWrite,
+  canEscalate,
   people,
   today,
 }: {
   projectId: string;
   item: ActionItemData;
   canWrite: boolean;
+  canEscalate: boolean;
   people: { id: string; name: string }[];
   today: number;
 }) {
@@ -138,6 +145,9 @@ function ActionRow({
           <InlineText value={item.description} onSave={(v) => updateActionItem(item.id, projectId, { description: v })} />
         ) : (
           <p className={clsx("text-sm", isDone ? "text-slate-400 line-through" : "font-medium text-slate-800")}>{item.description}</p>
+        )}
+        {(item.escalation || (canEscalate && !isDone)) && (
+          <EscalationControl kind="action" id={item.id} escalation={item.escalation} canEscalate={canEscalate && !isDone} />
         )}
 
         {canWrite && !isDone ? (

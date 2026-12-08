@@ -13,16 +13,14 @@
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
     "create-user": "tsx scripts/create-user.ts",
-    "match-people": "tsx scripts/match-people.ts",
-    "apply-people-matches": "tsx scripts/apply-people-matches.ts",
-    "seed-demo": "tsx scripts/seed-demo.ts",
-    "seed-demo-complete": "tsx scripts/seed-demo-complete.ts",
     "seed-checklist-template": "tsx scripts/seed-checklist-template.ts",
-    "milestone-cleanup": "tsx scripts/milestone-cleanup.ts",
     "test": "vitest run",
     "test:unit": "vitest run lib",
-    "test:isolation": "vitest run tests/isolation.integration.test.ts",
-    "test:resourcing": "vitest run tests/resourcing.integration.test.ts"
+    "test:isolation": "RUN_DB_TESTS=1 vitest run tests/isolation.integration.test.ts",
+    "test:resourcing": "RUN_DB_TESTS=1 vitest run tests/resourcing.integration.test.ts",
+    "test:db": "RUN_DB_TESTS=1 vitest run tests",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke-roles.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -41,6 +39,7 @@
     "docxtemplater": "^3.69.2",
     "next": "14.2.35",
     "next-auth": "^4.24.15",
+    "nodemailer": "^7.0.13",
     "pizzip": "^3.2.0",
     "prisma": "^5.22.0",
     "react": "^18",
@@ -54,6 +53,7 @@
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@types/sanitize-html": "^2.16.1",

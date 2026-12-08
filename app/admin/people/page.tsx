@@ -5,14 +5,12 @@ import { canManagePersonRegistry, canViewPersonRegistry } from "@/lib/resourcing
 import { isCurrentlyActive } from "@/lib/overload";
 import { suggestUserForPerson } from "@/lib/user-rules";
 import { AppShell } from "@/components/layout/app-shell";
-import { IconUsers, IconUserCheck, IconFolder, IconDollar, IconBadge } from "@/components/layout/icons";
+import { IconUsers, IconUserCheck, IconFolder, IconBadge } from "@/components/layout/icons";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { CreatePersonForm } from "./create-person-form";
 import { PeopleDirectory } from "./people-directory";
 import { ImportPeopleButton } from "./import-people-button";
-import { CreateRoleRateForm } from "./create-role-rate-form";
-import { RoleRateRow } from "./role-rate-row";
 import { CreateCompetencyForm } from "./create-competency-form";
 import { CompetencyRow } from "./competency-row";
 
@@ -30,7 +28,7 @@ export default async function AdminPeoplePage() {
   // Admin can actually edit it.
   const canEdit = canManagePersonRegistry(currentUser.role);
 
-  const [people, users, roleRates, competencies] = await Promise.all([
+  const [people, users, competencies] = await Promise.all([
     prisma.person.findMany({
       orderBy: { name: "asc" },
       include: {
@@ -52,17 +50,14 @@ export default async function AdminPeoplePage() {
       },
     }),
     prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, email: true, isActive: true } }),
-    prisma.roleRate.findMany({ orderBy: { roleName: "asc" }, include: { _count: { select: { people: true } } } }),
     prisma.competency.findMany({ orderBy: { level: "asc" }, include: { _count: { select: { people: true } } } }),
   ]);
 
   const linkedUserIds = new Set(people.filter((p) => p.userId).map((p) => p.userId as string));
   const linkableUsers = users.filter((u) => !linkedUserIds.has(u.id)).map(({ id, name, email }) => ({ id, name, email }));
-  // Rates and multipliers are Super Admin-only: strip the numbers here, not
-  // just in the UI, since the rows are serialized to the browser.
-  const visibleRoleRates = roleRates.map((r) => ({ id: r.id, roleName: r.roleName, manDayRate: canEdit ? r.manDayRate : null, peopleCount: r._count.people }));
+  // Multipliers are Super Admin-only: strip the numbers here, not just in
+  // the UI, since the rows are serialized to the browser.
   const visibleCompetencies = competencies.map((c) => ({ id: c.id, level: c.level, multiplier: canEdit ? c.multiplier : null, peopleCount: c._count.people }));
-  const rateOptions = roleRates.map((r) => ({ id: r.id, roleName: r.roleName }));
   const competencyOptions = competencies.map((c) => ({ id: c.id, level: c.level }));
   const activeUnlinkedUsers = users.filter((u) => u.isActive && !linkedUserIds.has(u.id));
 
@@ -80,7 +75,6 @@ export default async function AdminPeoplePage() {
       phone: p.phone,
       linkedUserId: p.userId,
       linkableUsers: rowLinkableUsers,
-      roleRateId: p.roleRateId,
       competencyId: p.competencyId,
       // Structured, not pre-joined into a string — PersonRow renders each as
       // its own badge, one per line: someone staffed across several projects
@@ -102,10 +96,9 @@ export default async function AdminPeoplePage() {
   const totalPeople = people.length;
   const onProject = rows.filter((r) => r.engagements.length > 0).length;
   const linkedAccountCount = linkedUserIds.size;
-  const avgRate = canEdit && roleRates.length > 0 ? roleRates.reduce((sum, r) => sum + r.manDayRate, 0) / roleRates.length : 0;
 
   const statCards = (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <StatTile icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" label="Total People" value={String(totalPeople)} subtitle="All team members" />
       <StatTile
         icon={<IconUserCheck />}
@@ -121,45 +114,11 @@ export default async function AdminPeoplePage() {
         value={String(linkedAccountCount)}
         subtitle="Have a portal login"
       />
-      {canEdit && (
-        <StatTile
-          icon={<IconDollar />}
-          iconWrapClass="bg-amber-50 text-amber-600"
-          label="Avg. Rate"
-          value={`$${avgRate.toFixed(1)}`}
-          subtitle="Avg. man-day rate"
-        />
-      )}
     </div>
   );
 
   const sidebarBottom = (
     <>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-        <SectionHeader icon={<IconDollar />} iconWrapClass="bg-amber-50 text-amber-600" title="Role Rates" className="" />
-        <p className="text-xs text-slate-500">
-          Rates are set by role, not by named person.{!canEdit && " Only Super Admin can see the actual $ figures."}
-        </p>
-        {canEdit && <CreateRoleRateForm />}
-        <div className="rounded-lg border border-slate-100 overflow-hidden">
-          <table className="w-full text-xs table-fixed">
-            <thead>
-              <tr className="text-left font-semibold text-slate-500 bg-slate-50">
-                <th className="px-3 py-2">Role</th>
-                <th className="px-3 py-2 w-20 whitespace-nowrap">Rate</th>
-                {canEdit && <th className="px-3 py-2 w-6" />}
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRoleRates.map((r) => (
-                <RoleRateRow key={r.id} roleRate={r} canEdit={canEdit} />
-              ))}
-            </tbody>
-          </table>
-          {roleRates.length === 0 && <p className="text-xs text-slate-400 p-3">No role rates set yet.</p>}
-        </div>
-      </div>
-
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
         <SectionHeader icon={<IconBadge />} iconWrapClass="bg-violet-50 text-violet-600" title="Competencies" className="" />
         <p className="text-xs text-slate-500">
@@ -213,9 +172,8 @@ export default async function AdminPeoplePage() {
       <main className="p-4 sm:p-6">
         <PeopleDirectory
           statCards={statCards}
-          addPersonForm={canEdit ? <CreatePersonForm linkableUsers={linkableUsers} roleRates={rateOptions} competencies={competencyOptions} /> : null}
+          addPersonForm={canEdit ? <CreatePersonForm linkableUsers={linkableUsers} competencies={competencyOptions} /> : null}
           rows={rows}
-          roleRates={rateOptions}
           competencies={competencyOptions}
           sidebarBottom={sidebarBottom}
           canEdit={canEdit}

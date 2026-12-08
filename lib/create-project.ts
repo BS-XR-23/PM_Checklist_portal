@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_STAKEHOLDER_ROWS, DEFAULT_COMMS_ROWS, DEFAULT_RACI_ROWS } from "@/lib/seed-data";
+import { OWNER_ROLE_LABELS, computePlannedDate, isOwnerRole, isProjectType, profileNaNote, rolesByPerson, type KeyPeople } from "@/lib/schedule";
 
 /**
  * Creates a new project and a fresh instance of all 8 modules: the two
@@ -22,10 +23,20 @@ export async function createProject(input: {
   name: string;
   client?: string;
   contractValue?: number;
-  plannedManDays?: number;
-  plannedStoryPoints?: number;
-  crRate?: number;
+  // Set-up wizard (lib/schedule.ts): with dates and key people, every
+  // checklist item gets its planned date and owner at creation; the project
+  // type marks items that don't apply as N/A.
+  startDate?: Date | null;
+  endDate?: Date | null;
+  projectType?: string | null;
+  practiceArea?: string | null;
+  technology?: string | null;
+  keyPeople?: KeyPeople;
 }) {
+  const startDate = input.startDate ?? null;
+  const endDate = input.endDate ?? null;
+  const projectType = isProjectType(input.projectType) ? input.projectType : null;
+  const keyPeople = input.keyPeople ?? {};
   // Read-only reference data — fetched once, outside the transaction, so a
   // template edit can never hold up (or race inside) project creation.
   const templateItems = await prisma.checklistTemplateItem.findMany({ orderBy: [{ type: "asc" }, { order: "asc" }] });
@@ -37,9 +48,11 @@ export async function createProject(input: {
           name: input.name,
           client: input.client || null,
           contractValue: input.contractValue ?? 0,
-          plannedManDays: input.plannedManDays ?? 0,
-          plannedStoryPoints: input.plannedStoryPoints ?? 0,
-          crRate: input.crRate ?? 0,
+          startDate,
+          endDate,
+          projectType,
+          practiceArea: input.practiceArea || null,
+          technology: input.technology || null,
         },
       });
 
@@ -50,16 +63,34 @@ export async function createProject(input: {
         order: item.order,
         stage: item.stage,
         itemText: item.itemText,
-        // A template milestoneName is a checklist *gate* label (internal
-        // checkpoint), not a client milestone — it no longer spawns a
-        // Milestone/MilestonePayment copy. Client milestones are defined per
-        // project on the Milestones & Payments tab (docs/FIX_PLAN.md, Phase 3).
-        milestoneName: item.milestoneName,
         isRecurring: item.isRecurring,
         qmsRefs: item.qmsRefs,
+        dueAnchor: item.dueAnchor,
+        dueOffsetDays: item.dueOffsetDays,
+        ownerRole: item.ownerRole,
+        notApplicableFor: item.notApplicableFor,
+        plannedDate: item.isRecurring ? null : computePlannedDate(item, startDate, endDate),
+        ownerPersonId: isOwnerRole(item.ownerRole) ? keyPeople[item.ownerRole] ?? null : null,
+        ...(projectType && item.notApplicableFor.includes(projectType) ? { status: "NOT_APPLICABLE", notes: profileNaNote(projectType) } : {}),
       }));
 
       await tx.checklistItem.createMany({ data: checklistItems });
+
+      // Key people join the project's Engagement list (one row per person,
+      // listing every role they hold) so they can be picked as assignees.
+      const people = Array.from(rolesByPerson(keyPeople).entries());
+      if (people.length > 0) {
+        await tx.projectEngagement.createMany({
+          data: people.map(([personId, roles]) => ({
+            projectId: project.id,
+            personId,
+            roleOnProject: roles.map((r) => OWNER_ROLE_LABELS[r]).join(" / "),
+            keyRoles: roles,
+            startDate,
+            endDate,
+          })),
+        });
+      }
 
       const pmPlanId = randomUUID();
       await tx.pMPlan.create({ data: { id: pmPlanId, projectId: project.id } });

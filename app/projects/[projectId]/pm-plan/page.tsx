@@ -13,7 +13,6 @@ import { PlanHeaderMeta } from "@/components/pm-plan/plan-header-meta";
 import { PmPlanSections, type PmPlanSectionData } from "@/components/pm-plan/pm-plan-sections";
 import { PlanField } from "@/components/pm-plan/plan-field";
 import { RichTextView } from "@/components/ui/rich-text-view";
-import { FieldLinkView } from "@/components/pm-plan/field-link-editor";
 import { StakeholdersTable } from "@/components/pm-plan/stakeholders-table";
 import { CommsTable } from "@/components/pm-plan/comms-table";
 import { RaciTable } from "@/components/pm-plan/raci-table";
@@ -22,7 +21,7 @@ import { TimelineTable } from "@/components/pm-plan/timeline-table";
 import { ResourceTable } from "@/components/pm-plan/resource-table";
 import { GateTable } from "@/components/pm-plan/gate-table";
 import { GanttChart } from "@/components/charts/gantt-chart";
-import type { PmPlanLinkableField } from "./pmplan-actions";
+import { AutofillButton } from "./autofill-button";
 
 function milestoneStatusLabel(status: string): string {
   return STATUS_COLORS[status as ItemStatus]?.label ?? status;
@@ -68,7 +67,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
         timelineRows: { orderBy: { order: "asc" } },
         resourceRows: { orderBy: { order: "asc" } },
         gateRows: { orderBy: { order: "asc" } },
-        links: true,
       },
     }),
     // Always fetched, not just for WRITE: Stakeholders' read-only view also
@@ -96,8 +94,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
 
   const projectId = params.projectId;
   const pmPlanId = pmPlan.id;
-  const linkByField = new Map(pmPlan.links.map((l) => [l.field, l.url]));
-  const link = (field: PmPlanLinkableField) => linkByField.get(field) ?? null;
 
   const charterFields = [
     pmPlan.charterObjective,
@@ -159,7 +155,7 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
     hint: "Why this project is needed now, expected ROI, consequences of not proceeding, alignment with org goals.",
     required: true,
     status: statusFromCounts(pmPlan.rationale ? 1 : 0, 1),
-    view: <ReadOnlyField label="Rationale" value={pmPlan.rationale} link={link("rationale")} rich />,
+    view: <ReadOnlyField label="Rationale" value={pmPlan.rationale} rich />,
     edit: canWrite ? (
       <PlanField
         pmPlanId={pmPlanId}
@@ -167,8 +163,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
         field="rationale"
         label="Rationale"
         value={pmPlan.rationale ?? ""}
-        linkField="rationale"
-        linkUrl={link("rationale")}
       />
     ) : undefined,
   });
@@ -210,10 +204,10 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
     view: (
       <div className="space-y-3">
         <ReadOnlyField label="Objective" value={pmPlan.charterObjective} rich />
-        <ReadOnlyField label="Scope (In)" value={pmPlan.charterScopeIn} link={link("charterScopeIn")} rich />
-        <ReadOnlyField label="Scope (Out)" value={pmPlan.charterScopeOut} link={link("charterScopeOut")} rich />
-        <ReadOnlyField label="Success Criteria" value={pmPlan.charterSuccessCriteria} link={link("charterSuccessCriteria")} rich />
-        <ReadOnlyField label="Timeline" value={pmPlan.charterTimeline} link={link("charterTimeline")} />
+        <ReadOnlyField label="Scope (In)" value={pmPlan.charterScopeIn} rich />
+        <ReadOnlyField label="Scope (Out)" value={pmPlan.charterScopeOut} rich />
+        <ReadOnlyField label="Success Criteria" value={pmPlan.charterSuccessCriteria} rich />
+        <ReadOnlyField label="Timeline" value={pmPlan.charterTimeline} />
         {showMoney && <ReadOnlyField label="Budget" value={pmPlan.charterBudget} />}
         <ReadOnlyField label="Assumptions & Constraints" value={pmPlan.charterAssumptions} rich />
         <ReadOnlyField label="PM Authority" value={pmPlan.charterPmAuthority} rich />
@@ -228,8 +222,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="charterScopeIn"
           label="Scope (In)"
           value={pmPlan.charterScopeIn ?? ""}
-          linkField="charterScopeIn"
-          linkUrl={link("charterScopeIn")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -237,8 +229,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="charterScopeOut"
           label="Scope (Out)"
           value={pmPlan.charterScopeOut ?? ""}
-          linkField="charterScopeOut"
-          linkUrl={link("charterScopeOut")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -246,8 +236,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="charterSuccessCriteria"
           label="Success Criteria"
           value={pmPlan.charterSuccessCriteria ?? ""}
-          linkField="charterSuccessCriteria"
-          linkUrl={link("charterSuccessCriteria")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -256,8 +244,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           label="Timeline"
           value={pmPlan.charterTimeline ?? ""}
           multiline={false}
-          linkField="charterTimeline"
-          linkUrl={link("charterTimeline")}
         />
         <PlanField pmPlanId={pmPlanId} projectId={projectId} field="charterBudget" label="Budget" value={pmPlan.charterBudget ?? ""} multiline={false} />
         <PlanField pmPlanId={pmPlanId} projectId={projectId} field="charterAssumptions" label="Assumptions & Constraints" value={pmPlan.charterAssumptions ?? ""} />
@@ -356,10 +342,10 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
       <div className="space-y-3">
         <ReadOnlyField label="Approach" value={pmPlan.methodApproach} />
         <ReadOnlyField label="Cadence" value={pmPlan.methodCadence} />
-        <ReadOnlyField label="Ceremonies" value={pmPlan.methodCeremonies} link={link("methodCeremonies")} rich />
+        <ReadOnlyField label="Ceremonies" value={pmPlan.methodCeremonies} rich />
         <ReadOnlyField label="Tools" value={pmPlan.methodTools} />
         <ReadOnlyField label="Roles" value={pmPlan.methodRoles} rich />
-        <ReadOnlyField label="Change Management" value={pmPlan.methodChangeMgmt} link={link("methodChangeMgmt")} rich />
+        <ReadOnlyField label="Change Management" value={pmPlan.methodChangeMgmt} rich />
       </div>
     ),
     edit: canWrite ? (
@@ -372,8 +358,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="methodCeremonies"
           label="Ceremonies"
           value={pmPlan.methodCeremonies ?? ""}
-          linkField="methodCeremonies"
-          linkUrl={link("methodCeremonies")}
         />
         <PlanField pmPlanId={pmPlanId} projectId={projectId} field="methodTools" label="Tools" value={pmPlan.methodTools ?? ""} multiline={false} />
         <PlanField pmPlanId={pmPlanId} projectId={projectId} field="methodRoles" label="Roles" value={pmPlan.methodRoles ?? ""} />
@@ -383,8 +367,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="methodChangeMgmt"
           label="Change Management"
           value={pmPlan.methodChangeMgmt ?? ""}
-          linkField="methodChangeMgmt"
-          linkUrl={link("methodChangeMgmt")}
         />
       </div>
     ) : undefined,
@@ -458,11 +440,11 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
       <div className="space-y-3">
         <ReadOnlyField label="Testing Levels" value={pmPlan.testLevels} />
         <ReadOnlyField label="Test Environments" value={pmPlan.testEnvironments} />
-        <ReadOnlyField label="Entry Criteria" value={pmPlan.testEntryCriteria} link={link("testEntryCriteria")} rich />
-        <ReadOnlyField label="Exit Criteria" value={pmPlan.testExitCriteria} link={link("testExitCriteria")} rich />
-        <ReadOnlyField label="Defect Management" value={pmPlan.testDefectMgmt} link={link("testDefectMgmt")} rich />
-        <ReadOnlyField label="UAT Process" value={pmPlan.testUatProcess} link={link("testUatProcess")} rich />
-        <ReadOnlyField label="Test Deliverables" value={pmPlan.testDeliverables} link={link("testDeliverables")} rich />
+        <ReadOnlyField label="Entry Criteria" value={pmPlan.testEntryCriteria} rich />
+        <ReadOnlyField label="Exit Criteria" value={pmPlan.testExitCriteria} rich />
+        <ReadOnlyField label="Defect Management" value={pmPlan.testDefectMgmt} rich />
+        <ReadOnlyField label="UAT Process" value={pmPlan.testUatProcess} rich />
+        <ReadOnlyField label="Test Deliverables" value={pmPlan.testDeliverables} rich />
       </div>
     ),
     edit: canWrite ? (
@@ -475,8 +457,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="testEntryCriteria"
           label="Entry Criteria"
           value={pmPlan.testEntryCriteria ?? ""}
-          linkField="testEntryCriteria"
-          linkUrl={link("testEntryCriteria")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -484,8 +464,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="testExitCriteria"
           label="Exit Criteria"
           value={pmPlan.testExitCriteria ?? ""}
-          linkField="testExitCriteria"
-          linkUrl={link("testExitCriteria")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -493,8 +471,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="testDefectMgmt"
           label="Defect Management"
           value={pmPlan.testDefectMgmt ?? ""}
-          linkField="testDefectMgmt"
-          linkUrl={link("testDefectMgmt")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -502,8 +478,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="testUatProcess"
           label="UAT Process"
           value={pmPlan.testUatProcess ?? ""}
-          linkField="testUatProcess"
-          linkUrl={link("testUatProcess")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -511,8 +485,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="testDeliverables"
           label="Test Deliverables"
           value={pmPlan.testDeliverables ?? ""}
-          linkField="testDeliverables"
-          linkUrl={link("testDeliverables")}
         />
       </div>
     ) : undefined,
@@ -529,10 +501,10 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
       <div className="space-y-3">
         <ReadOnlyField label="Environments" value={pmPlan.deployEnvironments} />
         <ReadOnlyField label="Release Strategy" value={pmPlan.deployReleaseStrategy} rich />
-        <ReadOnlyField label="Deployment Steps" value={pmPlan.deploySteps} link={link("deploySteps")} rich />
-        <ReadOnlyField label="Rollback Plan" value={pmPlan.deployRollback} link={link("deployRollback")} rich />
-        <ReadOnlyField label="Go-Live Checklist" value={pmPlan.deployGoliveChecklist} link={link("deployGoliveChecklist")} rich />
-        <ReadOnlyField label="Post-Deployment Monitoring" value={pmPlan.deployMonitoring} link={link("deployMonitoring")} rich />
+        <ReadOnlyField label="Deployment Steps" value={pmPlan.deploySteps} rich />
+        <ReadOnlyField label="Rollback Plan" value={pmPlan.deployRollback} rich />
+        <ReadOnlyField label="Go-Live Checklist" value={pmPlan.deployGoliveChecklist} rich />
+        <ReadOnlyField label="Post-Deployment Monitoring" value={pmPlan.deployMonitoring} rich />
       </div>
     ),
     edit: canWrite ? (
@@ -545,8 +517,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="deploySteps"
           label="Deployment Steps"
           value={pmPlan.deploySteps ?? ""}
-          linkField="deploySteps"
-          linkUrl={link("deploySteps")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -554,8 +524,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="deployRollback"
           label="Rollback Plan"
           value={pmPlan.deployRollback ?? ""}
-          linkField="deployRollback"
-          linkUrl={link("deployRollback")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -563,8 +531,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="deployGoliveChecklist"
           label="Go-Live Checklist"
           value={pmPlan.deployGoliveChecklist ?? ""}
-          linkField="deployGoliveChecklist"
-          linkUrl={link("deployGoliveChecklist")}
         />
         <PlanField
           pmPlanId={pmPlanId}
@@ -572,8 +538,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="deployMonitoring"
           label="Post-Deployment Monitoring"
           value={pmPlan.deployMonitoring ?? ""}
-          linkField="deployMonitoring"
-          linkUrl={link("deployMonitoring")}
         />
       </div>
     ) : undefined,
@@ -599,7 +563,7 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
             formatShortDate(r.updatedAt),
           ])}
         />
-        <ReadOnlyField label="Escalation Path" value={pmPlan.escalationPath} link={link("escalationPath")} rich />
+        <ReadOnlyField label="Escalation Path" value={pmPlan.escalationPath} rich />
       </div>
     ),
     edit: canWrite ? (
@@ -611,8 +575,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           field="escalationPath"
           label="Escalation Path"
           value={pmPlan.escalationPath ?? ""}
-          linkField="escalationPath"
-          linkUrl={link("escalationPath")}
         />
       </div>
     ) : undefined,
@@ -702,12 +664,15 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
               Comprehensive plan that defines how the project will be executed, monitored, and controlled to deliver the intended outcomes.
             </p>
           </div>
-          <a
-            href={`/api/projects/${projectId}/pm-plan/export`}
-            className="rounded-md bg-indigo-600 text-white text-sm font-medium px-4 py-2 hover:bg-indigo-700 shrink-0"
-          >
-            Export .docx
-          </a>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            {canWrite && <AutofillButton projectId={projectId} />}
+            <a
+              href={`/api/projects/${projectId}/pm-plan/export`}
+              className="rounded-md bg-indigo-600 text-white text-sm font-medium px-4 py-2 hover:bg-indigo-700 shrink-0"
+            >
+              Export .docx
+            </a>
+          </div>
         </div>
 
         <PlanHeaderMeta
@@ -744,12 +709,11 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
   );
 }
 
-function ReadOnlyField({ label, value, link, rich = false }: { label: string; value: string | null; link?: string | null; rich?: boolean }) {
+function ReadOnlyField({ label, value, rich = false }: { label: string; value: string | null; rich?: boolean }) {
   return (
     <div>
       <p className="text-xs font-medium text-slate-600 mb-0.5">{label}</p>
       {rich ? <RichTextView html={value} /> : <p className="text-sm text-slate-800 whitespace-pre-wrap">{value || "—"}</p>}
-      <FieldLinkView url={link} />
     </div>
   );
 }

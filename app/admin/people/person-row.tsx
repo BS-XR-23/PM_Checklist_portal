@@ -15,7 +15,6 @@ export type PersonRowData = {
   phone: string | null;
   linkedUserId: string | null;
   linkableUsers: { id: string; name: string; email: string }[];
-  roleRateId: string | null;
   competencyId: string | null;
   engagements: { projectName: string; roleOnProject: string }[];
   /** Likely portal account for an unlinked person — Super Admin only. */
@@ -38,12 +37,10 @@ function deleteConfirmMessage(p: PersonRowData): string {
 
 export function PersonRow({
   person,
-  roleRates,
   competencies,
   canEdit,
 }: {
   person: PersonRowData;
-  roleRates: { id: string; roleName: string }[];
   competencies: { id: string; level: string }[];
   canEdit: boolean;
 }) {
@@ -52,7 +49,6 @@ export function PersonRow({
   const [error, setError] = useState<string | null>(null);
 
   const linkedUser = person.linkedUserId ? person.linkableUsers.find((u) => u.id === person.linkedUserId) : undefined;
-  const roleRateName = person.roleRateId ? roleRates.find((r) => r.id === person.roleRateId)?.roleName : undefined;
   const competencyLevel = person.competencyId ? competencies.find((c) => c.id === person.competencyId)?.level : undefined;
   // Sprint hours are cost history — the server refuses to delete a person who
   // has any, so don't offer it.
@@ -141,23 +137,6 @@ export function PersonRow({
               </button>
             )}
           </div>
-        )}
-      </td>
-      <td className="px-4 py-3.5">
-        {editing ? (
-          <InlineSelect
-            value={person.roleRateId ?? ""}
-            options={["", ...roleRates.map((r) => r.id)]}
-            renderOption={(id) => {
-              if (id === "") return "— None —";
-              return roleRates.find((r) => r.id === id)?.roleName ?? id;
-            }}
-            onSave={(v) => updatePerson(person.id, { roleRateId: v || null })}
-          />
-        ) : roleRateName ? (
-          <span className="text-slate-700">{roleRateName}</span>
-        ) : (
-          <span className="text-slate-300">— None —</span>
         )}
       </td>
       <td className="px-4 py-3.5">

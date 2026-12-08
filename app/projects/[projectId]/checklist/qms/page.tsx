@@ -29,7 +29,7 @@ function sourceHref(projectId: string, origin: string): string {
   if (origin === "CR") return `/projects/${projectId}/change-requests`;
   const config = CHECKLIST_TYPE_BY_KEY[origin as ChecklistType];
   if (!config) return `/projects/${projectId}/checklist/pm`;
-  return config.inGeneralChecklistNav ? `/projects/${projectId}/checklist/${config.routeSegment}` : `/projects/${projectId}/delivery/checklist`;
+  return `/projects/${projectId}/checklist/${config.routeSegment}`;
 }
 
 function StatusPill({ status }: { status: QmsStatus }) {

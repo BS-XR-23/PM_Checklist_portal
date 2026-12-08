@@ -30,7 +30,7 @@ const ROLE_GROUPS: Omit<RoleGroupData, "users">[] = [
   {
     key: "admin",
     label: ROLE_LABELS.TPM,
-    description: "Read-only across every project's delivery modules; writes only Escalations and audited Overrides.",
+    description: "Read-only across every project's delivery modules; writes only escalations (a flag on risks and action items) and audited Overrides.",
     icon: <IconIdCard />,
     iconWrapClass: "bg-violet-50 text-violet-600",
     avatarClass: "bg-violet-600",
@@ -106,16 +106,14 @@ export default async function AdminUsersPage() {
   // than the per-user getDeletionEligibility() the delete-confirmation panel
   // uses (fine for one user on demand, but N x 3 queries for a whole list).
   const inactiveIds = canEdit ? users.filter((u) => !u.isActive).map((u) => u.id) : [];
-  const deletionBlockedById = new Map<string, { auditLogCount: number; escalationCount: number; presalesProjectCount: number }>();
+  const deletionBlockedById = new Map<string, { auditLogCount: number; presalesProjectCount: number }>();
   if (inactiveIds.length > 0) {
-    const [auditCounts, escalationCounts, presalesCounts] = await Promise.all([
+    const [auditCounts, presalesCounts] = await Promise.all([
       prisma.auditLog.groupBy({ by: ["actorId"], where: { actorId: { in: inactiveIds } }, _count: { _all: true } }),
-      prisma.escalationItem.groupBy({ by: ["createdById"], where: { createdById: { in: inactiveIds } }, _count: { _all: true } }),
       prisma.presalesProject.groupBy({ by: ["createdById"], where: { createdById: { in: inactiveIds } }, _count: { _all: true } }),
     ]);
-    for (const id of inactiveIds) deletionBlockedById.set(id, { auditLogCount: 0, escalationCount: 0, presalesProjectCount: 0 });
+    for (const id of inactiveIds) deletionBlockedById.set(id, { auditLogCount: 0, presalesProjectCount: 0 });
     for (const row of auditCounts) deletionBlockedById.get(row.actorId)!.auditLogCount = row._count._all;
-    for (const row of escalationCounts) deletionBlockedById.get(row.createdById)!.escalationCount = row._count._all;
     for (const row of presalesCounts) deletionBlockedById.get(row.createdById)!.presalesProjectCount = row._count._all;
   }
 

@@ -47,7 +47,6 @@ function ImpactLines({ impact }: { impact: DeactivationImpact }) {
 function DeletionBlockedLines({ eligibility }: { eligibility: DeletionEligibility }) {
   const lines: string[] = [];
   if (eligibility.auditLogCount > 0) lines.push(`${eligibility.auditLogCount} audit log entr${eligibility.auditLogCount === 1 ? "y" : "ies"}`);
-  if (eligibility.escalationCount > 0) lines.push(`${eligibility.escalationCount} escalation${eligibility.escalationCount === 1 ? "" : "s"} raised`);
   if (eligibility.presalesProjectCount > 0) {
     lines.push(`${eligibility.presalesProjectCount} presales opportunit${eligibility.presalesProjectCount === 1 ? "y" : "ies"} created`);
   }

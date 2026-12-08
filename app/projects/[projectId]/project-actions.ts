@@ -4,22 +4,13 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 
-export async function updateProjectFinancials(
-  projectId: string,
-  data: Partial<{ contractValue: number; plannedManDays: number; plannedStoryPoints: number; crRate: number }>
-) {
-  // Gate per field, not per call: contractValue is a Milestones & Payments
-  // input (tranche amounts), editable by anyone with MILESTONES write — a PM
-  // included. The other three only exist on Budget Tracker (Admin-only), so
-  // they keep that gate. Requiring BUDGET_TRACKER for contractValue too meant
-  // every PM save from the Milestones tab failed.
-  const { contractValue, ...budgetOnly } = data;
-  const touchesBudgetOnly = Object.values(budgetOnly).some((v) => v !== undefined);
-  let user = contractValue !== undefined ? await requireModuleWrite(projectId, "MILESTONES") : null;
-  if (touchesBudgetOnly || !user) user = await requireModuleWrite(projectId, "BUDGET_TRACKER");
+/** Total contract value — a Milestones & Payments input (tranche amounts), editable by anyone with MILESTONES write. */
+export async function updateProjectFinancials(projectId: string, data: { contractValue: number }) {
+  const user = await requireModuleWrite(projectId, "MILESTONES");
+  if (!Number.isFinite(data.contractValue) || data.contractValue < 0) throw new Error("Contract value must be zero or more.");
 
-  const before = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
-  await prisma.project.update({ where: { id: projectId }, data });
+  const before = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { contractValue: true } });
+  await prisma.project.update({ where: { id: projectId }, data: { contractValue: data.contractValue } });
 
   await writeAudit({
     actor: user,
@@ -27,12 +18,11 @@ export async function updateProjectFinancials(
     action: "update",
     entityType: "Project",
     entityId: projectId,
-    summary: "Updated project financials (contract value / planned story points / man-day rate input / CR rate)",
+    summary: "Updated the total contract value",
     diff: { before, changes: data },
   });
 
   revalidatePath(`/projects/${projectId}/milestones`);
-  revalidatePath(`/projects/${projectId}/budget`);
   revalidatePath(`/projects/${projectId}/change-requests`);
   revalidatePath(`/projects/${projectId}/dashboard`);
   revalidatePath(`/projects/${projectId}/activity`);

@@ -22,8 +22,8 @@ export function ImportPeopleButton() {
       {open && (
         <div className="absolute right-0 top-full z-10 mt-1 w-80 rounded-md border border-slate-200 bg-white p-3 text-sm shadow-lg">
           <p className="text-xs text-slate-500 mb-2">
-            CSV or XLSX with Name / Title / Email / Phone / Rate Role / Competency columns. Rate Role and Competency
-            are matched by name — unmatched values are just left blank.
+            CSV or XLSX with Name / Title / Email / Phone / Competency columns. Competency is matched by name —
+            an unmatched value is just left blank.
           </p>
           <input
             ref={inputRef}
@@ -39,10 +39,9 @@ export function ImportPeopleButton() {
               formData.set("file", file);
               startTransition(async () => {
                 try {
-                  const { importedCount, skippedDuplicateCount, unmatchedRoleCount, unmatchedCompetencyCount, invalidEmailCount } = await importPeopleCsv(formData);
+                  const { importedCount, skippedDuplicateCount, unmatchedCompetencyCount, invalidEmailCount } = await importPeopleCsv(formData);
                   const issues: string[] = [];
                   if (skippedDuplicateCount > 0) issues.push(`skipped ${skippedDuplicateCount} with an email already in the registry`);
-                  if (unmatchedRoleCount > 0) issues.push(`${unmatchedRoleCount} had a Rate Role that didn't match an existing one`);
                   if (unmatchedCompetencyCount > 0) issues.push(`${unmatchedCompetencyCount} had a Competency that didn't match an existing one`);
                   if (invalidEmailCount > 0) issues.push(`${invalidEmailCount} had an invalid email (imported without one)`);
                   setNotice(

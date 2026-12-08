@@ -21,7 +21,7 @@ export type UserRow = {
   // Only populated for archived (inactive) users, and only when the viewer
   // can edit — answers the question someone lands on the Archived tab to
   // ask ("can this actually be cleaned up?") without opening the menu.
-  deletionBlocked?: { auditLogCount: number; escalationCount: number; presalesProjectCount: number } | null;
+  deletionBlocked?: { auditLogCount: number; presalesProjectCount: number } | null;
 };
 
 export type RoleGroupData = {
@@ -135,7 +135,7 @@ function UserRowView({ u, isSelf, canEdit, avatarClass }: { u: UserRow; isSelf: 
         <UserActiveToggle isActive={u.isActive} />
         {!u.isActive && u.deletionBlocked && (
           <p className="mt-1 text-[11px] text-slate-400 max-w-[10rem]">
-            {u.deletionBlocked.auditLogCount + u.deletionBlocked.escalationCount + u.deletionBlocked.presalesProjectCount > 0
+            {u.deletionBlocked.auditLogCount + u.deletionBlocked.presalesProjectCount > 0
               ? "Has history — can't be deleted"
               : "No activity — can be deleted"}
           </p>

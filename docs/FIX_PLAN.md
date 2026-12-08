@@ -23,7 +23,9 @@ Rule going forward: **each concept is stored in one place; every other screen on
 - [ ] Staging Supabase project; local `.env` points at it; prod data copied via `pg_dump`/`pg_restore`
 - [ ] Backup before every data migration (Phases 3-4)
 - [ ] One test user per role in staging; refresh the stale seed admin password in `.env`
-- [ ] Add a role smoke crawler (`scripts/smoke-roles.mjs`): every route x every role, fail on 500 or horizontal overflow
+- [x] Add a role smoke crawler (`scripts/smoke-roles.mjs`, `npm run smoke`): every route x every role, fails on HTTP 5xx. Overflow isn't checked (needs a browser). Runs in CI when staging secrets are set.
+
+**Status (2026-12-08):** the staging Supabase project (`.env.staging`) no longer resolves ("tenant/user not found"), so it's paused or deleted; restore it from the Supabase dashboard or create a new one. Integration tests are now refused unless `RUN_DB_TESTS=1` and `DB_TEST_ALLOWED_REF` matches `DATABASE_URL` (`tests/db-guard.ts`), and plain `npm test` runs unit tests only.
 
 ## Phase 1 — Quick fixes, no schema change (1-2 days)
 

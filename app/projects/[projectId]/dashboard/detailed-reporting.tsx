@@ -7,8 +7,7 @@ import { formatDate } from "@/lib/format";
 import { STATUS_COLORS } from "@/lib/colors";
 import { MILESTONE_TYPE_LABELS } from "@/lib/constants";
 import { SectionHeader } from "@/components/ui/section-header";
-import { IconChevronDown, IconDollar, IconLayers, IconClipboardList } from "@/components/layout/icons";
-import { EvmLineChart } from "@/components/charts/evm-line-chart";
+import { IconChevronDown, IconLayers, IconClipboardList } from "@/components/layout/icons";
 import { GanttChart } from "@/components/charts/gantt-chart";
 import type { getDashboardData } from "@/lib/dashboard-data";
 
@@ -24,19 +23,14 @@ type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
  */
 export function DetailedReporting({
   projectId,
-  showBudgetBurn,
   showMilestonesLink,
-  evmChartData,
   stageSummaryByType,
   showProjectGantt,
   projectGanttRows,
   milestonesList,
 }: {
   projectId: string;
-  /** Super Admin only — the Budget Tracker it comes from is testing-only. */
-  showBudgetBurn: boolean;
   showMilestonesLink: boolean;
-  evmChartData: DashboardData["evmChartData"];
   stageSummaryByType: DashboardData["stageSummaryByType"];
   /** PM_PLAN access gate — Timeline phases live there. */
   showProjectGantt: boolean;
@@ -191,17 +185,6 @@ export function DetailedReporting({
             )}
           </div>
 
-          {showBudgetBurn && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <SectionHeader
-                icon={<IconDollar />}
-                iconWrapClass="bg-amber-50 text-amber-600"
-                title="Budget burn (PV / EV / AC) — Super Admin, testing"
-                className="mb-2"
-              />
-              <EvmLineChart data={evmChartData} />
-            </div>
-          )}
         </div>
       )}
     </div>

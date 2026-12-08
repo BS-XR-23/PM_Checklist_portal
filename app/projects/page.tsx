@@ -21,7 +21,7 @@ export default async function ProjectsPage() {
   // Independent of each other — fetched concurrently instead of as
   // serialized round trips. The PM list and template counts only feed the
   // Super-Admin-only New Project dialog.
-  const [projects, reminderItems, pmUsers, templateCounts] = await Promise.all([
+  const [projects, reminderItems, pmUsers, templateCounts, people] = await Promise.all([
     prisma.project.findMany({
       where: canSeeAll ? {} : { memberships: { some: { userId: user.id } }, deletedAt: null },
       orderBy: { createdAt: "desc" },
@@ -34,6 +34,8 @@ export default async function ProjectsPage() {
     getReminderItems(user),
     isAdmin ? prisma.user.findMany({ where: { role: "PM", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     isAdmin ? prisma.checklistTemplateItem.groupBy({ by: ["type"], _count: true }) : Promise.resolve([]),
+    // Key people pickers in the New Project wizard.
+    isAdmin ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, title: true } }) : Promise.resolve([]),
   ]);
   const overdueCounts = new Map<string, number>();
   for (const r of reminderItems) {
@@ -93,7 +95,7 @@ export default async function ProjectsPage() {
               {canSeeAll ? "Every signed project — worst health first, so what needs you is at the top." : "Your projects — worst health first, so what needs you is at the top."}
             </p>
           </div>
-          {isAdmin && <NewProjectDialog pmUsers={pmUsers} checklistSummary={checklistSummary} />}
+          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} checklistSummary={checklistSummary} />}
         </div>
 
         {cards.length === 0 ? (

@@ -3,7 +3,6 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, ResponsiveContainer } from "recharts";
 import { CHART_SERIES, CHART_CHROME } from "@/lib/chart-colors";
 import { formatDate } from "@/lib/format";
-import { EmptyState } from "./evm-line-chart";
 
 export type SpiCpiPoint = {
   weekEnding: string;
@@ -51,4 +50,8 @@ export function SpiCpiChart({ data, secondLabel = "Effort Index" }: { data: SpiC
       </LineChart>
     </ResponsiveContainer>
   );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return <div className="h-40 flex items-center justify-center text-sm text-slate-400">{message}</div>;
 }

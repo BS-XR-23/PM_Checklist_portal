@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
+import { syncUatSignoffItem } from "@/lib/uat-signoff";
 import type { ReleaseType } from "@prisma/client";
 
 function revalidateReleases(projectId: string) {
@@ -94,6 +95,27 @@ export async function updateRelease(
     diff: { before: existing, changes: data },
   });
 
+  // The release's UAT sign-off is the one record; the PM checklist's UAT
+  // sign-off item follows it (lib/uat-signoff.ts).
+  if (data.uatSignoffStatus !== undefined && data.uatSignoffStatus !== existing.uatSignoffStatus) {
+    const synced = await syncUatSignoffItem(existing.projectId);
+    if (synced) {
+      await writeAudit({
+        actor: user,
+        projectId: existing.projectId,
+        action: "update",
+        entityType: "ChecklistItem",
+        summary:
+          synced === "completed"
+            ? `Completed "Obtain UAT sign-off from client" from release ${existing.version}'s sign-off`
+            : `Reopened "Obtain UAT sign-off from client": no release is signed off any more`,
+      });
+    }
+    revalidatePath(`/projects/${existing.projectId}/checklist/pm`);
+    revalidatePath(`/projects/${existing.projectId}/checklist/qms`);
+    revalidatePath(`/projects/${existing.projectId}/dashboard`);
+  }
+
   revalidateReleases(existing.projectId);
 }
 
@@ -112,6 +134,17 @@ export async function deleteRelease(id: string, _projectId: string) {
     summary: `Deleted release "${existing.version} — ${existing.name}"`,
     diff: { before: existing },
   });
+
+  if (existing.uatSignoffStatus === "Signed" && (await syncUatSignoffItem(existing.projectId)) === "reopened") {
+    await writeAudit({
+      actor: user,
+      projectId: existing.projectId,
+      action: "update",
+      entityType: "ChecklistItem",
+      summary: `Reopened "Obtain UAT sign-off from client": its signed release was deleted`,
+    });
+    revalidatePath(`/projects/${existing.projectId}/checklist/pm`);
+  }
 
   revalidateReleases(existing.projectId);
 }

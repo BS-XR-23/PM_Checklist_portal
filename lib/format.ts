@@ -49,7 +49,7 @@ export function toDateInputValue(value: Date | string | null): string | null {
   return `${year}-${month}-${day}`;
 }
 
-/** Normalizes any date to the 1st of its month at UTC midnight — the unit ProjectEngagementMonth.month is stored/queried in. */
+/** Normalizes any date to the 1st of its month at UTC midnight. */
 export function startOfMonthUTC(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }

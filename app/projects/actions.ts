@@ -6,6 +6,8 @@ import { createProject } from "@/lib/create-project";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import type { ProjectStatus } from "@prisma/client";
+import { parseDateInput } from "@/lib/format";
+import { OWNER_ROLES, isProjectType, type KeyPeople } from "@/lib/schedule";
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
@@ -18,8 +20,6 @@ export async function createProjectAction(formData: FormData) {
 
   const client = String(formData.get("client") ?? "").trim();
   const contractValue = Number(formData.get("contractValue") ?? 0);
-  const plannedManDays = Number(formData.get("plannedManDays") ?? 0);
-  const plannedStoryPoints = Number(formData.get("plannedStoryPoints") ?? 0);
   // Optional: assign the PM up front instead of a separate trip to the Team
   // tab. Same rule as addProjectMember — the user must hold the global PM role.
   const pmUserId = String(formData.get("pmUserId") ?? "").trim() || null;
@@ -28,7 +28,29 @@ export async function createProjectAction(formData: FormData) {
     throw new Error("The selected PM isn't an active user with the PM role.");
   }
 
-  const project = await createProject({ name, client, contractValue, plannedManDays, plannedStoryPoints });
+  // Set-up wizard: dates, project type and key people schedule and assign
+  // the checklist at creation (lib/schedule.ts). All optional.
+  const startDate = parseDateInput(String(formData.get("startDate") ?? "") || null);
+  const endDate = parseDateInput(String(formData.get("endDate") ?? "") || null);
+  if (startDate && endDate && endDate < startDate) throw new Error("The end date is before the start date.");
+  const projectTypeRaw = String(formData.get("projectType") ?? "");
+  const projectType = isProjectType(projectTypeRaw) ? projectTypeRaw : null;
+  const keyPeople: KeyPeople = {};
+  for (const role of OWNER_ROLES) {
+    const personId = String(formData.get(`key_${role}`) ?? "").trim();
+    if (personId) keyPeople[role] = personId;
+  }
+  // The PM's own People record is the PM key person unless someone else was picked.
+  if (!keyPeople.PM && pm) {
+    const pmPerson = await prisma.person.findUnique({ where: { userId: pm.id }, select: { id: true } });
+    if (pmPerson) keyPeople.PM = pmPerson.id;
+  }
+  const chosen = Array.from(new Set(Object.values(keyPeople)));
+  if (chosen.length && (await prisma.person.count({ where: { id: { in: chosen } } })) !== chosen.length) {
+    throw new Error("One of the selected people no longer exists — reload and pick again.");
+  }
+
+  const project = await createProject({ name, client, contractValue, startDate, endDate, projectType, keyPeople });
 
   await writeAudit({
     actor: user,

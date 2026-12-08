@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { SprintForBudget, SprintTaskContribution } from "./calculations";
+import type { SprintForTotals, SprintTaskContribution } from "./calculations";
 import {
   computeProjectHealth,
   countOverdueMilestones,
@@ -18,13 +18,11 @@ function contribution(overrides: Partial<SprintTaskContribution> = {}): SprintTa
     pctComplete: 0,
     sprintOwnHours: 0,
     competencyMultiplier: 1,
-    manDayRate: 0,
-    roleName: null,
     ...overrides,
   };
 }
 
-function sprint(overrides: Partial<SprintForBudget> = {}): SprintForBudget {
+function sprint(overrides: Partial<SprintForTotals> = {}): SprintForTotals {
   return {
     endDate: new Date("2026-01-14"),
     closedAt: null,
@@ -143,7 +141,7 @@ describe("computeProjectHealth", () => {
           frozenPlannedPoints: 10,
           frozenEarnedPoints: 10,
           frozenActualValue: 7.8,
-          frozenEntries: [contribution({ storyPoints: 10, pctComplete: 1, sprintOwnHours: 62, manDayRate: 150 })],
+          frozenEntries: [contribution({ storyPoints: 10, pctComplete: 1, sprintOwnHours: 62})],
         }),
       ],
       risks: [],

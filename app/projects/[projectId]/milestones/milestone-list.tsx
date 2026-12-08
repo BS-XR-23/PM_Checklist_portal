@@ -29,8 +29,6 @@ export type MilestoneRow = {
   invoiceStatus: string | null;
   clientSignoff: string;
   notes: string | null;
-  checkpointsDone: number;
-  checkpointsTotal: number;
   flags: MilestoneFlag[];
 };
 
@@ -165,12 +163,6 @@ function MilestoneItem({
             {" · "}
             {MILESTONE_TYPE_LABELS[m.type] ?? m.type}
             {m.ownerName ? <> · owner {m.ownerName}</> : null}
-            {m.checkpointsTotal > 0 && (
-              <span title="Checklist checkpoints linked to this milestone">
-                {" "}
-                · checkpoints {m.checkpointsDone}/{m.checkpointsTotal}
-              </span>
-            )}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {showMoney && m.paymentPct != null && m.paymentPct > 0 && (

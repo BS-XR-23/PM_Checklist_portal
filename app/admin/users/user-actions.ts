@@ -273,30 +273,27 @@ export async function getDeactivationImpact(userId: string): Promise<{
 
 /**
  * Whether a user can be permanently removed rather than just deactivated.
- * AuditLog.actorId, EscalationItem.createdById, and PresalesProject.createdBy
- * all reference User with no cascade (Restrict) — deliberately, since those
- * are supposed to be a permanent "who did this" record. So a real delete is
- * only offered for an account with none of the three: a mistake/duplicate
- * signup, not a real contributor. Anyone else stays on Deactivate.
+ * AuditLog.actorId and PresalesProject.createdBy both reference User with no
+ * cascade (Restrict) — deliberately, since those are supposed to be a
+ * permanent "who did this" record. So a real delete is only offered for an
+ * account with neither: a mistake/duplicate signup, not a real contributor.
+ * Anyone else stays on Deactivate.
  */
 export async function getDeletionEligibility(userId: string): Promise<{
   eligible: boolean;
   auditLogCount: number;
-  escalationCount: number;
   presalesProjectCount: number;
 }> {
   await requireAdmin();
 
-  const [auditLogCount, escalationCount, presalesProjectCount] = await Promise.all([
+  const [auditLogCount, presalesProjectCount] = await Promise.all([
     prisma.auditLog.count({ where: { actorId: userId } }),
-    prisma.escalationItem.count({ where: { createdById: userId } }),
     prisma.presalesProject.count({ where: { createdById: userId } }),
   ]);
 
   return {
-    eligible: auditLogCount === 0 && escalationCount === 0 && presalesProjectCount === 0,
+    eligible: auditLogCount === 0 && presalesProjectCount === 0,
     auditLogCount,
-    escalationCount,
     presalesProjectCount,
   };
 }

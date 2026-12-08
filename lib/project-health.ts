@@ -3,7 +3,7 @@
 // a project can never read GREEN on one page and RED on another (it did:
 // Dashboard computed health from Budget Tracker's dollar CPI while Delivery
 // used its own story-point SPI and competency CPI).
-import { checklistCompletionPct, competencyCpi, sprintTotalsFor, type SprintForBudget } from "@/lib/calculations";
+import { checklistCompletionPct, competencyCpi, sprintTotalsFor, type SprintForTotals } from "@/lib/calculations";
 import { isOpenHighThreat } from "@/lib/risks";
 import { countOverdueUrgentDependencies, type DependencyLike } from "@/lib/dependencies";
 import type { Rag } from "@/lib/rag";
@@ -79,7 +79,7 @@ export type DeliveryIndices = {
  * history point, so trend charts never plot a future date), and running
  * sprints are reported separately in `running`.
  */
-export function deliveryIndices(sprints: SprintForBudget[]): DeliveryIndices {
+export function deliveryIndices(sprints: SprintForTotals[]): DeliveryIndices {
   let plannedPoints = 0;
   let earnedPoints = 0;
   let actualValue = 0;
@@ -166,7 +166,7 @@ export type ProjectHealth = {
  * testing-only (real budget tracking lives in a separate portal).
  */
 export function computeProjectHealth(input: {
-  sprints: SprintForBudget[];
+  sprints: SprintForTotals[];
   risks: { type: string; status: string; probability: string; impact: string }[];
   milestones: MilestoneDates[];
   dependencies: DependencyLike[];

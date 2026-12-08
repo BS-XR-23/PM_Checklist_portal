@@ -14,7 +14,7 @@ function revalidateDependencies(projectId: string) {
   revalidatePath(`/projects/${projectId}/activity`);
   revalidatePath("/projects");
   revalidatePath("/portfolio");
-  revalidatePath("/notifications");
+  revalidatePath("/my-work");
 }
 
 export async function createDependency(projectId: string) {

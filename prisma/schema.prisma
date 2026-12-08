@@ -22,14 +22,11 @@ enum ModuleName {
   DASHBOARD
   PM_CHECKLIST
   DEVOPS_CHECKLIST
-  ENGINEERING_CHECKLIST // superseded by DELIVERY_QA_CHECKLIST (Engineering + QA merge) — kept, not dropped: Postgres can't cheaply remove an enum value, and no row references it anymore.
-  QA_CHECKLIST // superseded by DELIVERY_QA_CHECKLIST — see ENGINEERING_CHECKLIST note above.
   CREATIVE_XR_CHECKLIST
   DELIVERY_QA_CHECKLIST
   MILESTONES
   RISK_REGISTER
   CR_LOG
-  BUDGET_TRACKER
   PM_PLAN
   DECISION_LOG
   ACTION_ITEMS
@@ -81,69 +78,57 @@ model User {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 
+  // Email preferences (Settings page). emailDigest null = the role default
+  // (on for PMs and for anyone who owns items, off for Super Admin/TPM, whose
+  // reminder list covers every project) — see lib/jobs/daily-digest.ts.
+  emailDigest   Boolean?
+  emailAlerts   Boolean  @default(true)
+  // Secret for the private .ics feed (/api/calendar/<token>). Null = no feed.
+  calendarToken String?  @unique
+
   memberships             ProjectMembership[]
   auditLogs               AuditLog[]
-  escalationsRaised       EscalationItem[]
   person                  Person?
   presalesProjectsCreated PresalesProject[]
-  programOversights       ProgramOversight[]
+  notifications           Notification[]
 }
 
 model Project {
-  id                 String        @id @default(cuid())
-  name               String
-  client             String?
-  contractValue      Float         @default(0)
-  // Feeds only manDayRate()'s "Man-Day Rate (auto)" display line on Budget
-  // Tracker — a reference rate input, not a sizing baseline. plannedStoryPoints
-  // below is what Sprint/Budget Tracker's PV/EV percentages actually divide by.
-  plannedManDays     Float         @default(0)
-  plannedStoryPoints Float         @default(0)
-  crRate             Float         @default(0)
-  status             ProjectStatus @default(ACTIVE)
-  deletedAt          DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  id            String        @id @default(cuid())
+  name          String
+  client        String?
+  contractValue Float         @default(0)
+  // Project setup (Setup tab / New Project wizard): the dates every
+  // checklist item's due rule is scheduled from, and the profile that marks
+  // items not applicable. See lib/schedule.ts.
+  startDate     DateTime?
+  endDate       DateTime?
+  projectType   String? // one of PROJECT_TYPES in lib/schedule.ts
+  practiceArea  String?
+  technology    String?
+  status        ProjectStatus @default(ACTIVE)
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
-  checklistItems    ChecklistItem[]
-  risks             RiskItem[]
-  changeRequests    ChangeRequest[]
-  pmPlan            PMPlan?
-  memberships       ProjectMembership[]
-  auditLogs         AuditLog[]
-  escalations       EscalationItem[]
-  engagements       ProjectEngagement[]
-  decisions         DecisionLogItem[]
-  actionItems       ActionItem[]
-  wonFromPresales   PresalesProject?
-  wbsTasks          WbsTask[]
-  sprints           Sprint[]
-  programOversights ProgramOversight[]
-  dependencies      DependencyItem[]
-  milestones        Milestone[]
-  releases          Release[]
-  uatCases          UatCase[]
-  uatDefects        UatDefect[]
-}
-
-/// Organizational-only mapping of which projects a PROGRAM_MANAGER oversees.
-/// Deliberately does NOT grant access — a PROGRAM_MANAGER's actual access
-/// stays the blanket "read-only on every project" rule in
-/// rbac-core.ts (computeProjectAccess/computeModuleAccess never consult this
-/// table), so adding or removing a row here can never widen or narrow what
-/// they can open. It exists purely so "who oversees what" is a recorded fact
-/// instead of tribal knowledge, and to give a future "My Programs" filter on
-/// the Portfolio page something to filter by.
-model ProgramOversight {
-  id               String   @id @default(cuid())
-  programManagerId String
-  programManager   User     @relation(fields: [programManagerId], references: [id], onDelete: Cascade)
-  projectId        String
-  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdAt        DateTime @default(now())
-
-  @@unique([programManagerId, projectId])
-  @@index([projectId])
+  checklistItems  ChecklistItem[]
+  risks           RiskItem[]
+  changeRequests  ChangeRequest[]
+  pmPlan          PMPlan?
+  memberships     ProjectMembership[]
+  auditLogs       AuditLog[]
+  engagements     ProjectEngagement[]
+  decisions       DecisionLogItem[]
+  actionItems     ActionItem[]
+  wonFromPresales PresalesProject?
+  wbsTasks        WbsTask[]
+  sprints         Sprint[]
+  dependencies    DependencyItem[]
+  milestones      Milestone[]
+  releases        Release[]
+  uatCases        UatCase[]
+  uatDefects      UatDefect[]
+  notifications   Notification[]
 }
 
 /// A user's access to one specific project. Only meaningful for PM/CLIENT/LIMITED
@@ -196,62 +181,39 @@ model AuditLog {
   @@index([entityType, entityId])
 }
 
-/// TPM's dedicated write surface — deliberately never touches the 7 project-data
-/// tables, so a TPM cannot silently edit a PM's checklist/milestone/risk/CR/budget.
-model EscalationItem {
-  id          String   @id @default(cuid())
-  projectId   String?
-  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  type        String
-  title       String
-  notes       String?
-  status      String   @default("Open")
-  createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
-  createdAt   DateTime @default(now())
-
-  @@index([projectId])
-}
-
 model ChecklistItem {
-  id            String    @id @default(cuid())
-  projectId     String
-  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  type          String // "PM" | "DEVOPS" -- see lib/constants.ts
-  order         Int
-  stage         String
-  itemText      String
-  milestoneName String?
-  owner         String? // legacy free-text name; prefer ownerPersonId once set
-  ownerPersonId String?
-  ownerPerson   Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
-  plannedDate   DateTime?
-  actualDate    DateTime?
-  link          String?
-  status        String    @default("NOT_STARTED") // see ItemStatus in lib/constants.ts
-  notes         String?
-  isCustom      Boolean   @default(false) // true only for items added via "+ Add Item" / "Add Milestone", never the fixed template
+  id               String    @id @default(cuid())
+  projectId        String
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type             String // "PM" | "DEVOPS" -- see lib/constants.ts
+  order            Int
+  stage            String
+  itemText         String
+  owner            String? // legacy free-text name; prefer ownerPersonId once set
+  ownerPersonId    String?
+  ownerPerson      Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
+  plannedDate      DateTime?
+  actualDate       DateTime?
+  link             String?
+  status           String    @default("NOT_STARTED") // see ItemStatus in lib/constants.ts
+  notes            String?
+  isCustom         Boolean   @default(false) // true only for items added via "+ Add Item" / "Add Milestone", never the fixed template
   // An ongoing cadence activity (weekly report, monthly retro, ...) rather
   // than a one-off step: never "done", so it's excluded from completion %,
   // current stage, and overdue reminders, and shown in its own "Ongoing
   // cadence" block where actualDate reads as "last done".
-  isRecurring   Boolean   @default(false)
+  isRecurring      Boolean   @default(false)
   // QMS acceptance criteria this item answers (Q1-Q45, docs/QMS_PLAN.md).
   // Copied from the template; the QMS view derives its status from these.
-  qmsRefs       String[]  @default([])
+  qmsRefs          String[]  @default([])
+  // Copied from the template at creation so Setup can (re)schedule and
+  // (re)assign this item later — see lib/schedule.ts.
+  dueAnchor        String? // "START" | "END"
+  dueOffsetDays    Int?
+  ownerRole        String? // one of OWNER_ROLES in lib/schedule.ts
+  notApplicableFor String[]  @default([]) // project types where this item is N/A (from the template)
 
-  // Optional links into the Delivery restructure's data model — a checklist
-  // item may (not must) evidence a Milestone/WbsTask/Sprint without
-  // duplicating any of their data.
-  milestoneId String?
-  milestone   Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
-  wbsTaskId   String?
-  wbsTask     WbsTask?   @relation(fields: [wbsTaskId], references: [id], onDelete: SetNull)
-  sprintId    String?
-  sprint      Sprint?    @relation(fields: [sprintId], references: [id], onDelete: SetNull)
-
-  milestonePayment MilestonePayment?
-  occurrences      ChecklistOccurrence[]
+  occurrences ChecklistOccurrence[]
 
   @@unique([projectId, type, order])
 }
@@ -280,55 +242,58 @@ model ChecklistOccurrence {
 /// relation back to Project/ChecklistItem: editing or deleting a row here
 /// only affects projects created afterward, never existing ones.
 model ChecklistTemplateItem {
-  id            String   @id @default(cuid())
-  type          String // "PM" | "DEVOPS" -- see ChecklistType in lib/constants.ts
-  order         Int
-  stage         String
-  itemText      String
-  milestoneName String?
-  isRecurring   Boolean  @default(false) // copied to ChecklistItem.isRecurring at project creation
-  qmsRefs       String[] @default([]) // copied to ChecklistItem.qmsRefs at project creation
+  id               String   @id @default(cuid())
+  type             String // "PM" | "DEVOPS" -- see ChecklistType in lib/constants.ts
+  order            Int
+  stage            String
+  itemText         String
+  isRecurring      Boolean  @default(false) // copied to ChecklistItem.isRecurring at project creation
+  qmsRefs          String[] @default([]) // copied to ChecklistItem.qmsRefs at project creation
+  // Due rule: planned date = project start (or end) + offset days, scaled for
+  // short projects (lib/schedule.ts). Null anchor = no automatic date.
+  dueAnchor        String? // "START" | "END"
+  dueOffsetDays    Int?
+  ownerRole        String? // default owner, resolved from the project's key people
+  notApplicableFor String[] @default([]) // project types (PROJECT_TYPES) where this item is N/A
 
   @@unique([type, order])
 }
 
 /// Payment tranche for one client-facing Milestone (payment %, invoice,
 /// client sign-off). Anchored on milestoneId: deleting the milestone deletes
-/// its payment row. checklistItemId is legacy — payments used to hang off a
-/// checklist "gate" item; it's kept (nullable, SetNull) only so old rows
-/// aren't lost, and nothing reads it for new data. milestoneId stays
-/// nullable until scripts/milestone-cleanup.ts has re-homed or removed the
-/// last unlinked legacy row; tighten it to required after that.
+/// its payment row.
 model MilestonePayment {
-  id              String         @id @default(cuid())
-  checklistItemId String?        @unique
-  checklistItem   ChecklistItem? @relation(fields: [checklistItemId], references: [id], onDelete: SetNull)
-  milestoneId     String?        @unique
-  milestone       Milestone?     @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
-  paymentPct      Float          @default(0)
-  invoiceStatus   String         @default("Not Invoiced")
-  clientSignoff   String         @default("Pending")
-  notes           String?
+  id            String     @id @default(cuid())
+  milestoneId   String?    @unique
+  milestone     Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  paymentPct    Float      @default(0)
+  invoiceStatus String     @default("Not Invoiced")
+  clientSignoff String     @default("Pending")
+  notes         String?
 }
 
 model RiskItem {
-  id            String    @id @default(cuid())
-  projectId     String
-  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  type          String    @default("Risk")
-  category      String?
-  description   String
-  probability   String    @default("Medium")
-  impact        String    @default("Medium")
-  owner         String? // legacy free-text name; prefer ownerPersonId once set
-  ownerPersonId String?
-  ownerPerson   Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
-  mitigation    String?
-  status        String    @default("Open")
-  dateRaised    DateTime?
-  dateClosed    DateTime?
-  notes         String?
-  order         Int       @default(0)
+  id             String    @id @default(cuid())
+  projectId      String
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type           String    @default("Risk")
+  category       String?
+  description    String
+  probability    String    @default("Medium")
+  impact         String    @default("Medium")
+  owner          String? // legacy free-text name; prefer ownerPersonId once set
+  ownerPersonId  String?
+  ownerPerson    Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
+  mitigation     String?
+  status         String    @default("Open")
+  dateRaised     DateTime?
+  dateClosed     DateTime?
+  notes          String?
+  order          Int       @default(0)
+  // Escalation flag (app/projects/[projectId]/escalation-actions.ts).
+  escalatedAt    DateTime?
+  escalatedBy    String?
+  escalationNote String?
 
   @@index([projectId])
 }
@@ -357,17 +322,21 @@ model DecisionLogItem {
 /// a formal Checklist entry, but still need an owner and a due date so
 /// they don't get forgotten.
 model ActionItem {
-  id            String    @id @default(cuid())
-  projectId     String
-  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  order         Int       @default(0)
-  description   String
-  ownerPersonId String?
-  ownerPerson   Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
-  owner         String? // legacy free-text name; prefer ownerPersonId once set
-  dueDate       DateTime?
-  status        String    @default("Open") // "Open" | "Done"
-  notes         String?
+  id             String    @id @default(cuid())
+  projectId      String
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  order          Int       @default(0)
+  description    String
+  ownerPersonId  String?
+  ownerPerson    Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
+  owner          String? // legacy free-text name; prefer ownerPersonId once set
+  dueDate        DateTime?
+  status         String    @default("Open") // "Open" | "Done"
+  notes          String?
+  // Escalation flag (app/projects/[projectId]/escalation-actions.ts).
+  escalatedAt    DateTime?
+  escalatedBy    String? // name at the time, not a link: never blocks deleting a user
+  escalationNote String?
 
   @@index([projectId])
 }
@@ -416,22 +385,6 @@ model ChangeRequest {
   timelineImpact  String?
 
   @@unique([projectId, crCode])
-}
-
-// Admin-managed rate card, by role — not by named person, so no
-// salary-like data is stored against an individual. Budget Tracker resolves
-// each sprint-committed WbsTask's assignee to their RoleRate live, at read
-// time (not snapshotted — Budget Tracker is a "testing purposes only"
-// derived view, not the authoritative cost record, so drift on
-// rename/rate-change is an acceptable trade against duplicating
-// Competency's snapshot machinery).
-model RoleRate {
-  id         String   @id @default(cuid())
-  roleName   String   @unique
-  manDayRate Float
-  createdAt  DateTime @default(now())
-
-  people Person[]
 }
 
 // Velocity/capacity multiplier — separate axis from RoleRate. RoleRate
@@ -492,9 +445,6 @@ model WbsTask {
   milestoneId String?
   milestone   Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
 
-  checklistItems ChecklistItem[]
-  releases       ReleaseWbsTask[]
-
   @@index([projectId])
   @@index([sprintId])
   @@index([milestoneId])
@@ -549,12 +499,9 @@ model Sprint {
   // see closeSprint() and sprintContributionEntries() in calculations.ts.
   departedTaskSnapshot Json      @default("[]")
 
-  tasks          WbsTask[]
-  allocations    SprintAllocation[]
-  checklistItems ChecklistItem[]
-  milestones     MilestoneSprint[]
-  releases       ReleaseSprint[]
-  occurrences    ChecklistOccurrence[]
+  tasks       WbsTask[]
+  allocations SprintAllocation[]
+  occurrences ChecklistOccurrence[]
 
   @@index([projectId])
 }
@@ -629,22 +576,6 @@ model PMPlan {
   timelineRows    TimelineRow[]
   resourceRows    ResourceRow[]
   gateRows        GateRow[]
-  links           PmPlanLink[]
-}
-
-/// One optional reference link per scalar PMPlan field — kept as a side
-/// table rather than a `<field>Link` column per field, since only a subset
-/// of PMPlan's ~29 fields actually gets this (the long-form ones where the
-/// real detail usually lives in an external doc). `field` is one of
-/// PmPlanScalarField (lib side, not DB-enforced) — see pmplan-actions.ts.
-model PmPlanLink {
-  id       String @id @default(cuid())
-  pmPlanId String
-  pmPlan   PMPlan @relation(fields: [pmPlanId], references: [id], onDelete: Cascade)
-  field    String
-  url      String
-
-  @@unique([pmPlanId, field])
 }
 
 model StakeholderRow {
@@ -777,8 +708,6 @@ model Person {
   phone        String?
   userId       String?     @unique // linked portal account, if they have one (typically LIMITED)
   user         User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  roleRateId   String? // which RoleRate this person's Actual Cost logging resolves to
-  roleRate     RoleRate?   @relation(fields: [roleRateId], references: [id], onDelete: SetNull)
   competencyId String? // which Competency multiplier this person's WBS Actual Value resolves to
   competency   Competency? @relation(fields: [competencyId], references: [id], onDelete: SetNull)
   createdAt    DateTime    @default(now())
@@ -968,30 +897,17 @@ model ProjectEngagement {
   projectId     String
   project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   roleOnProject String // free text, defaults to Person.title, editable per engagement
+  // The owner roles (PM, Tech Lead, QA Lead, ...) this person holds as the
+  // project's key person; checklist items with that ownerRole are assigned to
+  // them. One person can hold several (a PM who is also QA lead); each role
+  // is held by at most one engagement per project (lib/project-setup.ts).
+  keyRoles      String[]  @default([])
   startDate     DateTime?
   endDate       DateTime?
   notes         String?
   createdAt     DateTime  @default(now())
 
-  months ProjectEngagementMonth[]
-
   @@index([projectId])
-}
-
-// One row per calendar month an engagement has an explicit intensity set.
-// `month` is normalized to the 1st of the month (UTC midnight). A month
-// with no row here simply hasn't been set yet — resolved as 0% by
-// intensityForMonth() (lib/overload.ts), never inherited from a
-// neighboring month.
-model ProjectEngagementMonth {
-  id           String            @id @default(cuid())
-  engagementId String
-  engagement   ProjectEngagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
-  month        DateTime
-  intensityPct Int
-
-  @@unique([engagementId, month])
-  @@index([engagementId])
 }
 
 /// A major delivery checkpoint (Requirements Baseline, MVP Complete, UAT
@@ -1015,45 +931,17 @@ model Milestone {
   ownerPersonId      String?
   ownerPerson        Person?       @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
   acceptanceCriteria String?
-  dependenciesNote   String? // free-text; formal blocking links are MilestoneDependency below
+  dependenciesNote   String? // free-text
   order              Int           @default(0)
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
-  payment        MilestonePayment?
-  checklistItems ChecklistItem[]
-  wbsTasks       WbsTask[]
-  sprints        MilestoneSprint[]
-  releases       Release[]
-  uatCases       UatCase[]
-  blockedBy      MilestoneDependency[] @relation("BlockedMilestone")
-  blocks         MilestoneDependency[] @relation("BlockingMilestone")
+  payment  MilestonePayment?
+  wbsTasks WbsTask[]
+  releases Release[]
+  uatCases UatCase[]
 
   @@index([projectId])
-}
-
-/// Formal milestone-to-milestone blocking relationship — distinct from
-/// DependencyItem, which tracks waits on external parties, not other
-/// milestones.
-model MilestoneDependency {
-  id                  String    @id @default(cuid())
-  blockedMilestoneId  String
-  blockedMilestone    Milestone @relation("BlockedMilestone", fields: [blockedMilestoneId], references: [id], onDelete: Cascade)
-  blockingMilestoneId String
-  blockingMilestone   Milestone @relation("BlockingMilestone", fields: [blockingMilestoneId], references: [id], onDelete: Cascade)
-
-  @@unique([blockedMilestoneId, blockingMilestoneId])
-}
-
-/// Join table: which sprint(s) a milestone spans, where that's meaningful.
-model MilestoneSprint {
-  id          String    @id @default(cuid())
-  milestoneId String
-  milestone   Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
-  sprintId    String
-  sprint      Sprint    @relation(fields: [sprintId], references: [id], onDelete: Cascade)
-
-  @@unique([milestoneId, sprintId])
 }
 
 /// A version/build being shipped to an environment — distinct from a
@@ -1089,35 +977,11 @@ model Release {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
-  sprints    ReleaseSprint[]
-  wbsTasks   ReleaseWbsTask[]
   uatCases   UatCase[]
   uatDefects UatDefect[]
 
   @@unique([projectId, version])
   @@index([projectId])
-}
-
-/// Join table: which sprint(s) contributed to a release.
-model ReleaseSprint {
-  id        String  @id @default(cuid())
-  releaseId String
-  release   Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
-  sprintId  String
-  sprint    Sprint  @relation(fields: [sprintId], references: [id], onDelete: Cascade)
-
-  @@unique([releaseId, sprintId])
-}
-
-/// Join table: which WBS tasks are included in a release ("Included WBS").
-model ReleaseWbsTask {
-  id        String  @id @default(cuid())
-  releaseId String
-  release   Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
-  wbsTaskId String
-  wbsTask   WbsTask @relation(fields: [wbsTaskId], references: [id], onDelete: Cascade)
-
-  @@unique([releaseId, wbsTaskId])
 }
 
 /// A UAT test scenario/case, distinct from internal QA — this is the
@@ -1182,4 +1046,47 @@ model UatDefect {
 
   @@index([projectId])
   @@index([uatCaseId])
+}
+
+/// One in-app alert for one user (the Alerts page and the sidebar bell),
+/// optionally also emailed. dedupeKey makes scheduled checks idempotent: the
+/// daily overdue check can run any number of times and still alert once per
+/// (user, milestone, due date). See lib/notify.ts.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type      String // HIGH_RISK | MILESTONE_OVERDUE | DEPENDENCY_OVERDUE | ...
+  title     String
+  body      String?
+  href      String?
+  dedupeKey String?
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
+  @@index([projectId])
+}
+
+/// One run of a scheduled (or manually triggered) background job. The
+/// unique (job, runKey) pair is the claim: a daily job's runKey is its local
+/// date, so two app instances can never both run the same day's digest.
+/// Failed runs are retried on the same row (attempt + 1). See lib/jobs/.
+model JobRun {
+  id         String    @id @default(cuid())
+  job        String
+  runKey     String
+  trigger    String    @default("schedule") // "schedule" | "manual"
+  status     String    @default("RUNNING") // RUNNING | SUCCESS | FAILED
+  attempt    Int       @default(1)
+  message    String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@unique([job, runKey])
+  @@index([startedAt])
 }

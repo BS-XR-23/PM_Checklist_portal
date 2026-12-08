@@ -8,13 +8,11 @@ import { summarizeOverdueDependencies } from "@/lib/dependencies";
 import { PM_STAGES } from "@/lib/seed-data";
 import {
   COMPLETED_STAGE_LABEL,
-  computeEvm,
   currentStage,
   isTrackedChecklistItem,
   reminderBand,
-  budgetEntriesFromSprints,
   sprintTotalsFor,
-  toSprintsForBudget,
+  toSprintsForTotals,
 } from "@/lib/calculations";
 
 const DAY_MS = 86_400_000;
@@ -33,7 +31,7 @@ export async function getDashboardData(projectId: string) {
     prisma.sprint.findMany({
       where: { projectId },
       orderBy: { startDate: "asc" },
-      include: { tasks: { include: { person: { include: { roleRate: true } } } } },
+      include: { tasks: { include: { person: true } } },
       relationLoadStrategy: "join",
     }),
     prisma.milestone.findMany({
@@ -172,15 +170,8 @@ export async function getDashboardData(projectId: string) {
     project.contractValue
   );
 
-  const sprintsForBudget = toSprintsForBudget(sprints);
-  // Budget Burn chart only (Detailed Reporting, Super Admin) — dollar
-  // PV/EV/AC against the WBS story-point baseline. Health never reads dollar
-  // CPI. Points dated after today (running/draft sprints' end dates) are
-  // dropped so the chart never plots the future.
+  const sprintsForTotals = toSprintsForTotals(sprints);
   const now = new Date();
-  const evm = computeEvm(budgetEntriesFromSprints(sprintsForBudget, wbsBaselinePoints(wbsTasks)), project.contractValue).filter(
-    (e) => e.weekEnding.getTime() <= now.getTime()
-  );
 
   // Where the project is in the PM checklist's stage sequence — the same
   // "first stage with unfinished tracked work" rule the Projects list and
@@ -197,7 +188,7 @@ export async function getDashboardData(projectId: string) {
   const nextDraft = sprints.find((sp) => !sp.startedAt && !sp.closedAt);
   const currentSprint = running
     ? (() => {
-        const t = sprintTotalsFor(sprintsForBudget[sprints.indexOf(running)]);
+        const t = sprintTotalsFor(sprintsForTotals[sprints.indexOf(running)]);
         return {
           state: "RUNNING" as const,
           name: running.name,
@@ -219,12 +210,12 @@ export async function getDashboardData(projectId: string) {
 
   // Same health definition as Delivery/Projects/Portfolio (lib/project-health.ts).
   const health = computeProjectHealth({
-    sprints: sprintsForBudget,
+    sprints: sprintsForTotals,
     risks,
     milestones,
     dependencies,
   });
-  const { spiHistory, running: runningSprint } = deliveryIndices(sprintsForBudget);
+  const { spiHistory, running: runningSprint } = deliveryIndices(sprintsForTotals);
   const { rag, openHighRisks } = health;
 
 
@@ -299,7 +290,6 @@ export async function getDashboardData(projectId: string) {
     stageSummaryByType,
     projectGanttRows,
     milestonesList,
-    evmChartData: evm.map((e) => ({ weekEnding: e.weekEnding.toISOString(), pv: e.pv, ev: e.ev, ac: e.actualCost })),
     financial: {
       latestSpi: health.spi,
       effortIndex: health.effortIndex,

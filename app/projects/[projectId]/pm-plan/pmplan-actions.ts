@@ -5,8 +5,8 @@ import sanitizeHtml from "sanitize-html";
 import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
-import { normalizeLink } from "@/lib/checklist";
 import { isPmPlanScalarField, cleanRowUpdate, type PmPlanScalarField, type PmPlanRowKind } from "@/lib/pm-plan-rules";
+import { autofillPmPlan, type AutofillResult } from "@/lib/pm-plan-autofill";
 
 export type { PmPlanScalarField } from "@/lib/pm-plan-rules";
 
@@ -68,72 +68,6 @@ function sanitizeRichText(value: string): string {
       a: sanitizeHtml.simpleTransform("a", { target: "_blank", rel: "noopener noreferrer" }),
     },
   });
-}
-
-// The subset of PmPlanScalarField that gets an optional reference-link
-// affordance in the UI — the long-form fields where the real detail usually
-// lives in an external doc (a SOW, a runbook, a Jira board). Deliberately
-// not every field: short factual ones (Version, Cadence, Approach, ...)
-// gain nothing from a link and it would just be unused clutter there.
-export type PmPlanLinkableField =
-  | "rationale"
-  | "charterScopeIn"
-  | "charterScopeOut"
-  | "charterSuccessCriteria"
-  | "charterTimeline"
-  | "methodCeremonies"
-  | "methodChangeMgmt"
-  | "testEntryCriteria"
-  | "testExitCriteria"
-  | "testDefectMgmt"
-  | "testUatProcess"
-  | "testDeliverables"
-  | "deploySteps"
-  | "deployRollback"
-  | "deployGoliveChecklist"
-  | "deployMonitoring"
-  | "escalationPath";
-
-const LINKABLE_FIELDS = new Set<string>([
-  "rationale",
-  "charterScopeIn",
-  "charterScopeOut",
-  "charterSuccessCriteria",
-  "charterTimeline",
-  "methodCeremonies",
-  "methodChangeMgmt",
-  "testEntryCriteria",
-  "testExitCriteria",
-  "testDefectMgmt",
-  "testUatProcess",
-  "testDeliverables",
-  "deploySteps",
-  "deployRollback",
-  "deployGoliveChecklist",
-  "deployMonitoring",
-  "escalationPath",
-] satisfies PmPlanLinkableField[]);
-
-export async function updatePmPlanFieldLink(pmPlanId: string, projectId: string, field: PmPlanLinkableField, url: string) {
-  // Guessed-ID fix: authorize against the plan's real project.
-  const { user, projectId: realProjectId } = await authorizeByPmPlanId(pmPlanId);
-  if (!LINKABLE_FIELDS.has(field)) throw new Error(`"${field}" doesn't take a reference link.`);
-  // http(s) only — the link is rendered as an href for every viewer.
-  const trimmed = normalizeLink(url) ?? "";
-
-  if (trimmed === "") {
-    await prisma.pmPlanLink.deleteMany({ where: { pmPlanId, field } });
-  } else {
-    await prisma.pmPlanLink.upsert({
-      where: { pmPlanId_field: { pmPlanId, field } },
-      create: { pmPlanId, field, url: trimmed },
-      update: { url: trimmed },
-    });
-  }
-
-  await writeAudit({ actor: user, projectId: realProjectId, action: "update", entityType: "PmPlanLink", summary: `${trimmed ? "Set" : "Removed"} reference link for "${field}"` });
-
-  revalidatePmPlan(realProjectId);
 }
 
 export async function updatePmPlanField(pmPlanId: string, projectId: string, field: PmPlanScalarField, value: string) {
@@ -439,4 +373,25 @@ export async function deleteGateRow(id: string, _projectId: string) {
   await touchPlan(existing.pmPlanId);
   await writeAudit({ actor: user, projectId: existing.pmPlan.projectId, action: "delete", entityType: "GateRow", entityId: id, summary: "Deleted a gate row", diff: { before: existing } });
   revalidatePmPlan(existing.pmPlan.projectId);
+}
+
+/**
+ * Fills the plan's empty fields and tables from project data and BS23's
+ * standard delivery text (lib/pm-plan-autofill.ts). Never overwrites.
+ */
+export async function autofillPmPlanAction(projectId: string): Promise<AutofillResult> {
+  const user = await requireModuleWrite(projectId, "PM_PLAN");
+  const result = await autofillPmPlan(projectId);
+  const pmPlan = await prisma.pMPlan.findUnique({ where: { projectId }, select: { id: true } });
+  if (pmPlan) await touchPlan(pmPlan.id);
+  await writeAudit({
+    actor: user,
+    projectId,
+    action: "update",
+    entityType: "PMPlan",
+    entityId: pmPlan?.id ?? null,
+    summary: `Auto-filled the PM Plan: ${result.fields} field(s), ${result.stakeholders} stakeholder link(s), ${result.resources} resource row(s), ${result.timeline} timeline phase(s)`,
+  });
+  revalidatePmPlan(projectId);
+  return result;
 }

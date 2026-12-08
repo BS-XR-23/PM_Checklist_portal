@@ -94,9 +94,7 @@ export function ChecklistTemplateBoard({
   const visibleStages = q
     ? activeType.stages.filter((stage) => {
         if (stage.toLowerCase().includes(q)) return true;
-        return (itemsByStage.get(stage) ?? []).some(
-          (item) => item.itemText.toLowerCase().includes(q) || (item.milestoneName ?? "").toLowerCase().includes(q)
-        );
+        return (itemsByStage.get(stage) ?? []).some((item) => item.itemText.toLowerCase().includes(q));
       })
     : activeType.stages;
 
@@ -126,20 +124,11 @@ export function ChecklistTemplateBoard({
 
   const sectionsCount = activeType.stages.length;
   const itemsCount = activeItems.length;
-  const milestonesSet = activeItems.filter((item) => item.milestoneName).length;
-  // Averaged per section (not weighted by item count) — a template with one
-  // huge, mostly-non-milestone section and several small, fully-covered
-  // ones should read as "well covered" rather than being dragged down by
-  // that one section's raw item count.
-  const avgCoveragePct = useMemo(() => {
-    if (activeType.stages.length === 0) return 0;
-    const fractions = activeType.stages.map((stage) => {
-      const items = itemsByStage.get(stage) ?? [];
-      if (items.length === 0) return 0;
-      return items.filter((item) => item.milestoneName).length / items.length;
-    });
-    return (fractions.reduce((sum, f) => sum + f, 0) / fractions.length) * 100;
-  }, [activeType.stages, itemsByStage]);
+  // Due-rule coverage: one-off items with an automatic due date, which the
+  // New Project wizard and Setup tab schedule (recurring items never get one).
+  const withDueRule = activeItems.filter((item) => item.dueAnchor).length;
+  const oneOffCount = activeItems.filter((item) => !item.isRecurring).length;
+  const dueCoveragePct = useMemo(() => (oneOffCount ? (withDueRule / oneOffCount) * 100 : 0), [withDueRule, oneOffCount]);
 
   return (
     <div className="space-y-4">
@@ -192,17 +181,17 @@ export function ChecklistTemplateBoard({
           iconWrapClass="bg-emerald-100 text-emerald-700"
           bgClass="bg-emerald-50/60"
           accentColor="#10b981"
-          label="Checkpoints Set"
-          value={String(milestonesSet)}
+          label="With a Due Rule"
+          value={String(withDueRule)}
         />
         <StatTile
           icon={<IconGauge />}
           iconWrapClass="bg-amber-100 text-amber-700"
           bgClass="bg-amber-50/60"
           accentColor="#f59e0b"
-          label="Avg Coverage"
+          label="Due-Date Coverage"
           nowrap
-          value={`${avgCoveragePct.toFixed(0)}%`}
+          value={`${dueCoveragePct.toFixed(0)}%`}
         />
         <StatTile
           icon={<IconFolder />}
@@ -245,7 +234,7 @@ export function ChecklistTemplateBoard({
 
         {visibleStages.map((stage) => {
           const items = itemsByStage.get(stage) ?? [];
-          const milestonesInSection = items.filter((item) => item.milestoneName).length;
+          const datedInSection = items.filter((item) => item.dueAnchor).length;
           const isOpen = q ? true : openSections.has(sectionKey(activeType.key, stage));
           // Section number reflects this type's fixed stage order, not its
           // position in the (possibly search-filtered) visible list.
@@ -278,7 +267,7 @@ export function ChecklistTemplateBoard({
                 </span>
                 <span className="ml-auto flex items-center gap-3">
                   <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 whitespace-nowrap">
-                    {milestonesInSection} milestone{milestonesInSection === 1 ? "" : "s"} set
+                    {datedInSection} with a due date
                   </span>
                   <IconChevronDown className={clsx("h-4 w-4 shrink-0 text-slate-400 transition-transform", isOpen && "rotate-180")} />
                 </span>
@@ -290,7 +279,6 @@ export function ChecklistTemplateBoard({
                       <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide border-b border-slate-200 bg-slate-50">
                         <th className="px-4 py-2.5 w-12">#</th>
                         <th className="px-4 py-2.5">Item Text</th>
-                        <th className="px-4 py-2.5 w-48">Checkpoint</th>
                         <th className="px-4 py-2.5 w-28">Type</th>
                         <th className="px-4 py-2.5 w-28">Actions</th>
                       </tr>

@@ -36,7 +36,6 @@ export function PeopleDirectory({
   statCards,
   addPersonForm,
   rows,
-  roleRates,
   competencies,
   sidebarBottom,
   canEdit,
@@ -44,7 +43,6 @@ export function PeopleDirectory({
   statCards: ReactNode;
   addPersonForm: ReactNode;
   rows: PersonRowData[];
-  roleRates: { id: string; roleName: string }[];
   competencies: { id: string; level: string }[];
   sidebarBottom: ReactNode;
   canEdit: boolean;
@@ -134,7 +132,6 @@ export function PeopleDirectory({
                   </th>
                   <th className="px-4 py-3 w-56">Contact</th>
                   <th className="px-4 py-3 w-40">Portal Account</th>
-                  <th className="px-4 py-3 w-32">Rate Role</th>
                   <th className="px-4 py-3 w-28">Competency</th>
                   <th className="px-4 py-3 min-w-[180px]">Engagement</th>
                   {canEdit && <th className="px-4 py-3 w-12" />}
@@ -142,7 +139,7 @@ export function PeopleDirectory({
               </thead>
               <tbody>
                 {pageRows.map((p) => (
-                  <PersonRow key={p.id} person={p} roleRates={roleRates} competencies={competencies} canEdit={canEdit} />
+                  <PersonRow key={p.id} person={p} competencies={competencies} canEdit={canEdit} />
                 ))}
               </tbody>
             </table>
@@ -206,8 +203,7 @@ export function PeopleDirectory({
 
         <p className="text-xs text-slate-400">
           Putting a Person on a specific project (role, dates) happens on that project&apos;s Team → Engagement
-          tab — Admin or that project&apos;s PM. A person&apos;s Rate Role is what the (testing-only) Budget Tracker
-          resolves live to price their actual man-days from the Delivery tab. Their Competency is what converts real
+          tab — Admin or that project&apos;s PM. A person&apos;s Competency is what converts real
           days worked into effort units for the Delivery tab&apos;s Sprint Summary.
         </p>
       </div>

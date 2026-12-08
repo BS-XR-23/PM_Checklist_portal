@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { PM_STAGES } from "@/lib/seed-data";
-import { toSprintsForBudget, currentStage, isTrackedChecklistItem, COMPLETED_STAGE_LABEL } from "@/lib/calculations";
+import { toSprintsForTotals, currentStage, isTrackedChecklistItem, COMPLETED_STAGE_LABEL } from "@/lib/calculations";
 import { summarizeMilestones, milestoneDueDate, isMilestoneDone } from "@/lib/milestones";
 import { computeProjectHealth, deliveryIndices, deliveryPct, governancePct } from "@/lib/project-health";
 import type { Rag } from "@/lib/rag";
@@ -13,7 +13,7 @@ import { isChecklistItemOverdue } from "@/lib/checklist";
 export const PORTFOLIO_PROJECT_INCLUDE = {
   sprints: {
     orderBy: { startDate: "asc" as const },
-    include: { tasks: { include: { person: { include: { roleRate: true } } } } },
+    include: { tasks: { include: { person: true } } },
   },
   risks: true,
   checklistItems: true,
@@ -118,7 +118,7 @@ function buildPortfolioRow(
   // Same health definition as Dashboard/Delivery (lib/project-health.ts),
   // fed the project's client-facing milestones (never checklist gates).
   const health = computeProjectHealth({
-    sprints: toSprintsForBudget(p.sprints),
+    sprints: toSprintsForTotals(p.sprints),
     risks: p.risks,
     milestones: p.milestones,
     dependencies: p.dependencies,
@@ -286,7 +286,7 @@ export function buildPortfolioData(projects: ProjectWithPortfolioData[]): Portfo
     return bucket;
   };
   for (const p of projects.filter((p) => p.status === "ACTIVE")) {
-    const { spiHistory, effortHistory } = deliveryIndices(toSprintsForBudget(p.sprints));
+    const { spiHistory, effortHistory } = deliveryIndices(toSprintsForTotals(p.sprints));
     for (const h of spiHistory) bucketFor(h.endDate).spi.push(h.spi);
     for (const h of effortHistory) bucketFor(h.endDate).cpi.push(h.effortIndex);
   }

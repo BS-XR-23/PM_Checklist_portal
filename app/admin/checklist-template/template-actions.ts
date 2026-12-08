@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import type { ChecklistType } from "@/lib/checklist-types";
+import { defaultRuleFor, isDueAnchor, isOwnerRole, isProjectType } from "@/lib/schedule";
 
 async function requireAdmin() {
   const user = await requireUser();
@@ -22,8 +23,9 @@ export async function createTemplateItem(type: ChecklistType, stage: string) {
 
   const { _max } = await prisma.checklistTemplateItem.aggregate({ where: { type }, _max: { order: true } });
 
+  const itemText = "New checklist item — click to edit";
   const created = await prisma.checklistTemplateItem.create({
-    data: { type, order: (_max.order ?? 0) + 1, stage, itemText: "New checklist item — click to edit" },
+    data: { type, order: (_max.order ?? 0) + 1, stage, itemText, ...defaultRuleFor(type, stage, itemText, false) },
   });
 
   await writeAudit({
@@ -37,16 +39,35 @@ export async function createTemplateItem(type: ChecklistType, stage: string) {
   revalidateTemplate();
 }
 
-export async function updateTemplateItem(id: string, data: Partial<{ itemText: string; milestoneName: string | null; isRecurring: boolean }>) {
+export async function updateTemplateItem(
+  id: string,
+  data: Partial<{
+    itemText: string;
+    isRecurring: boolean;
+    dueAnchor: string | null;
+    dueOffsetDays: number | null;
+    ownerRole: string | null;
+    notApplicableFor: string[];
+  }>
+) {
   const user = await requireAdmin();
   const existing = await prisma.checklistTemplateItem.findUniqueOrThrow({ where: { id } });
+  if (data.dueAnchor != null && !isDueAnchor(data.dueAnchor)) throw new Error("Due date must count from the project start or end.");
+  if (data.dueOffsetDays != null && (!Number.isInteger(data.dueOffsetDays) || Math.abs(data.dueOffsetDays) > 730)) {
+    throw new Error("Days must be a whole number between -730 and 730.");
+  }
+  if (data.ownerRole != null && !isOwnerRole(data.ownerRole)) throw new Error("Unknown owner role.");
+  if (data.notApplicableFor && !data.notApplicableFor.every(isProjectType)) throw new Error("Unknown project type.");
 
   await prisma.checklistTemplateItem.update({
     where: { id },
     data: {
       ...(data.itemText !== undefined ? { itemText: data.itemText } : {}),
-      ...(data.milestoneName !== undefined ? { milestoneName: data.milestoneName || null } : {}),
       ...(data.isRecurring !== undefined ? { isRecurring: data.isRecurring } : {}),
+      ...(data.dueAnchor !== undefined ? { dueAnchor: data.dueAnchor } : {}),
+      ...(data.dueOffsetDays !== undefined ? { dueOffsetDays: data.dueOffsetDays } : {}),
+      ...(data.ownerRole !== undefined ? { ownerRole: data.ownerRole } : {}),
+      ...(data.notApplicableFor !== undefined ? { notApplicableFor: Array.from(new Set(data.notApplicableFor)) } : {}),
     },
   });
 

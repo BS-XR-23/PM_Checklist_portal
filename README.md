@@ -9,23 +9,22 @@ Stack: Next.js 14 (App Router) + TypeScript, Prisma + Postgres (Supabase), NextA
 
 ## Modules
 
-Per project: Dashboard · Checklists (PM, Delivery & QA, DevOps, Creative & XR,
-plus a Development checklist under Delivery) · Milestones & Payments · Risk &
-CR · Dependencies · Delivery (Tasks/WBS, Sprints, Dev Checklist, Releases,
-UAT) · PM Plan (editable form, exports back to `.docx`) · Decisions & Action
-Items · Team & Resourcing · Escalations · Activity. Portal-wide: Projects,
-Presales, Portfolio, Reminders, My Engagement, and Admin (Users, People,
-Checklist Template, Audit Log). Budget Tracker is Super-Admin-only and for
-testing; real budget tracking lives in a separate portal.
+Per project: Dashboard · Checklists (PM, QA & Testing, DevOps, Creative & XR,
+Development, plus the QMS Audit view) · Milestones & Payments · Risk & CR ·
+Dependencies · Delivery (Tasks/WBS, Sprints, Releases, UAT) · PM Plan
+(editable form, exports back to `.docx`) · Decisions & Action Items · Team &
+Resourcing · Setup · Activity. Portal-wide: Projects, Presales, Portfolio, My
+Work, Alerts, Settings, My Engagement, and Admin (Users, People, Checklist
+Template, Audit Log, Jobs & Email). Budgets are tracked in a separate portal;
+the testing-only Budget Tracker was removed in the December 2026 cleanup.
 
 Every new project gets a fresh copy of each checklist from the Admin-editable
-Checklist Template. Three concepts are kept deliberately separate (see
+Checklist Template. Two concepts are kept deliberately separate (see
 `docs/USER_GUIDE.md` §2):
 
 - **Milestones** — client-facing delivery commitments, the only thing that
   carries payment %, invoice status, and client sign-off (Milestones &
   Payments tab; everything else reads them).
-- **Checkpoints** — internal steps tagged on checklist items; never payment.
 - **Gates (G0–G6)** — the PMO stage-gate framework in the PM Plan.
 
 Health and progress have one definition each, in `lib/project-health.ts` and
@@ -42,9 +41,8 @@ A `Person` registry is the single source of truth for a real person — name, ti
 and (optionally) a linked portal account. Checklist/Risk "Owner" and PM Plan Stakeholder rows can
 reference a `Person` instead of re-typing a name each time (the old free-text field is kept as a
 fallback for anything not yet linked — nothing is deleted). Each project has a `Resourcing` tab
-listing who's engaged on it: role on that project, an optional date range, and a coarse
-intensity (0-100%, Low/Med/High presets) set **per calendar month** — deliberately not a
-scheduling, timesheet, or cost tool.
+listing who's engaged on it: role on that project and an optional date range — a reference
+roster, deliberately not a scheduling, timesheet, capacity or cost tool.
 
 - **Admin > People** creates/edits the registry (Super Admin only, to keep it from fragmenting
   into duplicates). A project's **Resourcing** tab (Admin or that project's PM) assigns *existing*
@@ -55,32 +53,21 @@ scheduling, timesheet, or cost tool.
 - **TPM** sees every person's engagement everywhere (read-only); a **PM** sees engagement only for
   people on their own project(s), including full detail on any *other* project a shared person is
   also stretched across. **Client** has no resourcing access at all.
-- The **Portfolio** page's "Overload & Conflicts" section (Admin/TPM only) surfaces anyone whose
-  combined active-engagement intensity exceeds 100%, and anyone with two high-intensity (≥60%)
-  engagements on overlapping dates — even if their total doesn't cross the threshold. Both
-  thresholds are named constants in `lib/constants.ts`.
 
-Migrating existing free-text owner names into the registry is a two-step, human-reviewed process
-— never automatic merging of similar-but-different names:
-
-```bash
-npm run match-people             # dry run: proposes exact-match groups, flags anything ambiguous
-npm run apply-people-matches -- "Exact Name" ["Another Name" ...]   # only the names you approve
-```
 
 ## Roles & access
 
 Six roles, enforced server-side (not just hidden UI). The UI shows display labels
 (in brackets) over the system role names: **ADMIN** [Super Admin] (full control,
-manages users/roles/projects), **TPM** [Admin] (read-everywhere, writes only through
-the Escalations tab or an explicit "TPM Override" — always logged and tagged
-distinctly from a PM's own edits), **PROGRAM_MANAGER** [Management] (the
-`/portfolio` RAG rollup plus read-only drill-down into every project, except
-Decisions/Action Items/Escalations/Activity), **CLIENT** (hard-isolated to their
-assigned project(s), locked-down default visibility — no Risk Register/CR
-Log/Budget, no internal notes), **PM** (full read/write on their assigned
-project(s) only), **LIMITED** [Guest] (per-project, per-module access an Admin
-configures; starts at read-limited on every module except Budget Tracker).
+manages users/roles/projects), **TPM** [Admin] (read-everywhere, writes only by
+escalating a risk/issue/action item or through an explicit "TPM Override" —
+always logged), **PROGRAM_MANAGER** [Management] (the `/portfolio` RAG rollup
+plus read-only drill-down into every project, except Decisions/Action
+Items/Activity), **CLIENT** (hard-isolated to their assigned project(s),
+locked-down default visibility — no Risk Register/CR Log, no internal notes),
+**PM** (full read/write on their assigned project(s) only), **LIMITED** [Guest]
+(per-project, per-module access an Admin configures; starts at read-limited on
+every module).
 
 `lib/rbac.ts` is the single authorization module every page and server action goes
 through — `Admin > Users` sets a user's global role; a project's `Team` tab assigns
@@ -89,10 +76,62 @@ Every write is recorded in `AuditLog`, visible per-project (`Activity` tab) and
 globally (`Admin > Audit Log`).
 
 ```bash
-npm test              # all unit + integration tests — integration tests WRITE [TEST] rows to the DB
-npm run test:unit      # just the fast, DB-free logic tests (everything under lib/)
-npm run test:isolation # just the Supabase-backed cross-project isolation test
+npm test               # DB-free unit tests only (lib/) — safe anywhere
+npm run typecheck      # tsc --noEmit
+npm run test:db        # integration tests — WRITE [TEST] rows; staging only (see below)
+npm run smoke          # role smoke crawler: every route as every role, fails on HTTP 5xx
 ```
+
+Integration tests run only with `RUN_DB_TESTS=1` (set by `test:db`) **and** a
+`DB_TEST_ALLOWED_REF` that matches `DATABASE_URL`, so they can't hit
+production by accident:
+
+```bash
+set -a; . ./.env.staging; set +a          # staging DATABASE_URL etc.
+DB_TEST_ALLOWED_REF=<staging project ref> npm run test:db
+BASE_URL=http://localhost:3001 npm run smoke   # against a local build pointed at staging
+```
+
+CI (`.github/workflows/ci.yml`) runs typecheck, lint and unit tests on every
+push, plus the smoke crawl when the `STAGING_*` secrets are set.
+
+## Automation (zero-cost plan, Phases 0-1)
+
+No paid service is involved; everything runs in the app and its database.
+
+- **Background jobs** (`lib/jobs/`): a daily **overdue check** (07:30) alerts
+  PMs when a client milestone or a High/Extreme dependency goes overdue, and a
+  **daily digest** (08:00, skipping Fri/Sat) emails each person their overdue
+  and due-soon items. Times are in `APP_TIME_ZONE` (default Asia/Dhaka).
+  `instrumentation.ts` starts a ticker only when `JOBS_ENABLED=true` (on in
+  `docker-compose.yml`, off for `npm run dev`); it calls `POST /api/jobs/tick`
+  with `JOB_SECRET` (default `NEXTAUTH_SECRET`), so a system cron can drive the
+  same endpoint instead. Each run is claimed in `JobRun`, so two instances never
+  double-send; failures retry up to 3 times. **Admin → Jobs & Email** shows runs,
+  runs a job by hand and sends a test email.
+- **Email** (`lib/email.ts`): the company SMTP relay or a Microsoft 365 mailbox
+  via `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`,
+  `EMAIL_FROM`. Without `SMTP_HOST`, email is off and alerts still appear in the
+  portal.
+- **Alerts** (`Notification`, `lib/notify.ts`): in-app alerts under the sidebar
+  bell, also emailed to people who keep alert emails on. A risk or issue that
+  becomes an open high alerts the project's PMs and its owner at once.
+- **Settings** (`/settings`): each person turns the digest and alert emails on
+  or off and creates a private **calendar link** (`/api/calendar/<token>.ics`)
+  that puts their due dates in Outlook.
+- **Project setup** (`lib/schedule.ts`, `lib/project-setup.ts`): every
+  checklist template item has a due rule (days from the project start or end),
+  a default owner role and the project types it's N/A for — edited under each
+  item on Admin → Checklist Template. The New Project dialog and each project's
+  **Setup** tab turn these into planned dates and owners, move not-started items
+  when the dates move, mark items N/A for the project type, and copy milestones,
+  WBS, risks or PM Plan text from a past project.
+- **Presales hand-off**: Mark as Won also carries over the deal owner as PM,
+  the start date, practice area, technology (and a guessed project type), the
+  presales folder as initiation evidence, and the description as the PM Plan's
+  in-scope text. A BDT value is converted to USD at the pipeline rate.
+- **PM Plan auto-fill**: fills only empty fields and tables from the team,
+  dates, milestones and sprints plus BS23's standard text.
 
 ## Local development
 
@@ -164,10 +203,9 @@ run counts and will fail loudly if the template's structure changed).
 - **Timeline sheet** — folded into the Dashboard as a small per-stage timeline
   strip instead of a 9th module (it's derived Gantt data, not something PMs enter
   directly).
-- **Total Contract Value** — the spreadsheet had two independent entry cells (one
-  on Milestones & Payments, one on Budget Tracker) that weren't linked to each
-  other. The portal uses a single `Project.contractValue` field, editable from
-  either page, so the two can't drift out of sync.
+- **Total Contract Value** — the spreadsheet had two independent entry cells that
+  weren't linked to each other. The portal uses a single `Project.contractValue`
+  field, edited on Milestones & Payments.
 - **Communications Plan escalation note** — the template's instructional sentence
   ("Include escalation path...") is now a labeled `Escalation Path` field,
   consistent with the other labeled fields in Charter/Methodology/Test

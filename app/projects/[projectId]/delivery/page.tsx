@@ -2,7 +2,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess, getModuleAccess } from "@/lib/rbac";
-import { toSprintsForBudget, sprintTotalsFor } from "@/lib/calculations";
+import { toSprintsForTotals, sprintTotalsFor } from "@/lib/calculations";
 import { computeProjectHealth, deliveryIndices } from "@/lib/project-health";
 import { summarizeMilestones } from "@/lib/milestones";
 import { scopeBreakdown, paceForecast, pickReleases } from "@/lib/delivery-forecast";
@@ -34,7 +34,7 @@ export default async function DeliveryOverviewPage({ params }: { params: { proje
     prisma.sprint.findMany({
       where: { projectId },
       orderBy: { startDate: "asc" },
-      include: { tasks: { include: { person: { include: { roleRate: true } } } } },
+      include: { tasks: { include: { person: true } } },
       relationLoadStrategy: "join",
     }),
     // The project's one milestone list (Milestones & Payments) — the same
@@ -49,14 +49,14 @@ export default async function DeliveryOverviewPage({ params }: { params: { proje
   ]);
 
   const today = new Date();
-  const sprintsForBudget = toSprintsForBudget(sprints);
-  const { spi, effortIndex, scheduleVariancePts } = deliveryIndices(sprintsForBudget);
-  const health = computeProjectHealth({ sprints: sprintsForBudget, risks, milestones, dependencies, today });
+  const sprintsForTotals = toSprintsForTotals(sprints);
+  const { spi, effortIndex, scheduleVariancePts } = deliveryIndices(sprintsForTotals);
+  const health = computeProjectHealth({ sprints: sprintsForTotals, risks, milestones, dependencies, today });
 
   // --- Scope and pace ---
   const scope = scopeBreakdown(wbsTasks, sprints);
   const closedSprints = sprints
-    .map((s, i) => ({ s, totals: sprintTotalsFor(sprintsForBudget[i]) }))
+    .map((s, i) => ({ s, totals: sprintTotalsFor(sprintsForTotals[i]) }))
     .filter(({ s }) => s.closedAt)
     .map(({ s, totals }) => ({ startDate: s.startDate, endDate: s.endDate, earnedPoints: totals.earnedValue }));
   const forecast = paceForecast(closedSprints, scope.total - scope.done, today);
@@ -73,7 +73,7 @@ export default async function DeliveryOverviewPage({ params }: { params: { proje
   const nextIdx = sprints.findIndex((s) => !s.startedAt && !s.closedAt);
   const currentIdx = runningIdx >= 0 ? runningIdx : nextIdx;
   const currentSprint = currentIdx >= 0 ? sprints[currentIdx] : null;
-  const currentTotals = currentIdx >= 0 ? sprintTotalsFor(sprintsForBudget[currentIdx]) : null;
+  const currentTotals = currentIdx >= 0 ? sprintTotalsFor(sprintsForTotals[currentIdx]) : null;
   const followingSprint = runningIdx >= 0 && nextIdx >= 0 ? sprints[nextIdx] : null;
   const daysLeft = currentSprint ? Math.ceil((currentSprint.endDate.getTime() - new Date(today).setHours(0, 0, 0, 0)) / DAY_MS) : null;
 

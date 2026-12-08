@@ -28,7 +28,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
       where: { projectId: params.projectId },
       orderBy: { createdAt: "asc" },
       include: {
-        tasks: { orderBy: { createdAt: "asc" }, include: { person: { include: { roleRate: true } } } },
+        tasks: { orderBy: { createdAt: "asc" }, include: { person: true } },
         allocations: { include: { person: { include: { competency: true } } }, orderBy: { createdAt: "asc" } },
       },
       relationLoadStrategy: "join",
