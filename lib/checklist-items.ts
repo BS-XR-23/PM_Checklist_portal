@@ -16,7 +16,8 @@ export async function loadChecklistItems(projectId: string, type: string, access
   });
   const hideNotes = access === "READ_LIMITED";
 
-  return items.map(({ occurrences, ...i }) => ({
+  // autoSnapshot (what Undo restores) stays on the server.
+  return items.map(({ occurrences, autoSnapshot: _snapshot, ...i }) => ({
     ...i,
     notes: hideNotes ? null : i.notes,
     ownerPersonName: i.ownerPerson?.name ?? null,

@@ -20,12 +20,18 @@ export function SubNav({
 }) {
   const pathname = usePathname();
   if (options.length < 2) return null;
+  // The longest option that is the page or one of its parents is active, so
+  // a detail page (e.g. /delivery/retros/abc) keeps its sub-tab lit.
+  const activeHref = options
+    .map((o) => `/projects/${projectId}${o.href}`)
+    .filter((h) => pathname === h || pathname.startsWith(`${h}/`))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <div className="flex flex-wrap gap-2 mb-4">
       {options.map((opt) => {
         const href = `/projects/${projectId}${opt.href}`;
-        const active = pathname === href;
+        const active = href === activeHref;
         return (
           <Link
             key={opt.href}

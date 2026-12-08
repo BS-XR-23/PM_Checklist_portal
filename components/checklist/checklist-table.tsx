@@ -19,7 +19,8 @@ import { currentStage } from "@/lib/calculations";
 import { summarizeChecklist, checklistFlag, isChecklistItemOverdue, lastDoneLabel, safeHref, type ChecklistFlag } from "@/lib/checklist";
 import { canViewQms, missingQmsEvidence, qmsItemStatus } from "@/lib/qms";
 import { QMS_CRITERION_BY_ID } from "@/lib/qms-criteria";
-import { updateChecklistItem, createChecklistItem, deleteChecklistItem, logChecklistOccurrence, deleteChecklistOccurrence } from "@/app/projects/[projectId]/checklist-actions";
+import { updateChecklistItem, createChecklistItem, deleteChecklistItem, logChecklistOccurrence, deleteChecklistOccurrence, undoAutoComplete } from "@/app/projects/[projectId]/checklist-actions";
+import { CHECKLIST_RULE_BY_ID } from "@/lib/checklist-rules-core";
 import { TpmOverrideChecklistModal } from "@/components/rbac/tpm-override-checklist-modal";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import type { AccessLevel, Role } from "@prisma/client";
@@ -40,6 +41,8 @@ export type ChecklistTableItem = {
   isCustom: boolean;
   isRecurring: boolean;
   qmsRefs: string[];
+  /** Set when an auto-complete rule ticked this item (lib/checklist-rules-core.ts). */
+  autoRule: string | null;
   occurrences: ChecklistOccurrenceRow[];
 };
 
@@ -660,7 +663,7 @@ function ChecklistItemRow({
                 {item.itemText}
               </p>
             )}
-            {(flag || item.isCustom || linkedToQms) && (
+            {(flag || item.isCustom || linkedToQms || item.autoRule) && (
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 {flag && (
                   <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", FLAG_CLASS[flag.tone])}>
@@ -669,6 +672,7 @@ function ChecklistItemRow({
                   </span>
                 )}
                 {linkedToQms && <QmsBadge item={item} />}
+                {item.autoRule && <SystemBadge rule={item.autoRule} canUndo={canWrite} />}
                 {item.isCustom && (
                   <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-500 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide">Custom</span>
                 )}
@@ -750,6 +754,16 @@ function ChecklistItemRow({
             {canWrite && (
               <RowActionsMenu
                 actions={[
+                  ...(item.autoRule
+                    ? [
+                        {
+                          label: "Undo automatic completion",
+                          pendingLabel: "Undoing...",
+                          confirmMessage: `Reopen "${item.itemText.slice(0, 60)}"? It goes back to how it was before the portal completed it, and the portal won't complete it automatically again.`,
+                          onClick: () => undoAutoComplete(item.id),
+                        },
+                      ]
+                    : []),
                   {
                     label: "Move to ongoing cadence",
                     pendingLabel: "Moving...",
@@ -1123,5 +1137,20 @@ function StagePill({
     >
       {label}
     </button>
+  );
+}
+
+/** "Why is this done?" — the item was completed by an auto-complete rule, not a person. */
+function SystemBadge({ rule, canUndo }: { rule: string; canUndo: boolean }) {
+  const label = CHECKLIST_RULE_BY_ID[rule]?.label ?? "a portal rule";
+  const why = `Completed automatically by the portal: ${label}. The evidence link and date are on the item.${canUndo ? ' Not right? Use "Undo automatic completion" in the row menu.' : ""}`;
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-violet-50 text-violet-700 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide cursor-help"
+      title={why}
+      aria-label={why}
+    >
+      System
+    </span>
   );
 }

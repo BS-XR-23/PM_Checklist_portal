@@ -23,6 +23,7 @@ export default function DeliveryLayout({
           { href: "/delivery", label: "Overview" },
           { href: "/delivery/tasks", label: "Tasks" },
           { href: "/delivery/sprints", label: "Sprints" },
+          { href: "/delivery/retros", label: "Retros" },
           { href: "/delivery/releases", label: "Releases" },
           { href: "/delivery/uat", label: "UAT" },
         ]}

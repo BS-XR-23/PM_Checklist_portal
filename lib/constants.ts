@@ -95,3 +95,8 @@ export const UAT_DEFECT_SEVERITIES = ["Low", "Medium", "High", "Critical"] as co
 export const UAT_DEFECT_STATUSES = ["Open", "In Progress", "Fixed", "Retest", "Closed", "Rejected"] as const;
 
 export const UAT_SIGNOFF_STATUSES = ["Pending", "Signed", "Rejected"] as const;
+
+// The account automatic changes are recorded against (lib/system-actor.ts):
+// inactive, least-privileged, never able to log in, hidden from Admin → Users.
+export const SYSTEM_ACTOR_EMAIL = "system@pm-portal.local";
+export const SYSTEM_ACTOR_NAME = "PM Portal (automatic)";

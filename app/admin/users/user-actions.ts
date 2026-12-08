@@ -9,6 +9,7 @@ import { requireUser, writeAudit, DEFAULT_CLIENT_PERMISSIONS, DEFAULT_LIMITED_PE
 import { normalizeEmail, isValidEmail, membershipRoleAfterGlobalChange } from "@/lib/user-rules";
 import { isCurrentlyActive } from "@/lib/overload";
 import { ROLE_LABELS } from "@/lib/constants";
+import { isSystemActorEmail } from "@/lib/system-actor";
 import type { Role } from "@prisma/client";
 
 const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED"];
@@ -24,6 +25,12 @@ const ROLE_TEXT_LOOKUP = new Map<string, Role>([
   ...ALL_ROLES.map((r) => [ROLE_LABELS[r].toUpperCase().replace(/[\s-]+/g, "_"), r] as const),
   ...ALL_ROLES.map((r) => [r, r] as const),
 ]);
+
+// The automation's own account (lib/system-actor.ts) signs automatic changes in
+// the audit log. It can't log in, and nobody may edit, reactivate or delete it.
+function assertNotSystemUser(email: string) {
+  if (isSystemActorEmail(email)) throw new Error("This is the portal's automatic account and can't be changed.");
+}
 
 async function requireAdmin() {
   const user = await requireUser();
@@ -167,6 +174,7 @@ export async function resetUserPassword(userId: string): Promise<{ tempPassword:
   const admin = await requireAdmin();
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  assertNotSystemUser(existing.email);
   const tempPassword = randomBytes(9).toString("base64url");
   const passwordHash = await bcrypt.hash(tempPassword, 10);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
@@ -180,6 +188,7 @@ export async function resetUserPassword(userId: string): Promise<{ tempPassword:
 export async function updateUserProfile(userId: string, data: Partial<{ name: string; email: string }>) {
   const admin = await requireAdmin();
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  assertNotSystemUser(existing.email);
 
   if (data.name !== undefined && !data.name.trim()) throw new Error("Name can't be blank.");
   let email: string | undefined;
@@ -218,6 +227,7 @@ export async function setUserActive(userId: string, isActive: boolean) {
   }
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  assertNotSystemUser(existing.email);
   await prisma.user.update({ where: { id: userId }, data: { isActive } });
 
   await writeAudit({
@@ -305,6 +315,7 @@ export async function deleteUser(userId: string) {
   }
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  assertNotSystemUser(existing.email);
 
   // Re-check server-side rather than trusting the client's last-seen
   // eligibility result — this is irreversible, unlike deactivate.
@@ -352,6 +363,7 @@ export async function updateUserRole(userId: string, role: Role) {
   await assertNotLastActiveAdmin(userId, role);
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  assertNotSystemUser(existing.email);
   const memberships = await prisma.projectMembership.findMany({ where: { userId }, include: { project: { select: { name: true } } } });
   // Memberships follow the global role down, so a demoted PM can't keep
   // editing their projects through a membership that still says PM. Each

@@ -129,6 +129,8 @@ model Project {
   uatCases        UatCase[]
   uatDefects      UatDefect[]
   notifications   Notification[]
+  statusReports   StatusReport[]
+  retros          Retro[]
 }
 
 /// A user's access to one specific project. Only meaningful for PM/CLIENT/LIMITED
@@ -212,6 +214,12 @@ model ChecklistItem {
   dueOffsetDays    Int?
   ownerRole        String? // one of OWNER_ROLES in lib/schedule.ts
   notApplicableFor String[]  @default([]) // project types where this item is N/A (from the template)
+  // Auto-complete rules (lib/checklist-rules.ts): which rule completed this
+  // item, what it was before (for Undo), and whether the PM undid it — an
+  // undone item is never auto-completed again.
+  autoRule         String?
+  autoSnapshot     Json?
+  autoOptOut       Boolean   @default(false)
 
   occurrences ChecklistOccurrence[]
 
@@ -294,7 +302,11 @@ model RiskItem {
   escalatedAt    DateTime?
   escalatedBy    String?
   escalationNote String?
+  // Set when an automatic flag created this risk (lib/auto-flags.ts); the
+  // key makes the job idempotent and shows a System badge.
+  autoKey        String?
 
+  @@unique([projectId, autoKey])
   @@index([projectId])
 }
 
@@ -322,22 +334,26 @@ model DecisionLogItem {
 /// a formal Checklist entry, but still need an owner and a due date so
 /// they don't get forgotten.
 model ActionItem {
-  id             String    @id @default(cuid())
+  id             String      @id @default(cuid())
   projectId      String
-  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  order          Int       @default(0)
+  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  order          Int         @default(0)
   description    String
   ownerPersonId  String?
-  ownerPerson    Person?   @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
+  ownerPerson    Person?     @relation(fields: [ownerPersonId], references: [id], onDelete: SetNull)
   owner          String? // legacy free-text name; prefer ownerPersonId once set
   dueDate        DateTime?
-  status         String    @default("Open") // "Open" | "Done"
+  status         String      @default("Open") // "Open" | "Done"
   notes          String?
   // Escalation flag (app/projects/[projectId]/escalation-actions.ts).
   escalatedAt    DateTime?
   escalatedBy    String? // name at the time, not a link: never blocks deleting a user
   escalationNote String?
+  // Set when an automatic flag or a retro created this item (System badge).
+  autoKey        String?
+  retroCards     RetroCard[]
 
+  @@unique([projectId, autoKey])
   @@index([projectId])
 }
 
@@ -502,6 +518,7 @@ model Sprint {
   tasks       WbsTask[]
   allocations SprintAllocation[]
   occurrences ChecklistOccurrence[]
+  retros      Retro[]
 
   @@index([projectId])
 }
@@ -1089,4 +1106,93 @@ model JobRun {
 
   @@unique([job, runKey])
   @@index([startedAt])
+}
+
+/// One generated project status report (Reports tab, lib/status-report.ts).
+/// `data` is the snapshot the document was built from, so a report never
+/// changes after the fact; `docx` holds the file itself (a few KB) — no
+/// separate file store needed.
+model StatusReport {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  commentary  String?
+  data        Json
+  docx        Bytes
+  trigger     String   @default("manual") // "manual" | "schedule"
+  createdBy   String // display name; "PM Portal (automatic)" for the weekly job
+  createdAt   DateTime @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+/// A sprint retrospective (Delivery → Retros). The team fills it in through
+/// a private link (/retro/<token>) without logging in; the PM turns cards
+/// into action items and closes it, which logs QMS retrospective evidence.
+model Retro {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sprintId  String?
+  sprint    Sprint?   @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  title     String
+  format    String // key of RETRO_FORMATS in lib/retro.ts
+  columns   String[] // column labels, editable by the PM
+  token     String    @unique // the private link's secret
+  expiresAt DateTime
+  closedAt  DateTime?
+  summary   Json? // RetroSummary (lib/retro.ts), kept when the retro is closed
+  createdBy String
+  createdAt DateTime  @default(now())
+
+  cards   RetroCard[]
+  votes   RetroVote[]
+  ratings RetroRating[]
+
+  @@index([projectId])
+}
+
+model RetroCard {
+  id           String      @id @default(cuid())
+  retroId      String
+  retro        Retro       @relation(fields: [retroId], references: [id], onDelete: Cascade)
+  column       Int
+  text         String
+  authorName   String? // null = anonymous
+  authorKey    String? // the browser cookie that added it: lets its author delete it, counts participants
+  hidden       Boolean     @default(false) // hidden by the PM
+  actionItemId String?
+  actionItem   ActionItem? @relation(fields: [actionItemId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+
+  votes RetroVote[]
+
+  @@index([retroId])
+}
+
+/// One vote; voterKey is a random id kept in the voter's browser cookie.
+model RetroVote {
+  id        String    @id @default(cuid())
+  retroId   String
+  retro     Retro     @relation(fields: [retroId], references: [id], onDelete: Cascade)
+  cardId    String
+  card      RetroCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  voterKey  String
+  createdAt DateTime  @default(now())
+
+  @@unique([cardId, voterKey])
+  @@index([retroId, voterKey])
+}
+
+/// How the sprint felt, 1-5, one per voter.
+model RetroRating {
+  id       String @id @default(cuid())
+  retroId  String
+  retro    Retro  @relation(fields: [retroId], references: [id], onDelete: Cascade)
+  voterKey String
+  rating   Int
+
+  @@unique([retroId, voterKey])
 }

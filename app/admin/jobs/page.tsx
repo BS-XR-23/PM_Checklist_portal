@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { HeaderBar } from "@/components/ui/header-bar";
 import { JOBS, jobTimeZone } from "@/lib/jobs/runner";
+import { describeSchedule } from "@/lib/jobs/clock";
 import { emailFrom, isEmailConfigured } from "@/lib/email";
 import { RunJobButton, TestEmailButton } from "./job-buttons";
 
@@ -14,9 +15,6 @@ const STATUS_STYLE: Record<string, string> = {
   FAILED: "bg-red-50 text-red-700",
   RUNNING: "bg-blue-50 text-blue-700",
 };
-
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const hhmm = (h: number, m: number) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 
 export default async function JobsPage() {
   const user = await requireUser();
@@ -59,8 +57,7 @@ export default async function JobsPage() {
                     <p className="text-sm font-medium text-slate-800">{j.label}</p>
                     <p className="text-sm text-slate-500">{j.description}</p>
                     <p className="mt-1 text-xs text-slate-400">
-                      Daily at {hhmm(j.schedule.hour, j.schedule.minute)}
-                      {j.schedule.skipWeekdays?.length ? `, except ${j.schedule.skipWeekdays.map((d) => WEEKDAY[d]).join(" and ")}` : ""}
+                      {describeSchedule(j.schedule)}
                       {last ? ` · last run ${fmt(last.startedAt)}: ${last.status.toLowerCase()}` : " · never run"}
                     </p>
                   </div>

@@ -37,7 +37,13 @@ function getTransporter(): Transporter {
   return transporter;
 }
 
-export type OutgoingEmail = { to: string; subject: string; html: string; text: string };
+export type OutgoingEmail = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
+};
 
 export async function sendEmail(mail: OutgoingEmail): Promise<{ sent: boolean; error?: string }> {
   if (!isEmailConfigured()) return { sent: false, error: "Email is not configured (SMTP_HOST is not set)." };

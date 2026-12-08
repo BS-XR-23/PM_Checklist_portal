@@ -1,6 +1,6 @@
 import { formatDateTime, initials } from "@/lib/format";
 import { avatarColorFromString, tagPillStyle, AUDIT_ACTION_COLORS, DEFAULT_AUDIT_ACTION_COLOR } from "@/lib/colors";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, SYSTEM_ACTOR_NAME } from "@/lib/constants";
 import { IconChevronDown, IconClipboardList } from "@/components/layout/icons";
 import type { Role } from "@prisma/client";
 
@@ -171,7 +171,7 @@ export function AuditLogTable({ rows, showProject = false }: { rows: AuditLogRow
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-semibold text-slate-800">{r.actorName}</span>
-                    <span className="text-xs text-slate-400">({roleLabel(r.actorRole)})</span>
+                    <span className="text-xs text-slate-400">({r.actorName === SYSTEM_ACTOR_NAME ? "automatic" : roleLabel(r.actorRole)})</span>
                     <ActionPill action={r.action} />
                     <span className="text-xs text-slate-500">{r.entityType}</span>
                     {showProject && r.projectName && <ProjectTag name={r.projectName} />}

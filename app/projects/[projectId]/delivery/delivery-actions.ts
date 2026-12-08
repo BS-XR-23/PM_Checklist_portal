@@ -11,6 +11,7 @@ import {
   sprintTotalsFromContributions,
   type SprintTaskContribution,
 } from "@/lib/calculations";
+import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidence";
 
 /**
  * Reopening a closed sprint — the one sprint action still restricted to the
@@ -517,6 +518,16 @@ export async function closeSprint(id: string, _projectId: string) {
     summary: `Closed sprint "${existing.name}" — PV ${plannedValue.toFixed(1)}, EV ${earnedValue.toFixed(1)}, AV ${actualValue.toFixed(1)}`,
   });
 
+  // The closed sprint is the sprint review's evidence (QMS Q25).
+  await logAutoOccurrenceSafely({
+    projectId: existing.projectId,
+    qmsRef: CADENCE.sprintReview,
+    date: new Date(),
+    link: projectUrl(existing.projectId, "delivery/sprints"),
+    notes: `Sprint "${existing.name}" closed: ${earnedValue.toFixed(1)} of ${plannedValue.toFixed(1)} story points earned.`,
+    sprintId: id,
+  });
+
   revalidateDelivery(existing.projectId);
 }
 
@@ -543,6 +554,17 @@ export async function startSprint(id: string, _projectId: string) {
     entityType: "Sprint",
     entityId: id,
     summary: `Started sprint "${existing.name}"`,
+  });
+
+  // A started sprint with its tasks is the sprint planning's evidence (QMS Q19).
+  const planned = await prisma.wbsTask.aggregate({ where: { sprintId: id }, _count: true, _sum: { storyPoints: true } });
+  await logAutoOccurrenceSafely({
+    projectId: existing.projectId,
+    qmsRef: CADENCE.sprintPlanning,
+    date: new Date(),
+    link: projectUrl(existing.projectId, "delivery/sprints"),
+    notes: `Sprint "${existing.name}" started with ${planned._count} task(s), ${(planned._sum.storyPoints ?? 0).toFixed(1)} story points planned.`,
+    sprintId: id,
   });
 
   revalidateDelivery(existing.projectId);
