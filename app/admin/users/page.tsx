@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, SYSTEM_ACTOR_EMAIL } from "@/lib/constants";
 import { needsPersonLink } from "@/lib/user-rules";
 import { AppShell } from "@/components/layout/app-shell";
 import { IconShield, IconIdCard, IconChart, IconUsers, IconUser, IconLayers, IconClock, IconAlertCircle } from "@/components/layout/icons";
@@ -99,7 +99,8 @@ export default async function AdminUsersPage() {
   if (currentUser.role !== "ADMIN" && currentUser.role !== "TPM" && currentUser.role !== "PM") redirect("/projects");
   const canEdit = currentUser.role === "ADMIN";
 
-  const users = await prisma.user.findMany({ orderBy: { createdAt: "asc" }, include: { person: true } });
+  // The automation's own account (lib/system-actor.ts) is hidden: it can't log in or be edited.
+  const users = await prisma.user.findMany({ where: { email: { not: SYSTEM_ACTOR_EMAIL } }, orderBy: { createdAt: "asc" }, include: { person: true } });
 
   // Bulk-computed for the Archived tab's "can this be deleted?" note — three
   // groupBy queries regardless of how many inactive users there are, rather

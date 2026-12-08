@@ -1,6 +1,9 @@
 // Plain, inline-styled email bodies (most mail clients ignore <style>). Pure
 // functions: no DB, no env — tested in lib/email-templates.test.ts.
 
+import { RAG_LABELS } from "@/lib/rag";
+import type { StatusReportData } from "@/lib/status-report";
+
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -81,4 +84,27 @@ ${input.body ? `<p style="margin:0;font-size:14px">${escapeHtml(input.body)}</p>
   );
   const text = [input.projectName ?? "", input.title, input.body ?? "", link, `\nChange alert emails: ${input.baseUrl}/settings`].filter(Boolean).join("\n");
   return { subject, html, text };
+}
+
+/** The weekly status report email; the .docx itself goes as an attachment. */
+export function statusReportEmail(input: { data: StatusReportData; href: string; baseUrl: string }): { subject: string; html: string; text: string } {
+  const d = input.data;
+  const period = `${fmtShort(d.period.start)} – ${fmtShort(d.period.end)}`;
+  const subject = `Status report: ${d.project.name} (${period})`;
+  const health = RAG_LABELS[d.rag];
+  const spi = d.progress.spi == null ? "n/a" : d.progress.spi.toFixed(2);
+  const html = layout(
+    `${d.project.name}: status report`,
+    `<p style="margin:0 0 8px;font-size:13px;color:#64748b">${escapeHtml(period)}</p>
+<p style="margin:0 0 6px;font-size:14px">Health: <strong>${escapeHtml(health)}</strong> · SPI ${escapeHtml(spi)} · Checklist ${Math.round(d.progress.overallPct * 100)}%</p>
+<p style="margin:0;font-size:14px">The report is attached as a Word document. Review it, add your commentary if needed, and share it with the client.</p>
+<p style="margin:20px 0 0"><a href="${escapeHtml(input.href)}" style="display:inline-block;background:#0f172a;color:#ffffff;padding:8px 14px;border-radius:6px;text-decoration:none;font-size:13px">Open Reports in the portal</a></p>`,
+    `You get this because you're a PM on ${escapeHtml(d.project.name)}.`
+  );
+  const text = [subject, `Health: ${health} · SPI ${spi}`, "The report is attached as a Word document.", input.href].join("\n");
+  return { subject, html, text };
+}
+
+function fmtShort(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }

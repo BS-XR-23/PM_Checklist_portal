@@ -7,7 +7,8 @@ import { requireModuleWrite, performTpmOverride, writeAudit } from "@/lib/rbac";
 import { ITEM_STATUSES, type ItemStatus } from "@/lib/constants";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
 import { checklistActualDateForStatus, normalizeLink } from "@/lib/checklist";
-import type { ChecklistItem } from "@prisma/client";
+import { Prisma, type ChecklistItem } from "@prisma/client";
+import { isAutoSnapshot } from "@/lib/checklist-rules-core";
 
 // Every action authorizes against the type stored on the item itself, never
 // one the browser sends — otherwise edit rights on one checklist (say
@@ -62,6 +63,11 @@ function toPrismaData(existing: ChecklistItem, data: ChecklistUpdateData) {
     ...(data.status !== undefined ? { status: data.status } : {}),
     ...(data.notes !== undefined ? { notes: data.notes.trim() || null } : {}),
     ...(data.isRecurring !== undefined ? { isRecurring: data.isRecurring } : {}),
+    // Reopening an item a rule completed is the PM saying "not yet": the
+    // badge goes and the rule never completes it again (lib/checklist-rules.ts).
+    ...(existing.autoRule && data.status !== undefined && data.status !== "COMPLETED"
+      ? { autoRule: null, autoSnapshot: Prisma.DbNull, autoOptOut: true }
+      : {}),
   };
 }
 
@@ -106,6 +112,42 @@ export async function tpmOverrideChecklistItem(itemId: string, data: Omit<Checkl
     summary: `edited checklist item "${existing.itemText.slice(0, 60)}"`,
     diff: { before: existing, changes: data },
     mutate: () => prisma.checklistItem.update({ where: { id: itemId }, data: prismaData }),
+  });
+
+  revalidateChecklist(existing.projectId, existing.type);
+}
+
+/**
+ * Undoes an automatic completion: puts back the status, date, link and notes
+ * the item had before the rule ran, and opts the item out of that rule.
+ */
+export async function undoAutoComplete(itemId: string) {
+  const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
+  const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
+  if (!existing.autoRule) throw new Error("This item wasn't completed automatically.");
+  const before = isAutoSnapshot(existing.autoSnapshot) ? existing.autoSnapshot : { status: "NOT_STARTED", actualDate: null, link: null, notes: null };
+
+  await prisma.checklistItem.update({
+    where: { id: itemId },
+    data: {
+      status: before.status,
+      actualDate: before.actualDate ? new Date(before.actualDate) : null,
+      link: before.link,
+      notes: before.notes,
+      autoRule: null,
+      autoSnapshot: Prisma.DbNull,
+      autoOptOut: true,
+    },
+  });
+
+  await writeAudit({
+    actor: user,
+    projectId: existing.projectId,
+    action: "update",
+    entityType: "ChecklistItem",
+    entityId: itemId,
+    summary: `Undid the automatic completion of "${existing.itemText.slice(0, 60)}"`,
+    diff: { rule: existing.autoRule, restored: before },
   });
 
   revalidateChecklist(existing.projectId, existing.type);

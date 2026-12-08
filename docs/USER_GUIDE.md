@@ -38,6 +38,9 @@ _Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar f
 25. [Quick answers to "why can't I see X?"](#25-quick-answers-to-why-cant-i-see-x)
 26. [Setup tab](#26-setup-tab)
 27. [Alerts, email digest and calendar](#27-alerts-email-digest-and-calendar)
+28. [Status reports](#28-status-reports)
+29. [Sprint retros](#29-sprint-retros)
+30. [What the portal does by itself](#30-what-the-portal-does-by-itself)
 
 ---
 
@@ -393,7 +396,7 @@ received), notes.
 
 ## 11. Delivery
 
-Sub-tabs: **Overview · Tasks · Sprints · Releases · UAT.** (The Development checklist is on the Checklist tab.)
+Sub-tabs: **Overview · Tasks · Sprints · Retros · Releases · UAT.** (The Development checklist is on the Checklist tab; Retros are in §29.)
 
 ### Overview
 Nothing is entered here — everything is read from the other tabs.
@@ -822,3 +825,104 @@ proportion (never below a quarter) so the order of stages still fits.
   updates by itself. Replace or turn off the link if it leaks.
 - Email needs the server's SMTP settings (Admin → Jobs & Email says whether
   it's on). Without them, alerts still appear in the portal.
+
+## 28. Status reports
+
+**Reports** tab on each project. Super Admin, Admin, Management and the PM can
+open it. Clients and guests can't, because a report is a draft until the PM
+sends it.
+
+- **Make report**:
+  - pick the period (the last 7 days by default) and, optionally, add your
+    commentary, which goes at the top;
+  - the portal builds a Word document from what's already recorded: health and
+    why, checklist and delivery progress, SPI, the running sprint, what was
+    completed in the period (checklist items, milestones, closed sprints),
+    what's due in the next two weeks, open high risks and escalated items,
+    overdue dependencies, open action items, and change requests;
+  - it has **no money figures and no internal notes**, so after a read-through
+    you can send it to the client.
+- **Weekly**: every Thursday at 17:00 (the server can change the day and
+  time), the portal makes one for each active project and emails it to the
+  project's PMs as an attachment. This needs email and the scheduler to be on;
+  Admin → Jobs & Email shows both.
+- Every report, by hand or weekly, is logged as evidence on the PM checklist's
+  "weekly status report" cadence item.
+- Download any past report from the list. The PM or a Super Admin can delete
+  one; the evidence entry stays.
+
+## 29. Sprint retros
+
+**Delivery → Retros.** Super Admin, Admin, Management and the PM see them; the
+PM (Delivery write access) runs them.
+
+1. **New retro**:
+   - give it a title and pick the sprint (by default the one that just closed);
+   - pick a format: Went well / To improve / Ideas, Start / Stop / Continue,
+     4Ls, or Mad / Sad / Glad. You can rename the columns (2 to 5);
+   - choose how many days the link stays open (7 by default).
+2. **Share the link** (Copy link) with the team. The link needs no portal
+   account. On it, people:
+   - add cards to any column, with their name or anonymously;
+   - delete their own cards;
+   - vote for the cards that matter most (3 votes each; click again to take a
+     vote back);
+   - rate how the sprint felt from 1 to 5.
+
+   The page refreshes itself every 10 seconds.
+3. **Watch the board** on the retro's page. It also refreshes itself. You can:
+   - **Hide** an off-topic card; it disappears from the team's page;
+   - use **Make action item** on a card: edit the wording, pick an owner and a
+     due date (a week from today by default). The action item appears on the
+     Decisions tab, noting the retro it came from.
+4. **Close retro** when you're done:
+   - the link stops working;
+   - a summary is kept (cards, people, average rating, top-voted cards, action
+     items);
+   - the retro is logged as evidence on the PM checklist's retrospective
+     cadence item.
+
+   **Reopen for 2 days** brings it back if needed.
+5. The **next retro** shows the last retro's action items, crossed out when
+   they're done, so the team starts by checking last time's promises.
+
+If a link is shared too widely, **New link** replaces it and the old one stops
+working. **Delete** removes the retro and its cards; action items made from it
+stay.
+
+## 30. What the portal does by itself
+
+Automatic changes are signed **PM Portal (automatic)** in the Activity log.
+
+- **Auto-completed checklist items.** Every 30 minutes the portal completes an
+  open checklist item when its evidence is already in the portal:
+
+  | Item | Completed when |
+  |---|---|
+  | Prepare the Project Management Plan | PM Plan's charter and methodology sections are all filled |
+  | Estimate Epics… and set the delivery timeline | every WBS task has story points and the project has an end date |
+  | Build the WBS | the WBS is in Delivery → Tasks |
+  | Prepare the product backlog, milestone and release plan | a milestone has a date and a sprint has tasks |
+  | Production deployment (DevOps) | a Production release is marked Deployed (dated by its release date) |
+
+  The item gets a date, a link to the evidence, a note, and a purple
+  **System** badge. Hover over the badge to see why the item is done. If it's
+  wrong, use **Undo automatic completion** in the row menu: the item goes back
+  to how it was, and the portal won't complete it again. Reopening it by hand
+  does the same. UAT sign-off follows the Releases tab (§11).
+- **Auto-logged evidence.** Starting a sprint logs "sprint planning", closing
+  it logs "sprint review", closing a retro logs "retrospective", and making a
+  status report logs "weekly status report". Each appears in that cadence
+  item's log, recorded by the portal. You can still add your own evidence,
+  such as the SRS Sprint PDF.
+- **Automatic risks and action items** (every morning):
+  - when cumulative **SPI falls below 0.90** after at least two closed sprints,
+    a schedule risk is raised and the PMs get an alert. Closing the risk is up
+    to you;
+  - when a **dependency is overdue** (High/Extreme at once, others after a
+    week), an action item to chase it is added on the Decisions tab;
+  - when a **milestone is complete but its payment is Not Invoiced**, an action
+    item to raise the invoice is added.
+
+  Each is raised once. The action items mark themselves Done when the
+  dependency arrives or the payment is marked Invoiced.

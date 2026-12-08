@@ -11,9 +11,9 @@ Stack: Next.js 14 (App Router) + TypeScript, Prisma + Postgres (Supabase), NextA
 
 Per project: Dashboard · Checklists (PM, QA & Testing, DevOps, Creative & XR,
 Development, plus the QMS Audit view) · Milestones & Payments · Risk & CR ·
-Dependencies · Delivery (Tasks/WBS, Sprints, Releases, UAT) · PM Plan
-(editable form, exports back to `.docx`) · Decisions & Action Items · Team &
-Resourcing · Setup · Activity. Portal-wide: Projects, Presales, Portfolio, My
+Dependencies · Delivery (Tasks/WBS, Sprints, Retros, Releases, UAT) · PM Plan
+(editable form, exports back to `.docx`) · Decisions & Action Items · Reports ·
+Team & Resourcing · Setup · Activity. Portal-wide: Projects, Presales, Portfolio, My
 Work, Alerts, Settings, My Engagement, and Admin (Users, People, Checklist
 Template, Audit Log, Jobs & Email). Budgets are tracked in a separate portal;
 the testing-only Budget Tracker was removed in the December 2026 cleanup.
@@ -95,7 +95,7 @@ BASE_URL=http://localhost:3001 npm run smoke   # against a local build pointed a
 CI (`.github/workflows/ci.yml`) runs typecheck, lint and unit tests on every
 push, plus the smoke crawl when the `STAGING_*` secrets are set.
 
-## Automation (zero-cost plan, Phases 0-1)
+## Automation (zero-cost plan, Phases 0-2)
 
 No paid service is involved; everything runs in the app and its database.
 
@@ -132,6 +132,59 @@ No paid service is involved; everything runs in the app and its database.
   in-scope text. A BDT value is converted to USD at the pipeline rate.
 - **PM Plan auto-fill**: fills only empty fields and tables from the team,
   dates, milestones and sprints plus BS23's standard text.
+
+Phase 2:
+
+- **System account** (`lib/system-actor.ts`): automatic changes are signed by
+  "PM Portal (automatic)" in the audit log. The account can't log in, is hidden
+  from Users and People, and refuses every admin edit.
+- **Auto-complete rules** (`lib/checklist-rules-core.ts`, job
+  `checklist-rules`, every 30 minutes): complete a checklist item when its
+  evidence is already in the portal. The rules cover the PMP (PM Plan charter
+  and methodology complete), estimation, the WBS, the backlog/release plan, and
+  the production deploy. Items are matched by QMS reference. A rule only
+  completes, never reopens, and keeps a snapshot for **Undo**. An undone item, or
+  one the PM reopens, is never auto-completed again. A purple **System** badge
+  says why the item is done.
+- **Auto-logged evidence** (`lib/auto-evidence.ts`): starting a sprint logs
+  sprint planning (Q19), and closing it logs the sprint review (Q25). Closing a
+  retro logs the retrospective (Q28), and generating a status report logs the
+  weekly report (Q24). Each lands as an occurrence on the recurring item,
+  de-duplicated per date and link.
+- **Automatic flags** (`lib/auto-flags-core.ts`, job `auto-flags`, daily
+  07:45):
+  - a schedule risk when cumulative SPI drops below 0.90 after two closed
+    sprints;
+  - an action item to chase an overdue dependency (High/Extreme at once, others
+    after 7 days);
+  - an action item to invoice a completed milestone whose payment is Not
+    Invoiced.
+
+  Each flag has a unique `autoKey`, so it's raised once. Action items close
+  themselves when the cause goes away; risks are left for the PM to close.
+- **Status reports** (`lib/status-report*.ts`, project **Reports** tab):
+  - the report is a `.docx` built from scratch (pizzip). It covers health,
+    progress and SPI, what was completed in the period, what's coming up, key
+    risks, overdue dependencies, open action items, CRs and the PM's commentary;
+  - no money figures and no internal notes;
+  - reports are stored in `StatusReport` and downloaded from
+    `/api/projects/<id>/reports/<reportId>`;
+  - the job `weekly-status-report` makes one per active project, by default
+    on Thursdays at 17:00 (`STATUS_REPORT_WEEKDAY`, 0 = Sunday;
+    `STATUS_REPORT_TIME`, `HH:MM`). It emails the report to the PMs as an
+    attachment;
+  - a missed weekly run catches up for 2 days only.
+- **Sprint retros** (Delivery → Retros):
+  - the PM picks a format (Went well/To improve/Ideas, Start/Stop/Continue, 4Ls,
+    Mad/Sad/Glad) and shares a private link, `/retro/<token>`. Middleware lets
+    that path through without login; the token is the credential, and the PM can
+    replace it;
+  - participants are identified only by a random httpOnly cookie. They add
+    cards (names optional), vote (3 each) and rate the sprint 1–5;
+  - the PM watches the board live, hides cards and turns cards into action
+    items;
+  - closing the retro keeps a summary;
+  - the next retro shows the last one's action items and their status.
 
 ## Local development
 

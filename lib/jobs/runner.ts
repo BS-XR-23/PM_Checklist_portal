@@ -1,15 +1,18 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { dailySlot, parseWeekdays, DEFAULT_TIME_ZONE, type DailySchedule } from "@/lib/jobs/clock";
+import { slotFor, parseTime, parseWeekdays, DEFAULT_TIME_ZONE, type JobSchedule } from "@/lib/jobs/clock";
 import { runDailyDigest } from "@/lib/jobs/daily-digest";
 import { runOverdueAlerts } from "@/lib/jobs/overdue-alerts";
+import { runAutoFlags } from "@/lib/jobs/auto-flags";
+import { runChecklistRules } from "@/lib/checklist-rules";
+import { runWeeklyStatusReports } from "@/lib/status-report-service";
 
 export type JobDefinition = {
   name: string;
   label: string;
   description: string;
-  schedule: DailySchedule;
+  schedule: JobSchedule;
   run: () => Promise<string>;
 };
 
@@ -31,7 +34,34 @@ export const JOBS: JobDefinition[] = [
     schedule: { hour: 8, minute: 0, skipWeekdays: parseWeekdays(process.env.DIGEST_SKIP_WEEKDAYS ?? "5,6") },
     run: () => runDailyDigest(),
   },
+  {
+    name: "checklist-rules",
+    label: "Auto-complete checklist items",
+    description: "Completes checklist items whose evidence is already in the portal (PM Plan, WBS, estimates, backlog plan, production deploy).",
+    schedule: { everyMinutes: 30 },
+    run: () => runChecklistRules(),
+  },
+  {
+    name: "auto-flags",
+    label: "Automatic risks and action items",
+    description: "Raises a schedule risk when SPI drops below 0.90, and action items to chase overdue dependencies and to invoice completed milestones.",
+    schedule: { hour: 7, minute: 45 },
+    run: () => runAutoFlags(),
+  },
+  {
+    name: "weekly-status-report",
+    label: "Weekly status reports",
+    description: "Makes each active project's status report for the last 7 days and emails it to its PMs.",
+    // Thursday 17:00 by default: the last working day of the Bangladesh week.
+    schedule: { weekly: true, weekday: weekdayFromEnv(process.env.STATUS_REPORT_WEEKDAY, 4), ...parseTime(process.env.STATUS_REPORT_TIME, { hour: 17, minute: 0 }) },
+    run: () => runWeeklyStatusReports(),
+  },
 ];
+
+function weekdayFromEnv(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return value !== undefined && value !== "" && Number.isInteger(n) && n >= 0 && n <= 6 ? n : fallback;
+}
 
 export function jobTimeZone(): string {
   return process.env.APP_TIME_ZONE || DEFAULT_TIME_ZONE;
@@ -84,15 +114,18 @@ export async function runJob(job: JobDefinition, runKey: string, trigger: "sched
 // every minute's tick once today's run is done.
 const finishedSlots = new Set<string>();
 
-/** Runs every job whose daily slot is due and not yet done. Called once a minute by the ticker. */
+/** Runs every job whose slot (daily, weekly or interval) is due and not yet done. Called once a minute by the ticker. */
 export async function tick(now: Date = new Date()): Promise<RunOutcome[]> {
   const outcomes: RunOutcome[] = [];
   for (const job of JOBS) {
-    const slot = dailySlot(now, job.schedule, jobTimeZone());
+    const slot = slotFor(now, job.schedule, jobTimeZone());
     const key = `${job.name}|${slot.runKey}`;
     if (!slot.due || finishedSlots.has(key)) continue;
     const outcome = await runJob(job, slot.runKey, "schedule", now);
-    if (outcome.status === "SUCCESS" || outcome.message === "Already success") finishedSlots.add(key);
+    if (outcome.status === "SUCCESS" || outcome.message === "Already success") {
+      if (finishedSlots.size > 2000) finishedSlots.clear(); // interval jobs add a key per window
+      finishedSlots.add(key);
+    }
     outcomes.push(outcome);
   }
   return outcomes;

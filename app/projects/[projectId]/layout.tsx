@@ -5,6 +5,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { AppShell } from "@/components/layout/app-shell";
 import { getProjectContext } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
+import { canViewReports } from "@/lib/report-access";
 import { CHECKLIST_TYPES, CHECKLIST_TYPE_BY_KEY } from "@/lib/checklist-types";
 
 type Tab = { href: string; label: string; matchHrefs?: string[] };
@@ -66,13 +67,16 @@ export default async function ProjectLayout({
     visibleTabs.push({
       href: "/delivery",
       label: "Delivery",
-      matchHrefs: ["/delivery/tasks", "/delivery/sprints", "/delivery/releases", "/delivery/uat"],
+      matchHrefs: ["/delivery/tasks", "/delivery/sprints", "/delivery/retros", "/delivery/releases", "/delivery/uat"],
     });
   }
   if (moduleAccess.PM_PLAN !== "NONE") visibleTabs.push({ href: "/pm-plan", label: "PM Plan" });
   if (moduleAccess.DECISION_LOG !== "NONE" || moduleAccess.ACTION_ITEMS !== "NONE") {
     visibleTabs.push({ href: "/decisions", label: "Decisions" });
   }
+  // Status reports (app/projects/[projectId]/reports) — drafts for the PM
+  // to send, so not for the client or guests (lib/report-access.ts).
+  if (canViewReports(user.role)) visibleTabs.push({ href: "/reports", label: "Reports" });
   if (canSeeTeam || canSeeResourcing) {
     visibleTabs.push({ href: "/team", label: "Team", matchHrefs: ["/resourcing"] });
   }

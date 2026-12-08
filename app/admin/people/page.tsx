@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
+import { SYSTEM_ACTOR_EMAIL } from "@/lib/constants";
 import { canManagePersonRegistry, canViewPersonRegistry } from "@/lib/resourcing-rbac";
 import { isCurrentlyActive } from "@/lib/overload";
 import { suggestUserForPerson } from "@/lib/user-rules";
@@ -49,7 +50,7 @@ export default async function AdminPeoplePage() {
         },
       },
     }),
-    prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, email: true, isActive: true } }),
+    prisma.user.findMany({ where: { email: { not: SYSTEM_ACTOR_EMAIL } }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true, isActive: true } }),
     prisma.competency.findMany({ orderBy: { level: "asc" }, include: { _count: { select: { people: true } } } }),
   ]);
 

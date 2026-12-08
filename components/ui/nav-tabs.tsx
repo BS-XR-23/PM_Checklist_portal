@@ -23,7 +23,8 @@ export function NavTabs({
     <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:px-6">
       {tabs.map((tab) => {
         const href = `/projects/${projectId}${tab.href}`;
-        const active = pathname === href || (tab.matchHrefs ?? []).some((h) => pathname === `/projects/${projectId}${h}`);
+        const active =
+          pathname === href || (tab.matchHrefs ?? []).some((h) => pathname === `/projects/${projectId}${h}` || pathname.startsWith(`/projects/${projectId}${h}/`));
         return (
           <Link
             key={tab.href}
