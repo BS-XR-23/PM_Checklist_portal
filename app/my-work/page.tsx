@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/rbac";
-import { getReminderItems, getReminderTrend } from "@/lib/notifications";
+import { getMyWork, getReminderTrend } from "@/lib/notifications";
 import { AppShell } from "@/components/layout/app-shell";
 import { HeaderBar } from "@/components/ui/header-bar";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconCheckCircle, IconAlertTriangle, IconClock, IconGrid } from "@/components/layout/icons";
 import { ReminderFilters } from "./reminder-filters";
+import { SnoozedList } from "./quick-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function NotificationsPage() {
     redirect("/projects");
   }
 
-  const [items, trendData] = await Promise.all([getReminderItems(user), getReminderTrend(user)]);
+  const [{ visible: items, snoozed }, trendData] = await Promise.all([getMyWork(user), getReminderTrend(user)]);
   const overdueCount = items.filter((r) => r.band === "OVERDUE").length;
   const dueSoonCount = items.filter((r) => r.band === "DUE_SOON").length;
   // Presales reminders have no projectId — they're not a project's problem,
@@ -36,7 +37,7 @@ export default async function NotificationsPage() {
     <AppShell user={user}>
       <HeaderBar
         title="My Work"
-        subtitle="Everything overdue or due in the next 7 days on your projects: checklist items, action items, overdue urgent dependencies and presales follow-ups, by project."
+        subtitle="Everything overdue or due in the next 7 days on your projects: checklist items, action items, overdue urgent dependencies and presales follow-ups. Complete, mark done, reschedule or snooze each in one click."
         activityHref={user.role === "ADMIN" ? "/admin/audit-log" : undefined}
       />
 
@@ -75,6 +76,7 @@ export default async function NotificationsPage() {
         </div>
 
         <ReminderFilters items={items} />
+        <SnoozedList items={snoozed} />
       </main>
     </AppShell>
   );

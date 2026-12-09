@@ -8,6 +8,9 @@ import { isEmailConfigured } from "@/lib/email";
 import { PageGuide } from "@/components/ui/page-guide";
 import { RAG_COLORS } from "@/lib/rag";
 import { GenerateReportForm, DeleteReportButton } from "./reports-client";
+import { ClosingPanel } from "./closing-panel";
+import { closingGaps } from "@/lib/closing-report";
+import { buildClosingReportData } from "@/lib/closing-report-service";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +20,18 @@ export default async function ReportsPage({ params }: { params: { projectId: str
   if (!canViewReports(user.role)) notFound();
   const canGenerate = canGenerateReports(user.role, await getModuleAccess(projectId, "PM_CHECKLIST"));
 
-  const reports = await prisma.statusReport.findMany({
-    where: { projectId },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    select: { id: true, periodStart: true, periodEnd: true, trigger: true, createdBy: true, createdAt: true, data: true },
-  });
+  const [reports, closure, closingReports, closingData] = await Promise.all([
+    prisma.statusReport.findMany({
+      where: { projectId },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, periodStart: true, periodEnd: true, trigger: true, createdBy: true, createdAt: true, data: true },
+    }),
+    prisma.projectClosure.findUnique({ where: { projectId } }),
+    prisma.closingReport.findMany({ where: { projectId }, orderBy: { createdAt: "desc" }, select: { id: true, createdAt: true, createdBy: true, sentAt: true, sentBy: true } }),
+    // Only to list what's missing before sending; cheap enough to do on view.
+    canGenerate ? buildClosingReportData(projectId) : Promise.resolve(null),
+  ]);
   const period = defaultPeriod(new Date());
   const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(process.env.STATUS_REPORT_WEEKDAY ?? 4)] ?? "Thursday";
   const time = process.env.STATUS_REPORT_TIME || "17:00";
@@ -92,6 +101,19 @@ export default async function ReportsPage({ params }: { params: { projectId: str
           </table>
         )}
       </section>
+
+      <ClosingPanel
+        projectId={projectId}
+        canWrite={canGenerate}
+        closure={{
+          summary: closure?.summary ?? "",
+          lessonsLearned: closure?.lessonsLearned ?? "",
+          satisfaction: closure?.satisfaction ?? "",
+          certificateLink: closure?.certificateLink ?? "",
+        }}
+        reports={closingReports.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy, sentAt: r.sentAt?.toISOString() ?? null, sentBy: r.sentBy }))}
+        gaps={closingData ? closingGaps(closingData) : []}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 import { RISK_SEVERITY_COLORS, REMINDER_SOURCE_STYLE, DEPENDENCY_PRIORITY_COLORS, tagPillStyle } from "@/lib/colors";
 import { IconSearch, IconChevronDown, IconFolder, IconTarget, IconClipboardList, IconCheckCircle, IconCalendar, IconClock } from "@/components/layout/icons";
 import type { ReminderItem } from "@/lib/notifications";
+import { ReminderQuickActions } from "./quick-actions";
 
 const SOURCE_ICON: Record<ReminderItem["source"], (props: React.SVGProps<SVGSVGElement>) => React.JSX.Element> = {
   CHECKLIST: IconClipboardList,
@@ -207,11 +208,12 @@ function GroupCard({ group, expanded, onToggle }: { group: Group; expanded: bool
                 <th className="px-4 py-2 font-medium whitespace-nowrap">Due Date</th>
                 <th className="px-4 py-2 font-medium whitespace-nowrap">Priority</th>
                 <th className="px-4 py-2 font-medium whitespace-nowrap">Status</th>
+                <th className="px-4 py-2 font-medium whitespace-nowrap text-right">Quick actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {group.items.map((r, i) => (
-                <ReminderRow key={i} item={r} />
+              {group.items.map((r) => (
+                <ReminderRow key={`${r.source}|${r.entityId}`} item={r} />
               ))}
             </tbody>
           </table>
@@ -262,6 +264,9 @@ function ReminderRow({ item }: { item: ReminderItem }) {
         >
           {item.band === "OVERDUE" ? "Overdue" : "Due Soon"}
         </span>
+      </td>
+      <td className="px-4 py-2.5 whitespace-nowrap">
+        <ReminderQuickActions source={item.source} entityId={item.entityId} itemText={item.itemText} />
       </td>
     </tr>
   );

@@ -7,6 +7,8 @@ import { PersonPicker } from "@/components/resourcing/person-picker";
 import { UAT_CASE_STATUSES, RISK_LEVELS } from "@/lib/constants";
 import { UAT_CASE_STATUS_COLORS } from "@/lib/colors";
 import { updateUatCase, deleteUatCase } from "./uat-actions";
+import { BulkEditBar, SelectAllBox, SelectBox, useSelection } from "@/components/bulk/bulk-edit";
+import { bulkUpdateUatCases } from "../../bulk-actions";
 
 export type UatCaseRow = {
   id: string;
@@ -37,16 +39,23 @@ export function UatCasesTable({
   releases: { id: string; label: string }[];
   rows: UatCaseRow[];
 }) {
+  const selection = useSelection();
   if (rows.length === 0) {
     return <p className="text-sm text-slate-400 rounded-xl border border-slate-200 bg-white p-4">No test cases yet.</p>;
   }
 
   return (
+    <>
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm min-w-[1100px]">
           <thead>
             <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide bg-slate-50">
+              {canWrite && (
+                <th className="w-8 px-3 py-2.5">
+                  <SelectAllBox selection={selection} ids={rows.map((r) => r.id)} />
+                </th>
+              )}
               <th className="px-3 py-2.5 min-w-[220px]">Test Case</th>
               <th className="px-3 py-2.5 w-32">Release</th>
               <th className="px-3 py-2.5 w-24">Priority</th>
@@ -61,6 +70,11 @@ export function UatCasesTable({
               const statusColor = UAT_CASE_STATUS_COLORS[c.status] ?? UAT_CASE_STATUS_COLORS.NOT_STARTED;
               return (
                 <tr key={c.id} className="border-t border-slate-100 align-top hover:bg-slate-50/40">
+                  {canWrite && (
+                    <td className="px-3 py-3">
+                      <SelectBox selection={selection} id={c.id} />
+                    </td>
+                  )}
                   <td className="px-3 py-3">
                     {canWrite ? <InlineText value={c.title} onSave={(v) => updateUatCase(c.id, projectId, { title: v })} /> : <p className="text-sm font-medium text-slate-900">{c.title}</p>}
                   </td>
@@ -125,5 +139,18 @@ export function UatCasesTable({
         </table>
       </div>
     </div>
+    {canWrite && (
+      <BulkEditBar
+        selection={selection}
+        noun="test cases"
+        fields={[
+          { key: "status", label: "Status", kind: "select", options: UAT_CASE_STATUSES.map((s) => ({ value: s, label: UAT_CASE_STATUS_COLORS[s]?.label ?? s })) },
+          { key: "ownerPersonId", label: "Owner", kind: "select", options: [{ value: "", label: "No owner" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+          { key: "executedDate", label: "Executed", kind: "date" },
+        ]}
+        onApply={(ids, patch) => bulkUpdateUatCases(projectId, ids, patch)}
+      />
+    )}
+    </>
   );
 }

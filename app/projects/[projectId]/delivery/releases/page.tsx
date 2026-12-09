@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { RegisterImportButton } from "@/components/import/register-import-button";
 import { requireModuleAccess } from "@/lib/rbac";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -42,7 +43,12 @@ export default async function ReleasesPage({ params }: { params: { projectId: st
             &quot;Development Complete&quot;). &quot;Version 1.4.0 deployed to UAT&quot; is a Release.
           </p>
         </div>
-        {canWrite && <AddReleaseModal projectId={projectId} />}
+        {canWrite && (
+          <div className="flex items-center gap-2">
+            <RegisterImportButton projectId={projectId} register="releases" label="releases" />
+            <AddReleaseModal projectId={projectId} />
+          </div>
+        )}
       </div>
 
       <PageGuide

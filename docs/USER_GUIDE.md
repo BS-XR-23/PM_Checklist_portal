@@ -41,6 +41,8 @@ _Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar f
 28. [Status reports](#28-status-reports)
 29. [Sprint retros](#29-sprint-retros)
 30. [What the portal does by itself](#30-what-the-portal-does-by-itself)
+31. [Entering data faster](#31-entering-data-faster)
+32. [Closing report](#32-closing-report)
 
 ---
 
@@ -926,3 +928,87 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
 
   Each is raised once. The action items mark themselves Done when the
   dependency arrives or the payment is marked Invoiced.
+
+## 31. Entering data faster
+
+- **Complete with evidence.** On a checklist row, **Complete** opens a small
+  dialog:
+  - paste a link, or drop a file (PDF, Word, Excel, PowerPoint, images, email,
+    zip; up to 10 MB);
+  - the item becomes Completed, dated today (you can change the date);
+  - you become the owner if your account is linked to a person.
+
+  The **Log** form on ongoing cadence items takes a file the same way. Files
+  open from the item's link. Only people who can see that checklist can open
+  them, and removing a log removes its file.
+- **My Work quick actions:**
+  - **Complete** (checklist items, with evidence);
+  - **Done** (action items, dependencies, presales actions);
+  - **Reschedule** (next working day, in 3 days, in a week, or a date);
+  - **Snooze**: hides the item from your My Work, your badge and your digest
+    until the date you pick. Others still see it. **Snoozed** at the bottom
+    lists what you've put off, with **Show again**.
+- **Import from Jira** (Delivery → Tasks). In Jira, filter the project's
+  issues and choose Export → CSV, then upload the file. Issues match tasks by
+  Jira key = WBS#:
+  - status sets % complete: Done 100%, To Do 0%, in progress keeps your figure
+    (or 50%);
+  - Time Spent sets actual hours;
+  - the latest sprint moves the task into the portal sprint with the same name;
+  - story points and assignee update too.
+
+  You see every change before anything is saved. Tasks in a closed sprint are
+  left alone. Issues with no task can be added as new tasks. Upload a fresh
+  export whenever you like: only real differences change.
+- **Paste or import** (Risks, Dependencies, UAT cases, UAT defects, Releases).
+  Copy rows from Excel *with the heading row* and paste them, or fill in
+  **Download template** and upload it:
+  - each row shows **Will add**, **Skip** (already there, or repeats an earlier
+    row) or **Fix first** (with the reason);
+  - only the rows marked Will add are saved;
+  - dates can be 2026-12-31, 31/12/2026 or 31 Dec 2026;
+  - people are matched by their name in the portal.
+- **Import meeting notes** (Decisions tab). Paste the minutes:
+  - lines starting `Action:`, `Decision:` or `Risk:` become items;
+  - `@Rafi` or `@"Rafi Ahmed"` sets the owner;
+  - `by Friday`, `by 15 Dec`, `by 15/12`, `by tomorrow` or `by EOW` (Thursday)
+    sets an action's due date;
+  - decisions get the meeting date.
+
+  Check and edit the list, untick anything to leave out, then save.
+- **Bulk edit.** Tick rows (or the heading box for all rows shown), then set
+  the fields in the bar that appears; fields left on **Keep** don't change:
+  - checklist: status, owner, planned date;
+  - Tasks: move to a sprint or the backlog, or assign;
+  - Risks: status, owner;
+  - UAT cases: status, owner, executed date.
+
+## 32. Closing report
+
+**Reports tab → Project closing report.** The PM or a Super Admin makes it;
+Admin and Management can read it.
+
+1. Fill in the **closure details**, which the portal can't know:
+   - a short summary;
+   - lessons learned;
+   - the customer satisfaction result;
+   - the completion certificate link. Saving the link also completes "Obtain
+     the formal completion certificate" with it as evidence.
+2. **Generate closing report.** The Word document covers:
+   - planned against actual start and end, and the variance;
+   - scope delivered (tasks and story points) and approved change requests;
+   - milestones with client sign-off and payment;
+   - contract value against collected and invoiced;
+   - final SPI, Effort Index and health;
+   - releases, UAT results and open defects;
+   - risks raised and realised;
+   - the team;
+   - QMS compliance;
+   - the closing checklist.
+
+   A note lists anything still missing (open defects, uncollected payments,
+   blank closure details).
+3. The report is filed on "Send the Project Closure Report" (In progress, with
+   the report as its link). When it has gone to the client, **Mark sent**: the
+   item completes and the sent report is kept as the record. Drafts can be
+   deleted.

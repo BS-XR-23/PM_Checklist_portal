@@ -6,6 +6,7 @@ import { getModuleAccess, requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { canGenerateReports } from "@/lib/report-access";
 import { emailStatusReport, generateStatusReport } from "@/lib/status-report-service";
+import { generateClosingReport, markClosingReportSent, saveProjectClosure } from "@/lib/closing-report-service";
 
 async function requireGenerator(projectId: string) {
   const user = await requireProjectAccess(projectId);
@@ -40,5 +41,40 @@ export async function deleteStatusReport(reportId: string) {
     entityId: reportId,
     summary: `Deleted the status report ending ${report.periodEnd.toISOString().slice(0, 10)}`,
   });
+  revalidatePath(`/projects/${report.projectId}/reports`);
+}
+
+// --- Project closing report (Phase 3) ---
+
+export async function saveClosureForm(projectId: string, input: { summary: string; lessonsLearned: string; satisfaction: string; certificateLink: string }) {
+  const user = await requireGenerator(projectId);
+  const r = await saveProjectClosure(projectId, input, user);
+  revalidatePath(`/projects/${projectId}/reports`);
+  revalidatePath(`/projects/${projectId}/checklist/pm`);
+  return r;
+}
+
+export async function generateClosingReportAction(projectId: string): Promise<{ id: string }> {
+  const user = await requireGenerator(projectId);
+  const r = await generateClosingReport(projectId, user);
+  revalidatePath(`/projects/${projectId}/reports`);
+  revalidatePath(`/projects/${projectId}/checklist/pm`);
+  return r;
+}
+
+export async function markClosingReportSentAction(reportId: string) {
+  const report = await prisma.closingReport.findUniqueOrThrow({ where: { id: reportId }, select: { projectId: true } });
+  const user = await requireGenerator(report.projectId);
+  await markClosingReportSent(reportId, user);
+  revalidatePath(`/projects/${report.projectId}/reports`);
+  revalidatePath(`/projects/${report.projectId}/checklist/pm`);
+}
+
+export async function deleteClosingReport(reportId: string) {
+  const report = await prisma.closingReport.findUniqueOrThrow({ where: { id: reportId }, select: { projectId: true, sentAt: true } });
+  const user = await requireGenerator(report.projectId);
+  if (report.sentAt) throw new Error("A report that was sent is kept as the record.");
+  await prisma.closingReport.delete({ where: { id: reportId } });
+  await writeAudit({ actor: user, projectId: report.projectId, action: "delete", entityType: "ClosingReport", entityId: reportId, summary: "Deleted a draft closing report" });
   revalidatePath(`/projects/${report.projectId}/reports`);
 }

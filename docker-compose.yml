@@ -26,4 +26,12 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
+      # Weekly status report: day (0 = Sunday) and time. Default Thursday 17:00.
+      STATUS_REPORT_WEEKDAY: ${STATUS_REPORT_WEEKDAY:-4}
+      STATUS_REPORT_TIME: ${STATUS_REPORT_TIME:-17:00}
+      # Evidence files: empty keeps them in the database; set both to use a
+      # private Supabase Storage bucket.
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-evidence}
     restart: unless-stopped

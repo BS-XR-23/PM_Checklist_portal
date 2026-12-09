@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { RegisterImportButton } from "@/components/import/register-import-button";
 import { requireModuleAccess } from "@/lib/rbac";
 import { IconClock, IconCheckCircle, IconAlertTriangle, IconClipboardList, IconAlertCircle } from "@/components/layout/icons";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -78,6 +79,7 @@ export default async function DependenciesPage({ params }: { params: { projectId
           >
             Export .xlsx
           </a>
+          {canWrite && <RegisterImportButton projectId={params.projectId} register="dependencies" label="dependencies" />}
           {canWrite && <AddDependencyButton projectId={params.projectId} />}
         </div>
       </div>

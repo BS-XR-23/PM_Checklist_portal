@@ -7,6 +7,7 @@ import { PageGuide } from "@/components/ui/page-guide";
 import { IconClipboardList, IconFileText, IconCheckCircle, IconClock } from "@/components/layout/icons";
 import { WbsTasksTable } from "../delivery-tasks-table";
 import { UploadWbsTasksForm } from "../upload-wbs-tasks-form";
+import { JiraImportButton } from "./jira-import-dialog";
 import type { AuditLogRow } from "@/components/rbac/audit-log-table";
 
 export const dynamic = "force-dynamic";
@@ -142,7 +143,14 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
         canWrite={canWrite}
         emptyMessage="No active tasks — everything's either done or nothing's been added yet."
         taskHistory={canViewHistory ? taskHistory : undefined}
-        uploadForm={canWrite ? <UploadWbsTasksForm projectId={params.projectId} /> : undefined}
+        uploadForm={
+          canWrite ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <UploadWbsTasksForm projectId={params.projectId} />
+              <JiraImportButton projectId={params.projectId} />
+            </div>
+          ) : undefined
+        }
         exportAction={
           <a
             href={`/api/projects/${params.projectId}/delivery/tasks/export`}
