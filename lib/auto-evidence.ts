@@ -34,6 +34,8 @@ export async function logAutoOccurrence(input: {
   link: string;
   notes: string;
   sprintId?: string | null;
+  /** Leave a day alone that already has any log for this item (someone, or another source, logged it). */
+  skipIfLoggedThatDay?: boolean;
 }): Promise<boolean> {
   const item = await prisma.checklistItem.findFirst({
     where: { projectId: input.projectId, isRecurring: true, qmsRefs: { has: input.qmsRef } },
@@ -45,10 +47,15 @@ export async function logAutoOccurrence(input: {
   const day = new Date(input.date);
   day.setHours(0, 0, 0, 0);
   const duplicate = await prisma.checklistOccurrence.findFirst({
-    where: { checklistItemId: item.id, date: day, link: input.link },
+    where: { checklistItemId: item.id, date: day, ...(input.skipIfLoggedThatDay ? {} : { link: input.link }) },
     select: { id: true },
   });
   if (duplicate) return false;
+  if (input.skipIfLoggedThatDay) {
+    // The same evidence on another day (a meeting moved after it was logged).
+    const sameLink = await prisma.checklistOccurrence.findFirst({ where: { checklistItemId: item.id, link: input.link }, select: { id: true } });
+    if (sameLink) return false;
+  }
 
   let sprintId = input.sprintId ?? null;
   if (sprintId === null) {

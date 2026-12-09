@@ -12,6 +12,7 @@ import {
   type SprintTaskContribution,
 } from "@/lib/calculations";
 import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidence";
+import { assignTaskToSprintAs, createSprintAs, updateSprintDatesAs, updateTaskProgressAs, updateWbsTaskAs } from "@/lib/delivery-core";
 
 /**
  * Reopening a closed sprint — the one sprint action still restricted to the
@@ -67,40 +68,10 @@ export async function updateWbsTask(
   _projectId: string,
   data: Partial<{ wbsNumber: string; title: string; storyPoints: number; personId: string | null }>
 ) {
-  const existing = await prisma.wbsTask.findUniqueOrThrow({ where: { id } });
-  const user = await requireModuleWrite(existing.projectId, "DELIVERY");
-
-  let personFields: { personId?: string | null; personName?: string | null } = {};
-  if (data.personId !== undefined) {
-    if (data.personId === null) {
-      personFields = { personId: null, personName: null };
-    } else {
-      const person = await resolvePerson(existing.projectId, data.personId);
-      personFields = { personId: person.id, personName: person.name };
-    }
-  }
-
-  await prisma.wbsTask.update({
-    where: { id },
-    data: {
-      ...(data.wbsNumber !== undefined ? { wbsNumber: data.wbsNumber } : {}),
-      ...(data.title !== undefined ? { title: data.title } : {}),
-      ...(data.storyPoints !== undefined ? { storyPoints: data.storyPoints } : {}),
-      ...personFields,
-    },
-  });
-
-  await writeAudit({
-    actor: user,
-    projectId: existing.projectId,
-    action: "update",
-    entityType: "WbsTask",
-    entityId: id,
-    summary: "Updated a WBS task",
-    diff: { before: existing, changes: data },
-  });
-
-  revalidateDelivery(existing.projectId);
+  const { projectId } = await prisma.wbsTask.findUniqueOrThrow({ where: { id }, select: { projectId: true } });
+  const user = await requireModuleWrite(projectId, "DELIVERY");
+  await updateWbsTaskAs(user, id, data);
+  revalidateDelivery(projectId);
 }
 
 export async function deleteWbsTask(id: string, _projectId: string) {
@@ -308,47 +279,10 @@ export async function updateTaskProgress(
   _projectId: string,
   data: Partial<{ pctComplete: number; actualHours: number; personId: string | null }>
 ) {
-  const existing = await prisma.wbsTask.findUniqueOrThrow({ where: { id: taskId } });
-  const user = await requireModuleWrite(existing.projectId, "DELIVERY");
-
-  if (!existing.sprintId) {
-    throw new Error("Commit this task to a sprint before tracking progress.");
-  }
-  const sprint = await prisma.sprint.findUniqueOrThrow({ where: { id: existing.sprintId } });
-  if (sprint.closedAt) {
-    throw new Error("This task's sprint is closed and can no longer be edited.");
-  }
-
-  let personFields: { personId?: string | null; personName?: string | null; competencyMultiplier?: number } = {};
-  if (data.personId !== undefined) {
-    if (data.personId === null) {
-      personFields = { personId: null, personName: null, competencyMultiplier: 1 };
-    } else {
-      const person = await resolvePerson(existing.projectId, data.personId);
-      personFields = { personId: person.id, personName: person.name, competencyMultiplier: person.competency?.multiplier ?? 1 };
-    }
-  }
-
-  await prisma.wbsTask.update({
-    where: { id: taskId },
-    data: {
-      ...(data.pctComplete !== undefined ? { pctComplete: data.pctComplete } : {}),
-      ...(data.actualHours !== undefined ? { actualHours: data.actualHours } : {}),
-      ...personFields,
-    },
-  });
-
-  await writeAudit({
-    actor: user,
-    projectId: existing.projectId,
-    action: "update",
-    entityType: "WbsTask",
-    entityId: taskId,
-    summary: "Updated a task's tracked progress",
-    diff: { before: existing, changes: data },
-  });
-
-  revalidateDelivery(existing.projectId);
+  const { projectId } = await prisma.wbsTask.findUniqueOrThrow({ where: { id: taskId }, select: { projectId: true } });
+  const user = await requireModuleWrite(projectId, "DELIVERY");
+  await updateTaskProgressAs(user, taskId, data);
+  revalidateDelivery(projectId);
 }
 
 // --- Sprints ---
@@ -361,11 +295,7 @@ export async function createSprint(projectId: string, name: string, startDate: s
   const parsedEnd = parseDateInput(endDate);
   if (!parsedStart || !parsedEnd) throw new Error("A valid start and end date are required.");
 
-  const created = await prisma.sprint.create({
-    data: { projectId, name: name.trim(), startDate: parsedStart, endDate: parsedEnd },
-  });
-
-  await writeAudit({ actor: user, projectId, action: "create", entityType: "Sprint", entityId: created.id, summary: `Added sprint "${created.name}"` });
+  await createSprintAs(user, projectId, name, parsedStart, parsedEnd);
   revalidateDelivery(projectId);
 }
 
@@ -382,7 +312,7 @@ export async function updateSprint(
   _projectId: string,
   data: Partial<{ startDate: string; endDate: string }>
 ) {
-  const existing = await prisma.sprint.findUniqueOrThrow({ where: { id } });
+  const existing = await prisma.sprint.findUniqueOrThrow({ where: { id }, select: { projectId: true, closedAt: true } });
   const user = await requireModuleWrite(existing.projectId, "DELIVERY");
 
   if (existing.closedAt) {
@@ -401,18 +331,7 @@ export async function updateSprint(
     updateData.endDate = parsed;
   }
 
-  await prisma.sprint.update({ where: { id }, data: updateData });
-
-  await writeAudit({
-    actor: user,
-    projectId: existing.projectId,
-    action: "update",
-    entityType: "Sprint",
-    entityId: id,
-    summary: "Updated a sprint",
-    diff: { before: existing, changes: data },
-  });
-
+  await updateSprintDatesAs(user, id, updateData);
   revalidateDelivery(existing.projectId);
 }
 
@@ -680,77 +599,10 @@ export async function deleteSprint(id: string, _projectId: string) {
  * history of logged hours instead of starting at 0 for its own tracking.
  */
 export async function assignTaskToSprint(taskId: string, sprintId: string | null, _projectId: string) {
-  const task = await prisma.wbsTask.findUniqueOrThrow({
-    where: { id: taskId },
-    include: { person: true },
-  });
-
+  const task = await prisma.wbsTask.findUniqueOrThrow({ where: { id: taskId }, select: { projectId: true, sprintId: true } });
   if (sprintId === task.sprintId) return; // already exactly here — nothing to do
-
-  async function detachFromCurrentSprint() {
-    if (!task.sprintId) return;
-    const currentSprint = await prisma.sprint.findUniqueOrThrow({ where: { id: task.sprintId } });
-    if (currentSprint.closedAt) {
-      throw new Error(`This task's sprint "${currentSprint.name}" is closed — ask an Admin to reopen it before removing tasks.`);
-    }
-    // Still Draft (never started) — nothing has been planned-value
-    // committed yet, so a task leaving now needs no snapshot; it just
-    // disappears from the sprint's (currently all-zero) totals.
-    if (!currentSprint.startedAt) return;
-    const departure = liveSprintContribution(task);
-    const survivors = parseSprintContributions(currentSprint.departedTaskSnapshot).filter((d) => d.taskId !== taskId);
-    await prisma.sprint.update({
-      where: { id: currentSprint.id },
-      data: { departedTaskSnapshot: [...survivors, departure] },
-    });
-  }
-
-  if (sprintId === null) {
-    const user = await requireModuleWrite(task.projectId, "DELIVERY");
-    await detachFromCurrentSprint();
-    await prisma.wbsTask.update({ where: { id: taskId }, data: { sprintId: null } });
-    await writeAudit({
-      actor: user,
-      projectId: task.projectId,
-      action: "update",
-      entityType: "WbsTask",
-      entityId: taskId,
-      summary: `Removed "${task.title}" from its sprint`,
-    });
-    revalidateDelivery(task.projectId);
-    return;
-  }
-
-  const sprint = await prisma.sprint.findUniqueOrThrow({ where: { id: sprintId } });
-  if (task.projectId !== sprint.projectId) {
-    throw new Error("This task and sprint belong to different projects.");
-  }
-  if (sprint.closedAt) {
-    throw new Error("This sprint is closed — new tasks can no longer be committed to it.");
-  }
   const user = await requireModuleWrite(task.projectId, "DELIVERY");
-
-  await detachFromCurrentSprint();
-
-  // Returning to a sprint it previously departed while this task sat
-  // elsewhere — drop that stale entry, since the task's live row covers it
-  // again now and keeping both would double-count its contribution.
-  const destinationDepartures = parseSprintContributions(sprint.departedTaskSnapshot);
-  const withoutThisTask = destinationDepartures.filter((d) => d.taskId !== taskId);
-  if (withoutThisTask.length !== destinationDepartures.length) {
-    await prisma.sprint.update({ where: { id: sprintId }, data: { departedTaskSnapshot: withoutThisTask } });
-  }
-
-  await prisma.wbsTask.update({ where: { id: taskId }, data: { sprintId, sprintEntryHours: task.actualHours } });
-
-  await writeAudit({
-    actor: user,
-    projectId: task.projectId,
-    action: "update",
-    entityType: "WbsTask",
-    entityId: taskId,
-    summary: `Committed "${task.title}" to sprint "${sprint.name}"`,
-  });
+  await assignTaskToSprintAs(user, taskId, sprintId);
   revalidateDelivery(task.projectId);
 }
 

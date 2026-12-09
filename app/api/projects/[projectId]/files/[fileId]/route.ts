@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { ModuleName } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getModuleAccess, meetsLevel } from "@/lib/rbac";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 /**
  * Downloads an evidence file. Anyone who can see the checklist the file
  * belongs to can open it (the PM checklist's access for a file not tied to
- * an item); everyone else gets a 404, never a hint the file exists.
+ * an item), and so can anyone who can see the release it's attached to;
+ * everyone else gets a 404, never a hint the file exists.
  */
 export async function GET(_req: Request, { params }: { params: { projectId: string; fileId: string } }) {
   const user = await getCurrentUser();
@@ -24,9 +26,13 @@ export async function GET(_req: Request, { params }: { params: { projectId: stri
   });
   if (!file) return new NextResponse("Not found", { status: 404 });
 
-  const type = (file.checklistItem?.type ?? file.occurrence?.checklistItem.type ?? "PM") as ChecklistType;
-  const moduleName = CHECKLIST_TYPE_BY_KEY[type]?.moduleName ?? "PM_CHECKLIST";
-  if (!meetsLevel(await getModuleAccess(params.projectId, moduleName), "READ_LIMITED")) return new NextResponse("Not found", { status: 404 });
+  const onChecklist = file.checklistItem?.type ?? file.occurrence?.checklistItem.type ?? (file.releaseId ? null : "PM");
+  const modules: ModuleName[] = [];
+  if (onChecklist) modules.push(CHECKLIST_TYPE_BY_KEY[onChecklist as ChecklistType]?.moduleName ?? "PM_CHECKLIST");
+  if (file.releaseId) modules.push("RELEASE");
+  let allowed = false;
+  for (const m of modules) if (meetsLevel(await getModuleAccess(params.projectId, m), "READ_LIMITED")) allowed = true;
+  if (!allowed) return new NextResponse("Not found", { status: 404 });
 
   let body: Buffer;
   try {

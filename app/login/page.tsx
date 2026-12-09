@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, Suspense } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState, Suspense } from "react";
+import { getProviders, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 function LoginForm() {
@@ -13,6 +13,15 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Microsoft sign-in shows only when IT has set up the app (lib/auth.ts).
+  const [microsoft, setMicrosoft] = useState(false);
+  const oauthError = searchParams.get("error");
+
+  useEffect(() => {
+    getProviders()
+      .then((p) => setMicrosoft(!!p?.["azure-ad"]))
+      .catch(() => setMicrosoft(false));
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,6 +51,33 @@ function LoginForm() {
           <h1 className="text-xl font-semibold text-slate-900">XR PM Checklist Portal</h1>
           <p className="mt-1 text-sm text-slate-500">Fixed-budget XR project governance for BS23 PMs.</p>
         </div>
+
+        {oauthError && oauthError !== "CredentialsSignin" && (
+          <p role="alert" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            {oauthError === "AccessDenied"
+              ? "That Microsoft account can't sign in here. Staff accounts are linked by email; if yours is deactivated or a client account, ask your Super Admin."
+              : "Microsoft sign-in didn't finish. Try again, or use your email and password."}
+          </p>
+        )}
+
+        {microsoft && (
+          <div className="mb-4">
+            <button
+              type="button"
+              onClick={() => signIn("azure-ad", { callbackUrl })}
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white py-2 text-sm font-medium text-slate-800 shadow-sm hover:bg-slate-50"
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 21 21">
+                <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+                <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+                <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+                <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+              </svg>
+              Sign in with Microsoft
+            </button>
+            <p className="mt-2 text-center text-xs text-slate-500">BS23 staff. Clients and guests use email and password below.</p>
+          </div>
+        )}
 
         <form onSubmit={onSubmit} className="bg-white border border-slate-200 rounded-lg shadow-sm p-6 space-y-4">
           <div>

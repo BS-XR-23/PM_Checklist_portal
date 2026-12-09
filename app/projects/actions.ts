@@ -8,6 +8,8 @@ import { prisma } from "@/lib/prisma";
 import type { ProjectStatus } from "@prisma/client";
 import { parseDateInput } from "@/lib/format";
 import { OWNER_ROLES, isProjectType, type KeyPeople } from "@/lib/schedule";
+import { microsoftStatus } from "@/lib/integrations/msgraph";
+import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
@@ -71,6 +73,12 @@ export async function createProjectAction(formData: FormData) {
       entityId: membership.id,
       summary: `Added ${pm.email} to the project as PM`,
     });
+  }
+
+  // Teams channel and SharePoint folder (Phase 4). Never blocks the project:
+  // a failure is in the sync log, with Retry, and the PM is alerted.
+  if (formData.get("createWorkspace") === "1" && microsoftStatus().teams) {
+    await createProjectWorkspace(project.id, user, "project-created").catch((err) => console.error("[projects] workspace set-up failed", err));
   }
 
   revalidatePath("/projects");

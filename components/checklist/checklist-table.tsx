@@ -20,7 +20,7 @@ import { summarizeChecklist, checklistFlag, isChecklistItemOverdue, lastDoneLabe
 import { canViewQms, missingQmsEvidence, qmsItemStatus } from "@/lib/qms";
 import { QMS_CRITERION_BY_ID } from "@/lib/qms-criteria";
 import { updateChecklistItem, createChecklistItem, deleteChecklistItem, logChecklistOccurrenceWithEvidence, deleteChecklistOccurrence, undoAutoComplete } from "@/app/projects/[projectId]/checklist-actions";
-import { CHECKLIST_RULE_BY_ID } from "@/lib/checklist-rules-core";
+import { autoRuleLabel } from "@/lib/checklist-rules-core";
 import { CompleteWithEvidenceButton, EvidenceInput, evidenceFormData } from "@/components/checklist/complete-with-evidence";
 import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } from "@/components/bulk/bulk-edit";
 import { bulkUpdateChecklistItems } from "@/app/projects/[projectId]/bulk-actions";
@@ -1183,7 +1183,7 @@ function StagePill({
 
 /** "Why is this done?" — the item was completed by an auto-complete rule, not a person. */
 function SystemBadge({ rule, canUndo }: { rule: string; canUndo: boolean }) {
-  const label = CHECKLIST_RULE_BY_ID[rule]?.label ?? "a portal rule";
+  const label = autoRuleLabel(rule);
   const why = `Completed automatically by the portal: ${label}. The evidence link and date are on the item.${canUndo ? ' Not right? Use "Undo automatic completion" in the row menu.' : ""}`;
   return (
     <span

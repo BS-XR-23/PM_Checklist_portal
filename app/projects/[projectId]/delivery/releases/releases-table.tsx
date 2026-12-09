@@ -16,6 +16,7 @@ import { RELEASE_DEPLOYMENT_STATUS_COLORS, RELEASE_APPROVAL_STATUS_COLORS } from
 import { formatDate } from "@/lib/format";
 import { updateRelease, deleteRelease } from "./release-actions";
 import type { ReleaseType } from "@prisma/client";
+import { formatBytes } from "@/lib/evidence-files-core";
 
 export type ReleaseTableRow = {
   id: string;
@@ -38,6 +39,8 @@ export type ReleaseTableRow = {
   uatSignoffStatus: string;
   uatSignoffDate: Date | null;
   uatFeedback: string | null;
+  /** Reports attached to this release, such as the pipeline's security scan (Phase 4). */
+  files: { id: string; fileName: string; size: number; uploadedBy: string; createdAt: string }[];
 };
 
 function toDateInput(d: Date | null): string | null {
@@ -214,6 +217,23 @@ export function ReleasesTable({
                     )}
                   </Field>
                 </div>
+
+                {r.files.length > 0 && (
+                  <Field label="Evidence">
+                    <ul className="space-y-1 text-sm">
+                      {r.files.map((f) => (
+                        <li key={f.id}>
+                          <a className="text-indigo-700 underline" href={`/api/projects/${projectId}/files/${f.id}`} target="_blank" rel="noreferrer">
+                            {f.fileName}
+                          </a>{" "}
+                          <span className="text-xs text-slate-500">
+                            {formatBytes(f.size)} · {f.uploadedBy} · {new Date(f.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Field>
+                )}
               </div>
             )}
           </div>

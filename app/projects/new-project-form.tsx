@@ -17,10 +17,13 @@ export function NewProjectDialog({
   pmUsers,
   people,
   checklistSummary,
+  offerWorkspace = false,
 }: {
   pmUsers: { id: string; name: string }[];
   people: { id: string; name: string; title: string | null }[];
   checklistSummary: string;
+  /** Microsoft 365 is set up (Phase 4): offer to create the Teams channel and SharePoint folder. */
+  offerWorkspace?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -143,6 +146,16 @@ export function NewProjectDialog({
               </div>
               {people.length === 0 && <p className="text-[11px] text-slate-400">No people yet — add them in Admin → People.</p>}
             </fieldset>
+
+            {offerWorkspace && (
+              <label className="flex items-start gap-2 text-sm text-slate-700">
+                <input type="checkbox" name="createWorkspace" value="1" defaultChecked className="mt-0.5" />
+                <span>
+                  Also create the project&apos;s Teams channel and SharePoint folder
+                  <span className="block text-xs text-slate-500">Completes &quot;Create MS Teams channel and SharePoint space&quot; with the link. If it fails, the project is still created; retry from Setup → Integrations.</span>
+                </span>
+              </label>
+            )}
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 

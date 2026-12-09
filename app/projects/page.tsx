@@ -7,6 +7,7 @@ import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types
 import { AppShell } from "@/components/layout/app-shell";
 import { ProjectFilters, type ProjectCardData, type ProjectStats } from "./project-filters";
 import { NewProjectDialog } from "./new-project-form";
+import { microsoftStatus } from "@/lib/integrations/msgraph";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +96,7 @@ export default async function ProjectsPage() {
               {canSeeAll ? "Every signed project — worst health first, so what needs you is at the top." : "Your projects — worst health first, so what needs you is at the top."}
             </p>
           </div>
-          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} checklistSummary={checklistSummary} />}
+          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />}
         </div>
 
         {cards.length === 0 ? (

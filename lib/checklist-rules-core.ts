@@ -97,6 +97,17 @@ export const CHECKLIST_RULES: ChecklistRule[] = [
 
 export const CHECKLIST_RULE_BY_ID: Record<string, ChecklistRule> = Object.fromEntries(CHECKLIST_RULES.map((r) => [r.id, r]));
 
+/** Items completed by an integration rather than a rule (Phase 4); same System badge and Undo. */
+export const INTEGRATION_RULE_LABELS: Record<string, string> = {
+  "ms-workspace": "the project's Teams channel and SharePoint folder were created from the portal",
+  "pipeline-scan": "the release pipeline uploaded a security scan report",
+};
+
+/** What completed an item automatically, in words. */
+export function autoRuleLabel(rule: string): string {
+  return CHECKLIST_RULE_BY_ID[rule]?.label ?? INTEGRATION_RULE_LABELS[rule] ?? "a portal rule";
+}
+
 /** The rule that may complete this item, if any — only open, one-off items the PM hasn't opted out of. */
 export function ruleForItem(item: RuleItem): ChecklistRule | null {
   if (item.isRecurring || item.autoOptOut) return null;
