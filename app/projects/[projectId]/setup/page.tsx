@@ -6,6 +6,7 @@ import { OWNER_ROLES } from "@/lib/schedule";
 import { loadKeyPeople, scheduleGaps } from "@/lib/project-setup";
 import { COPY_PARTS, COPY_PART_LABELS } from "@/lib/copy-from-project";
 import { PageGuide } from "@/components/ui/page-guide";
+import { SubNav } from "@/components/ui/sub-nav";
 import { SetupClient } from "./setup-client";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,13 @@ export default async function SetupPage({ params }: { params: { projectId: strin
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <SubNav
+        projectId={projectId}
+        options={[
+          { href: "/setup", label: "Project setup" },
+          { href: "/setup/integrations", label: "Integrations" },
+        ]}
+      />
       <PageGuide
         id="project-setup"
         title="How Setup works"

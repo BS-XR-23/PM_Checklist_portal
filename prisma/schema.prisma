@@ -85,6 +85,9 @@ model User {
   emailAlerts   Boolean  @default(true)
   // Secret for the private .ics feed (/api/calendar/<token>). Null = no feed.
   calendarToken String?  @unique
+  // Entra ID object id, set on the first Microsoft sign-in (Phase 4) so the
+  // account stays linked even if the email changes.
+  microsoftOid  String?  @unique
 
   memberships             ProjectMembership[]
   auditLogs               AuditLog[]
@@ -135,6 +138,7 @@ model Project {
   evidenceFiles   EvidenceFile[]
   closure         ProjectClosure?
   closingReports  ClosingReport[]
+  integrations    ProjectIntegration[]
 }
 
 /// A user's access to one specific project. Only meaningful for PM/CLIENT/LIMITED
@@ -1000,8 +1004,9 @@ model Release {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
-  uatCases   UatCase[]
-  uatDefects UatDefect[]
+  uatCases      UatCase[]
+  uatDefects    UatDefect[]
+  evidenceFiles EvidenceFile[]
 
   @@unique([projectId, version])
   @@index([projectId])
@@ -1216,6 +1221,9 @@ model EvidenceFile {
   checklistItem   ChecklistItem?       @relation(fields: [checklistItemId], references: [id], onDelete: SetNull)
   occurrenceId    String?
   occurrence      ChecklistOccurrence? @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  // A release's evidence, such as a security scan the pipeline uploaded (Phase 4).
+  releaseId       String?
+  release         Release?             @relation(fields: [releaseId], references: [id], onDelete: SetNull)
   fileName        String
   contentType     String
   size            Int
@@ -1228,6 +1236,7 @@ model EvidenceFile {
   @@index([projectId])
   @@index([checklistItemId])
   @@index([occurrenceId])
+  @@index([releaseId])
 }
 
 // My Work: a reminder the person has put off until a date (Phase 3). Per
@@ -1272,4 +1281,50 @@ model ClosingReport {
   sentBy    String?
 
   @@index([projectId, createdAt])
+}
+
+// A project's connection to an outside tool (Phase 4): Jira, Microsoft 365
+// (Teams, SharePoint, Outlook meetings) or the Git host's pipeline. `config`
+// holds the non-secret settings; `secret` is the Jira API token, encrypted
+// (lib/integrations/secrets.ts); `tokenHash` is the SHA-256 of the token an
+// outside system presents to the portal (the pipeline's bearer token, or
+// Jira's webhook link). See lib/integrations/.
+model ProjectIntegration {
+  id          String               @id @default(cuid())
+  projectId   String
+  project     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind        String // "JIRA" | "MICROSOFT" | "PIPELINE"
+  enabled     Boolean              @default(false)
+  config      Json                 @default("{}")
+  secret      String?
+  tokenHash   String?              @unique
+  lastSyncAt  DateTime?
+  lastStatus  String? // "SUCCESS" | "PARTIAL" | "FAILED"
+  lastMessage String?
+  updatedBy   String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  logs        IntegrationSyncLog[]
+
+  @@unique([projectId, kind])
+}
+
+// One sync or inbound event and what it changed or why it failed.
+model IntegrationSyncLog {
+  id            String             @id @default(cuid())
+  integrationId String
+  integration   ProjectIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  projectId     String
+  kind          String
+  action        String // "sync" | "webhook" | "workspace" | "meetings" | "release" | "evidence" | "test"
+  trigger       String // "schedule" | "manual" | "retry" | "webhook" | "pipeline"
+  status        String // "SUCCESS" | "PARTIAL" | "FAILED"
+  message       String
+  changes       Int                @default(0)
+  errors        Json               @default("[]")
+  startedAt     DateTime           @default(now())
+  finishedAt    DateTime?
+
+  @@index([integrationId, startedAt])
+  @@index([projectId, startedAt])
 }

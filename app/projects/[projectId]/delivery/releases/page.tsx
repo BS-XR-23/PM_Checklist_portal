@@ -21,6 +21,7 @@ export default async function ReleasesPage({ params }: { params: { projectId: st
       include: {
         ownerPerson: true,
         relatedMilestone: true,
+        evidenceFiles: { orderBy: { createdAt: "desc" }, select: { id: true, fileName: true, size: true, uploadedBy: true, createdAt: true } },
       },
     }),
     // payment: null — a Release only links to Delivery's own development
@@ -94,6 +95,7 @@ export default async function ReleasesPage({ params }: { params: { projectId: st
           uatSignoffStatus: r.uatSignoffStatus,
           uatSignoffDate: r.uatSignoffDate,
           uatFeedback: r.uatFeedback,
+          files: r.evidenceFiles.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() })),
         }))}
       />
     </div>

@@ -43,6 +43,7 @@ _Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar f
 30. [What the portal does by itself](#30-what-the-portal-does-by-itself)
 31. [Entering data faster](#31-entering-data-faster)
 32. [Closing report](#32-closing-report)
+33. [Integrations: Jira, Microsoft 365 and the pipeline](#33-integrations-jira-microsoft-365-and-the-pipeline)
 
 ---
 
@@ -1012,3 +1013,62 @@ Admin and Management can read it.
    the report as its link). When it has gone to the client, **Mark sent**: the
    item completes and the sent report is kept as the record. Drafts can be
    deleted.
+
+## 33. Integrations: Jira, Microsoft 365 and the pipeline
+
+**Setup → Integrations.** The project's PM or a Super Admin connects the tools
+the team already uses, so their data reaches the portal without typing or
+uploading. Each connection is off until it's set up. Everything a sync changes
+shows as **System** in the Activity log.
+
+**Jira**
+1. Choose Cloud or Server, enter the site address and the project key, and
+   paste an API token. On Cloud, also enter the email of the account the token
+   belongs to.
+2. **Test connection** shows whose token it is and finds a sample issue.
+   Switch the sync on and **Save**.
+3. Every 15 minutes the portal reads the issues and updates the matching WBS
+   tasks (WBS# = Jira key):
+   - story points;
+   - % complete from the status;
+   - hours from time logged;
+   - the sprint and the assignee.
+
+   Jira sprints the portal doesn't have are added as draft sprints. You still
+   start and close sprints yourself; the portal tells you when Jira's sprint
+   state is different. Closed sprints are never changed.
+4. Optional: **Make the webhook link** and give it to a Jira admin. Changes
+   then arrive within seconds instead of at the next sync.
+
+The CSV import on Delivery → Tasks still works as a fallback.
+
+**Microsoft 365** (once IT has set up the portal's Microsoft app)
+- **Sign in with Microsoft** appears on the login page for BS23 staff. An
+  existing account with the same email is used. A first-time sign-in creates
+  a Guest account, and a Super Admin then gives it a role and projects.
+  Clients and guests keep using email and password.
+- **Create channel and folder** makes the project's Teams channel and
+  SharePoint folder. It completes "Create MS Teams channel and SharePoint
+  space" with the link, and links the folder on the project repository item.
+  The New Project dialog offers the same.
+- **Meeting evidence from Outlook**: switch it on, and every hour finished
+  meetings in the PM's calendar whose title names the project and a ceremony
+  are logged on the matching recurring item, with the meeting as evidence.
+  Examples: "Sprint review – Acme VR", "Acme VR backlog refinement". The
+  ceremonies are refinement, sprint planning, sprint review, retrospective and
+  status meeting.
+
+**Release pipeline**
+1. **Make a token** and save it in the pipeline as a secret. It's shown once;
+   make a new one if it's lost, and the old one stops working.
+2. Add the example step to the deploy job. Each deploy then creates or updates
+   the release with its version, build, environment and status. A successful
+   production deploy completes the production deployment checklist item.
+3. The pipeline can also send its security scan report. It attaches to the
+   release (shown under Evidence on the Releases page) and completes the
+   security scan checklist item.
+
+**Sync log.** The bottom of the page lists the last 40 syncs, webhooks and
+pipeline calls, with what changed or why one failed. Failed syncs have
+**Retry**. While one keeps failing, the PM gets one alert a day.
+

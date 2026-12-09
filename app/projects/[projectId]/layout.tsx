@@ -83,7 +83,7 @@ export default async function ProjectLayout({
   // Dates, project type, key people and copy-from — the people who can
   // change them only (app/projects/[projectId]/setup).
   if ((user.role === "ADMIN" || user.role === "PM") && moduleAccess.PM_CHECKLIST === "WRITE") {
-    visibleTabs.push({ href: "/setup", label: "Setup" });
+    visibleTabs.push({ href: "/setup", label: "Setup", matchHrefs: ["/setup/integrations"] });
   }
 
   return (

@@ -95,7 +95,7 @@ BASE_URL=http://localhost:3001 npm run smoke   # against a local build pointed a
 CI (`.github/workflows/ci.yml`) runs typecheck, lint and unit tests on every
 push, plus the smoke crawl when the `STAGING_*` secrets are set.
 
-## Automation (zero-cost plan, Phases 0-3)
+## Automation (zero-cost plan, Phases 0-4)
 
 No paid service is involved; everything runs in the app and its database.
 
@@ -241,6 +241,71 @@ Phase 3 (faster data entry and the closing report):
     completes Q41;
   - the layout is a standard closure report until the PMO template is shared;
     only `closingReportBody()` would change.
+
+Phase 4 (free integrations, `lib/integrations/`): each project connects tools
+on **Setup → Integrations** (PM or Super Admin). Everything is off until
+configured.
+
+- **Integration settings and sync log** (`ProjectIntegration`,
+  `IntegrationSyncLog`):
+  - every sync, webhook and pipeline call writes a log line with its changes
+    or errors; failed outbound steps have Retry, and the PMs get one alert a
+    day while one keeps failing;
+  - synced changes are recorded as the System actor in the Activity log;
+  - the Jira token is encrypted (AES-256-GCM, key `INTEGRATION_SECRET_KEY`,
+    else derived from `NEXTAUTH_SECRET`; changing it means re-entering
+    tokens). Pipeline and webhook tokens are shown once and kept as a SHA-256
+    hash;
+  - Admin → Integrations shows what IT has set (never the values) and every
+    project's connections and recent failures.
+- **Jira live sync** (`jira-api.ts`, `jira-sync.ts`): Cloud (email + API token,
+  `/rest/api/3/search/jql`) or Server/Data Center (personal access token,
+  `/rest/api/2/search`).
+  - Runs every 15 minutes (job `jira-sync`), on "Sync now", and on a Jira
+    webhook (`/api/hooks/jira?token=…`; an issue event re-reads that issue, a
+    sprint event re-runs the sync in the background).
+  - Issues become the same rows as the CSV import and go through the same
+    plan and task operations (`lib/jira-apply.ts`, `lib/delivery-core.ts`), so
+    closed sprints stay untouched and sprint snapshots are kept.
+  - Jira sprints missing from the portal are added as drafts and draft sprints
+    follow Jira's dates. Starting and closing stay with the PM; the PM is told
+    when Jira's state differs.
+  - The story points and sprint field ids are found once per site. Issues
+    without a task are added only if "Add new issues as tasks" is on.
+- **Microsoft sign-in** (`lib/auth.ts`, `microsoft-auth*.ts`): on when
+  `AZURE_AD_TENANT_ID`, `AZURE_AD_CLIENT_ID` and `AZURE_AD_CLIENT_SECRET` are
+  set. Redirect URI: `<NEXTAUTH_URL>/api/auth/callback/azure-ad`.
+  - An existing account with the same email is linked (by Entra object id).
+    Otherwise the first sign-in creates one with `MICROSOFT_DEFAULT_ROLE`
+    (Guest by default, or PM), links or creates the Person, and alerts the
+    Super Admins.
+  - Refused: other tenants, domains outside `MICROSOFT_ALLOWED_DOMAINS`,
+    deactivated and client accounts. Clients and guests keep email login.
+- **Teams and SharePoint set-up** (`ms-workspace.ts`, Graph app-only):
+  creates the channel in `MS_TEAMS_TEAM_ID` and a folder in
+  `MS_SHAREPOINT_SITE_ID`/`MS_SHAREPOINT_FOLDER`, or uses the channel's own
+  Files folder. Completes Q1 with the channel link (System badge, undoable)
+  and puts the folder on Q2's link. Offered in the New Project dialog and
+  re-runnable without duplicates.
+- **Meeting evidence from Outlook** (`outlook-meetings.ts`, hourly job): reads
+  the last 14 days of the PM's calendar (or a chosen mailbox). A finished,
+  non-cancelled meeting whose title names the project and a ceremony
+  ("Sprint review – Acme VR") is logged on the recurring item for Q16, Q19,
+  Q25, Q28 or Q32. It is skipped if that day already has a log, and the same
+  meeting is never logged twice.
+- **Releases from the pipeline** (`pipeline*.ts`):
+  - `POST /api/hooks/pipeline/releases` with `Authorization: Bearer <project
+    token>` and JSON `{version, environment, status, build, …}` creates or
+    updates the release. A production release marked succeeded completes Q39
+    through the Phase 2 rule;
+  - `POST /api/hooks/pipeline/evidence` (multipart `version`, `kind`, `file`)
+    attaches a report to the release; a security scan also completes the
+    DevOps scan item (Q36);
+  - an example GitHub Actions step is on the integrations page.
+- `api/hooks/` is outside the session middleware; each route checks its own
+  token. Graph permissions IT grants: Channel.Create,
+  ChannelSettings.Read.All, Files.ReadWrite.All (or Sites.Selected),
+  Calendars.Read.
 
 ## Local development
 

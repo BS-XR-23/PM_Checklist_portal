@@ -7,6 +7,9 @@ import { runOverdueAlerts } from "@/lib/jobs/overdue-alerts";
 import { runAutoFlags } from "@/lib/jobs/auto-flags";
 import { runChecklistRules } from "@/lib/checklist-rules";
 import { runWeeklyStatusReports } from "@/lib/status-report-service";
+import { runJiraSyncs } from "@/lib/integrations/jira-sync";
+import { runMeetingSyncs } from "@/lib/integrations/outlook-meetings";
+import { pruneSyncLogs } from "@/lib/integrations/store";
 
 export type JobDefinition = {
   name: string;
@@ -55,6 +58,27 @@ export const JOBS: JobDefinition[] = [
     // Thursday 17:00 by default: the last working day of the Bangladesh week.
     schedule: { weekly: true, weekday: weekdayFromEnv(process.env.STATUS_REPORT_WEEKDAY, 4), ...parseTime(process.env.STATUS_REPORT_TIME, { hour: 17, minute: 0 }) },
     run: () => runWeeklyStatusReports(),
+  },
+  {
+    name: "jira-sync",
+    label: "Jira sync",
+    description: "Reads each connected project's Jira issues and sprints and updates its WBS tasks (Setup → Integrations).",
+    schedule: { everyMinutes: 15 },
+    run: () => runJiraSyncs(),
+  },
+  {
+    name: "outlook-meetings",
+    label: "Meeting evidence from Outlook",
+    description: "Logs finished Outlook meetings named after the project and a ceremony (\"Sprint review – Project\") on the matching recurring checklist item.",
+    schedule: { everyMinutes: 60 },
+    run: () => runMeetingSyncs(),
+  },
+  {
+    name: "integration-log-cleanup",
+    label: "Integration log clean-up",
+    description: "Removes quiet scheduled sync lines after 7 days and all sync lines after 90 days.",
+    schedule: { hour: 3, minute: 15 },
+    run: async () => `Removed ${await pruneSyncLogs()} old sync log line(s).`,
   },
 ];
 
