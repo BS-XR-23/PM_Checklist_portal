@@ -7,7 +7,16 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_CLIENT_PERMISSIONS } from "@/lib/rbac-core";
 import { loadQmsReport } from "@/lib/qms-data";
-import { logChecklistOccurrence, deleteChecklistOccurrence, updateChecklistItem } from "@/app/projects/[projectId]/checklist-actions";
+import { logChecklistOccurrenceWithEvidence, deleteChecklistOccurrence, updateChecklistItem } from "@/app/projects/[projectId]/checklist-actions";
+
+// The log action takes the form's FormData (a link or an uploaded file).
+function logChecklistOccurrence(itemId: string, input: { date: string; link: string; notes?: string }) {
+  const fd = new FormData();
+  fd.set("date", input.date);
+  fd.set("link", input.link);
+  if (input.notes) fd.set("notes", input.notes);
+  return logChecklistOccurrenceWithEvidence(itemId, fd);
+}
 import { updateChangeRequest } from "@/app/projects/[projectId]/change-requests/cr-actions";
 
 vi.mock("server-only", () => ({}));

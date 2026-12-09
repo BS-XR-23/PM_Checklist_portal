@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { RegisterImportButton } from "@/components/import/register-import-button";
 import { requireModuleAccess } from "@/lib/rbac";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -68,7 +69,14 @@ export default async function UatPage({ params }: { params: { projectId: string 
           icon={<IconClipboardList />}
           iconWrapClass="bg-violet-50 text-violet-600"
           title="Test Scenarios / Cases"
-          action={canWrite && <AddUatCaseModal projectId={projectId} releases={releases.map((r) => ({ id: r.id, label: `${r.version} — ${r.name}` }))} />}
+          action={
+            canWrite && (
+              <div className="flex items-center gap-2">
+                <RegisterImportButton projectId={projectId} register="uat-cases" label="UAT cases" />
+                <AddUatCaseModal projectId={projectId} releases={releases.map((r) => ({ id: r.id, label: `${r.version} — ${r.name}` }))} />
+              </div>
+            )
+          }
         />
         <UatCasesTable
           projectId={projectId}
@@ -98,7 +106,14 @@ export default async function UatPage({ params }: { params: { projectId: string 
           icon={<IconAlertTriangle />}
           iconWrapClass="bg-rose-50 text-rose-600"
           title="Defects"
-          action={canWrite && <AddUatDefectModal projectId={projectId} cases={cases.map((c) => ({ id: c.id, title: c.title }))} />}
+          action={
+            canWrite && (
+              <div className="flex items-center gap-2">
+                <RegisterImportButton projectId={projectId} register="uat-defects" label="UAT defects" />
+                <AddUatDefectModal projectId={projectId} cases={cases.map((c) => ({ id: c.id, title: c.title }))} />
+              </div>
+            )
+          }
         />
         <UatDefectsTable
           projectId={projectId}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { bulkUpdateTasks } from "../bulk-actions";
 import clsx from "clsx";
 import { InlineText, InlineNumber } from "@/components/ui/inline-edit";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
@@ -490,6 +491,7 @@ export function WbsTasksTable({
               {canWrite && selectedIds.size > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-indigo-50 px-2 py-1">
                   <span className="text-xs font-medium text-indigo-700">{selectedIds.size} selected</span>
+                  <TaskBulkEdit projectId={projectId} ids={Array.from(selectedIds)} sprints={sprints} roster={roster} onDone={() => setSelectedIds(new Set())} />
                   <button
                     type="button"
                     disabled={bulkDeleting}
@@ -792,5 +794,72 @@ export function WbsTasksTable({
         </div>
       )}
     </div>
+  );
+}
+
+/** Bulk edit for selected tasks: move them to a sprint (or the backlog), or set the assignee. */
+function TaskBulkEdit({
+  projectId,
+  ids,
+  sprints,
+  roster,
+  onDone,
+}: {
+  projectId: string;
+  ids: string[];
+  sprints: SprintOption[];
+  roster: RosterPerson[];
+  onDone: () => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [note, setNote] = useState<string | null>(null);
+  const run = (patch: { sprintId?: string | null; personId?: string | null }) =>
+    startTransition(async () => {
+      setNote(null);
+      try {
+        const r = await bulkUpdateTasks(projectId, ids, patch);
+        if (r.failed.length) setNote(`${r.failed.length} not changed: ${r.failed.slice(0, 2).join("; ")}`);
+        else onDone();
+      } catch (e) {
+        setNote(e instanceof Error ? e.message : "Couldn't update the tasks.");
+      }
+    });
+  const selectClass = "rounded border border-indigo-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 disabled:opacity-50";
+  return (
+    <>
+      <select
+        value=""
+        disabled={pending}
+        aria-label="Move selected tasks to a sprint"
+        onChange={(e) => e.target.value && run({ sprintId: e.target.value === "__backlog__" ? null : e.target.value })}
+        className={selectClass}
+      >
+        <option value="">{pending ? "Updating…" : "Move to sprint…"}</option>
+        <option value="__backlog__">Backlog (no sprint)</option>
+        {sprints
+          .filter((s) => !s.closedAt)
+          .map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+      </select>
+      <select
+        value=""
+        disabled={pending}
+        aria-label="Assign selected tasks"
+        onChange={(e) => e.target.value && run({ personId: e.target.value === "__none__" ? null : e.target.value })}
+        className={selectClass}
+      >
+        <option value="">Assign to…</option>
+        <option value="__none__">Unassigned</option>
+        {roster.map((p) => (
+          <option key={p.personId} value={p.personId}>
+            {p.personName}
+          </option>
+        ))}
+      </select>
+      {note && <span className="text-xs text-rose-600">{note}</span>}
+    </>
   );
 }

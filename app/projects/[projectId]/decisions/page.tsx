@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { MeetingNotesButton } from "./meeting-notes-dialog";
 import clsx from "clsx";
 import { prisma } from "@/lib/prisma";
 import { getModuleAccess, requireUser } from "@/lib/rbac";
@@ -12,9 +13,10 @@ import { DecisionTimeline } from "./decision-timeline";
  * halves) they can reach.
  */
 export default async function DecisionsPage({ params }: { params: { projectId: string } }) {
-  const [decisionAccess, actionAccess, user] = await Promise.all([
+  const [decisionAccess, actionAccess, riskAccess, user] = await Promise.all([
     getModuleAccess(params.projectId, "DECISION_LOG"),
     getModuleAccess(params.projectId, "ACTION_ITEMS"),
+    getModuleAccess(params.projectId, "RISK_REGISTER"),
     requireUser(),
   ]);
   if (decisionAccess === "NONE" && actionAccess === "NONE") notFound();
@@ -38,7 +40,7 @@ export default async function DecisionsPage({ params }: { params: { projectId: s
           include: { ownerPerson: { select: { id: true, name: true } } },
         })
       : Promise.resolve([]),
-    canWriteActions ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    canWriteActions || canWriteDecisions ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
   ]);
   const decisions = rawDecisions.map((d) => ({ ...d, decidedByPersonName: d.decidedByPerson?.name ?? null }));
   const actions = rawActions.map(({ escalatedAt, escalatedBy, escalationNote, ...a }) => ({
@@ -48,7 +50,15 @@ export default async function DecisionsPage({ params }: { params: { projectId: s
   }));
   const both = decisionAccess !== "NONE" && actionAccess !== "NONE";
 
+  const canImportNotes = canWriteActions || canWriteDecisions;
+
   return (
+    <div className="space-y-4">
+      {canImportNotes && (
+        <div className="flex justify-end">
+          <MeetingNotesButton projectId={params.projectId} people={people} allowed={{ action: canWriteActions, decision: canWriteDecisions, risk: riskAccess === "WRITE" }} />
+        </div>
+      )}
     <div className={clsx("grid grid-cols-1 gap-6 items-start", both && "xl:grid-cols-5")}>
       {actionAccess !== "NONE" && (
         <div className={clsx(both && "xl:col-span-2")}>
@@ -60,6 +70,7 @@ export default async function DecisionsPage({ params }: { params: { projectId: s
           <DecisionTimeline projectId={params.projectId} items={decisions} canWrite={canWriteDecisions} />
         </div>
       )}
+    </div>
     </div>
   );
 }

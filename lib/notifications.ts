@@ -6,6 +6,7 @@ import { PRESALES_STALE_DAYS } from "@/lib/presales-stage";
 import { isDependencyOverdue } from "@/lib/dependencies";
 import type { CurrentUser } from "@/lib/rbac";
 import type { Role } from "@prisma/client";
+import { applySnoozes } from "@/lib/my-work";
 
 // Item-level reminders are deliberately scoped to the roles that own or
 // directly manage checklist work. Not PROGRAM_MANAGER — that role's
@@ -33,6 +34,7 @@ export type ReminderItem = {
   groupId: string; // groups reminders for the "grouped by project" view — a real project id, or the presales opportunity's id when there's no project
   projectId?: string; // present for CHECKLIST/ACTION_ITEM/DEPENDENCY only — a presales reminder isn't scoped to a project
   source: "CHECKLIST" | "ACTION_ITEM" | "DEPENDENCY" | "PRESALES_OPPORTUNITY" | "PRESALES_ACTION_ITEM" | "PRESALES_STALE";
+  entityId: string; // the checklist item / action item / dependency / opportunity it's about — My Work's quick actions use it
   context: string; // stage / owner / client — the subtitle's first segment
   itemText: string;
   plannedDate: Date;
@@ -145,6 +147,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       groupId: i.project.id,
       projectId: i.project.id,
       source: "CHECKLIST" as const,
+      entityId: i.id,
       context: i.stage,
       itemText: i.itemText,
       plannedDate: i.plannedDate as Date,
@@ -161,6 +164,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       groupId: a.project.id,
       projectId: a.project.id,
       source: "ACTION_ITEM" as const,
+      entityId: a.id,
       context: a.ownerPerson?.name ?? a.owner ?? "Unassigned",
       itemText: a.description,
       plannedDate: a.dueDate as Date,
@@ -176,6 +180,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       groupId: d.project.id,
       projectId: d.project.id,
       source: "DEPENDENCY" as const,
+      entityId: d.id,
       context: `Waiting on ${d.responsible?.trim() || "someone outside the team"} · ${d.priority}`,
       itemText: d.description,
       plannedDate: d.expectedDate as Date,
@@ -191,6 +196,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       contextLabel: o.name,
       groupId: o.id,
       source: "PRESALES_OPPORTUNITY" as const,
+      entityId: o.id,
       context: o.client ?? "No client set",
       itemText: "Expected close date",
       plannedDate: o.expectedCloseDate as Date,
@@ -206,6 +212,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       contextLabel: a.presalesProject.name,
       groupId: a.presalesProject.id,
       source: "PRESALES_ACTION_ITEM" as const,
+      entityId: a.id,
       context: a.ownerPerson?.name ?? a.owner ?? "Unassigned",
       itemText: a.description,
       plannedDate: a.dueDate as Date,
@@ -228,6 +235,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       contextLabel: o.name,
       groupId: o.id,
       source: "PRESALES_STALE" as const,
+      entityId: o.id,
       context: o.client ?? "No client set",
       itemText: "No activity — decisions, action items, or checklist",
       plannedDate: deadline,
@@ -241,9 +249,19 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
   });
 }
 
+function activeSnoozes(user: CurrentUser) {
+  return prisma.reminderSnooze.findMany({ where: { userId: user.id, until: { gt: new Date() } }, select: { source: true, entityId: true, until: true } });
+}
+
+/** My Work: what to show now, and what the person snoozed until a later day (lib/my-work.ts). */
+export async function getMyWork(user: CurrentUser): Promise<{ visible: ReminderItem[]; snoozed: (ReminderItem & { snoozedUntil: Date })[] }> {
+  const [source, snoozes] = await Promise.all([fetchReminderSource(user), activeSnoozes(user)]);
+  return applySnoozes(buildReminders(source, new Date()), snoozes, new Date());
+}
+
 async function reminderItemsRaw(user: CurrentUser): Promise<ReminderItem[]> {
-  const source = await fetchReminderSource(user);
-  return buildReminders(source, new Date());
+  // Snoozed items stay out of the badge and the daily digest too.
+  return (await getMyWork(user)).visible;
 }
 
 export async function getReminderCount(user: CurrentUser): Promise<number> {
@@ -272,9 +290,9 @@ export type ReminderTrend = {
 // ago. That undercounts last week's totals slightly rather than over-counts,
 // which is the safer direction for a "how are we trending" indicator.
 export async function getReminderTrend(user: CurrentUser): Promise<ReminderTrend> {
-  const source = await fetchReminderSource(user);
-  const now = buildReminders(source, new Date());
-  const weekAgo = buildReminders(source, new Date(Date.now() - 7 * DAY_MS));
+  const [source, snoozes] = await Promise.all([fetchReminderSource(user), activeSnoozes(user)]);
+  const now = applySnoozes(buildReminders(source, new Date()), snoozes, new Date()).visible;
+  const weekAgo = applySnoozes(buildReminders(source, new Date(Date.now() - 7 * DAY_MS)), snoozes, new Date()).visible;
 
   const count = (items: ReminderItem[], band: ReminderItem["band"]) => items.filter((r) => r.band === band).length;
   const projectsAffected = (items: ReminderItem[]) => new Set(items.map((r) => r.groupId)).size;

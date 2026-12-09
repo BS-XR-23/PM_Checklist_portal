@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { RegisterImportButton } from "@/components/import/register-import-button";
 import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
 import { SubNav } from "@/components/ui/sub-nav";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -52,12 +53,15 @@ export default async function RiskRegisterPage({ params }: { params: { projectId
             What could go wrong (risk), what already has (issue), and what could go better than planned (opportunity) — worst first.
           </p>
         </div>
-        <a
-          href={`/api/projects/${params.projectId}/risks/export`}
-          className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Export .xlsx
-        </a>
+        <div className="flex shrink-0 items-center gap-2">
+          {canWrite && <RegisterImportButton projectId={params.projectId} register="risks" label="risks and issues" />}
+          <a
+            href={`/api/projects/${params.projectId}/risks/export`}
+            className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Export .xlsx
+          </a>
+        </div>
       </div>
 
       {canWrite && (

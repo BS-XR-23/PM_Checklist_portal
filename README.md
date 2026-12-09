@@ -95,7 +95,7 @@ BASE_URL=http://localhost:3001 npm run smoke   # against a local build pointed a
 CI (`.github/workflows/ci.yml`) runs typecheck, lint and unit tests on every
 push, plus the smoke crawl when the `STAGING_*` secrets are set.
 
-## Automation (zero-cost plan, Phases 0-2)
+## Automation (zero-cost plan, Phases 0-3)
 
 No paid service is involved; everything runs in the app and its database.
 
@@ -185,6 +185,62 @@ Phase 2:
     items;
   - closing the retro keeps a summary;
   - the next retro shows the last one's action items and their status.
+
+Phase 3 (faster data entry and the closing report):
+
+- **Evidence files** (`lib/evidence-files*.ts`, `EvidenceFile`): files up to
+  10 MB (documents, images, mail, zip; no HTML or SVG) attached to a checklist
+  item or a recurring log.
+  - Storage: with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, files go
+    to the private Storage bucket `SUPABASE_STORAGE_BUCKET` (default
+    `evidence`; create it once, private). Otherwise they're kept in the
+    database.
+  - Downloads always go through `/api/projects/<id>/files/<fileId>`, which
+    checks access to that checklist.
+  - Server actions accept up to 12 MB (`next.config.mjs`).
+- **Complete with evidence**: one dialog sets Completed, the date and you as
+  owner, and attaches a link or a dropped file. The recurring-log form takes a
+  file too.
+- **My Work**: each row has Complete (checklist items), Done, Reschedule and
+  Snooze.
+  - Done and Reschedule go through each item's own update action.
+  - Snoozes (`ReminderSnooze`) are per person and also keep the item out of the
+    badge and the daily digest.
+- **Jira CSV re-import** (Delivery → Tasks → Import from Jira,
+  `lib/jira-import.ts`):
+  - tasks match by Jira key = WBS#;
+  - status sets % complete (Done 100%, To Do 0%, in progress keeps the PM's
+    figure or 50%);
+  - Time Spent sets actual hours;
+  - the latest sprint moves the task into the portal sprint of the same name;
+  - story points and assignee update as well;
+  - closed sprints are never touched;
+  - a preview lists every change, apply re-reads the file, and unknown keys can
+    be added as tasks.
+- **Paste from Excel / import templates** (`lib/register-import.ts`): risks,
+  dependencies, UAT cases, UAT defects and releases.
+  - Input is pasted rows (with the heading row) or the downloadable `.xlsx`
+    template.
+  - Headings match loosely; values are checked against the page's own lists.
+  - Duplicates of existing rows or earlier rows are skipped.
+- **Meeting notes import** (Decisions tab, `lib/meeting-notes.ts`): lines
+  starting `Action:`, `Decision:` or `Risk:` become drafts. `@name` sets the
+  owner and `by <date>` the due date. The PM confirms them before saving.
+- **Bulk edit**: tick rows to set status, owner or planned date (checklist
+  items), sprint or assignee (tasks), status or owner (risks), and status,
+  owner or executed date (UAT cases). Each row goes through its normal update
+  action.
+- **Project closing report** (Reports tab, `lib/closing-report*.ts`):
+  - a `.docx` built from the whole project: planned and actual dates, scope,
+    milestones with sign-off and payment, contract value against collected,
+    CRs, final SPI and Effort Index, releases, UAT, risks, team, QMS and the
+    closing checklist;
+  - a closure form adds the summary, lessons learned, satisfaction result and
+    completion certificate link. The certificate link completes Q43;
+  - generating the report files it on Q41 as In progress; "Mark sent"
+    completes Q41;
+  - the layout is a standard closure report until the PMO template is shared;
+    only `closingReportBody()` would change.
 
 ## Local development
 

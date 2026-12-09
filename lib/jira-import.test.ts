@@ -1,0 +1,106 @@
+import { describe, it, expect } from "vitest";
+import { changeCount, parseJiraDuration, parseJiraExport, pctFromStatus, planJiraImport, statusCategoryOf, type JiraRow, type TaskForImport } from "./jira-import";
+
+const csv = (s: string) => Buffer.from(s, "utf8");
+
+describe("parseJiraExport", () => {
+  it("reads the columns Jira exports, taking the last of repeated Sprint columns", () => {
+    const rows = parseJiraExport(
+      csv(
+        "Summary,Issue key,Status,Custom field (Story Points),Time Spent,Sprint,Sprint,Assignee\n" +
+          "Login page,app-12,In Progress,5,27000,Sprint 1,Sprint 2,Rafi Ahmed\n" +
+          "Signup,APP-13,Done,3,,,,\n" +
+          ",,,,,,,\n"
+      )
+    );
+    expect(rows).toEqual([
+      { key: "APP-12", summary: "Login page", status: "In Progress", statusCategory: null, storyPoints: 5, hours: 7.5, sprint: "Sprint 2", assignee: "Rafi Ahmed" },
+      { key: "APP-13", summary: "Signup", status: "Done", statusCategory: null, storyPoints: 3, hours: 0, sprint: null, assignee: null },
+    ]);
+  });
+  it("needs the key column", () => {
+    expect(() => parseJiraExport(csv("Summary,Status\nA,Done\n"))).toThrow(/Issue key/);
+  });
+  it("reports hours as unknown when the export has no time column", () => {
+    expect(parseJiraExport(csv("Issue key,Status\nA-1,Done\n"))[0].hours).toBeNull();
+  });
+});
+
+describe("durations and statuses", () => {
+  it("reads seconds and Jira's 1d 2h 30m format", () => {
+    expect(parseJiraDuration(3600)).toBe(1);
+    expect(parseJiraDuration("5400")).toBe(1.5);
+    expect(parseJiraDuration("1d 2h 30m")).toBe(10.5);
+    expect(parseJiraDuration("1w")).toBe(40);
+    expect(parseJiraDuration("")).toBeNull();
+    expect(parseJiraDuration("soon")).toBeNull();
+  });
+  it("maps status to a category, preferring the exported category", () => {
+    expect(statusCategoryOf("Closed", null)).toBe("done");
+    expect(statusCategoryOf("Backlog", null)).toBe("todo");
+    expect(statusCategoryOf("Code Review", null)).toBe("inprogress");
+    expect(statusCategoryOf("Shipped", "Done")).toBe("done");
+  });
+  it("sets % complete: Done 100%, To Do 0%, in progress keeps the PM's figure", () => {
+    expect(pctFromStatus("Done", null, 0.3)).toBe(1);
+    expect(pctFromStatus("To Do", null, 0.3)).toBe(0);
+    expect(pctFromStatus("In Review", null, 0.8)).toBe(0.8);
+    expect(pctFromStatus("In Review", null, 0)).toBe(0.5);
+    expect(pctFromStatus("In Review", null, 1)).toBe(0.5);
+  });
+});
+
+describe("planJiraImport", () => {
+  const sprints = [
+    { id: "s1", name: "Sprint 1", closed: true },
+    { id: "s2", name: "Sprint 2", closed: false },
+  ];
+  const people = [{ id: "p1", name: "Rafi Ahmed" }];
+  const task = (over: Partial<TaskForImport>): TaskForImport => ({
+    id: "t", wbsNumber: "APP-1", title: "T", storyPoints: 3, pctComplete: 0, actualHours: 0, sprintId: "s2", personId: null, ...over,
+  });
+  const row = (over: Partial<JiraRow>): JiraRow => ({
+    key: "APP-1", summary: "T", status: "", statusCategory: null, storyPoints: null, hours: null, sprint: null, assignee: null, ...over,
+  });
+
+  it("lists every changed value on a matched task", () => {
+    const plan = planJiraImport([row({ status: "Done", storyPoints: 5, hours: 6, assignee: "rafi ahmed" })], [task({})], sprints, people);
+    expect(plan.updates).toHaveLength(1);
+    expect(plan.updates[0].set).toEqual({ storyPoints: 5, personId: "p1", pctComplete: 1, actualHours: 6 });
+    expect(plan.updates[0].changes.map((c) => c.field)).toEqual(["storyPoints", "assignee", "pctComplete", "actualHours"]);
+    expect(changeCount(plan)).toBe(4);
+  });
+  it("counts identical rows as unchanged", () => {
+    const plan = planJiraImport([row({ status: "To Do", storyPoints: 3, hours: 0 })], [task({})], sprints, people);
+    expect(plan).toMatchObject({ updates: [], unchanged: 1 });
+  });
+  it("moves a backlog task into the issue's open sprint so progress can be tracked", () => {
+    const plan = planJiraImport([row({ status: "In Progress", sprint: "sprint 2" })], [task({ sprintId: null })], sprints, people);
+    expect(plan.updates[0].set).toEqual({ sprintId: "s2", pctComplete: 0.5 });
+  });
+  it("leaves tasks in closed sprints alone, and says why", () => {
+    const plan = planJiraImport([row({ storyPoints: 8 })], [task({ sprintId: "s1" })], sprints, people);
+    expect(plan.updates[0].set).toEqual({});
+    expect(plan.updates[0].notes[0]).toMatch(/closed/);
+  });
+  it("won't track progress on a task that has no sprint", () => {
+    const plan = planJiraImport([row({ status: "Done" })], [task({ sprintId: null })], sprints, people);
+    expect(plan.updates[0].set).toEqual({});
+    expect(plan.updates[0].notes[0]).toMatch(/sprint/);
+  });
+  it("offers unknown keys as new tasks and warns about unknown sprints and people", () => {
+    const plan = planJiraImport(
+      [row({ key: "APP-9", summary: "New thing", storyPoints: 2 }), row({ sprint: "Sprint 7", assignee: "Ghost" })],
+      [task({})],
+      sprints,
+      people
+    );
+    expect(plan.newIssues).toEqual([{ key: "APP-9", summary: "New thing", storyPoints: 2 }]);
+    expect(plan.warnings.join(" ")).toMatch(/Sprint 7/);
+    expect(plan.warnings.join(" ")).toMatch(/Ghost/);
+  });
+  it("matches keys case-insensitively and uses the first of repeated rows", () => {
+    const plan = planJiraImport([row({ key: "APP-1", storyPoints: 5 }), row({ key: "APP-1", storyPoints: 8 })], [task({ wbsNumber: "app-1" })], sprints, people);
+    expect(plan.updates[0].set.storyPoints).toBe(5);
+  });
+});

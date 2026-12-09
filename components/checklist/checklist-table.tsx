@@ -19,8 +19,11 @@ import { currentStage } from "@/lib/calculations";
 import { summarizeChecklist, checklistFlag, isChecklistItemOverdue, lastDoneLabel, safeHref, type ChecklistFlag } from "@/lib/checklist";
 import { canViewQms, missingQmsEvidence, qmsItemStatus } from "@/lib/qms";
 import { QMS_CRITERION_BY_ID } from "@/lib/qms-criteria";
-import { updateChecklistItem, createChecklistItem, deleteChecklistItem, logChecklistOccurrence, deleteChecklistOccurrence, undoAutoComplete } from "@/app/projects/[projectId]/checklist-actions";
+import { updateChecklistItem, createChecklistItem, deleteChecklistItem, logChecklistOccurrenceWithEvidence, deleteChecklistOccurrence, undoAutoComplete } from "@/app/projects/[projectId]/checklist-actions";
 import { CHECKLIST_RULE_BY_ID } from "@/lib/checklist-rules-core";
+import { CompleteWithEvidenceButton, EvidenceInput, evidenceFormData } from "@/components/checklist/complete-with-evidence";
+import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } from "@/components/bulk/bulk-edit";
+import { bulkUpdateChecklistItems } from "@/app/projects/[projectId]/bulk-actions";
 import { TpmOverrideChecklistModal } from "@/components/rbac/tpm-override-checklist-modal";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import type { AccessLevel, Role } from "@prisma/client";
@@ -115,6 +118,8 @@ export function ChecklistTable({
   const [activeStage, setActiveStage] = useState<string>(groups.length > 1 && firstIncomplete ? firstIncomplete : ALL);
   const [qmsOnly, setQmsOnly] = useState(false);
   const hasQmsItems = showQms && items.some((i) => i.qmsRefs.length > 0);
+  // Bulk edit: tick rows, then set status, owner or planned date on all of them.
+  const selection = useSelection();
   const keepRow = (r: ChecklistTableItem) => !qmsOnly || r.qmsRefs.length > 0;
 
   const visibleGroups = (
@@ -214,6 +219,7 @@ export function ChecklistTable({
             showActions={showActions}
             showQms={showQms}
             today={today}
+            selection={canWrite ? selection : null}
           />
         ))}
         {qmsOnly && activeStage !== OVERDUE && visibleGroups.length === 0 && (
@@ -233,6 +239,19 @@ export function ChecklistTable({
           </div>
         )}
       </div>
+
+      {canWrite && (
+        <BulkEditBar
+          selection={selection}
+          noun="items"
+          fields={[
+            { key: "status", label: "Status", kind: "select", options: ITEM_STATUSES.map((s) => ({ value: s, label: STATUS_COLORS[s].label })) },
+            { key: "ownerPersonId", label: "Owner", kind: "select", options: [{ value: "", label: "Unassigned" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+            { key: "plannedDate", label: "Planned date", kind: "date" },
+          ]}
+          onApply={(ids, patch) => bulkUpdateChecklistItems(ids, patch)}
+        />
+      )}
 
       {visibleRecurring.length > 0 && (
         <CadenceBlock rows={visibleRecurring} canWrite={canWrite} notesHidden={notesHidden} showQms={showQms} people={people} today={today} />
@@ -265,6 +284,7 @@ function StageGroupCard({
   showActions,
   showQms,
   today,
+  selection,
 }: {
   stage: string;
   stageLabel: string;
@@ -281,6 +301,7 @@ function StageGroupCard({
   showActions: boolean;
   showQms: boolean;
   today: Date;
+  selection: Selection | null;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [page, setPage] = useState(1);
@@ -320,7 +341,11 @@ function StageGroupCard({
             <table className={clsx("w-full text-sm", showActions ? "min-w-[1000px]" : "min-w-[940px]")}>
               <thead>
                 <tr className="text-left text-xs font-medium text-slate-500 bg-slate-50">
-                  <th className="px-3 py-2.5 w-10">#</th>
+                  <th className="px-3 py-2.5 w-14">
+                    <span className="flex items-center gap-2">
+                      {selection && <SelectAllBox selection={selection} ids={pageRows.map((r) => r.id)} />}#
+                    </span>
+                  </th>
                   <th className="px-3 py-2.5 min-w-[260px]">Checklist Item</th>
                   <th className="px-3 py-2.5 w-36">Status</th>
                   <th className="px-3 py-2.5 w-44">Owner</th>
@@ -345,6 +370,7 @@ function StageGroupCard({
                     showActions={showActions}
                     showQms={showQms}
                     today={today}
+                    selection={selection}
                   />
                 ))}
               </tbody>
@@ -627,6 +653,7 @@ function ChecklistItemRow({
   showActions,
   showQms,
   today,
+  selection,
 }: {
   item: ChecklistTableItem;
   /** Position within the currently-filtered view (1, 2, 3, ...), not item.order — the
@@ -641,6 +668,7 @@ function ChecklistItemRow({
   showActions: boolean;
   showQms: boolean;
   today: Date;
+  selection: Selection | null;
 }) {
   const flag = checklistFlag(item, today);
   const linkedToQms = showQms && item.qmsRefs.length > 0;
@@ -651,7 +679,12 @@ function ChecklistItemRow({
 
   return (
     <tr className="border-t border-slate-100 align-top hover:bg-slate-50/40">
-      <td className="px-3 py-2 text-xs text-slate-400" title={`Template order: ${item.order}`}>{displayIndex}</td>
+      <td className="px-3 py-2 text-xs text-slate-400" title={`Template order: ${item.order}`}>
+        <span className="flex items-center gap-2">
+          {selection && <SelectBox selection={selection} id={item.id} />}
+          {displayIndex}
+        </span>
+      </td>
       <td className="px-3 py-2">
         <div className="flex items-start gap-2">
           <span className="mt-1"><StatusDot status={item.status as ItemStatus} /></span>
@@ -750,6 +783,9 @@ function ChecklistItemRow({
       {showActions && (
         <td className="px-2 py-2">
           <div className="flex items-center gap-1.5">
+            {canWrite && item.status !== "COMPLETED" && item.status !== "NOT_APPLICABLE" && (
+              <CompleteWithEvidenceButton itemId={item.id} itemText={item.itemText} today={toDateInputValue(today) ?? ""} />
+            )}
             {canOverride && <TpmOverrideChecklistModal item={item} people={people} />}
             {canWrite && (
               <RowActionsMenu
@@ -979,6 +1015,7 @@ function CadenceRow({
 function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: Date; onDone: () => void }) {
   const [date, setDate] = useState(toDateInputValue(today) ?? "");
   const [link, setLink] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -987,9 +1024,13 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!file && !link.trim()) {
+      setError("Add a link or a file as evidence.");
+      return;
+    }
     startTransition(async () => {
       try {
-        await logChecklistOccurrence(itemId, { date, link, notes });
+        await logChecklistOccurrenceWithEvidence(itemId, evidenceFormData({ date, link, notes }, file));
         onDone();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Couldn't save the log.");
@@ -1003,16 +1044,16 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
         <span className="mb-0.5 block text-[11px] text-slate-500">Date it happened</span>
         <input type="date" required value={date} disabled={pending} onChange={(e) => setDate(e.target.value)} className={inputClass} />
       </label>
-      <label className="block min-w-[260px] flex-1">
-        <span className="mb-0.5 block text-[11px] text-slate-500">Evidence link</span>
-        <input required value={link} disabled={pending} placeholder="https://…" onChange={(e) => setLink(e.target.value)} className={clsx(inputClass, "w-full")} />
-      </label>
+      <div className="block min-w-[260px] flex-1">
+        <span className="mb-0.5 block text-[11px] text-slate-500">Evidence: a link or a file</span>
+        <EvidenceInput link={link} file={file} onLink={setLink} onFile={setFile} disabled={pending} />
+      </div>
       <label className="block min-w-[200px] flex-1">
         <span className="mb-0.5 block text-[11px] text-slate-500">Notes (optional)</span>
         <input value={notes} disabled={pending} onChange={(e) => setNotes(e.target.value)} className={clsx(inputClass, "w-full")} />
       </label>
       <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
-        {pending ? "Saving..." : "Save log"}
+        {pending ? (file ? "Uploading..." : "Saving...") : "Save log"}
       </button>
       {error && <p className="basis-full text-xs text-rose-600">{error}</p>}
     </form>

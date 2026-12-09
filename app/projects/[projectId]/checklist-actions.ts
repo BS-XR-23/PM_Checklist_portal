@@ -9,6 +9,7 @@ import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types
 import { checklistActualDateForStatus, normalizeLink } from "@/lib/checklist";
 import { Prisma, type ChecklistItem } from "@prisma/client";
 import { isAutoSnapshot } from "@/lib/checklist-rules-core";
+import { removeEvidenceFile, saveEvidenceFile } from "@/lib/evidence-files";
 
 // Every action authorizes against the type stored on the item itself, never
 // one the browser sends — otherwise edit rights on one checklist (say
@@ -159,44 +160,13 @@ async function syncLastDone(itemId: string) {
   await prisma.checklistItem.update({ where: { id: itemId }, data: { actualDate: _max.date } });
 }
 
-/** Records one occurrence of a recurring item, with the evidence that it happened. */
-export async function logChecklistOccurrence(itemId: string, input: { date: string; link: string; notes?: string }) {
-  const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
-  const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
-  if (!existing.isRecurring) throw new Error("Only an ongoing cadence item can be logged.");
-
-  const date = parseDateInput(input.date);
-  if (!date) throw new Error("Choose the date it happened.");
-  const link = normalizeLink(input.link);
-  if (!link) throw new Error("Add a link to the evidence.");
-
-  const sprint = await prisma.sprint.findFirst({
-    where: { projectId: existing.projectId, startDate: { lte: date }, endDate: { gte: date } },
-    orderBy: { startDate: "desc" },
-    select: { id: true },
-  });
-
-  const created = await prisma.checklistOccurrence.create({
-    data: { checklistItemId: itemId, date, link, notes: input.notes?.trim() || null, sprintId: sprint?.id ?? null, recordedByName: user.name },
-  });
-  await syncLastDone(itemId);
-
-  await writeAudit({
-    actor: user,
-    projectId: existing.projectId,
-    action: "create",
-    entityType: "ChecklistOccurrence",
-    entityId: created.id,
-    summary: `Logged "${existing.itemText.slice(0, 60)}"`,
-  });
-
-  revalidateChecklist(existing.projectId, existing.type);
-}
-
 export async function deleteChecklistOccurrence(occurrenceId: string) {
-  const existing = await prisma.checklistOccurrence.findUniqueOrThrow({ where: { id: occurrenceId }, include: { checklistItem: true } });
-  const { checklistItem: item, ...occurrence } = existing;
+  const existing = await prisma.checklistOccurrence.findUniqueOrThrow({ where: { id: occurrenceId }, include: { checklistItem: true, files: { select: { id: true } } } });
+  const { checklistItem: item, files, ...occurrence } = existing;
   const user = await requireModuleWrite(item.projectId, configFor(item.type).moduleName);
+
+  // Its uploaded evidence goes with it (also from storage, not just the row).
+  for (const f of files) await removeEvidenceFile(f.id);
 
   await prisma.checklistOccurrence.delete({ where: { id: occurrenceId } });
   await syncLastDone(item.id);
@@ -270,5 +240,102 @@ export async function deleteChecklistItem(itemId: string) {
     diff: { before: existing },
   });
 
+  revalidateChecklist(existing.projectId, existing.type);
+}
+
+const formText = (formData: FormData, key: string) => {
+  const v = formData.get(key);
+  return typeof v === "string" ? v : "";
+};
+const formFile = (formData: FormData): File | null => {
+  const v = formData.get("file");
+  return v && typeof v === "object" && "arrayBuffer" in v && (v as File).size > 0 ? (v as File) : null;
+};
+
+/**
+ * "Complete with evidence": one action marks the item Completed, dates it
+ * (today by default), makes the person doing it the owner (when their account
+ * is linked to a Person), and attaches the evidence: a link, or a file that's
+ * stored and linked (lib/evidence-files.ts).
+ */
+export async function completeChecklistItemWithEvidence(itemId: string, formData: FormData) {
+  const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
+  const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
+  if (existing.isRecurring) throw new Error("An ongoing cadence item is logged, not completed. Use Log instead.");
+
+  const file = formFile(formData);
+  let link = normalizeLink(formText(formData, "link"));
+  if (!file && !link) throw new Error("Add a link or a file as evidence.");
+  const date = parseDateInput(formText(formData, "date")) ?? new Date(new Date().setHours(0, 0, 0, 0));
+  const note = formText(formData, "notes").trim();
+
+  if (file) link = (await saveEvidenceFile({ projectId: existing.projectId, file, uploadedBy: user.name, checklistItemId: itemId })).url;
+  const me = await prisma.person.findUnique({ where: { userId: user.id }, select: { id: true } });
+
+  await prisma.checklistItem.update({
+    where: { id: itemId },
+    data: {
+      status: "COMPLETED",
+      actualDate: date,
+      link,
+      ownerPersonId: me?.id ?? existing.ownerPersonId,
+      notes: note ? [existing.notes, note].filter(Boolean).join("\n") : existing.notes,
+      // A person completed it now, so it's no longer the portal's doing.
+      autoRule: null,
+      autoSnapshot: Prisma.DbNull,
+    },
+  });
+
+  await writeAudit({
+    actor: user,
+    projectId: existing.projectId,
+    action: "update",
+    entityType: "ChecklistItem",
+    entityId: itemId,
+    summary: `Completed "${existing.itemText.slice(0, 60)}" with ${file ? `the file ${file.name}` : "a link"} as evidence`,
+    diff: { before: { status: existing.status, actualDate: existing.actualDate, link: existing.link, ownerPersonId: existing.ownerPersonId } },
+  });
+  revalidateChecklist(existing.projectId, existing.type);
+}
+
+/** Logs one occurrence of a recurring item with a link or an uploaded file as its evidence. */
+export async function logChecklistOccurrenceWithEvidence(itemId: string, formData: FormData) {
+  const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
+  const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
+  if (!existing.isRecurring) throw new Error("Only an ongoing cadence item can be logged.");
+
+  const date = parseDateInput(formText(formData, "date"));
+  if (!date) throw new Error("Choose the date it happened.");
+  const file = formFile(formData);
+  const link = file ? null : normalizeLink(formText(formData, "link"));
+  if (!file && !link) throw new Error("Add a link or a file as evidence.");
+
+  const saved = file ? await saveEvidenceFile({ projectId: existing.projectId, file, uploadedBy: user.name }) : null;
+  const sprint = await prisma.sprint.findFirst({
+    where: { projectId: existing.projectId, startDate: { lte: date }, endDate: { gte: date } },
+    orderBy: { startDate: "desc" },
+    select: { id: true },
+  });
+  const created = await prisma.checklistOccurrence.create({
+    data: {
+      checklistItemId: itemId,
+      date,
+      link: saved?.url ?? (link as string),
+      notes: formText(formData, "notes").trim() || null,
+      sprintId: sprint?.id ?? null,
+      recordedByName: user.name,
+    },
+  });
+  if (saved) await prisma.evidenceFile.update({ where: { id: saved.id }, data: { occurrenceId: created.id } });
+  await syncLastDone(itemId);
+
+  await writeAudit({
+    actor: user,
+    projectId: existing.projectId,
+    action: "create",
+    entityType: "ChecklistOccurrence",
+    entityId: created.id,
+    summary: `Logged "${existing.itemText.slice(0, 60)}"${saved ? ` with the file ${saved.fileName}` : ""}`,
+  });
   revalidateChecklist(existing.projectId, existing.type);
 }

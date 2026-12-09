@@ -10,6 +10,8 @@ import { riskScore } from "@/lib/calculations";
 import { isRiskOpen } from "@/lib/risks";
 import { formatDate, toDateInputValue } from "@/lib/format";
 import { createRisk, updateRisk, deleteRisk } from "./risk-actions";
+import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } from "@/components/bulk/bulk-edit";
+import { bulkUpdateRisks } from "../bulk-actions";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
 
 export type RiskRow = {
@@ -76,10 +78,19 @@ export function RiskList({
   const visible = rows.filter((r) => filter === "All" || r.type === filter);
   const open = visible.filter((r) => isRiskOpen(r.status));
   const closed = visible.filter((r) => !isRiskOpen(r.status));
+  const selection = useSelection();
+  const sel = canWrite ? selection : null;
 
   return (
+    <>
     <div className="rounded-xl border border-slate-200 bg-white">
       {canWrite && <QuickAdd projectId={projectId} people={people} />}
+      {canWrite && open.length > 0 && (
+        <label className="flex items-center gap-2 border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
+          <SelectAllBox selection={selection} ids={open.map((r) => r.id)} label="Select all open items" />
+          Select all open items to change status or owner together
+        </label>
+      )}
 
       {typesPresent.size > 1 && (
         <div className="flex flex-wrap gap-1.5 border-b border-slate-100 px-4 py-2.5">
@@ -105,7 +116,7 @@ export function RiskList({
         <>
           <ul className="divide-y divide-slate-100">
             {open.map((r) => (
-              <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} />
+              <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} selection={sel} />
             ))}
             {open.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Nothing open{closed.length ? " — everything here is closed." : "."}</li>}
           </ul>
@@ -117,7 +128,7 @@ export function RiskList({
               {showClosed && (
                 <ul className="divide-y divide-slate-100 border-t border-slate-100">
                   {closed.map((r) => (
-                    <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} />
+                    <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} selection={sel} />
                   ))}
                 </ul>
               )}
@@ -126,6 +137,18 @@ export function RiskList({
         </>
       )}
     </div>
+    {canWrite && (
+      <BulkEditBar
+        selection={selection}
+        noun="items"
+        fields={[
+          { key: "status", label: "Status", kind: "select", options: RISK_STATUSES.map((s) => ({ value: s, label: s })) },
+          { key: "ownerPersonId", label: "Owner", kind: "select", options: [{ value: "", label: "No owner" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+        ]}
+        onApply={(ids, patch) => bulkUpdateRisks(projectId, ids, patch)}
+      />
+    )}
+    </>
   );
 }
 
@@ -143,12 +166,14 @@ function RiskItem({
   canWrite,
   canEscalate,
   people,
+  selection,
 }: {
   projectId: string;
   row: RiskRow;
   canWrite: boolean;
   canEscalate: boolean;
   people: { id: string; name: string }[];
+  selection: Selection | null;
 }) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -164,6 +189,11 @@ function RiskItem({
   return (
     <li className={clsx("px-4 py-3.5", pending && "opacity-60", !open && !editing && "opacity-75")}>
       <div className="flex items-start gap-3">
+        {selection && (
+          <span className="pt-3">
+            <SelectBox selection={selection} id={row.id} />
+          </span>
+        )}
         <span
           className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg leading-none"
           style={{ backgroundColor: badge.bg, color: badge.text }}

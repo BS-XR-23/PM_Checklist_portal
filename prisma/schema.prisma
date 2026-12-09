@@ -91,6 +91,7 @@ model User {
   person                  Person?
   presalesProjectsCreated PresalesProject[]
   notifications           Notification[]
+  snoozes                 ReminderSnooze[]
 }
 
 model Project {
@@ -131,6 +132,9 @@ model Project {
   notifications   Notification[]
   statusReports   StatusReport[]
   retros          Retro[]
+  evidenceFiles   EvidenceFile[]
+  closure         ProjectClosure?
+  closingReports  ClosingReport[]
 }
 
 /// A user's access to one specific project. Only meaningful for PM/CLIENT/LIMITED
@@ -221,7 +225,8 @@ model ChecklistItem {
   autoSnapshot     Json?
   autoOptOut       Boolean   @default(false)
 
-  occurrences ChecklistOccurrence[]
+  occurrences   ChecklistOccurrence[]
+  evidenceFiles EvidenceFile[]
 
   @@unique([projectId, type, order])
 }
@@ -230,17 +235,18 @@ model ChecklistItem {
 /// "last done" date can't show an auditor every sprint, so each occurrence keeps
 /// its own link. The item's actualDate follows the latest one.
 model ChecklistOccurrence {
-  id              String        @id @default(cuid())
+  id              String         @id @default(cuid())
   checklistItemId String
-  checklistItem   ChecklistItem @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+  checklistItem   ChecklistItem  @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
   date            DateTime
   link            String
   notes           String?
   // The sprint running on that date, when there is one.
   sprintId        String?
-  sprint          Sprint?       @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  sprint          Sprint?        @relation(fields: [sprintId], references: [id], onDelete: SetNull)
   recordedByName  String?
-  createdAt       DateTime      @default(now())
+  createdAt       DateTime       @default(now())
+  files           EvidenceFile[]
 
   @@index([checklistItemId])
 }
@@ -1195,4 +1201,75 @@ model RetroRating {
   rating   Int
 
   @@unique([retroId, voterKey])
+}
+
+// Evidence files (Phase 3): a file attached to a checklist item or to one
+// log of a recurring item. Stored in Supabase Storage when it's configured
+// (storage = "supabase", storageKey = the object path), else in the database
+// (storage = "db", bytes). Always downloaded through the portal, which checks
+// access: /api/projects/<projectId>/files/<id>. See lib/evidence-files.ts.
+model EvidenceFile {
+  id              String               @id @default(cuid())
+  projectId       String
+  project         Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  checklistItemId String?
+  checklistItem   ChecklistItem?       @relation(fields: [checklistItemId], references: [id], onDelete: SetNull)
+  occurrenceId    String?
+  occurrence      ChecklistOccurrence? @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  fileName        String
+  contentType     String
+  size            Int
+  storage         String // "db" | "supabase"
+  storageKey      String?
+  bytes           Bytes?
+  uploadedBy      String
+  createdAt       DateTime             @default(now())
+
+  @@index([projectId])
+  @@index([checklistItemId])
+  @@index([occurrenceId])
+}
+
+// My Work: a reminder the person has put off until a date (Phase 3). Per
+// person, so snoozing hides it for them only; it comes back on `until`.
+model ReminderSnooze {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source    String // ReminderItem["source"] in lib/notifications.ts
+  entityId  String
+  until     DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([userId, source, entityId])
+}
+
+// What the closing report needs and the portal can't know (Phase 3), typed
+// once on the project's Closing page.
+model ProjectClosure {
+  id              String   @id @default(cuid())
+  projectId       String   @unique
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  summary         String?
+  lessonsLearned  String?
+  satisfaction    String?
+  certificateLink String?
+  updatedBy       String?
+  updatedAt       DateTime @updatedAt
+}
+
+// A generated project closing report (.docx), filed on the PM checklist's
+// "Send the Project Closure Report" item (QMS Q41). See lib/closing-report*.ts.
+model ClosingReport {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  data      Json
+  docx      Bytes
+  createdBy String
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+  sentBy    String?
+
+  @@index([projectId, createdAt])
 }
