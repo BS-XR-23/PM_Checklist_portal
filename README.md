@@ -343,6 +343,20 @@ This prints a one-time temporary password. There's no self-serve signup; a Super
 creates accounts and resets passwords from **Admin > Users**, matching the "handful of
 PMs, no enterprise auth" requirement.
 
+## Deploying to the server
+
+The server's update script runs `git pull`, `npm i`, `npx prisma generate`,
+`npm run build` and `pm2 restart`. `npm run build` (`scripts/build.mjs`)
+applies pending migrations with `prisma migrate deploy` before `next build`,
+so a deploy never runs new code on an old database; if a migration fails, the
+build stops and the previous build keeps running. Take a database backup
+before deploying a release that contains migrations.
+
+It migrates only on a Linux machine building `main`. It skips CI, builds with
+no database configured (the Docker image), other branches, and macOS/Windows,
+so a developer's `npm run build` never changes the shared database.
+`MIGRATE_ON_BUILD=1` forces it on (not in CI); `MIGRATE_ON_BUILD=0` turns it off.
+
 ## Docker
 
 ```bash
