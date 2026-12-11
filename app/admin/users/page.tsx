@@ -38,7 +38,7 @@ const ROLE_GROUPS: Omit<RoleGroupData, "users">[] = [
   {
     key: "management",
     label: ROLE_LABELS.PROGRAM_MANAGER,
-    description: "Read-only drill-down into every project (excluding Decisions/Action Items); no Users access.",
+    description: "Read-only drill-down into every project (excluding Decisions/Action Items); no access to Portal accounts.",
     icon: <IconChart />,
     iconWrapClass: "bg-cyan-50 text-cyan-600",
     avatarClass: "bg-cyan-600",
@@ -142,11 +142,11 @@ export default async function AdminUsersPage() {
   const sidebar = (
     <>
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">User Overview</h3>
-        <OverviewRow icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" label="Total Users" value={totalUsers} />
-        <OverviewRow icon={<IconUser />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Active Users" value={activeUsers} />
-        <OverviewRow icon={<IconClock />} iconWrapClass="bg-slate-100 text-slate-500" label="Archived Users" value={inactiveUsers} />
-        <OverviewRow icon={<IconAlertCircle />} iconWrapClass="bg-amber-50 text-amber-600" label="Staff not linked to a Person" value={unlinkedUsers} />
+        <h3 className="text-sm font-semibold text-slate-900">Overview</h3>
+        <OverviewRow icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" label="Total accounts" value={totalUsers} />
+        <OverviewRow icon={<IconUser />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Active" value={activeUsers} />
+        <OverviewRow icon={<IconClock />} iconWrapClass="bg-slate-100 text-slate-500" label="Archived" value={inactiveUsers} />
+        <OverviewRow icon={<IconAlertCircle />} iconWrapClass="bg-amber-50 text-amber-600" label="Staff not in People" value={unlinkedUsers} />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">

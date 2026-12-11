@@ -26,17 +26,22 @@ async function requireTeamAdmin(projectId: string) {
   return user;
 }
 
-export async function addProjectMember(projectId: string, email: string, role: Role) {
+export async function addProjectMember(projectId: string, userId: string, role: Role) {
   const user = await requireTeamAdmin(projectId);
 
   if (!ASSIGNABLE_ROLES.includes(role)) {
     throw new Error(`Role must be one of: ${ASSIGNABLE_ROLES.join(", ")}. Super Admin/Admin/Management get scope from their global role, not project assignment.`);
   }
 
-  const targetUser = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const targetUser = await prisma.user.findUnique({ where: { id: userId } });
   if (!targetUser) {
-    throw new Error(`No user with email ${email}. Create the user first (Admin > Users).`);
+    throw new Error("That portal account no longer exists. Create it first (Admin › Portal accounts).");
   }
+  if (!targetUser.isActive) {
+    throw new Error(`${targetUser.email} is archived. Reactivate the account first (Admin › Portal accounts).`);
+  }
+  const already = await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: targetUser.id, projectId } }, select: { id: true } });
+  if (already) throw new Error(`${targetUser.name} already has access to this project.`);
   // A project role can't exceed the person's global role (a global Guest
   // can't be a project PM) — Super Admin/Admin/Management already see every
   // project and never take a membership.
@@ -44,7 +49,7 @@ export async function addProjectMember(projectId: string, email: string, role: R
     throw new Error(
       ["ADMIN", "TPM", "PROGRAM_MANAGER"].includes(targetUser.role)
         ? `${targetUser.email} is ${ROLE_LABELS[targetUser.role]} and already sees every project.`
-        : `${targetUser.email} is a ${ROLE_LABELS[targetUser.role]} globally, so they can't be ${ROLE_LABELS[role]} on a project. Change their role on Users first.`
+        : `${targetUser.email} is a ${ROLE_LABELS[targetUser.role]} globally, so they can't be ${ROLE_LABELS[role]} on a project. Change their role on Portal accounts first.`
     );
   }
 

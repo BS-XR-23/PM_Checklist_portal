@@ -95,7 +95,7 @@ export function PublicRetroBoard({
             </div>
           </div>
           <p className="text-xs text-slate-500">
-            {votesLeft} of {maxVotes} votes left · open until {new Date(expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+            {votesLeft} of {maxVotes} votes left · open until <span suppressHydrationWarning>{new Date(expiresAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
           </p>
         </div>
       )}

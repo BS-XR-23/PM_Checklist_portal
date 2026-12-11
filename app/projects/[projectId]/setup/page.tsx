@@ -4,7 +4,6 @@ import { getModuleAccess, requireProjectAccess } from "@/lib/rbac";
 import { toDateInputValue } from "@/lib/format";
 import { OWNER_ROLES } from "@/lib/schedule";
 import { loadKeyPeople, scheduleGaps } from "@/lib/project-setup";
-import { COPY_PARTS, COPY_PART_LABELS } from "@/lib/copy-from-project";
 import { PageGuide } from "@/components/ui/page-guide";
 import { SubNav } from "@/components/ui/sub-nav";
 import { SetupClient } from "./setup-client";
@@ -18,7 +17,7 @@ export default async function SetupPage({ params }: { params: { projectId: strin
   if (user.role !== "ADMIN" && user.role !== "PM") notFound();
   if ((await getModuleAccess(projectId, "PM_CHECKLIST")) !== "WRITE") notFound();
 
-  const [project, people, keyPeople, gaps, sources, counts] = await Promise.all([
+  const [project, people, keyPeople, gaps, counts] = await Promise.all([
     prisma.project.findUniqueOrThrow({
       where: { id: projectId },
       select: { name: true, startDate: true, endDate: true, projectType: true, practiceArea: true, technology: true },
@@ -26,11 +25,6 @@ export default async function SetupPage({ params }: { params: { projectId: strin
     prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, title: true } }),
     loadKeyPeople(projectId),
     scheduleGaps(projectId),
-    prisma.project.findMany({
-      where: { id: { not: projectId }, deletedAt: null, ...(user.role === "ADMIN" ? {} : { memberships: { some: { userId: user.id } } }) },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, client: true },
-    }),
     prisma.checklistItem.groupBy({ by: ["status"], where: { projectId, isRecurring: false }, _count: true }),
   ]);
   const naCount = counts.find((c) => c.status === "NOT_APPLICABLE")?._count ?? 0;
@@ -67,8 +61,6 @@ export default async function SetupPage({ params }: { params: { projectId: strin
         keyPeople={Object.fromEntries(OWNER_ROLES.map((r) => [r, keyPeople[r] ?? null]))}
         gaps={gaps}
         naCount={naCount}
-        sources={sources}
-        copyParts={COPY_PARTS.map((p) => ({ key: p, label: COPY_PART_LABELS[p] }))}
       />
     </div>
   );

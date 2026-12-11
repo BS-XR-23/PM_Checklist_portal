@@ -53,7 +53,7 @@ export default async function UserAccessPage({ params }: { params: { userId: str
     targetUser.role === "ADMIN"
       ? "Full write access on every project and every module — the only role that can manage Users, People, Checklist Templates, and the global Audit Log."
       : targetUser.role === "TPM"
-        ? "Read-only on every project's delivery modules, for every project — no membership row needed. Also read-only on Users and People. Write access is limited to escalating risks, issues and action items, plus the audited Override control on checklist items."
+        ? "Read-only on every project's delivery modules, for every project — no membership row needed. Also read-only on Portal accounts and People. Write access is limited to escalating risks, issues and action items, plus the audited Override control on checklist items."
         : targetUser.role === "PROGRAM_MANAGER"
           ? "Read-only drill-down into every project's delivery modules, except Decision Log and Action Items (off limits, same as Activity) — no membership row needed. Also read-only on People, but no access to Users at all."
           : null;

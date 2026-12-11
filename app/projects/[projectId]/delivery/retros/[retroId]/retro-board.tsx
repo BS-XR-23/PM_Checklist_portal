@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
+import { DEFAULT_OPEN_HOURS } from "@/lib/retro";
 import { closeRetro, deleteRetro, reopenRetro, retroCardToActionItem, rotateRetroLink, setRetroCardHidden } from "../retro-actions";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; hidden: boolean; votes: number; actionItem: { status: string } | null };
@@ -95,8 +96,8 @@ export function RetroBoard({
                 </button>
               )}
               {!open && (
-                <button type="button" className={secondary} disabled={pending} onClick={() => run(() => reopenRetro(retroId, 2))}>
-                  Reopen for 2 days
+                <button type="button" className={secondary} disabled={pending} onClick={() => run(() => reopenRetro(retroId, DEFAULT_OPEN_HOURS))}>
+                  Reopen for {DEFAULT_OPEN_HOURS} hours
                 </button>
               )}
               {open && (

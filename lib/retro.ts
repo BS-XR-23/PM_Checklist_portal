@@ -18,10 +18,18 @@ export const MAX_CARD_LENGTH = 500;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_CARDS_PER_RETRO = 300;
 export const MAX_VOTES_PER_PERSON = 3;
-export const DEFAULT_OPEN_DAYS = 7;
-export const MAX_OPEN_DAYS = 30;
+/** How long a new retro's link stays open, in hours (the PM can pick 1 to MAX_OPEN_HOURS). */
+export const DEFAULT_OPEN_HOURS = 8;
+export const MAX_OPEN_HOURS = 48;
 export const MIN_COLUMNS = 2;
 export const MAX_COLUMNS = 5;
+
+/** Whole hours between 1 and MAX_OPEN_HOURS; anything missing or unreadable falls back to the default. */
+export function clampOpenHours(hours: number | undefined): number {
+  const n = Math.floor(Number(hours));
+  if (!Number.isFinite(n)) return DEFAULT_OPEN_HOURS;
+  return Math.min(Math.max(n, 1), MAX_OPEN_HOURS);
+}
 
 /** The link stays usable until it's closed or expires. */
 export function isRetroOpen(retro: { closedAt: Date | null; expiresAt: Date }, now: Date = new Date()): boolean {

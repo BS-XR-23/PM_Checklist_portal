@@ -78,7 +78,7 @@ export function Sidebar({
   // only, never Users — matches the page-level guards on each route exactly.
   const adminItems: NavItem[] = [];
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
-    adminItems.push({ href: "/admin/users", label: "Users", icon: IconUsers });
+    adminItems.push({ href: "/admin/users", label: "Portal accounts", icon: IconUsers });
   }
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER" || user.role === "PM") {
     adminItems.push({ href: "/admin/people", label: "People", icon: IconIdCard });

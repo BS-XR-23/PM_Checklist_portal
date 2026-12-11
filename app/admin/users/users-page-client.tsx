@@ -73,8 +73,11 @@ export function UsersPageClient({
     <>
       <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Users</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage portal users and assign them to projects with specific roles.</p>
+          <h1 className="text-xl font-bold text-slate-900">Portal accounts</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Who can sign in and what they can see. Someone who works on projects also needs to be in People; clients, guests and most
+            management don&apos;t.
+          </p>
         </div>
         <div className="flex items-center gap-2.5">
           <div className="relative">
@@ -83,7 +86,7 @@ export function UsersPageClient({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search users…"
+              placeholder="Search accounts…"
               className="w-72 rounded-lg border border-slate-300 pl-8 pr-3.5 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
             />
           </div>
@@ -102,10 +105,10 @@ export function UsersPageClient({
               {!anyResults && (
                 <p className="text-sm text-slate-400 rounded-xl border border-slate-200 bg-white p-4">
                   {search
-                    ? `No users match "${search}".`
+                    ? `No accounts match "${search}".`
                     : tab === "ARCHIVED"
-                      ? "No archived users — everyone here is active."
-                      : "No active users."}
+                      ? "No archived accounts — every account here is active."
+                      : "No active accounts."}
                 </p>
               )}
               {filteredGroups.map((g) => (
@@ -119,7 +122,7 @@ export function UsersPageClient({
 
         {canEdit && (
           <p className="text-xs text-slate-400 mt-4">
-            Adding a user to a project happens on that project&apos;s Team tab. Their project role can&apos;t be higher than
+            Giving an account access to a project happens on that project&apos;s Team › Portal access tab. Their project role can&apos;t be higher than
             the global role set here, and lowering the global role lowers their project roles too.
           </p>
         )}

@@ -10,6 +10,7 @@ import { ResetPasswordButton } from "./reset-password-button";
 import { UserActiveToggle } from "./user-active-toggle";
 import { UserActionsMenu } from "./user-actions-menu";
 import { UserProfileField } from "./user-profile-field";
+import { AddToPeopleButton } from "./add-to-people-button";
 
 export type UserRow = {
   id: string;
@@ -70,7 +71,7 @@ export function RoleGroupSection({
               <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide bg-slate-50">
                 <th className="px-4 py-3 min-w-[200px]">User</th>
                 <th className="px-4 py-3 min-w-[200px]">Email</th>
-                <th className="px-4 py-3 w-40">Resource</th>
+                <th className="px-4 py-3 w-44">In People</th>
                 <th className="px-4 py-3 w-32">Password</th>
                 <th className="px-4 py-3 w-28">Status</th>
                 <th className="px-4 py-3 w-16">Actions</th>
@@ -116,18 +117,25 @@ function UserRowView({ u, isSelf, canEdit, avatarClass }: { u: UserRow; isSelf: 
       </td>
       <td className="px-4 py-3.5">
         {u.personName ? (
-          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{u.personName}</span>
-        ) : !needsPersonLink(u.role) ? (
-          <span className="text-slate-300" title="Clients and guests don't need a People record.">
-            —
+          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700" title="Linked to this People record">
+            Linked to {u.personName}
           </span>
         ) : (
-          <span
-            className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
-            title="No linked Person record — can't be picked as an Owner (Checklist/Risk/Action items) or staffed on a project. Link it on People."
-          >
-            Not linked
-          </span>
+          <div className="space-y-1">
+            {needsPersonLink(u.role) ? (
+              <span
+                className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+                title="Not in People, so they can't hold a project role, own checklist, risk or action items, or be staffed on a project."
+              >
+                Not in People
+              </span>
+            ) : (
+              <span className="text-slate-400 text-xs" title="Clients and guests only need to be in People if they work on projects.">
+                Not in People
+              </span>
+            )}
+            {canEdit && u.isActive && <AddToPeopleButton userId={u.id} />}
+          </div>
         )}
       </td>
       <td className="px-4 py-3.5">{canEdit ? <ResetPasswordButton userId={u.id} email={u.email} /> : <span className="text-slate-300">—</span>}</td>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { RETRO_FORMAT_BY_KEY, cleanCard, cleanColumns, cleanRating, isRetroOpen, summarizeRetro, MAX_CARD_LENGTH } from "./retro";
+import { DEFAULT_OPEN_HOURS, MAX_OPEN_HOURS, RETRO_FORMAT_BY_KEY, clampOpenHours, cleanCard, cleanColumns, cleanRating, isRetroOpen, summarizeRetro, MAX_CARD_LENGTH } from "./retro";
 
 describe("isRetroOpen", () => {
   const now = new Date("2026-12-08T10:00:00Z");
@@ -7,6 +7,18 @@ describe("isRetroOpen", () => {
     expect(isRetroOpen({ closedAt: null, expiresAt: new Date("2026-12-09T00:00:00Z") }, now)).toBe(true);
     expect(isRetroOpen({ closedAt: new Date("2026-12-08T09:00:00Z"), expiresAt: new Date("2026-12-09T00:00:00Z") }, now)).toBe(false);
     expect(isRetroOpen({ closedAt: null, expiresAt: new Date("2026-12-08T10:00:00Z") }, now)).toBe(false);
+  });
+});
+
+describe("clampOpenHours", () => {
+  it("defaults to 8 hours and allows 1 to 48", () => {
+    expect(DEFAULT_OPEN_HOURS).toBe(8);
+    expect(MAX_OPEN_HOURS).toBe(48);
+    expect(clampOpenHours(undefined)).toBe(8);
+    expect(clampOpenHours(Number.NaN)).toBe(8);
+    expect(clampOpenHours(0)).toBe(1);
+    expect(clampOpenHours(12.7)).toBe(12);
+    expect(clampOpenHours(500)).toBe(48);
   });
 });
 

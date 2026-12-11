@@ -63,7 +63,7 @@ export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<L
     userIds: admins.map((a) => a.id),
     type: "NEW_ACCOUNT",
     title: `${user.name} signed in with Microsoft for the first time`,
-    body: `Their account was created as ${user.role === "PM" ? "PM" : "Guest"}. Give them a role and projects on Admin → Users.`,
+    body: `Their account was created as ${user.role === "PM" ? "PM" : "Guest"}. Give them a role and projects on Admin → Portal accounts.`,
     href: "/admin/users",
     dedupeKey: `new-account:${user.id}`,
   }).catch((err) => console.error("[auth] could not alert admins about a new account", err));

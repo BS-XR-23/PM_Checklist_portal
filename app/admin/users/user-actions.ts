@@ -151,6 +151,70 @@ export async function importUsersCsv(formData: FormData): Promise<{
   return { created, skippedDuplicateCount, unmatchedRoleCount, invalidEmailCount };
 }
 
+/**
+ * A portal account for someone already in People, linked to them in the same
+ * step — the People page's "Create account". Same rules as createUser.
+ */
+export async function createAccountForPerson(personId: string, email: string, role: Role): Promise<{ email: string; tempPassword: string }> {
+  const admin = await requireAdmin();
+  if (!ALL_ROLES.includes(role)) throw new Error(`Unknown role "${role}".`);
+  const person = await prisma.person.findUniqueOrThrow({ where: { id: personId }, select: { id: true, name: true, userId: true } });
+  if (person.userId) throw new Error(`${person.name} already has a portal account.`);
+
+  const normalizedEmail = normalizeEmail(email);
+  const existing = await prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } });
+  if (existing) throw new Error(`A portal account with email ${normalizedEmail} already exists. Link it with Edit instead.`);
+
+  const tempPassword = randomBytes(9).toString("base64url");
+  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const created = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({ data: { email: normalizedEmail, name: person.name, passwordHash, role } });
+    await tx.person.update({ where: { id: person.id }, data: { userId: user.id } });
+    return user;
+  });
+
+  await writeAudit({
+    actor: admin,
+    action: "create",
+    entityType: "User",
+    entityId: created.id,
+    summary: `Created user ${normalizedEmail} with role ${role}, linked to Person "${person.name}"`,
+  });
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
+  return { email: normalizedEmail, tempPassword };
+}
+
+/**
+ * Puts a portal account's owner into People — the Portal accounts page's
+ * "Add to People". Links an existing, unlinked People record with the same
+ * email rather than making a duplicate.
+ */
+export async function addUserToPeople(userId: string): Promise<{ personName: string; linkedExisting: boolean }> {
+  const admin = await requireAdmin();
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, name: true, email: true, person: { select: { id: true } } } });
+  assertNotSystemUser(user.email);
+  if (user.person) throw new Error(`${user.name} is already in People.`);
+
+  const sameEmail = await prisma.person.findFirst({ where: { email: { equals: user.email, mode: "insensitive" } }, select: { id: true, name: true, userId: true } });
+  if (sameEmail?.userId) throw new Error(`${sameEmail.name} in People already uses ${user.email} and is linked to another account.`);
+
+  const person = sameEmail
+    ? await prisma.person.update({ where: { id: sameEmail.id }, data: { userId: user.id }, select: { id: true, name: true } })
+    : await prisma.person.create({ data: { name: user.name, email: user.email.toLowerCase(), userId: user.id }, select: { id: true, name: true } });
+
+  await writeAudit({
+    actor: admin,
+    action: sameEmail ? "update" : "create",
+    entityType: "Person",
+    entityId: person.id,
+    summary: sameEmail ? `Linked Person "${person.name}" to ${user.email}` : `Added ${user.email} to People as "${person.name}"`,
+  });
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
+  return { personName: person.name, linkedExisting: !!sameEmail };
+}
+
 export async function changePassword(currentPassword: string, newPassword: string) {
   const user = await requireUser();
 
