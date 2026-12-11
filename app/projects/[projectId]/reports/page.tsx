@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getModuleAccess, requireProjectAccess } from "@/lib/rbac";
-import { canGenerateReports, canViewReports } from "@/lib/report-access";
+import { requireProjectAccess } from "@/lib/rbac";
+import { reportRights } from "@/lib/report-guard";
 import { defaultPeriod, fmtDate, ragText, type StatusReportData } from "@/lib/status-report";
 import { toDateInputValue } from "@/lib/format";
 import { isEmailConfigured } from "@/lib/email";
@@ -11,16 +11,17 @@ import { GenerateReportForm, DeleteReportButton } from "./reports-client";
 import { ClosingPanel } from "./closing-panel";
 import { closingGaps } from "@/lib/closing-report";
 import { buildClosingReportData } from "@/lib/closing-report-service";
+import { CpiReportButton, DeleteProjectReportButton, SprintReportForm, UatReportForm, type SprintOption } from "./project-reports-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage({ params }: { params: { projectId: string } }) {
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
-  if (!canViewReports(user.role)) notFound();
-  const canGenerate = canGenerateReports(user.role, await getModuleAccess(projectId, "PM_CHECKLIST"));
+  const { canView, canGenerate } = await reportRights(user, projectId);
+  if (!canView) notFound();
 
-  const [reports, closure, closingReports, closingData] = await Promise.all([
+  const [reports, closure, closingReports, closingData, projectReports, sprints, releases] = await Promise.all([
     prisma.statusReport.findMany({
       where: { projectId },
       orderBy: { createdAt: "desc" },
@@ -31,7 +32,19 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     prisma.closingReport.findMany({ where: { projectId }, orderBy: { createdAt: "desc" }, select: { id: true, createdAt: true, createdBy: true, sentAt: true, sentBy: true } }),
     // Only to list what's missing before sending; cheap enough to do on view.
     canGenerate ? buildClosingReportData(projectId) : Promise.resolve(null),
+    prisma.projectReport.findMany({
+      where: { projectId },
+      orderBy: { createdAt: "desc" },
+      take: 150,
+      select: { id: true, kind: true, title: true, trigger: true, createdBy: true, createdAt: true },
+    }),
+    prisma.sprint.findMany({ where: { projectId }, orderBy: [{ startDate: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, startedAt: true, closedAt: true } }),
+    prisma.release.findMany({ where: { projectId }, orderBy: [{ releaseDate: "desc" }, { createdAt: "desc" }], select: { id: true, version: true, name: true } }),
   ]);
+  const sprintOptions: SprintOption[] = sprints.map((s) => ({ id: s.id, name: s.name, state: s.closedAt ? "Closed" : s.startedAt ? "Open" : "Draft" }));
+  // The report a PM most likely wants: the latest closed sprint, else the running one.
+  const defaultSprintId = (sprintOptions.find((s) => s.state === "Closed") ?? sprintOptions.find((s) => s.state === "Open") ?? sprintOptions[0])?.id ?? "";
+  const ofKind = (kind: string) => projectReports.filter((r) => r.kind === kind);
   const period = defaultPeriod(new Date());
   const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(process.env.STATUS_REPORT_WEEKDAY ?? 4)] ?? "Thursday";
   const time = process.env.STATUS_REPORT_TIME || "17:00";
@@ -40,12 +53,13 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     <div className="mx-auto max-w-5xl space-y-6">
       <PageGuide
         id="project-reports"
-        title="How status reports work"
+        title="How reports work"
         points={[
-          <>A status report is a Word document built from what&apos;s already in the portal: health, progress, SPI, what was completed in the period, what&apos;s coming up, key risks, overdue dependencies, open action items and change requests.</>,
-          <>It carries no money figures and no internal notes, so you can send it to the client after a read-through.</>,
-          <>Each {weekday} at {time} the portal makes one for the last 7 days and emails it to the project&apos;s PMs (when email and the scheduler are on).</>,
-          <>Every report is logged as evidence on the &quot;weekly status report&quot; cadence item of the PM checklist.</>,
+          <>Every report is built from what&apos;s already in the portal and kept here with its history. Read each one through before you send it: nothing goes to the client from here.</>,
+          <>The status report covers a period: health, progress, SPI, what was completed and what&apos;s next, key risks, dependencies, action items and change requests. Each {weekday} at {time} the portal makes one for the last 7 days and emails it to the project&apos;s PMs (when email and the scheduler are on).</>,
+          <>The sprint report reviews one sprint (goal, completed and carried-over work, velocity, client feedback) and sets out the next sprint&apos;s plan. The portal makes one when a sprint closes; make it again to add the client&apos;s feedback or your note.</>,
+          <>The UAT report gives the cases run and the pass rate, defects by severity, open blockers and sign-off, for one release or all of them.</>,
+          <>Status, sprint and UAT reports carry no money figures. The CPI report (Excel) is internal: hours, effort and the cost and schedule indices per sprint.</>,
         ]}
       />
 
@@ -55,7 +69,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
 
       <section className="rounded-xl border border-slate-200 bg-white">
         <header className="border-b border-slate-100 px-5 py-3">
-          <h2 className="text-sm font-semibold text-slate-800">Reports</h2>
+          <h2 className="text-sm font-semibold text-slate-800">Status reports</h2>
         </header>
         {reports.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-500">No reports yet.{canGenerate ? " Make the first one above." : ""}</p>
@@ -102,6 +116,40 @@ export default async function ReportsPage({ params }: { params: { projectId: str
         )}
       </section>
 
+      <ReportSection
+        title="Sprint reports"
+        note="For the client and the team: one per sprint, made when it closes or whenever you need it."
+        projectId={projectId}
+        canGenerate={canGenerate}
+        reports={ofKind("SPRINT")}
+        form={
+          sprintOptions.length > 0 ? (
+            <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} />
+          ) : (
+            <p className="text-sm text-slate-500">Add a sprint on Delivery → Sprints first.</p>
+          )
+        }
+      />
+
+      <ReportSection
+        title="UAT reports"
+        note="For the client and the team: where user acceptance testing stands."
+        projectId={projectId}
+        canGenerate={canGenerate}
+        reports={ofKind("UAT")}
+        form={<UatReportForm projectId={projectId} releases={releases.map((r) => ({ id: r.id, label: r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version }))} />}
+      />
+
+      <ReportSection
+        title="CPI reports"
+        note={`Internal only (Excel): one block per sprint, newest first.${user.role === "ADMIN" ? " Your copy includes the competency multipliers." : " Competency multipliers appear only in a Super Admin's copy."}`}
+        projectId={projectId}
+        canGenerate={canGenerate}
+        reports={ofKind("CPI")}
+        download="Download .xlsx"
+        form={<CpiReportButton projectId={projectId} />}
+      />
+
       <ClosingPanel
         projectId={projectId}
         canWrite={canGenerate}
@@ -115,5 +163,62 @@ export default async function ReportsPage({ params }: { params: { projectId: str
         gaps={closingData ? closingGaps(closingData) : []}
       />
     </div>
+  );
+}
+
+function ReportSection({
+  title,
+  note,
+  projectId,
+  canGenerate,
+  reports,
+  form,
+  download = "Download .docx",
+}: {
+  title: string;
+  note: string;
+  projectId: string;
+  canGenerate: boolean;
+  reports: { id: string; title: string; trigger: string; createdBy: string; createdAt: Date }[];
+  form: React.ReactNode;
+  download?: string;
+}) {
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white">
+      <header className="border-b border-slate-100 px-5 py-3">
+        <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+        <p className="mt-0.5 text-xs text-slate-500">{note}</p>
+      </header>
+      {canGenerate && <div className="border-b border-slate-100 px-5 py-4">{form}</div>}
+      {reports.length === 0 ? (
+        <p className="px-5 py-6 text-sm text-slate-500">None yet.</p>
+      ) : (
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-5 py-2 font-medium">Covers</th>
+              <th className="px-3 py-2 font-medium">Made</th>
+              <th className="px-3 py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {reports.map((r) => (
+              <tr key={r.id} className="border-t border-slate-100">
+                <td className="px-5 py-2 text-slate-800">{r.title}</td>
+                <td className="px-3 py-2 text-slate-500">
+                  {fmtDate(r.createdAt.toISOString())} by {r.trigger === "sprint-close" ? "the portal when the sprint closed" : r.createdBy}
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">
+                  <a href={`/api/projects/${projectId}/project-reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
+                    {download}
+                  </a>
+                  {canGenerate && <DeleteProjectReportButton reportId={r.id} />}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

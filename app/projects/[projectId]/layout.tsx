@@ -79,7 +79,7 @@ export default async function ProjectLayout({
   }
   // Status reports (app/projects/[projectId]/reports) — drafts for the PM
   // to send, so not for the client or guests (lib/report-access.ts).
-  if (canViewReports(user.role)) visibleTabs.push({ href: "/reports", label: "Reports" });
+  if (canViewReports(user.role, isPm)) visibleTabs.push({ href: "/reports", label: "Reports" });
   if (canSeeTeam || canSeeResourcing) {
     visibleTabs.push({ href: "/team", label: "Team", matchHrefs: ["/resourcing"] });
   }

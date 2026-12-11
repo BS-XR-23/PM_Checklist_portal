@@ -19,6 +19,7 @@ import {
   reopenSprint,
   renameSprint,
   updateSprint,
+  setSprintGoal,
   deleteSprint,
   updateWbsTask,
   assignTaskToSprint,
@@ -168,6 +169,7 @@ export type SprintAllocationData = {
 export type SprintSummaryData = {
   id: string;
   name: string;
+  goal: string | null;
   startDate: Date;
   endDate: Date;
   closedAt: Date | null;
@@ -590,6 +592,16 @@ export function SprintSummaryRow({
                 <p className="text-sm text-slate-500 mt-1">
                   {formatDate(sprint.startDate)} – {formatDate(sprint.endDate)}
                 </p>
+                <div className="mt-2 flex items-center gap-2 text-sm">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Goal</span>
+                  {canWrite ? (
+                    <div className="min-w-[280px] max-w-xl flex-1">
+                      <InlineText value={sprint.goal ?? ""} placeholder="What this sprint sets out to do (leads the sprint report)" onSave={(v) => setSprintGoal(sprint.id, projectId, v)} />
+                    </div>
+                  ) : (
+                    <span className="text-slate-700">{sprint.goal ?? "Not set"}</span>
+                  )}
+                </div>
               </div>
               <button
                 onClick={() => setOpen(false)}
