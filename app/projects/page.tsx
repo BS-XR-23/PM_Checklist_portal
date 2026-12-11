@@ -19,13 +19,25 @@ export default async function ProjectsPage() {
   const isAdmin = user.role === "ADMIN";
   // Client/Guest viewers get name, health, stage and progress only — no
   // risk reasons, money, or milestone details (see ProjectFilters).
-  const showInternals = user.role !== "CLIENT" && user.role !== "LIMITED";
+  const showInternals = user.role !== "CLIENT" && user.role !== "LIMITED" && user.role !== "TEAM_MEMBER";
   // Independent of each other — fetched concurrently instead of as
   // serialized round trips. The PM list and template counts only feed the
   // Super-Admin-only New Project dialog.
   const [projects, reminderItems, pmUsers, templateCounts, people, wizardRoles] = await Promise.all([
     prisma.project.findMany({
-      where: canSeeAll ? {} : { memberships: { some: { userId: user.id } }, deletedAt: null },
+      where: canSeeAll
+        ? {}
+        : {
+            deletedAt: null,
+            // A staffing-plan membership counts only while the person's row there hasn't ended (as in lib/rbac.ts).
+            OR: [
+              { memberships: { some: { userId: user.id, viaStaffing: false } } },
+              {
+                memberships: { some: { userId: user.id, viaStaffing: true } },
+                engagements: { some: { person: { userId: user.id }, OR: [{ endDate: null }, { endDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } }] } },
+              },
+            ],
+          },
       orderBy: { createdAt: "desc" },
       include: PORTFOLIO_PROJECT_INCLUDE,
       relationLoadStrategy: "join",

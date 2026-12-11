@@ -101,8 +101,10 @@ export default async function UserAccessPage({ params }: { params: { userId: str
               <h2 className="text-sm font-semibold text-slate-900">Per-project access</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {targetUser.role === "PM"
-                  ? "Full read/write on every module of every project they're a member of."
-                  : "Exactly what's configured on each project's Team tab — nothing until an Admin adds a row."}
+                  ? "Full read/write on every module of every project they're the PM of; projects they're only staffed on, as a Team member."
+                  : targetUser.role === "TEAM_MEMBER"
+                    ? "The projects they're on the staffing plan of, plus any they were added to by hand — exactly what each project's Team tab shows."
+                    : "Exactly what's configured on each project's Team tab — nothing until an Admin adds a row."}
               </p>
             </div>
             {targetUser.memberships.length === 0 ? (
@@ -115,7 +117,9 @@ export default async function UserAccessPage({ params }: { params: { userId: str
                       <Link href={`/projects/${m.projectId}/dashboard`} className="font-medium text-slate-800 hover:underline">
                         {m.project.name}
                       </Link>
-                      <span className="text-xs text-slate-400">({ROLE_LABELS[m.role]} on this project)</span>
+                      <span className="text-xs text-slate-400">
+                        ({ROLE_LABELS[m.role]} on this project{m.viaStaffing ? ", from the staffing plan" : ""})
+                      </span>
                     </div>
                     {m.role === "PM" ? (
                       <p className="text-xs text-slate-500">Full write on all modules.</p>

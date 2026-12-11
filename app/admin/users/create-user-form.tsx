@@ -6,7 +6,7 @@ import { IconUser } from "@/components/layout/icons";
 import { ROLE_LABELS } from "@/lib/constants";
 import { createUser } from "./user-actions";
 
-const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED"];
+const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 
 export function CreateUserForm() {
   const [email, setEmail] = useState("");

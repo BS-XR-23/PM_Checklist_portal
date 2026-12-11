@@ -19,8 +19,9 @@ export function normalizeEmail(value: string): string {
 
 // Project-scoped roles, least to most access. ADMIN/TPM/PROGRAM_MANAGER
 // aren't here: they get every project from their global role, never from a
-// membership.
-const MEMBERSHIP_RANK: Partial<Record<Role, number>> = { LIMITED: 1, CLIENT: 2, PM: 3 };
+// membership. A PM can be a Team member on a project they're staffed on but
+// don't manage.
+const MEMBERSHIP_RANK: Partial<Record<Role, number>> = { LIMITED: 1, CLIENT: 2, TEAM_MEMBER: 3, PM: 4 };
 
 export function isProjectScopedRole(role: Role): boolean {
   return MEMBERSHIP_RANK[role] !== undefined;
@@ -50,7 +51,12 @@ export function membershipRoleAfterGlobalChange(nextGlobalRole: Role, membership
 
 /** Staff roles own items and get staffed, so they should have a People record; clients and guests don't need one. */
 export function needsPersonLink(role: Role): boolean {
-  return role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER" || role === "PM";
+  return role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER" || role === "PM" || role === "TEAM_MEMBER";
+}
+
+/** Accounts that get a project from being on its staffing plan. Guests and clients are outside people: their access is only ever given by hand. */
+export function getsAccessFromStaffing(role: Role): boolean {
+  return role === "TEAM_MEMBER" || role === "PM";
 }
 
 type UserLike = { id: string; name: string; email: string };

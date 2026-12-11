@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getModuleAccess, requireProjectAccess } from "@/lib/rbac";
+import { getModuleAccess, isProjectPm, requireProjectAccess } from "@/lib/rbac";
 import { appBaseUrl } from "@/lib/email";
 import { PageGuide } from "@/components/ui/page-guide";
 import { SubNav } from "@/components/ui/sub-nav";
@@ -15,7 +15,7 @@ export default async function IntegrationsPage({ params }: { params: { projectId
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   // The same people as Setup: the project's PM and Super Admin.
-  if (user.role !== "ADMIN" && user.role !== "PM") notFound();
+  if (!(await isProjectPm(user, projectId))) notFound();
   if ((await getModuleAccess(projectId, "PM_CHECKLIST")) !== "WRITE") notFound();
 
   const [project, rows, logs, pm, ceremonyItems] = await Promise.all([

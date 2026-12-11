@@ -7,6 +7,10 @@ import { canManageEngagementsOnProject } from "@/lib/resourcing-rbac";
 import { parseDateInput } from "@/lib/format";
 import { addRolesForProjectType, applyOwnershipAfterStaffingChange, loadRoleHolders } from "@/lib/staffing";
 import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
+import { accessChangeNote, syncStaffingAccess, type AccessChange } from "@/lib/staffing-access";
+
+/** How many open checklist items moved, and whose portal access began or ended (lib/staffing-access.ts). */
+export type StaffingResult = { moved: number; access: AccessChange };
 
 // The staffing plan (ProjectEngagement rows, one role each) also feeds the
 // assignee pickers on Delivery's Tasks/Sprints tabs and decides who owns
@@ -17,6 +21,7 @@ function revalidateTeam(projectId: string) {
   revalidatePath("/my-engagement");
   revalidatePath("/my-projects");
   revalidatePath("/portfolio");
+  revalidatePath("/projects");
 }
 
 async function requireStaffingWrite(projectId: string) {
@@ -54,7 +59,7 @@ const rowLabel = (role: string | null | undefined, text: string, person: string 
 export async function addStaffingRow(
   projectId: string,
   input: { roleId: string; personId: string | null; startDate: string | null; endDate: string | null }
-): Promise<{ moved: number }> {
+): Promise<StaffingResult> {
   const user = await requireStaffingWrite(projectId);
   const role = await prisma.projectRole.findUnique({ where: { id: input.roleId } });
   if (!role || !role.isActive) throw new Error("Pick a role from the list.");
@@ -75,6 +80,7 @@ export async function addStaffingRow(
     ? await prisma.projectEngagement.update({ where: { id: gap.id }, data: { personId: person!.id, startDate, endDate } })
     : await prisma.projectEngagement.create({ data: { projectId, roleId: role.id, roleOnProject: role.name, personId: person?.id ?? null, startDate, endDate } });
   const moved = await applyOwnershipAfterStaffingChange(projectId, before);
+  const access = await syncStaffingAccess(projectId);
 
   await writeAudit({
     actor: user,
@@ -82,10 +88,10 @@ export async function addStaffingRow(
     action: gap ? "update" : "create",
     entityType: "ProjectEngagement",
     entityId: row.id,
-    summary: `Staffing plan: ${gap ? "filled" : "added"} ${rowLabel(role.name, role.name, person?.name)}${movedNote(moved)}`,
+    summary: `Staffing plan: ${gap ? "filled" : "added"} ${rowLabel(role.name, role.name, person?.name)}${movedNote(moved)}${accessChangeNote(access)}`,
   });
   revalidateTeam(projectId);
-  return { moved };
+  return { moved, access };
 }
 
 /** Changes who fills a row, its role, or its dates. */
@@ -93,7 +99,7 @@ export async function updateStaffingRow(
   rowId: string,
   projectId: string,
   input: Partial<{ personId: string | null; roleId: string; startDate: string | null; endDate: string | null }>
-): Promise<{ moved: number }> {
+): Promise<StaffingResult> {
   const user = await requireStaffingWrite(projectId);
   const existing = await loadRow(rowId, projectId);
 
@@ -132,6 +138,7 @@ export async function updateStaffingRow(
     },
   });
   const moved = await applyOwnershipAfterStaffingChange(projectId, before);
+  const access = await syncStaffingAccess(projectId);
 
   const what =
     personName !== undefined
@@ -139,27 +146,28 @@ export async function updateStaffingRow(
         ? `${personName} now fills ${roleName ?? existing.role?.name ?? existing.roleOnProject}`
         : `${existing.person?.name ?? "Nobody"} no longer fills ${roleName ?? existing.role?.name ?? existing.roleOnProject}`
       : `Updated ${rowLabel(roleName ?? existing.role?.name, existing.roleOnProject, existing.person?.name)}`;
-  await writeAudit({ actor: user, projectId, action: "update", entityType: "ProjectEngagement", entityId: rowId, summary: `Staffing plan: ${what}${movedNote(moved)}` });
+  await writeAudit({ actor: user, projectId, action: "update", entityType: "ProjectEngagement", entityId: rowId, summary: `Staffing plan: ${what}${movedNote(moved)}${accessChangeNote(access)}` });
   revalidateTeam(projectId);
-  return { moved };
+  return { moved, access };
 }
 
-export async function removeStaffingRow(rowId: string, projectId: string): Promise<{ moved: number }> {
+export async function removeStaffingRow(rowId: string, projectId: string): Promise<StaffingResult> {
   const user = await requireStaffingWrite(projectId);
   const existing = await loadRow(rowId, projectId);
   const before = await loadRoleHolders(projectId);
   await prisma.projectEngagement.delete({ where: { id: rowId } });
   const moved = await applyOwnershipAfterStaffingChange(projectId, before);
+  const access = await syncStaffingAccess(projectId);
   await writeAudit({
     actor: user,
     projectId,
     action: "delete",
     entityType: "ProjectEngagement",
     entityId: rowId,
-    summary: `Staffing plan: removed ${rowLabel(existing.role?.name, existing.roleOnProject, existing.person?.name)}${movedNote(moved)}`,
+    summary: `Staffing plan: removed ${rowLabel(existing.role?.name, existing.roleOnProject, existing.person?.name)}${movedNote(moved)}${accessChangeNote(access)}`,
   });
   revalidateTeam(projectId);
-  return { moved };
+  return { moved, access };
 }
 
 /** Adds an empty row for each role this project's type needs that isn't on the plan yet. */

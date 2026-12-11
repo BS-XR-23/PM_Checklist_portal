@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getModuleAccess, requireProjectAccess } from "@/lib/rbac";
+import { getModuleAccess, isProjectPm, requireProjectAccess } from "@/lib/rbac";
 import { toDateInputValue } from "@/lib/format";
 import { FALLBACK_OWNER_ROLE } from "@/lib/schedule";
 import { scheduleGaps } from "@/lib/project-setup";
@@ -15,7 +15,7 @@ export default async function SetupPage({ params }: { params: { projectId: strin
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   // Only those who can change setup see it — the PM and Super Admin.
-  if (user.role !== "ADMIN" && user.role !== "PM") notFound();
+  if (!(await isProjectPm(user, projectId))) notFound();
   if ((await getModuleAccess(projectId, "PM_CHECKLIST")) !== "WRITE") notFound();
 
   const [project, roles, holders, gaps, counts, ownerCounts] = await Promise.all([

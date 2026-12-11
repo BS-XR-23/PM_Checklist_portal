@@ -1,5 +1,6 @@
 "use server";
 
+import { syncStaffingAccessForUser } from "@/lib/staffing-access";
 import * as XLSX from "xlsx";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -88,6 +89,12 @@ export async function updatePerson(
   });
 
   await writeAudit({ actor: admin, action: "update", entityType: "Person", entityId: personId, summary: `Updated Person "${existing.name}"` });
+  // A changed account link moves staffing-plan access from the old account to the new one.
+  const newUserId = input.userId === undefined ? existing.userId : input.userId || null;
+  if (newUserId !== existing.userId) {
+    if (existing.userId) await syncStaffingAccessForUser(existing.userId);
+    if (newUserId) await syncStaffingAccessForUser(newUserId);
+  }
   revalidatePath("/admin/people");
   revalidatePath("/admin/users");
 }
@@ -188,6 +195,8 @@ export async function deletePerson(personId: string) {
   }
 
   await prisma.person.delete({ where: { id: personId } });
+  // Their staffing rows went with them, and so does the access those gave.
+  if (existing.userId) await syncStaffingAccessForUser(existing.userId);
 
   await writeAudit({ actor: admin, action: "delete", entityType: "Person", entityId: personId, summary: `Deleted Person "${existing.name}"` });
   revalidatePath("/admin/people");

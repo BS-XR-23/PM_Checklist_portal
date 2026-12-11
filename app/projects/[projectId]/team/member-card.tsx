@@ -8,7 +8,7 @@ import { avatarColorFromString, ACCESS_LEVEL_COLORS, MEMBERSHIP_ROLE_COLORS } fr
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import { ACCESS_PRESETS, ALL_MODULES as RBAC_ALL_MODULES } from "@/lib/rbac-core";
-import { removeProjectMember, setModulePermission, applyAccessPreset } from "./team-actions";
+import { removeProjectMember, setModulePermission, applyAccessPreset, resetStaffingAccess, setStatusReportCopy } from "./team-actions";
 
 // The grid is laid out by the project tab each module lives under, with the
 // names people see on screen — not the internal enum names.
@@ -66,12 +66,30 @@ export type MemberRowData = {
   role: Role;
   userName: string;
   userEmail: string;
+  /** Access from the staffing plan: ends with the person's dates there. */
+  viaStaffing: boolean;
+  accessCustomized: boolean;
+  statusReportCopy: boolean;
   permissions: { module: ModuleName; access: AccessLevel }[];
 };
 
-export function MemberCard({ projectId, membership, canEdit }: { projectId: string; membership: MemberRowData; canEdit: boolean }) {
+/**
+ * `canEdit`: Super Admin (add and remove members). `canTune`: may change this
+ * member's per-area access — a Super Admin, or the project's PM for a Team member.
+ */
+export function MemberCard({ projectId, membership, canEdit, canTune }: { projectId: string; membership: MemberRowData; canEdit: boolean; canTune: boolean }) {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = (fn: () => Promise<unknown>) =>
+    startTransition(async () => {
+      setError(null);
+      try {
+        await fn();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Something went wrong.");
+      }
+    });
 
   const accessFor = (module: ModuleName) => membership.permissions.find((p) => p.module === module)?.access ?? "NONE";
   const rolePill = MEMBERSHIP_ROLE_COLORS[membership.role] ?? { bg: "#E2E8F0", text: "#475569" };
@@ -94,10 +112,15 @@ export function MemberCard({ projectId, membership, canEdit }: { projectId: stri
             >
               {ROLE_LABELS[membership.role]}
             </span>
+            {membership.viaStaffing && (
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 whitespace-nowrap" title="Given by the staffing plan; ends with their dates there.">
+                From staffing plan{membership.accessCustomized ? " · areas changed by hand" : ""}
+              </span>
+            )}
           </div>
           <p className="text-xs text-slate-500 truncate">{membership.userEmail}</p>
         </div>
-        {canEdit && (
+        {canEdit && !membership.viaStaffing && (
           <RowActionsMenu
             actions={[
               {
@@ -119,12 +142,27 @@ export function MemberCard({ projectId, membership, canEdit }: { projectId: stri
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-slate-600">{accessSummary(ALL_MODULES.map(accessFor))}</p>
               <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-                {open ? "Hide" : canEdit ? "Change access" : "Show details"}
+                {open ? "Hide" : canTune ? "Change access" : "Show details"}
               </button>
             </div>
+            {membership.role === "TEAM_MEMBER" && (
+              <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={membership.statusReportCopy}
+                  disabled={!canTune || pending}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    run(() => setStatusReportCopy(membership.id, projectId, on));
+                  }}
+                />
+                Also email them the weekly status report
+              </label>
+            )}
+            {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
             {open && (
               <div className="mt-3 space-y-3">
-                {canEdit && (
+                {canTune && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-slate-500">Set everything at once:</span>
                     <select
@@ -133,7 +171,7 @@ export function MemberCard({ projectId, membership, canEdit }: { projectId: stri
                       onChange={(e) => {
                         const key = e.target.value;
                         if (!key) return;
-                        startTransition(() => applyAccessPreset(membership.id, projectId, key));
+                        run(() => applyAccessPreset(membership.id, projectId, key));
                         e.target.value = "";
                       }}
                       className="text-xs rounded-md border border-slate-300 px-2 py-1 text-slate-600"
@@ -145,6 +183,17 @@ export function MemberCard({ projectId, membership, canEdit }: { projectId: stri
                         </option>
                       ))}
                     </select>
+                    {membership.viaStaffing && membership.accessCustomized && (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => run(() => resetStaffingAccess(membership.id, projectId))}
+                        className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
+                        title="Back to what their roles on the staffing plan give"
+                      >
+                        Reset to staffing access
+                      </button>
+                    )}
                   </div>
                 )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -158,7 +207,7 @@ export function MemberCard({ projectId, membership, canEdit }: { projectId: stri
                           return (
                             <div key={m} className="flex items-center justify-between gap-2">
                               {g.modules.length > 1 && <span className="min-w-0 truncate text-[11px] text-slate-500">{label}</span>}
-                              {canEdit ? (
+                              {canTune ? (
                                 <select
                                   // Keyed on the current value so a preset (which
                                   // changes several of these at once) remounts it —
@@ -168,7 +217,10 @@ export function MemberCard({ projectId, membership, canEdit }: { projectId: stri
                                   defaultValue={level}
                                   disabled={pending}
                                   aria-label={`${g.tab}${g.modules.length > 1 ? ` — ${label}` : ""}`}
-                                  onChange={(e) => startTransition(() => setModulePermission(membership.id, projectId, m, e.target.value as AccessLevel))}
+                                  onChange={(e) => {
+                                    const level = e.target.value as AccessLevel;
+                                    run(() => setModulePermission(membership.id, projectId, m, level));
+                                  }}
                                   className={clsx(
                                     "rounded-md border-0 px-1.5 py-1 text-[11px] font-medium focus:outline-none focus:ring-1 focus:ring-slate-400",
                                     g.modules.length > 1 ? "w-28 shrink-0" : "w-full"

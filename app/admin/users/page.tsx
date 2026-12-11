@@ -52,6 +52,14 @@ const ROLE_GROUPS: Omit<RoleGroupData, "users">[] = [
     avatarClass: "bg-emerald-600",
   },
   {
+    key: "team-member",
+    label: ROLE_LABELS.TEAM_MEMBER,
+    description: "BS23 staff who aren't PMs. Gets the projects they're on the staffing plan of: read-only, editing the checklists their roles own.",
+    icon: <IconUser />,
+    iconWrapClass: "bg-sky-50 text-sky-600",
+    avatarClass: "bg-sky-600",
+  },
+  {
     key: "client",
     label: ROLE_LABELS.CLIENT,
     description: "Limited access to assigned projects.",
@@ -62,7 +70,7 @@ const ROLE_GROUPS: Omit<RoleGroupData, "users">[] = [
   {
     key: "guest",
     label: ROLE_LABELS.LIMITED,
-    description: "Read-limited by default on assigned projects until narrowed further.",
+    description: "Outside people. Read-limited by default on projects they're added to by hand; the staffing plan never gives a Guest access.",
     icon: <IconLayers />,
     iconWrapClass: "bg-indigo-50 text-indigo-600",
     avatarClass: "bg-indigo-600",
@@ -74,6 +82,7 @@ const ROLES_BY_GROUP_KEY: Record<string, Role[]> = {
   admin: ["TPM"],
   management: ["PROGRAM_MANAGER"],
   pm: ["PM"],
+  "team-member": ["TEAM_MEMBER"],
   client: ["CLIENT"],
   guest: ["LIMITED"],
 };

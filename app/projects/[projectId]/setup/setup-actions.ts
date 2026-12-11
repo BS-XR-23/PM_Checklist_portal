@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
-import { requireModuleWrite, writeAudit, type CurrentUser } from "@/lib/rbac";
+import { isProjectPm, requireModuleWrite, writeAudit, type CurrentUser } from "@/lib/rbac";
 import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
 import {
   applyProjectProfile,
@@ -16,7 +16,7 @@ import {
 /** Setup is the PM's (or a Super Admin's) — the same people who edit the PM checklist, minus client/guest write grants. */
 async function requireSetupWrite(projectId: string): Promise<CurrentUser> {
   const user = await requireModuleWrite(projectId, "PM_CHECKLIST");
-  if (user.role !== "ADMIN" && user.role !== "PM") throw new Error("Only the project's PM or a Super Admin can change its setup.");
+  if (!(await isProjectPm(user, projectId))) throw new Error("Only the project's PM or a Super Admin can change its setup.");
   return user;
 }
 

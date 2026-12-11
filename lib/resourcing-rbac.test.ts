@@ -7,7 +7,7 @@ import {
 } from "./resourcing-rbac";
 import type { Role } from "@prisma/client";
 
-const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED"];
+const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED", "TEAM_MEMBER"];
 
 describe("canViewResourcing", () => {
   it("ADMIN, TPM, PROGRAM_MANAGER, PM can view; CLIENT, LIMITED cannot", () => {
@@ -18,6 +18,7 @@ describe("canViewResourcing", () => {
       PROGRAM_MANAGER: true,
       CLIENT: false,
       LIMITED: false,
+      TEAM_MEMBER: false,
     };
     for (const role of ALL_ROLES) expect(canViewResourcing(role)).toBe(expected[role]);
   });
@@ -38,6 +39,7 @@ describe("canViewPersonRegistry", () => {
       PM: true,
       CLIENT: false,
       LIMITED: false,
+      TEAM_MEMBER: false,
     };
     for (const role of ALL_ROLES) expect(canViewPersonRegistry(role)).toBe(expected[role]);
   });
@@ -58,6 +60,7 @@ describe("canManageEngagementsOnProject", () => {
       PROGRAM_MANAGER: false,
       CLIENT: false,
       LIMITED: false,
+      TEAM_MEMBER: false,
     };
     for (const role of ALL_ROLES) expect(canManageEngagementsOnProject(role)).toBe(expected[role]);
   });

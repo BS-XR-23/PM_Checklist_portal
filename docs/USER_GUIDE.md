@@ -94,11 +94,23 @@ system role (in code font) is what the code checks.
 | **Super Admin** | `ADMIN` | Every project | Everything | Only role that creates/archives/deletes projects, edits Users/People/Checklist Template, sees the global Audit Log and Jobs & Email, reopens closed sprints, and sees competency figures. |
 | **Admin** | `TPM` | Every project (read) | **Escalate** risks, issues and action items, the audited **Override** on checklist items, and sprint names | Read-only on Users/People (competency figures hidden). Can't quietly edit a PM's data — every write is an escalation or a logged override. |
 | **Management** | `PROGRAM_MANAGER` | Every project (read) | Nothing | Read-only drill-down into every project except Decisions, Action Items and Activity. Sees Portfolio and Presales (read-only) and People (read-only). No Users, My Work, or My Engagement. |
-| **PM** | `PM` | Projects they're a member of | Everything on their projects | Can also create/edit Presales opportunities. Read-only Users/People. |
+| **PM** | `PM` | Projects they're the PM of, plus projects they're on the staffing plan of (as a Team member there) | Everything on the projects they're PM of | Can also create/edit Presales opportunities. Read-only Users/People. |
+| **Team member** | `TEAM_MEMBER` | Projects they're on the staffing plan of, and any they're added to | The checklists their roles own (see below) | BS23 staff who aren't PMs: leads, developers, designers. Gets the daily email of their own overdue and due-soon items. |
 | **Client** | `CLIENT` | Projects they're added to | Per module, as configured | Starts locked down (see below). |
-| **Guest** | `LIMITED` | Projects they're added to | Per module, as configured | Starts at read-limited on every module. |
+| **Guest** | `LIMITED` | Projects they're added to | Per module, as configured | Outside people. Starts at read-limited on every module. The staffing plan never gives a Guest access. |
 
-**Per-module access** (Client/Guest only), set on a project's Team tab:
+**Access from the staffing plan.** A Team member or PM account whose People
+record is on a project's staffing plan (§15) gets that project as a Team
+member, with no one adding them: **Read Full** on the Dashboard (without the
+money), Delivery, every checklist, Risks, Releases and UAT; **Write** on each
+checklist that has items their roles own (a QA Lead edits the QA & Testing
+checklist); nothing on Milestones & Payments, Change requests, PM Plan,
+Dependencies, Decisions or Action items. It counts from when they're added,
+even with a later start date, and **ends the day after their end date**. A
+Delivery Manager gets the same on every project they oversee. A PM who is only
+a Team member on a project doesn't get its Setup, Team or Activity tabs.
+
+**Per-module access** (Team member/Client/Guest), set on a project's Team tab:
 `NONE` → `READ_LIMITED` → `READ_FULL` → `WRITE`. `READ_LIMITED` hides
 financial fields and Notes. Presets: **Standard Client**, **Full Visibility
 (Read-Only)**, **No Access**.
@@ -548,17 +560,27 @@ The old Action Items link redirects here.
 ## 15. Team & Resourcing
 
 ### Portal access
-Which portal accounts can open this project and, for Client/Guest members,
-which areas they see. Visible to Super Admin, Admin, Management, PM; **only a
-Super Admin edits**. Super Admin, Admin and Management see every project
-already and don't need a row here.
+Which portal accounts can open this project and, for Team member, Client and
+Guest members, which areas they see. Visible to Super Admin, Admin, Management
+and the project's PM. A **Super Admin** adds and removes members and sets
+anyone's areas; the **project's PM** sets its Team members' areas. Super
+Admin, Admin and Management see every project already and don't need a row
+here.
 
 - **Give a portal account access**: pick an existing account from the list
-  (active PM, Client and Guest accounts not already on the project) and its
-  role here, which can't be higher than its global role. Someone new gets a
-  portal account first (Admin → Portal accounts).
+  (active PM, Team member, Client and Guest accounts not already on the
+  project) and its role here, which can't be higher than its global role.
+  Someone new gets a portal account first (Admin → Portal accounts).
+- **From staffing plan**: Team member and PM accounts on the staffing plan
+  appear here by themselves, tagged **From staffing plan** (§3). They can't be
+  removed here; they leave when their staffing dates end or they come off the
+  plan. Changing their areas by hand tags them **areas changed by hand**, and
+  staffing changes then leave their areas alone; **Reset to staffing access**
+  goes back to what their roles give.
+- **Also email them the weekly status report** (Team members): sends them a
+  copy of the Thursday status report the PMs get.
 - A PM sees and edits every area — nothing to set.
-- Each Client/Guest card shows a one-line summary ("Sees 12 of 16 areas ·
+- Each Team member/Client/Guest card shows a one-line summary ("Sees 12 of 16 areas ·
   read-only · all with details hidden"). **Change access** opens the
   settings, laid out by project tab (Checklist → PM / QA & Testing / DevOps /
   Creative & XR, Risk & CR → Risks / Change requests, Delivery → Overview,
@@ -575,6 +597,9 @@ PM for their own project; read-only for Admin and Management.
   left as **Nobody yet (a role to fill)**. One person can fill several roles
   (a BA who is also Project Owner gets two rows); a role can have several
   people (three Developers). The roles come from Admin → Project roles (§22).
+- **Filling a role gives portal access** to a person whose account is a Team
+  member or PM account (§3); the message after the change says who got it or
+  lost it.
 - **Checklist items go to whoever fills their role.** If several people fill
   it, the one added first. While nobody fills a role, its items go to the
   **Project Manager**; if nobody fills Project Manager either, they have no
@@ -667,8 +692,8 @@ Shown in the sidebar to anyone who is the **Delivery Manager** on at least one
 project's staffing plan. Lists those projects with their health, stage, next
 milestone (red when overdue), open risks (and how many are high) and the
 roles nobody fills — no money figures. A project name links to its dashboard
-when you have portal access to it; being Delivery Manager doesn't give access
-by itself (a Super Admin adds it on Team → Portal access).
+when you have portal access to it, which the staffing plan gives Team member
+and PM accounts (§3); a Guest account doesn't get it.
 
 ## 20. Portfolio
 
@@ -729,7 +754,9 @@ People and portal accounts are two different lists:
   - **Role** asks first and lists what follows: lowering someone's role
     lowers their project role too (a PM made Guest becomes Guest on every
     project, with the default Guest access). A project role can never be
-    higher than the person's global role.
+    higher than the person's global role. Making someone a Team member or PM
+    gives them the projects they're on the staffing plan of; making them a
+    Guest or Client ends that.
   - You can't change your own role or deactivate yourself, and the last
     active Super Admin can't be demoted.
   - **In People** shows **Linked to …** or **Not in People**. **Add to
@@ -746,7 +773,7 @@ People and portal accounts are two different lists:
   - **Portal account** shows **Has account** or **No account**. An unlinked
     person with a matching account (same email, else the only same-name
     account) shows **Link to …?** — one click links them; otherwise
-    **Create account** (Super Admin) makes a Guest or PM account already
+    **Create account** (Super Admin) makes a Team member, PM or Guest account already
     linked and shows its temporary password once.
   - Someone with **No account** who owns open checklist or action items on
     an active project is flagged: they get no reminder emails. The **Own
@@ -824,7 +851,9 @@ including the project roles that follow a role change.
   read-only by design (Admin writes by escalating, or through Override); Client and
   Guest depend on their module access.
 - **"I can't open this project."** PM/Client/Guest need membership on the
-  project's Team tab.
+  project's Team tab. A Team member (or a PM) gets it from being on the
+  project's staffing plan; check their People record is linked to their
+  account and their end date hasn't passed.
 - **"The page says it doesn't exist."** The portal shows "not found" both
   for missing pages and ones you don't have access to — it doesn't reveal
   which.
@@ -987,6 +1016,10 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
 
   Each is raised once. The action items mark themselves Done when the
   dependency arrives or the payment is marked Invoiced.
+- **Access from staffing plans** (every night): portal access given by a
+  staffing plan whose end date has passed is removed, and Team member and PM
+  accounts newly on a plan get theirs. Access already stops on the day after
+  the end date, before this runs.
 
 ## 31. Entering data faster
 
@@ -1103,7 +1136,10 @@ The CSV import on Delivery → Tasks still works as a fallback.
 **Microsoft 365** (once IT has set up the portal's Microsoft app)
 - **Sign in with Microsoft** appears on the login page for BS23 staff. An
   existing account with the same email is used. A first-time sign-in creates
-  a Guest account, and a Super Admin then gives it a role and projects.
+  an account with the role in `MICROSOFT_DEFAULT_ROLE` (Team member, PM or
+  Guest; Guest if unset) linked to their People record. A Team member or PM
+  gets the projects they're on the staffing plan of straight away; otherwise
+  a Super Admin gives it a role and projects.
   Clients and guests keep using email and password.
 - **Create channel and folder** makes the project's Teams channel and
   SharePoint folder. It completes "Create MS Teams channel and SharePoint

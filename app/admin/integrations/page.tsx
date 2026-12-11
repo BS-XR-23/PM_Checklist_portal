@@ -56,7 +56,7 @@ export default async function AdminIntegrationsPage() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-3 text-slate-600">MICROSOFT_ALLOWED_DOMAINS / MICROSOFT_DEFAULT_ROLE</td>
-                <td className="py-1.5 text-slate-700">{process.env.MICROSOFT_ALLOWED_DOMAINS || "any account in the tenant"} · new accounts are {process.env.MICROSOFT_DEFAULT_ROLE?.toUpperCase() === "PM" ? "PM" : "Guest"}</td>
+                <td className="py-1.5 text-slate-700">{process.env.MICROSOFT_ALLOWED_DOMAINS || "any account in the tenant"} · new accounts are {({ PM: "PM", TEAM_MEMBER: "Team member" } as Record<string, string>)[process.env.MICROSOFT_DEFAULT_ROLE?.trim().toUpperCase() ?? ""] ?? "Guest"}</td>
               </tr>
             </tbody>
           </table>

@@ -7,13 +7,13 @@ import { createAccountForPerson } from "../users/user-actions";
 
 // Someone in People works on projects, so the useful starting roles are PM
 // or Guest; the rest are set on Portal accounts afterwards if ever needed.
-const ROLES: Role[] = ["LIMITED", "PM"];
+const ROLES: Role[] = ["TEAM_MEMBER", "PM", "LIMITED"];
 
 /** People row: makes a portal account for this person, already linked, and shows the temporary password once. */
 export function CreateAccountButton({ personId, personName, personEmail }: { personId: string; personName: string; personEmail: string | null }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(personEmail ?? "");
-  const [role, setRole] = useState<Role>("LIMITED");
+  const [role, setRole] = useState<Role>("TEAM_MEMBER");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ email: string; tempPassword: string } | null>(null);
   const [pending, startTransition] = useTransition();

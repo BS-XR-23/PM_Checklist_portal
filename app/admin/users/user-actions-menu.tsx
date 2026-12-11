@@ -7,7 +7,7 @@ import type { Role } from "@prisma/client";
 import { ROLE_LABELS } from "@/lib/constants";
 import { setUserActive, updateUserRole, getDeactivationImpact, getDeletionEligibility, deleteUser, getRoleChangeImpact } from "./user-actions";
 
-const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED"];
+const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 const PANEL_WIDTH = 288; // matches w-72
 const GAP = 4;
 const EST_MAX_HEIGHT = 340; // rough upper bound across all panel states, for the open-upward decision

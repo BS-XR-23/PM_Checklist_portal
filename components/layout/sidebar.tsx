@@ -67,7 +67,7 @@ export function Sidebar({
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
     primaryItems.push({ href: "/my-work", label: "My Work", icon: IconCheckCircle, badge: reminderCount });
   }
-  // LIMITED always sees this (even unlinked, so the page can tell them to
+  // LIMITED and TEAM_MEMBER always see this (even unlinked, so the page can tell them to
   // ask an Admin) — every other role only once their account actually has
   // something to show, since the page itself has no role restriction.
   // PROGRAM_MANAGER is excluded even when linked — the page itself
@@ -75,7 +75,7 @@ export function Sidebar({
   if (oversees) {
     primaryItems.push({ href: "/my-projects", label: "My projects", icon: IconLayers });
   }
-  if ((user.role === "LIMITED" || hasLinkedPerson) && user.role !== "PROGRAM_MANAGER") {
+  if ((user.role === "LIMITED" || user.role === "TEAM_MEMBER" || hasLinkedPerson) && user.role !== "PROGRAM_MANAGER") {
     primaryItems.push({ href: "/my-engagement", label: "My Engagement", icon: IconUser });
   }
 

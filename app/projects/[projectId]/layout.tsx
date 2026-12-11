@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { HeaderBar } from "@/components/ui/header-bar";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { AppShell } from "@/components/layout/app-shell";
-import { getProjectContext } from "@/lib/rbac";
+import { getProjectContext, isProjectPm } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { canViewReports } from "@/lib/report-access";
 import { CHECKLIST_TYPES, CHECKLIST_TYPE_BY_KEY } from "@/lib/checklist-types";
@@ -29,15 +29,18 @@ export default async function ProjectLayout({
   ]);
   if (!project || project.deletedAt) notFound();
 
-  const canSeeTeam = user.role === "ADMIN" || user.role === "TPM" || user.role === "PM";
-  const canSeeActivity = user.role === "ADMIN" || user.role === "TPM" || user.role === "PM";
+  // A global PM who is only a Team member here (staffing plan) isn't this
+  // project's PM: Team, Activity and Setup need the PM membership.
+  const isPm = await isProjectPm(user, params.projectId);
+  const canSeeTeam = user.role === "TPM" || isPm;
+  const canSeeActivity = user.role === "TPM" || isPm;
   const canSeeResourcing = canViewResourcing(user.role);
   // Same ADMIN/TPM/PM scope as canSeeTeam/canSeeActivity above — never
   // CLIENT/LIMITED, who have no access to the opportunity this would link
   // to. PROGRAM_MANAGER is omitted too — it can open projects read-only
   // (computeProjectAccess, lib/rbac-core.ts) but the presales pipeline link
   // stays a deal-team (ADMIN/TPM/PM) affordance.
-  const canSeePresalesOrigin = user.role === "ADMIN" || user.role === "TPM" || user.role === "PM";
+  const canSeePresalesOrigin = user.role === "TPM" || isPm;
 
   // Checklist / Risk & CR / Team are each a merge of two modules that used
   // to be separate tabs — visible if EITHER half is; the page itself (via
@@ -82,7 +85,7 @@ export default async function ProjectLayout({
   }
   // Dates, project type and key people — the people who can
   // change them only (app/projects/[projectId]/setup).
-  if ((user.role === "ADMIN" || user.role === "PM") && moduleAccess.PM_CHECKLIST === "WRITE") {
+  if (isPm && moduleAccess.PM_CHECKLIST === "WRITE") {
     visibleTabs.push({ href: "/setup", label: "Setup", matchHrefs: ["/setup/integrations"] });
   }
 
