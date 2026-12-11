@@ -2,8 +2,9 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getModuleAccess, requireProjectAccess } from "@/lib/rbac";
 import { toDateInputValue } from "@/lib/format";
-import { OWNER_ROLES } from "@/lib/schedule";
-import { loadKeyPeople, scheduleGaps } from "@/lib/project-setup";
+import { FALLBACK_OWNER_ROLE } from "@/lib/schedule";
+import { scheduleGaps } from "@/lib/project-setup";
+import { loadRoleHolders } from "@/lib/staffing";
 import { PageGuide } from "@/components/ui/page-guide";
 import { SubNav } from "@/components/ui/sub-nav";
 import { SetupClient } from "./setup-client";
@@ -17,16 +18,36 @@ export default async function SetupPage({ params }: { params: { projectId: strin
   if (user.role !== "ADMIN" && user.role !== "PM") notFound();
   if ((await getModuleAccess(projectId, "PM_CHECKLIST")) !== "WRITE") notFound();
 
-  const [project, people, keyPeople, gaps, counts] = await Promise.all([
+  const [project, roles, holders, gaps, counts, ownerCounts] = await Promise.all([
     prisma.project.findUniqueOrThrow({
       where: { id: projectId },
       select: { name: true, startDate: true, endDate: true, projectType: true, practiceArea: true, technology: true },
     }),
-    prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, title: true } }),
-    loadKeyPeople(projectId),
+    prisma.projectRole.findMany({ select: { key: true, name: true, order: true } }),
+    loadRoleHolders(projectId),
     scheduleGaps(projectId),
     prisma.checklistItem.groupBy({ by: ["status"], where: { projectId, isRecurring: false }, _count: true }),
+    prisma.checklistItem.groupBy({
+      by: ["ownerRole"],
+      where: { projectId, ownerRole: { not: null }, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] } },
+      _count: { _all: true },
+    }),
   ]);
+  const holderIds = Array.from(new Set(Object.values(holders).filter((id): id is string => !!id)));
+  const holderNames = new Map(
+    (await prisma.person.findMany({ where: { id: { in: holderIds } }, select: { id: true, name: true } })).map((p) => [p.id, p.name])
+  );
+  const roleByKey = new Map(roles.map((r) => [r.key, r]));
+  const owners = ownerCounts
+    .map((g) => {
+      const key = g.ownerRole as string;
+      const holder = holders[key];
+      return { roleKey: key, roleName: roleByKey.get(key)?.name ?? key, holderName: holder ? holderNames.get(holder) ?? null : null, openItems: g._count._all, order: roleByKey.get(key)?.order ?? 9999 };
+    })
+    .sort((a, b) => a.order - b.order)
+    .map(({ order: _order, ...o }) => o);
+  const pmHolder = holders[FALLBACK_OWNER_ROLE];
+  const pmName = pmHolder ? holderNames.get(pmHolder) ?? null : null;
   const naCount = counts.find((c) => c.status === "NOT_APPLICABLE")?._count ?? 0;
 
   return (
@@ -57,8 +78,8 @@ export default async function SetupPage({ params }: { params: { projectId: strin
           practiceArea: project.practiceArea ?? "",
           technology: project.technology ?? "",
         }}
-        people={people}
-        keyPeople={Object.fromEntries(OWNER_ROLES.map((r) => [r, keyPeople[r] ?? null]))}
+        owners={owners}
+        pmName={pmName}
         gaps={gaps}
         naCount={naCount}
       />

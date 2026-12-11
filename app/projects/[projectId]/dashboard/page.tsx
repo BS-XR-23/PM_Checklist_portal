@@ -4,7 +4,10 @@ import { getDashboardData } from "@/lib/dashboard-data";
 import { formatPct, formatMoney, formatDate, formatShortDate } from "@/lib/format";
 import { RISK_SEVERITY_COLORS, INDEX_BAND_COLORS, indexBand } from "@/lib/colors";
 import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
-import { requireModuleAccess, getModuleAccess } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
+import { canViewResourcing } from "@/lib/resourcing-rbac";
+import { prisma } from "@/lib/prisma";
+import { loadUnfilledRoleKeys } from "@/lib/staffing";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -47,8 +50,25 @@ export default async function DashboardPage({ params }: { params: { projectId: s
   const showDecisions = decisionLogAccess !== "NONE" && data.recentDecisions.length > 0;
   const sprint = data.currentSprint;
 
+  // Roles on the staffing plan nobody fills — for the people who can see the plan.
+  const user = await requireUser();
+  const unfilledKeys = canViewResourcing(user.role) ? await loadUnfilledRoleKeys(params.projectId) : [];
+  const unfilledNames = unfilledKeys.length
+    ? (await prisma.projectRole.findMany({ where: { key: { in: unfilledKeys } }, orderBy: { order: "asc" }, select: { name: true } })).map((r) => r.name)
+    : [];
+
   return (
     <div className="space-y-6">
+      {unfilledNames.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          <span>
+            <span className="font-semibold">Not filled on the staffing plan:</span> {unfilledNames.join(", ")}. Their checklist items go to the Project Manager.
+          </span>
+          <Link href={`${base}/resourcing`} className="text-xs font-medium text-amber-800 underline hover:text-amber-950">
+            Open the staffing plan
+          </Link>
+        </div>
+      )}
       {/* 1 · Where are we — every role with dashboard access */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatTile

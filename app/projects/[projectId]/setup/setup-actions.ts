@@ -4,11 +4,10 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireModuleWrite, writeAudit, type CurrentUser } from "@/lib/rbac";
-import { OWNER_ROLE_LABELS, PROJECT_TYPE_LABELS, isOwnerRole, isProjectType } from "@/lib/schedule";
+import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
 import {
   applyProjectProfile,
   applyProjectReschedule,
-  assignKeyPerson,
   fillProjectSchedule,
   previewProjectReschedule,
   type ReschedulePreview,
@@ -79,29 +78,6 @@ export async function saveProjectDetails(projectId: string, input: DetailsInput,
   });
   revalidateSetup(projectId);
   return { moved, ...profile };
-}
-
-export async function setKeyPersonAction(projectId: string, role: string, personId: string | null): Promise<{ reassigned: number; addedToTeam: boolean }> {
-  const user = await requireSetupWrite(projectId);
-  if (!isOwnerRole(role)) throw new Error("Unknown role.");
-  let personName: string | null = null;
-  if (personId) {
-    const person = await prisma.person.findUnique({ where: { id: personId }, select: { name: true } });
-    if (!person) throw new Error("That person no longer exists — reload and pick again.");
-    personName = person.name;
-  }
-  const result = await assignKeyPerson(projectId, role, personId);
-  await writeAudit({
-    actor: user,
-    projectId,
-    action: "update",
-    entityType: "ProjectEngagement",
-    summary: personName
-      ? `Made ${personName} the ${OWNER_ROLE_LABELS[role]}${result.addedToTeam ? " (added to the team)" : ""}; ${result.reassigned} open item(s) assigned to them`
-      : `Cleared the ${OWNER_ROLE_LABELS[role]} key person`,
-  });
-  revalidateSetup(projectId);
-  return result;
 }
 
 export async function fillScheduleAction(projectId: string): Promise<{ dated: number; assigned: number }> {

@@ -231,8 +231,8 @@ export async function uploadWbsTasks(
   // actually engaged on this project. No match leaves the row unassigned
   // rather than failing the whole upload — a name typo shouldn't block
   // everyone else's rows from importing.
-  const engagements = await prisma.projectEngagement.findMany({ where: { projectId }, include: { person: true } });
-  const byName = new Map(engagements.map((e) => [e.person.name.trim().toLowerCase(), e.person]));
+  const engagements = await prisma.projectEngagement.findMany({ where: { projectId, personId: { not: null } }, include: { person: true } });
+  const byName = new Map(engagements.flatMap((e) => (e.person ? [[e.person.name.trim().toLowerCase(), e.person] as const] : [])));
 
   // create() in a loop instead of createMany() — need each row's id back to
   // offer the one-click "undo the duplicates" action below.

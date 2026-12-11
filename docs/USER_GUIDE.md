@@ -155,11 +155,13 @@ Deleted tab).
 **New Project** (Super Admin) opens a dialog: name, client, contract value,
 and optionally the **PM** (must be an active user with the PM role; others
 are added on the Team tab). Its **Schedule and team** part (optional) takes
-the start and end dates, the project type and the key people (Project
-Manager, Tech Lead, QA Lead, DevOps Engineer, Creative Lead): every checklist
-item then gets its planned date and owner straight away, key people join the
-Engagement list, and items that don't apply to the project type are marked
-N/A with the reason. All of it can be set later on the Setup tab (§26). Seeds every checklist from the Checklist
+the start and end dates, the project type and who fills the main roles
+(Delivery Manager and the roles that own checklist items: Project Manager,
+Tech Lead, QA Lead, DevOps Engineer, Creative Lead): every checklist item then
+gets its planned date and owner straight away, the people picked go on the
+project's staffing plan, the roles a project of that type usually needs are
+added as roles to fill, and items that don't apply to the project type are
+marked N/A with the reason. All of it can be set later on the Setup tab (§26). Seeds every checklist from the Checklist
 Template (the dialog shows the live item counts) and a PM Plan with default
 stakeholder/comms/RACI rows. **No milestones are created** — the PM adds
 the real client milestones on Milestones & Payments. 
@@ -259,8 +261,9 @@ Delayed · Blocked · Not Applicable.
   done. The page opens on the **current stage** — the first stage with
   unfinished tracked items.
 - **Planned dates and owners** come from the item's due rule and default owner
-  role (Admin → Checklist Template) when the project has dates and key people
-  — at creation or from the Setup tab (§26). Nothing someone set by hand is
+  role (Admin → Checklist Template): the date once the project has dates, the
+  owner from whoever fills that role on the staffing plan (§15), or the
+  Project Manager while nobody does. Nothing someone set by hand is
   overwritten.
 - **Add** — type into "+ Add a project-specific item to …" at the bottom of
   a stage. Only custom items can be deleted (it asks first). Only a Super
@@ -483,8 +486,9 @@ One plan per project, matching BS23's `PMP_Template.docx`, in 15 sections.
 **Auto-fill from project data** (PM / Super Admin) fills only empty fields and
 tables: prepared-by, plan date, timeline and budget lines, methodology, test
 and deployment plans and the escalation path (BS23 standard text, adjusted for
-the project type and naming the key people), links the default stakeholder
-rows to the key people, adds a Resource row per person on the project, and
+the project type and naming the people in the main roles), links the default
+stakeholder rows to those people, adds a Resource row per person on the
+staffing plan, and
 builds Timeline phases from the dated client milestones. Run it again any time;
 it never changes what's written.
 
@@ -562,20 +566,37 @@ already and don't need a row here.
   Action items, …). Levels: No Access · Read Limited (sensitive detail hidden)
   · Read Full · Write. A preset sets every area at once.
 
-### Engagement
-A reference list of who works on the project, their role and dates — no
+### Staffing plan
+The roles this project needs and who fills each, with optional dates — no
 intensity or capacity numbers. Editable by a Super Admin, or by the project's
 PM for their own project; read-only for Admin and Management.
 
-- **Only people listed here can be picked as assignees** on Delivery's Tasks
+- **Each row is one role.** It's filled by a person from Admin → People, or
+  left as **Nobody yet (a role to fill)**. One person can fill several roles
+  (a BA who is also Project Owner gets two rows); a role can have several
+  people (three Developers). The roles come from Admin → Project roles (§22).
+- **Checklist items go to whoever fills their role.** If several people fill
+  it, the one added first. While nobody fills a role, its items go to the
+  **Project Manager**; if nobody fills Project Manager either, they have no
+  owner. A row shows how many open items its role owns.
+- **Changing who fills a role moves its open items**: items with no owner, or
+  still with the previous person, go to the new one. Items someone reassigned
+  by hand keep their owner. The message after a change says how many moved.
+- **Roles not filled** are listed in a yellow note at the top, on the project
+  Dashboard and as a Portfolio attention item. A role counts as filled when
+  someone is on it now or has a start date coming up.
+- **"A WebXR project usually needs …"**: when roles that new projects of
+  this type start with (Admin → Project roles) aren't on the plan, one click
+  adds them as roles to fill.
+- **Add a role** picks the role, the person (or nobody yet), and optional
+  from/until dates. Picking a person for a role that's already on the plan as
+  a gap fills that row. On each row the person, role and dates change in
+  place; **Remove** asks first. To keep a record of who worked on it, set an
+  end date instead.
+- Rows whose end date has passed are folded under **N no longer on the
+  project**. The end date counts as a working day.
+- **Only people on this plan can be picked as assignees** on Delivery's Tasks
   and Sprints.
-- Add a person (from Admin → People): their role defaults to their title;
-  start and end dates are optional. A person can be listed once per project.
-- The list is grouped: **On the project** · **Starting later** · **no longer
-  on the project** (folded; end date passed). The end date counts as a
-  working day. Someone ending within a week is tagged "ends in N days".
-- **Edit** on a row changes role and dates; **Remove from project** sits
-  inside Edit. To keep a record of who worked on it, set an end date instead.
 
 ## 16. Escalations
 
@@ -641,6 +662,14 @@ Your own assignments only — project, role and dates, plus how many projects
 you're on right now. Needs your account linked to a Person (Admin → People).
 Not shown to Management.
 
+### My projects
+Shown in the sidebar to anyone who is the **Delivery Manager** on at least one
+project's staffing plan. Lists those projects with their health, stage, next
+milestone (red when overdue), open risks (and how many are high) and the
+roles nobody fills — no money figures. A project name links to its dashboard
+when you have portal access to it; being Delivery Manager doesn't give access
+by itself (a Super Admin adds it on Team → Portal access).
+
 ## 20. Portfolio
 
 Super Admin, Admin, and Management. **Every figure is for active projects
@@ -687,7 +716,7 @@ and stale presales opportunities. Overdue first, then soonest.
 People and portal accounts are two different lists:
 
 - **People** are everyone designated to work on projects. Only people can
-  hold a project role (key people, Engagement) or own checklist, risk and
+  fill a role on a project's staffing plan or own checklist, risk and
   action items. They don't need a portal account.
 - **Portal accounts** are who can sign in and what they can see. Someone who
   works on projects and signs in is in both lists, linked. Clients, guests
@@ -722,16 +751,28 @@ People and portal accounts are two different lists:
   - Someone with **No account** who owns open checklist or action items on
     an active project is flagged: they get no reminder emails. The **Own
     work, no account** tile counts them, and the account filter lists them.
-  - **Delete** asks first and says what goes with it (engagements, owned
-    items lose their owner). Someone with logged sprint hours can't be
+  - **Delete** asks first and says what goes with it (their staffing-plan
+    rows, owned items lose their owner). Someone with logged sprint hours can't be
     deleted — those hours feed sprint actuals.
   - Deleting a competency asks first and says how many people use it.
 - **Checklist Template** — the master items new projects (and presales
   opportunities) are seeded from; editing affects **future** projects only.
   Per item: text, the **↻ recurring** toggle, and under
   the text its **due rule** (N days after/before the project start or end, or
-  no automatic date), **default owner** role, and the **project types** it's
-  N/A for. Add, reorder, delete; export to Excel.
+  no automatic date), **default owner** role (any active role from Project
+  roles), and the **project types** it's N/A for. Add, reorder, delete;
+  export to Excel.
+- **Project roles** (Super Admin) — the list of roles a staffing plan can use
+  (Delivery Manager, Project Owner, Project Manager, Business Analyst, Tech
+  Lead, …), in the order plans show them.
+  - **Add** a role with a name and, optionally, the project types whose new
+    projects start with it as a role to fill. Rename, change the types, and
+    move up or down in place.
+  - Each role shows how many template items it owns and how many active
+    projects have it on their plan.
+  - **Retire** stops a role being offered on staffing plans and as an owner
+    role; projects that already have it keep it. Project Manager can't be
+    retired: it's the fallback owner for every role nobody fills.
 - **Jobs & Email** (Super Admin) — whether the scheduler and email are on,
   each background job's schedule and last result, **Run now**, the last 100
   runs, and **Send me a test email**.
@@ -814,10 +855,10 @@ project's dates and owners.
   from the end follow the end date). **Save dates only** leaves them.
   Changing the project type marks untouched items it excludes as N/A (with the
   reason QMS needs) and restores items an earlier type had marked.
-- **Key people** — one person per role. Picking someone adds them to the
-  Engagement list and gives them that role's open items that are unassigned or
-  still with the previous person; items reassigned by hand keep their owner.
-  One person can hold several roles.
+- **Who owns the checklist items** — each role that owns items on this
+  project, who fills it on the staffing plan (or **Not filled: items go
+  to** the Project Manager) and how many open items it has. Change who fills a role
+  on Team → Staffing plan (§15).
 - **Fill empty dates and owners** — shows how many not-started items can get a
   date or an owner, and fills them. Never overwrites.
 

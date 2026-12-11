@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { CHECKLIST_TYPES, templateStagesFor, type ChecklistType } from "@/lib/checklist-types";
 import { ChecklistTemplateBoard, type BoardType, type TemplateItemWithStage } from "./checklist-template-board";
+import { listProjectRoles } from "@/lib/staffing";
 import { PresalesTemplateItemRow } from "./presales-template-item-row";
 import { AddPresalesTemplateItemButton } from "./add-presales-template-item-button";
 import { ExportTemplatesMenu } from "./export-templates-menu";
@@ -28,6 +29,9 @@ export default async function ChecklistTemplatePage() {
 
   const types: BoardType[] = CHECKLIST_TYPES.map((c) => ({ key: c.key, label: c.label, stages: templateStagesFor(c) }));
 
+  // Owner roles come from Admin → Project roles (retired ones only to label items that still name them).
+  const ownerRoles = (await listProjectRoles({ includeRetired: true })).map((r) => ({ key: r.key, name: r.name, isActive: r.isActive }));
+
   return (
     <AppShell user={currentUser}>
       <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex items-start justify-between gap-4">
@@ -45,7 +49,7 @@ export default async function ChecklistTemplatePage() {
         <ExportTemplatesMenu />
       </header>
       <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-10">
-        <ChecklistTemplateBoard types={types} itemsByType={itemsByType} />
+        <ChecklistTemplateBoard types={types} itemsByType={itemsByType} ownerRoles={ownerRoles} />
 
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
           <div>

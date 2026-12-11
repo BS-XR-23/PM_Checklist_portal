@@ -7,7 +7,8 @@ import { requireUser, writeAudit } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import type { ProjectStatus } from "@prisma/client";
 import { parseDateInput } from "@/lib/format";
-import { OWNER_ROLES, isProjectType, type KeyPeople } from "@/lib/schedule";
+import { isProjectType, type KeyPeople } from "@/lib/schedule";
+import { listProjectRoles } from "@/lib/staffing";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
 import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
 
@@ -37,17 +38,18 @@ export async function createProjectAction(formData: FormData) {
   if (startDate && endDate && endDate < startDate) throw new Error("The end date is before the start date.");
   const projectTypeRaw = String(formData.get("projectType") ?? "");
   const projectType = isProjectType(projectTypeRaw) ? projectTypeRaw : null;
+  // Whoever the wizard put in a role starts on the staffing plan in it.
   const keyPeople: KeyPeople = {};
-  for (const role of OWNER_ROLES) {
-    const personId = String(formData.get(`key_${role}`) ?? "").trim();
-    if (personId) keyPeople[role] = personId;
+  for (const role of await listProjectRoles()) {
+    const personId = String(formData.get(`key_${role.key}`) ?? "").trim();
+    if (personId) keyPeople[role.key] = personId;
   }
   // The PM's own People record is the PM key person unless someone else was picked.
   if (!keyPeople.PM && pm) {
     const pmPerson = await prisma.person.findUnique({ where: { userId: pm.id }, select: { id: true } });
     if (pmPerson) keyPeople.PM = pmPerson.id;
   }
-  const chosen = Array.from(new Set(Object.values(keyPeople)));
+  const chosen = Array.from(new Set(Object.values(keyPeople).filter((id): id is string => !!id)));
   if (chosen.length && (await prisma.person.count({ where: { id: { in: chosen } } })) !== chosen.length) {
     throw new Error("One of the selected people no longer exists — reload and pick again.");
   }

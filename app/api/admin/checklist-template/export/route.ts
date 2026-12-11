@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/rbac";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
 import { CHECKLIST_TYPES, templateStagesFor } from "@/lib/checklist-types";
-import { OWNER_ROLE_LABELS, PROJECT_TYPE_LABELS, isOwnerRole, isProjectType } from "@/lib/schedule";
+import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
 
 function xlsxResponse(buffer: Buffer, filename: string): NextResponse {
   return new NextResponse(new Uint8Array(buffer), {
@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
     orderBy: { order: "asc" },
   });
   const stages = templateStagesFor(config);
+  const roleNames = new Map((await prisma.projectRole.findMany({ select: { key: true, name: true } })).map((r) => [r.key, r.name]));
 
   const sheetRows: Record<string, unknown>[] = [];
   stages.forEach((stage, stageIdx) => {
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
             item.dueAnchor && item.dueOffsetDays !== null
               ? `${Math.abs(item.dueOffsetDays)} days ${item.dueOffsetDays < 0 ? "before" : "after"} project ${item.dueAnchor === "START" ? "start" : "end"}`
               : "",
-          "Default Owner": isOwnerRole(item.ownerRole) ? OWNER_ROLE_LABELS[item.ownerRole] : "",
+          "Default Owner": item.ownerRole ? roleNames.get(item.ownerRole) ?? item.ownerRole : "",
           "N/A For": item.notApplicableFor.filter(isProjectType).map((t) => PROJECT_TYPE_LABELS[t]).join(", "),
         });
       });

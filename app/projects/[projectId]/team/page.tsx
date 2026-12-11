@@ -23,7 +23,7 @@ export default async function TeamPage({ params }: { params: { projectId: string
 
   const subNavOptions = [
     { href: "/team", label: "Portal access" },
-    ...(canViewResourcing(user.role) ? [{ href: "/resourcing", label: "Engagement" }] : []),
+    ...(canViewResourcing(user.role) ? [{ href: "/resourcing", label: "Staffing plan" }] : []),
   ];
 
   const memberships = await prisma.projectMembership.findMany({

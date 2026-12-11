@@ -1,0 +1,144 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/rbac";
+import { computeProjectAccess } from "@/lib/rbac-core";
+import { formatShortDate } from "@/lib/format";
+import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
+import { DELIVERY_MANAGER_ROLE } from "@/lib/staffing-core";
+import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData } from "@/lib/portfolio-data";
+import { AppShell } from "@/components/layout/app-shell";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * "My projects" for a Delivery Manager: every project where their People
+ * record fills the Delivery Manager role on the staffing plan now, with the
+ * health, next milestone, open risks and unfilled roles of each. No money.
+ */
+export default async function MyProjectsPage() {
+  const user = await requireUser();
+  const today = new Date(new Date().setHours(0, 0, 0, 0));
+  const person = await prisma.person.findUnique({ where: { userId: user.id }, select: { id: true } });
+
+  const projects = person
+    ? await prisma.project.findMany({
+        where: {
+          deletedAt: null,
+          engagements: {
+            some: { personId: person.id, role: { key: DELIVERY_MANAGER_ROLE }, OR: [{ endDate: null }, { endDate: { gte: today } }] },
+          },
+        },
+        orderBy: { name: "asc" },
+        include: PORTFOLIO_PROJECT_INCLUDE,
+      })
+    : [];
+  const { rows } = buildPortfolioData(projects);
+  // Overseeing a project doesn't by itself give portal access to it: that still
+  // comes from the role (Admin/TPM/Management) or a membership on the project.
+  const myMemberships = projects.length
+    ? await prisma.projectMembership.findMany({ where: { userId: user.id, projectId: { in: projects.map((p) => p.id) } }, include: { permissions: { select: { module: true, access: true } } } })
+    : [];
+  const canOpen = new Map(projects.map((p) => [p.id, computeProjectAccess(user.role, myMemberships.find((m) => m.projectId === p.id) ?? null)]));
+  const active = rows.filter((r) => r.status === "ACTIVE");
+  const needAttention = active.filter((r) => r.rag !== "GREEN" || r.unfilledRoles.length > 0).length;
+
+  return (
+    <AppShell user={user}>
+      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
+        <h1 className="text-lg font-semibold text-slate-900">My projects</h1>
+        <p className="text-sm text-slate-500">
+          The projects you oversee as Delivery Manager (from each project&apos;s staffing plan), with their health, next milestone, open risks
+          and unfilled roles.
+        </p>
+      </header>
+      <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+        {!person ? (
+          <p className="text-sm text-slate-500">Your account isn&apos;t linked to anyone in People yet. Ask a Super Admin to link it (Admin › People).</p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-slate-500">You aren&apos;t the Delivery Manager on any project right now.</p>
+        ) : (
+          <>
+            <p className="text-sm text-slate-600">
+              {active.length} active project{active.length === 1 ? "" : "s"}
+              {needAttention > 0 && (
+                <>
+                  , <span className="font-semibold text-amber-700">{needAttention} need attention</span> (not green, or a role not filled)
+                </>
+              )}
+              .
+            </p>
+            <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-slate-500 bg-slate-50">
+                    <th className="px-3 py-2.5 min-w-[200px]">Project</th>
+                    <th className="px-3 py-2.5">Health</th>
+                    <th className="px-3 py-2.5">Stage</th>
+                    <th className="px-3 py-2.5 min-w-[160px]">Next milestone</th>
+                    <th className="px-3 py-2.5">Open risks</th>
+                    <th className="px-3 py-2.5 min-w-[160px]">Roles not filled</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const rag = RAG_COLORS[r.rag];
+                    const overdue = r.nextMilestone && r.nextMilestone.date < today;
+                    return (
+                      <tr key={r.id} className="border-t border-slate-100 align-top">
+                        <td className="px-3 py-2.5">
+                          {canOpen.get(r.id) ? (
+                            <Link href={`/projects/${r.id}/dashboard`} className="font-medium text-slate-900 hover:underline">
+                              {r.name}
+                            </Link>
+                          ) : (
+                            <span className="font-medium text-slate-900" title="You don't have portal access to this project yet. A Super Admin can give it on the project's Team › Portal access.">
+                              {r.name}
+                            </span>
+                          )}
+                          <p className="text-xs text-slate-500">
+                            {r.client ?? "No client"}
+                            {r.pmName ? ` · PM ${r.pmName}` : ""}
+                            {r.status !== "ACTIVE" ? " · archived" : ""}
+                          </p>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span className="inline-flex items-center gap-1.5" title={r.healthReasons.join(" · ") || undefined}>
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: rag.bg }} />
+                            <span style={{ color: rag.text }} className="font-medium">
+                              {RAG_LABELS[r.rag]}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">{r.stage}</td>
+                        <td className="px-3 py-2.5">
+                          {r.nextMilestone ? (
+                            <>
+                              <p className="text-slate-800">{r.nextMilestone.name}</p>
+                              <p className={overdue ? "text-xs font-medium text-red-600" : "text-xs text-slate-500"}>
+                                {overdue ? "Overdue since " : ""}
+                                {formatShortDate(r.nextMilestone.date)}
+                              </p>
+                            </>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-700">
+                          {r.openRisks}
+                          {r.openHighRisks > 0 && <span className="ml-1 text-xs font-medium text-red-600">({r.openHighRisks} high)</span>}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {r.unfilledRoles.length ? <span className="text-amber-700">{r.unfilledRoles.join(", ")}</span> : <span className="text-slate-300">All filled</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </main>
+    </AppShell>
+  );
+}

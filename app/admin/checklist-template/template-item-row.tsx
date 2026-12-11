@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { InlineText } from "@/components/ui/inline-edit";
 import { IconPencil, IconTrash } from "@/components/layout/icons";
 import { updateTemplateItem, deleteTemplateItem, moveTemplateItem } from "./template-actions";
-import { OWNER_ROLES, OWNER_ROLE_LABELS, PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
+import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
+
+/** A role from Admin → Project roles that template items can name as their owner. */
+export type OwnerRoleOption = { key: string; name: string; isActive: boolean };
 
 export type TemplateItemRowData = {
   id: string;
@@ -22,8 +25,10 @@ export function TemplateItemRow({
   index,
   isFirst,
   isLast,
+  ownerRoles,
 }: {
   item: TemplateItemRowData;
+  ownerRoles: OwnerRoleOption[];
   /** Display position within its section, e.g. "1.3" — section# + item#. */
   index: string;
   isFirst: boolean;
@@ -37,7 +42,7 @@ export function TemplateItemRow({
       <td className="px-4 py-2 text-xs text-slate-400 align-top">{index}</td>
       <td className="px-4 py-2 align-top" ref={itemTextRef}>
         <InlineText value={item.itemText} onSave={(v) => updateTemplateItem(item.id, { itemText: v })} />
-        <ScheduleControls item={item} />
+        <ScheduleControls item={item} ownerRoles={ownerRoles} />
       </td>
       <td className="px-4 py-2 align-top">
         <span
@@ -118,7 +123,7 @@ const selectClass = "rounded border border-slate-200 bg-white px-1.5 py-0.5 text
  * Project wizard and a project's Setup tab use to schedule and assign this
  * item (lib/schedule.ts). Changes affect projects scheduled afterwards.
  */
-function ScheduleControls({ item }: { item: TemplateItemRowData }) {
+function ScheduleControls({ item, ownerRoles }: { item: TemplateItemRowData; ownerRoles: OwnerRoleOption[] }) {
   const [pending, startTransition] = useTransition();
   const [days, setDays] = useState(item.dueOffsetDays === null ? "" : String(Math.abs(item.dueOffsetDays)));
   const [direction, setDirection] = useState<"after" | "before">((item.dueOffsetDays ?? 0) < 0 ? "before" : "after");
@@ -192,11 +197,15 @@ function ScheduleControls({ item }: { item: TemplateItemRowData }) {
         Owner
         <select aria-label="Default owner role" value={item.ownerRole ?? ""} onChange={(e) => save({ ownerRole: e.target.value || null })} className={selectClass}>
           <option value="">none</option>
-          {OWNER_ROLES.map((r) => (
-            <option key={r} value={r}>
-              {OWNER_ROLE_LABELS[r]}
-            </option>
-          ))}
+          {ownerRoles
+            .filter((r) => r.isActive || r.key === item.ownerRole)
+            .map((r) => (
+              <option key={r.key} value={r.key}>
+                {r.name}
+                {r.isActive ? "" : " (retired)"}
+              </option>
+            ))}
+          {item.ownerRole && !ownerRoles.some((r) => r.key === item.ownerRole) && <option value={item.ownerRole}>{item.ownerRole}</option>}
         </select>
       </span>
       <span className="inline-flex items-center gap-1">

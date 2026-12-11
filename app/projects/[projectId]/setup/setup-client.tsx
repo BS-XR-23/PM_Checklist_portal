@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { OWNER_ROLES, OWNER_ROLE_LABELS, PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
-import { fillScheduleAction, previewDetailsChange, saveProjectDetails, setKeyPersonAction, type DetailsInput } from "./setup-actions";
+import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
+import { fillScheduleAction, previewDetailsChange, saveProjectDetails, type DetailsInput } from "./setup-actions";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -10,29 +10,28 @@ const card = "rounded-xl border border-slate-200 bg-white p-5 space-y-4";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
-type Person = { id: string; name: string; title: string | null };
 const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n} day${Math.abs(n) === 1 ? "" : "s"}`;
 
 export function SetupClient({
   projectId,
   details,
-  people,
-  keyPeople,
+  owners,
+  pmName,
   gaps,
   naCount,
 }: {
   projectId: string;
   details: DetailsInput;
-  people: Person[];
-  keyPeople: Record<string, string | null>;
+  owners: ItemOwner[];
+  pmName: string | null;
   gaps: { undated: number; unowned: number };
   naCount: number;
 }) {
   return (
     <div className="space-y-6">
       <DetailsCard projectId={projectId} initial={details} />
-      <KeyPeopleCard projectId={projectId} people={people} initial={keyPeople} />
+      <ItemOwnersCard projectId={projectId} owners={owners} pmName={pmName} />
       <ScheduleCard projectId={projectId} gaps={gaps} naCount={naCount} hasDates={!!details.startDate || !!details.endDate} />
     </div>
   );
@@ -158,68 +157,43 @@ function DetailsCard({ projectId, initial }: { projectId: string; initial: Detai
   );
 }
 
-function KeyPeopleCard({ projectId, people, initial }: { projectId: string; people: Person[]; initial: Record<string, string | null> }) {
-  const [values, setValues] = useState(initial);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+export type ItemOwner = { roleKey: string; roleName: string; holderName: string | null; openItems: number };
 
-  const change = (role: string, personId: string | null) => {
-    const previous = values[role];
-    setValues((v) => ({ ...v, [role]: personId }));
-    startTransition(async () => {
-      setError(null);
-      try {
-        const r = await setKeyPersonAction(projectId, role, personId);
-        const name = people.find((p) => p.id === personId)?.name;
-        setMessage(
-          personId
-            ? `${name} is now the ${OWNER_ROLE_LABELS[role as keyof typeof OWNER_ROLE_LABELS]}${r.addedToTeam ? " and was added to the team" : ""}; ${r.reassigned} open item${r.reassigned === 1 ? "" : "s"} assigned to them.`
-            : `${OWNER_ROLE_LABELS[role as keyof typeof OWNER_ROLE_LABELS]} cleared. Their items keep their current owner.`
-        );
-      } catch (e) {
-        setValues((v) => ({ ...v, [role]: previous }));
-        setError(errText(e));
-      }
-    });
-  };
-
+/** Who owns this project's checklist items, by role — read-only; people are changed on the staffing plan. */
+function ItemOwnersCard({ projectId, owners, pmName }: { projectId: string; owners: ItemOwner[]; pmName: string | null }) {
   return (
     <section className={card}>
       <div>
-        <h2 className="text-base font-semibold text-slate-900">Key people</h2>
+        <h2 className="text-base font-semibold text-slate-900">Who owns the checklist items</h2>
         <p className="text-sm text-slate-500">
-          Each checklist item has a default owner role. Picking someone here adds them to the team and gives them that role&apos;s open items that are
-          unassigned or still with the previous person. Items you reassigned by hand keep their owner.
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          The lists show People only (everyone designated to work on projects, with or without a portal account). Not in the list? A Super Admin
-          adds them in{" "}
-          <a href="/admin/people" className="font-medium text-blue-600 hover:underline">
-            People
+          Each checklist item has an owner role. Its owner is whoever fills that role on the{" "}
+          <a href={`/projects/${projectId}/resourcing`} className="font-medium text-blue-600 hover:underline">
+            staffing plan
           </a>
-          .
+          ; a role nobody fills hands its items to the Project Manager. Changing who fills a role moves their open items, except ones
+          reassigned by hand.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {OWNER_ROLES.map((role) => (
-          <div key={role}>
-            <label className={labelClass}>{OWNER_ROLE_LABELS[role]}</label>
-            <select value={values[role] ?? ""} disabled={pending} onChange={(e) => change(role, e.target.value || null)} className={inputClass}>
-              <option value="">Not set</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                  {p.title ? ` — ${p.title}` : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
-      </div>
-      {people.length === 0 && <p className="text-xs text-slate-400">No people yet — a Super Admin adds them in Admin → People.</p>}
-      {message && <p className="text-sm text-emerald-700">{message}</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {owners.length === 0 ? (
+        <p className="text-sm text-slate-400">No checklist item on this project names an owner role.</p>
+      ) : (
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+          {owners.map((o) => (
+            <li key={o.roleKey} className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm">
+              <span className="font-medium text-slate-800">{o.roleName}</span>
+              <span className="text-slate-600">
+                {o.holderName ?? (
+                  <span className="text-amber-700">Not filled: items go to {pmName ?? "the Project Manager (also not filled)"}</span>
+                )}
+                <span className="ml-2 text-xs text-slate-400">{o.openItems} open</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a href={`/projects/${projectId}/resourcing`} className={secondary + " inline-block"}>
+        Open the staffing plan
+      </a>
     </section>
   );
 }
