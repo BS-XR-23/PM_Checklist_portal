@@ -1,5 +1,7 @@
 "use server";
 
+import { syncStaffingAccessForUser } from "@/lib/staffing-access";
+import { staffingPermissions } from "@/lib/rbac-core";
 import * as XLSX from "xlsx";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
@@ -12,7 +14,7 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { isSystemActorEmail } from "@/lib/system-actor";
 import type { Role } from "@prisma/client";
 
-const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED"];
+const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "TEAM_MEMBER", "LIMITED"];
 
 // Accepts either the raw enum name ("PROGRAM_MANAGER", "Program Manager")
 // or the current display label ("Management") — a CSV author reasonably
@@ -180,6 +182,8 @@ export async function createAccountForPerson(personId: string, email: string, ro
     entityId: created.id,
     summary: `Created user ${normalizedEmail} with role ${role}, linked to Person "${person.name}"`,
   });
+  // A Team member or PM account gets the projects its person is staffed on.
+  await syncStaffingAccessForUser(created.id);
   revalidatePath("/admin/users");
   revalidatePath("/admin/people");
   return { email: normalizedEmail, tempPassword };
@@ -210,6 +214,7 @@ export async function addUserToPeople(userId: string): Promise<{ personName: str
     entityId: person.id,
     summary: sameEmail ? `Linked Person "${person.name}" to ${user.email}` : `Added ${user.email} to People as "${person.name}"`,
   });
+  await syncStaffingAccessForUser(user.id);
   revalidatePath("/admin/users");
   revalidatePath("/admin/people");
   return { personName: person.name, linkedExisting: !!sameEmail };
@@ -301,6 +306,8 @@ export async function setUserActive(userId: string, isActive: boolean) {
     entityId: userId,
     summary: `${isActive ? "Reactivated" : "Deactivated"} ${existing.email}`,
   });
+  // Staffing-plan access ends with the account and comes back with it.
+  await syncStaffingAccessForUser(userId);
 
   revalidatePath("/admin/users");
 }
@@ -436,7 +443,8 @@ export async function updateUserRole(userId: string, role: Role) {
     const to = membershipRoleAfterGlobalChange(role, m.role);
     return to ? [{ membership: m, to }] : [];
   });
-  const defaultsFor = (r: Role) => (r === "CLIENT" ? DEFAULT_CLIENT_PERMISSIONS : r === "LIMITED" ? DEFAULT_LIMITED_PERMISSIONS : []);
+  const defaultsFor = (r: Role) =>
+    r === "CLIENT" ? DEFAULT_CLIENT_PERMISSIONS : r === "LIMITED" ? DEFAULT_LIMITED_PERMISSIONS : r === "TEAM_MEMBER" ? staffingPermissions([]) : [];
 
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { role } }),
@@ -457,6 +465,8 @@ export async function updateUserRole(userId: string, role: Role) {
       (following.length ? `; project role also changed on ${following.map((f) => f.membership.project.name).join(", ")}` : ""),
   });
 
+  // Team member and PM accounts get access from the staffing plan; others lose it.
+  await syncStaffingAccessForUser(userId);
   revalidatePath("/admin/users");
   for (const { membership } of following) revalidatePath(`/projects/${membership.projectId}/team`);
 }

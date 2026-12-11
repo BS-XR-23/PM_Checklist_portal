@@ -203,7 +203,7 @@ export const ACCESS_LEVEL_COLORS: Record<AccessLevel, { bg: string; text: string
   WRITE: { bg: "#C6E0B4", text: "#2C5F2D", label: "Write" },
 };
 
-// Team Access role pills — PM/Client/Guest is a fixed 3-value set (unlike
+// Team Access role pills — PM/Team member/Client/Guest is a fixed set (unlike
 // the freeform tags tagPillStyle() hashes), so it gets deliberate colors
 // matching the same roles' avatar colors on the Users admin page instead of
 // an arbitrary hash — the same role reads as the same color everywhere.
@@ -211,6 +211,7 @@ export const MEMBERSHIP_ROLE_COLORS: Partial<Record<Role, { bg: string; text: st
   PM: { bg: "#D1FAE5", text: "#065F46" },
   CLIENT: { bg: "#FEF3C7", text: "#92400E" },
   LIMITED: { bg: "#E0E7FF", text: "#4338CA" },
+  TEAM_MEMBER: { bg: "#E0F2FE", text: "#075985" },
 };
 
 // Audit Log action pills — one color per verb, purely categorical rather

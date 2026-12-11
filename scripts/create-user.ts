@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 
 const prisma = new PrismaClient();
 
-const VALID_ROLES = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED"] as const;
+const VALID_ROLES = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED", "TEAM_MEMBER"] as const;
 
 async function main() {
   const [email, name, roleArg] = process.argv.slice(2);

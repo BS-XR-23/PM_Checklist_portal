@@ -7,7 +7,7 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { membershipRoleAllowed } from "@/lib/user-rules";
 import { addProjectMember } from "./team-actions";
 
-const ASSIGNABLE_ROLES: Role[] = ["PM", "CLIENT", "LIMITED"];
+const ASSIGNABLE_ROLES: Role[] = ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 
 export type AddableAccount = { id: string; name: string; email: string; role: Role };
 

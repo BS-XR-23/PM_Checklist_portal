@@ -20,7 +20,8 @@ const DAY_MS = 86400000;
 
 async function visibleActiveProjectIds(user: CurrentUser): Promise<string[]> {
   if (!REMINDER_ROLES.includes(user.role)) return [];
-  const where = user.role === "PM" ? { memberships: { some: { userId: user.id } } } : {};
+  // A PM's reminders cover the projects they manage, not ones they're only staffed on as a Team member.
+  const where = user.role === "PM" ? { memberships: { some: { userId: user.id, role: "PM" as const } } } : {};
   const projects = await prisma.project.findMany({
     where: { ...where, status: "ACTIVE", deletedAt: null },
     select: { id: true },

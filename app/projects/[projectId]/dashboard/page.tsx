@@ -338,19 +338,19 @@ export default async function DashboardPage({ params }: { params: { projectId: s
         </div>
       </div>
 
-      {/* 4 · Money — one bar instead of four tiles */}
-      {financialsVisible && (
+      {/* 4 · Money — one bar instead of four tiles. Only for those who can
+          also open Milestones & Payments, where the money lives: a Team
+          member follows the project without seeing it. */}
+      {financialsVisible && milestonesAccess !== "NONE" && (
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <SectionHeader
             icon={<IconDollar />}
             iconWrapClass="bg-emerald-50 text-emerald-600"
             title="Contract & payments"
             action={
-              milestonesAccess !== "NONE" && (
-                <Link href={`${base}/milestones`} prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-                  Milestones &amp; Payments →
-                </Link>
-              )
+              <Link href={`${base}/milestones`} prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                Milestones &amp; Payments →
+              </Link>
             }
             className="mb-3"
           />

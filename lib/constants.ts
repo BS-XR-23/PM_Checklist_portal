@@ -16,6 +16,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   CLIENT: "Client",
   PM: "PM",
   LIMITED: "Guest",
+  TEAM_MEMBER: "Team member",
 };
 
 export type ItemStatus =

@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireUser, requireProjectAccess } from "@/lib/rbac";
+import { isProjectPm, requireUser, requireProjectAccess } from "@/lib/rbac";
 import { AuditLogTable } from "@/components/rbac/audit-log-table";
 
 export default async function ActivityPage({ params }: { params: { projectId: string } }) {
   const user = await requireUser();
   await requireProjectAccess(params.projectId);
 
-  if (user.role !== "ADMIN" && user.role !== "TPM" && user.role !== "PM") {
+  if (user.role !== "TPM" && !(await isProjectPm(user, params.projectId))) {
     // 404 like every other RBAC denial (existence isn't revealed) — a throw
     // here surfaced as a 500 for Guest/Management.
     notFound();
