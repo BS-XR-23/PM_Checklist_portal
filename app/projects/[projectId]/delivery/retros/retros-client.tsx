@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { RetroFormat } from "@/lib/retro";
+import { DEFAULT_OPEN_HOURS, MAX_OPEN_HOURS, type RetroFormat } from "@/lib/retro";
 import { createRetro } from "./retro-actions";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
@@ -28,7 +28,7 @@ export function CreateRetroForm({
   const [formatKey, setFormatKey] = useState(formats[0].key);
   const [columns, setColumns] = useState(formats[0].columns.join(", "));
   const [sprintId, setSprintId] = useState(defaultSprintId ?? "");
-  const [days, setDays] = useState(7);
+  const [hours, setHours] = useState(DEFAULT_OPEN_HOURS);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const format = formats.find((f) => f.key === formatKey) ?? formats[0];
@@ -42,7 +42,7 @@ export function CreateRetroForm({
           format: formatKey,
           columns: columns.split(",").map((c) => c.trim()),
           sprintId: sprintId || null,
-          openDays: days,
+          openHours: hours,
         });
         router.push(`/projects/${projectId}/delivery/retros/${r.id}`);
       } catch (e) {
@@ -93,8 +93,9 @@ export function CreateRetroForm({
           <input className={inputClass} value={columns} onChange={(e) => setColumns(e.target.value)} />
         </label>
         <label>
-          <span className={labelClass}>Link stays open for (days)</span>
-          <input type="number" min={1} max={30} className={inputClass} value={days} onChange={(e) => setDays(Number(e.target.value))} />
+          <span className={labelClass}>Link stays open for (hours)</span>
+          <input type="number" min={1} max={MAX_OPEN_HOURS} className={inputClass} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
+          <span className="mt-1 block text-xs text-slate-500">1 to {MAX_OPEN_HOURS} hours. You can close it early or reopen it later.</span>
         </label>
       </div>
       <div className="flex items-center gap-3">

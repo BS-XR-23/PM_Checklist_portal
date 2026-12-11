@@ -13,7 +13,6 @@ import {
   previewProjectReschedule,
   type ReschedulePreview,
 } from "@/lib/project-setup";
-import { COPY_PARTS, copyFromProject, type CopyPart, type CopyResult } from "@/lib/copy-from-project";
 
 /** Setup is the PM's (or a Super Admin's) — the same people who edit the PM checklist, minus client/guest write grants. */
 async function requireSetupWrite(projectId: string): Promise<CurrentUser> {
@@ -117,30 +116,4 @@ export async function fillScheduleAction(projectId: string): Promise<{ dated: nu
   });
   revalidateSetup(projectId);
   return result;
-}
-
-export async function copyFromProjectAction(projectId: string, sourceId: string, parts: string[]): Promise<CopyResult[]> {
-  const user = await requireSetupWrite(projectId);
-  if (sourceId === projectId) throw new Error("Pick a different project to copy from.");
-  const chosen = parts.filter((p): p is CopyPart => (COPY_PARTS as readonly string[]).includes(p));
-  if (chosen.length === 0) throw new Error("Pick at least one thing to copy.");
-  // You can only copy from a project you could open yourself.
-  if (user.role !== "ADMIN") {
-    const member = await prisma.projectMembership.findFirst({ where: { userId: user.id, projectId: sourceId }, select: { id: true } });
-    if (!member) throw new Error("You can only copy from projects you're a member of.");
-  }
-  const source = await prisma.project.findUnique({ where: { id: sourceId }, select: { name: true, deletedAt: true } });
-  if (!source || source.deletedAt) throw new Error("That project no longer exists.");
-
-  const results = await copyFromProject(sourceId, projectId, chosen);
-  await writeAudit({
-    actor: user,
-    projectId,
-    action: "create",
-    entityType: "Project",
-    entityId: projectId,
-    summary: `Copied from "${source.name}": ${results.map((r) => `${r.part} ${r.copied}${r.skipped ? ` (skipped: ${r.skipped})` : ""}`).join(", ")}`,
-  });
-  revalidateSetup(projectId);
-  return results;
 }

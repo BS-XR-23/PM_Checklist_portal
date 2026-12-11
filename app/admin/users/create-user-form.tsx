@@ -23,8 +23,8 @@ export function CreateUserForm() {
           <IconUser className="h-4 w-4" />
         </span>
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Create User</h2>
-          <p className="text-xs text-slate-500">Add a new user and assign a global role.</p>
+          <h2 className="text-sm font-semibold text-slate-900">Create portal account</h2>
+          <p className="text-xs text-slate-500">A sign-in for someone, with the global role that sets what they can see.</p>
         </div>
       </div>
       <form
@@ -39,7 +39,7 @@ export function CreateUserForm() {
               setEmail("");
               setName("");
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to create user.");
+              setError(err instanceof Error ? err.message : "Failed to create the account.");
             }
           });
         }}
@@ -77,7 +77,7 @@ export function CreateUserForm() {
           </select>
         </div>
         <button type="submit" disabled={pending} className="rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800 disabled:opacity-50">
-          {pending ? "Creating..." : "Create User"}
+          {pending ? "Creating..." : "Create account"}
         </button>
       </form>
 
@@ -89,7 +89,7 @@ export function CreateUserForm() {
         </div>
       )}
       <p className="text-xs text-slate-400">
-        PM / CLIENT / LIMITED users see nothing until assigned to a project (that project&apos;s Team tab).
+        PM, Client and Guest accounts see nothing until given access to a project (that project&apos;s Team › Portal access tab). If this person works on projects, add them to People too.
       </p>
     </div>
   );

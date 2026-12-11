@@ -8,7 +8,7 @@ import { PersonRow, type PersonRowData } from "./person-row";
 
 const PAGE_SIZES = [10, 25, 50] as const;
 type EngagementFilter = "all" | "on-project" | "bench";
-type AccountFilter = "all" | "linked" | "unlinked";
+type AccountFilter = "all" | "linked" | "unlinked" | "owners-unlinked";
 
 function matchesSearch(p: PersonRowData, q: string): boolean {
   if (!q) return true;
@@ -25,6 +25,7 @@ function matchesFilter(p: PersonRowData, filter: EngagementFilter): boolean {
 function matchesAccountFilter(p: PersonRowData, filter: AccountFilter): boolean {
   if (filter === "linked") return p.linkedUserId !== null;
   if (filter === "unlinked") return p.linkedUserId === null;
+  if (filter === "owners-unlinked") return p.linkedUserId === null && p.openOwnedItems > 0;
   return true;
 }
 
@@ -101,9 +102,10 @@ export function PeopleDirectory({
                 aria-label="Portal account"
                 className="rounded-md border border-slate-300 px-2.5 py-2 text-sm"
               >
-                <option value="all">All portal accounts</option>
-                <option value="linked">Linked to a user</option>
-                <option value="unlinked">Not linked</option>
+                <option value="all">With or without an account</option>
+                <option value="linked">Has an account</option>
+                <option value="unlinked">No account</option>
+                <option value="owners-unlinked">Owns open work, no account</option>
               </select>
               <div className="relative">
                 <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -131,7 +133,7 @@ export function PeopleDirectory({
                     </button>
                   </th>
                   <th className="px-4 py-3 w-56">Contact</th>
-                  <th className="px-4 py-3 w-40">Portal Account</th>
+                  <th className="px-4 py-3 w-48">Portal account</th>
                   <th className="px-4 py-3 w-28">Competency</th>
                   <th className="px-4 py-3 min-w-[180px]">Engagement</th>
                   {canEdit && <th className="px-4 py-3 w-12" />}

@@ -6,6 +6,7 @@ import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { avatarColorFromString } from "@/lib/colors";
 import { initials } from "@/lib/format";
 import { updatePerson, deletePerson } from "./people-actions";
+import { CreateAccountButton } from "./create-account-button";
 
 export type PersonRowData = {
   id: string;
@@ -14,6 +15,8 @@ export type PersonRowData = {
   email: string | null;
   phone: string | null;
   linkedUserId: string | null;
+  /** Open checklist and action items they own on active projects — the work reminders are about. */
+  openOwnedItems: number;
   linkableUsers: { id: string; name: string; email: string }[];
   competencyId: string | null;
   engagements: { projectName: string; roleOnProject: string }[];
@@ -107,15 +110,27 @@ export function PersonRow({
             onSave={(v) => updatePerson(person.id, { userId: v || null })}
           />
         ) : linkedUser ? (
-          <span className="text-slate-700">{linkedUser.name}</span>
+          <div className="space-y-0.5">
+            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Has account</span>
+            <p className="text-xs text-slate-600">{linkedUser.name}</p>
+          </div>
         ) : (
           <div className="space-y-1">
             <span
-              className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
-              title="No linked portal account — this person can't see their own My Engagement page."
+              className={
+                person.openOwnedItems > 0
+                  ? "inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+                  : "inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+              }
+              title="No portal account: they can't sign in, see My Engagement, or get reminder emails. That's fine for people who don't need the portal."
             >
-              Not linked
+              No account
             </span>
+            {person.openOwnedItems > 0 && (
+              <p className="text-[11px] leading-snug text-amber-700">
+                Owns {plural(person.openOwnedItems, "open item")} but has no account, so they get no reminder emails.
+              </p>
+            )}
             {canEdit && person.suggestion && (
               <button
                 type="button"
@@ -136,6 +151,7 @@ export function PersonRow({
                 {linkPending ? "Linking…" : `Link to ${person.suggestion.label.split(" (")[0]}?`}
               </button>
             )}
+            {canEdit && !person.suggestion && <CreateAccountButton personId={person.id} personName={person.name} personEmail={person.email} />}
           </div>
         )}
       </td>

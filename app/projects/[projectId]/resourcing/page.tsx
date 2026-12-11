@@ -23,7 +23,7 @@ export default async function ResourcingPage({ params }: { params: { projectId: 
 
   const canSeeTeamTab = user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER" || user.role === "PM";
   const subNavOptions = [
-    ...(canSeeTeamTab ? [{ href: "/team", label: "Access" }] : []),
+    ...(canSeeTeamTab ? [{ href: "/team", label: "Portal access" }] : []),
     { href: "/resourcing", label: "Engagement" },
   ];
 

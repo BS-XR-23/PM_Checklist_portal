@@ -6,7 +6,7 @@ import { canManagePersonRegistry, canViewPersonRegistry } from "@/lib/resourcing
 import { isCurrentlyActive } from "@/lib/overload";
 import { suggestUserForPerson } from "@/lib/user-rules";
 import { AppShell } from "@/components/layout/app-shell";
-import { IconUsers, IconUserCheck, IconFolder, IconBadge } from "@/components/layout/icons";
+import { IconUsers, IconUserCheck, IconFolder, IconBadge, IconAlertCircle } from "@/components/layout/icons";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { CreatePersonForm } from "./create-person-form";
@@ -29,7 +29,10 @@ export default async function AdminPeoplePage() {
   // Admin can actually edit it.
   const canEdit = canManagePersonRegistry(currentUser.role);
 
-  const [people, users, competencies] = await Promise.all([
+  // Open work that only reaches its owner through a portal account (the daily
+  // email and My Work): the same items the daily digest looks at.
+  const activeProject = { status: "ACTIVE" as const, deletedAt: null };
+  const [people, users, competencies, openChecklist, openActions] = await Promise.all([
     prisma.person.findMany({
       orderBy: { name: "asc" },
       include: {
@@ -52,7 +55,21 @@ export default async function AdminPeoplePage() {
     }),
     prisma.user.findMany({ where: { email: { not: SYSTEM_ACTOR_EMAIL } }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true, isActive: true } }),
     prisma.competency.findMany({ orderBy: { level: "asc" }, include: { _count: { select: { people: true } } } }),
+    prisma.checklistItem.groupBy({
+      by: ["ownerPersonId"],
+      where: { ownerPersonId: { not: null }, isRecurring: false, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] }, project: activeProject },
+      _count: { _all: true },
+    }),
+    prisma.actionItem.groupBy({
+      by: ["ownerPersonId"],
+      where: { ownerPersonId: { not: null }, status: { not: "Done" }, project: activeProject },
+      _count: { _all: true },
+    }),
   ]);
+  const openOwnedByPerson = new Map<string, number>();
+  for (const row of [...openChecklist, ...openActions]) {
+    if (row.ownerPersonId) openOwnedByPerson.set(row.ownerPersonId, (openOwnedByPerson.get(row.ownerPersonId) ?? 0) + row._count._all);
+  }
 
   const linkedUserIds = new Set(people.filter((p) => p.userId).map((p) => p.userId as string));
   const linkableUsers = users.filter((u) => !linkedUserIds.has(u.id)).map(({ id, name, email }) => ({ id, name, email }));
@@ -75,6 +92,7 @@ export default async function AdminPeoplePage() {
       email: p.email,
       phone: p.phone,
       linkedUserId: p.userId,
+      openOwnedItems: openOwnedByPerson.get(p.id) ?? 0,
       linkableUsers: rowLinkableUsers,
       competencyId: p.competencyId,
       // Structured, not pre-joined into a string — PersonRow renders each as
@@ -97,9 +115,10 @@ export default async function AdminPeoplePage() {
   const totalPeople = people.length;
   const onProject = rows.filter((r) => r.engagements.length > 0).length;
   const linkedAccountCount = linkedUserIds.size;
+  const ownersWithoutAccount = rows.filter((r) => !r.linkedUserId && r.openOwnedItems > 0).length;
 
   const statCards = (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       <StatTile icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" label="Total People" value={String(totalPeople)} subtitle="All team members" />
       <StatTile
         icon={<IconUserCheck />}
@@ -111,9 +130,16 @@ export default async function AdminPeoplePage() {
       <StatTile
         icon={<IconFolder />}
         iconWrapClass="bg-violet-50 text-violet-600"
-        label="Linked Accounts"
+        label="Has an account"
         value={String(linkedAccountCount)}
-        subtitle="Have a portal login"
+        subtitle="Can sign in to the portal"
+      />
+      <StatTile
+        icon={<IconAlertCircle />}
+        iconWrapClass={ownersWithoutAccount > 0 ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-400"}
+        label="Own work, no account"
+        value={String(ownersWithoutAccount)}
+        subtitle="Get no reminder emails"
       />
     </div>
   );
@@ -151,11 +177,11 @@ export default async function AdminPeoplePage() {
     <AppShell user={currentUser}>
       <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">People & Resources</h1>
+          <h1 className="text-xl font-bold text-slate-900">People</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {canEdit
-              ? "Manage team members, roles, rates and competencies used for project planning and resource tracking."
-              : "Team members and their staffing — rate and competency figures are visible to Super Admin only."}
+              ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
+              : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."}
           </p>
         </div>
         {canEdit && (

@@ -112,7 +112,7 @@ Decisions, Action Items, Delivery, Dependencies hidden.
 
 ## 4. Getting started
 
-- **No self-signup.** A Super Admin creates accounts (Admin → Users), one at
+- **No self-signup.** A Super Admin creates accounts (Admin → Portal accounts), one at
   a time or bulk-imported from CSV/XLSX.
 - **Sidebar** shows only what your role can reach.
 - **Change password** from the sidebar (needs your current password; new
@@ -543,13 +543,16 @@ The old Action Items link redirects here.
 
 ## 15. Team & Resourcing
 
-### Access
+### Portal access
 Which portal accounts can open this project and, for Client/Guest members,
 which areas they see. Visible to Super Admin, Admin, Management, PM; **only a
 Super Admin edits**. Super Admin, Admin and Management see every project
 already and don't need a row here.
 
-- Add an existing user (Admin → Users) as PM, Client, or Guest.
+- **Give a portal account access**: pick an existing account from the list
+  (active PM, Client and Guest accounts not already on the project) and its
+  role here, which can't be higher than its global role. Someone new gets a
+  portal account first (Admin → Portal accounts).
 - A PM sees and edits every area — nothing to set.
 - Each Client/Guest card shows a one-line summary ("Sees 12 of 16 areas ·
   read-only · all with details hidden"). **Change access** opens the
@@ -681,7 +684,16 @@ and stale presales opportunities. Overdue first, then soonest.
 
 ## 22. Admin tools
 
-- **Users** — Super Admin edits; Admin and PM view read-only.
+People and portal accounts are two different lists:
+
+- **People** are everyone designated to work on projects. Only people can
+  hold a project role (key people, Engagement) or own checklist, risk and
+  action items. They don't need a portal account.
+- **Portal accounts** are who can sign in and what they can see. Someone who
+  works on projects and signs in is in both lists, linked. Clients, guests
+  and most management only need an account.
+
+- **Portal accounts** — Super Admin edits; Admin and PM view read-only.
   - Name and email change behind **Edit name & email**; emails must be
     valid and unique. **Reset password** asks first, then shows a temporary
     password once.
@@ -691,16 +703,25 @@ and stale presales opportunities. Overdue first, then soonest.
     higher than the person's global role.
   - You can't change your own role or deactivate yourself, and the last
     active Super Admin can't be demoted.
-  - **Staff not linked to a Person** counts staff accounts (Super Admin,
-    Admin, Management, PM) with no People record — clients and guests don't
-    need one.
+  - **In People** shows **Linked to …** or **Not in People**. **Add to
+    People** (Super Admin) adds the account's owner to People, or links the
+    People record that already has the same email.
+  - **Staff not in People** counts staff accounts (Super Admin, Admin,
+    Management, PM) with no People record — clients and guests only need one
+    if they work on projects.
 - **People** — the registry every owner field picks from: name and title,
   email and phone, linked portal account and **competency**
   (figures visible to Super Admin only — the numbers never leave the server
   for anyone else). Also manages the competency multipliers. Super Admin
   edits; Admin, Management, PM read.
-  - An unlinked person with a matching account (same email, else the only
-    same-name account) shows **Link to …?** — one click links them.
+  - **Portal account** shows **Has account** or **No account**. An unlinked
+    person with a matching account (same email, else the only same-name
+    account) shows **Link to …?** — one click links them; otherwise
+    **Create account** (Super Admin) makes a Guest or PM account already
+    linked and shows its temporary password once.
+  - Someone with **No account** who owns open checklist or action items on
+    an active project is flagged: they get no reminder emails. The **Own
+    work, no account** tile counts them, and the account filter lists them.
   - **Delete** asks first and says what goes with it (engagements, owned
     items lose their owner). Someone with logged sprint hours can't be
     deleted — those hours feed sprint actuals.
@@ -799,11 +820,6 @@ project's dates and owners.
   One person can hold several roles.
 - **Fill empty dates and owners** — shows how many not-started items can get a
   date or an owner, and fills them. Never overwrites.
-- **Start from a past project** — copies client milestones (names, types,
-  acceptance criteria, payment %), the WBS skeleton (WBS #, titles, story
-  points), open risks and PM Plan text from a project you can open. Each part
-  copies only into an empty section, without dates, progress, owners,
-  invoices or sign-offs.
 
 Due-date maths: planned date = start (or end) + the rule's days. Rules are
 written for a ~4-month project; a shorter project compresses them in
@@ -863,7 +879,8 @@ PM (Delivery write access) runs them.
    - give it a title and pick the sprint (by default the one that just closed);
    - pick a format: Went well / To improve / Ideas, Start / Stop / Continue,
      4Ls, or Mad / Sad / Glad. You can rename the columns (2 to 5);
-   - choose how many days the link stays open (7 by default).
+   - choose how many hours the link stays open (8 by default, 48 at most);
+     the board shows the date and time it closes.
 2. **Share the link** (Copy link) with the team. The link needs no portal
    account. On it, people:
    - add cards to any column, with their name or anonymously;
@@ -885,7 +902,7 @@ PM (Delivery write access) runs them.
    - the retro is logged as evidence on the PM checklist's retrospective
      cadence item.
 
-   **Reopen for 2 days** brings it back if needed.
+   **Reopen for 8 hours** brings it back if needed.
 5. The **next retro** shows the last retro's action items, crossed out when
    they're done, so the team starts by checking last time's promises.
 

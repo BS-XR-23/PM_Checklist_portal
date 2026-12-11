@@ -80,7 +80,7 @@ export default async function ProjectLayout({
   if (canSeeTeam || canSeeResourcing) {
     visibleTabs.push({ href: "/team", label: "Team", matchHrefs: ["/resourcing"] });
   }
-  // Dates, project type, key people and copy-from — the people who can
+  // Dates, project type and key people — the people who can
   // change them only (app/projects/[projectId]/setup).
   if ((user.role === "ADMIN" || user.role === "PM") && moduleAccess.PM_CHECKLIST === "WRITE") {
     visibleTabs.push({ href: "/setup", label: "Setup", matchHrefs: ["/setup/integrations"] });

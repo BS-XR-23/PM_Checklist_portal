@@ -23,7 +23,7 @@ export function AddToRosterForm({
   const [pending, startTransition] = useTransition();
 
   if (people.length === 0) {
-    return <p className="text-sm text-slate-400">Everyone in the People registry is already on this project. New people are added at Admin › People.</p>;
+    return <p className="text-sm text-slate-400">Everyone in People is already on this project. Someone new is added to People first (Admin › People).</p>;
   }
 
   const roles = role && !roleOptions.includes(role) ? [role, ...roleOptions] : roleOptions;
@@ -97,6 +97,13 @@ export function AddToRosterForm({
           {pending ? "Adding..." : "Add"}
         </button>
       </div>
+      <p className="mt-2 text-xs text-slate-500">
+        Lists People only. Not in the list? A Super Admin adds them in{" "}
+        <a href="/admin/people" className="font-medium text-blue-600 hover:underline">
+          People
+        </a>
+        .
+      </p>
       {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
     </form>
   );

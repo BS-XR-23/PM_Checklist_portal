@@ -98,7 +98,7 @@ export function NewProjectDialog({
                   </option>
                 ))}
               </select>
-              {pmUsers.length === 0 && <p className="mt-1 text-[11px] text-slate-400">No active users with the PM role yet — add one in Admin → Users.</p>}
+              {pmUsers.length === 0 && <p className="mt-1 text-[11px] text-slate-400">No active users with the PM role yet — add one in Admin → Portal accounts.</p>}
             </div>
 
             <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">

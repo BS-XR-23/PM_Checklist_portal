@@ -7,9 +7,10 @@ import { prisma } from "@/lib/prisma";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidence";
-import { DEFAULT_OPEN_DAYS, MAX_OPEN_DAYS, RETRO_FORMAT_BY_KEY, cleanColumns, summarizeRetro } from "@/lib/retro";
+import { DEFAULT_OPEN_HOURS, RETRO_FORMAT_BY_KEY, clampOpenHours, cleanColumns, summarizeRetro } from "@/lib/retro";
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 
 function revalidateRetros(projectId: string, retroId?: string) {
   revalidatePath(`/projects/${projectId}/delivery/retros`);
@@ -22,14 +23,9 @@ async function loadRetroForWrite(retroId: string) {
   return { retro, user };
 }
 
-function openDays(days: number | undefined): number {
-  const n = Math.floor(days ?? DEFAULT_OPEN_DAYS);
-  return Math.min(Math.max(n, 1), MAX_OPEN_DAYS);
-}
-
 export async function createRetro(
   projectId: string,
-  input: { title: string; format: string; columns?: string[]; sprintId?: string | null; openDays?: number }
+  input: { title: string; format: string; columns?: string[]; sprintId?: string | null; openHours?: number }
 ): Promise<{ id: string }> {
   const user = await requireModuleWrite(projectId, "DELIVERY");
   const format = RETRO_FORMAT_BY_KEY[input.format];
@@ -51,7 +47,7 @@ export async function createRetro(
       format: format.key,
       columns: cleanColumns(input.columns, format),
       token: randomBytes(24).toString("base64url"),
-      expiresAt: new Date(Date.now() + openDays(input.openDays) * DAY_MS),
+      expiresAt: new Date(Date.now() + clampOpenHours(input.openHours) * HOUR_MS),
       createdBy: user.name,
     },
     select: { id: true },
@@ -140,10 +136,10 @@ export async function closeRetro(retroId: string) {
   revalidateRetros(retro.projectId, retroId);
 }
 
-/** Reopens a closed or expired retro for a few more days. */
-export async function reopenRetro(retroId: string, days?: number) {
+/** Reopens a closed or expired retro for a few more hours (the default open time unless given). */
+export async function reopenRetro(retroId: string, hours?: number) {
   const { retro, user } = await loadRetroForWrite(retroId);
-  await prisma.retro.update({ where: { id: retroId }, data: { closedAt: null, summary: Prisma.DbNull, expiresAt: new Date(Date.now() + openDays(days ?? 2) * DAY_MS) } });
+  await prisma.retro.update({ where: { id: retroId }, data: { closedAt: null, summary: Prisma.DbNull, expiresAt: new Date(Date.now() + clampOpenHours(hours ?? DEFAULT_OPEN_HOURS) * HOUR_MS) } });
   await writeAudit({ actor: user, projectId: retro.projectId, action: "update", entityType: "Retro", entityId: retroId, summary: `Reopened retro "${retro.title}"` });
   revalidateRetros(retro.projectId, retroId);
 }

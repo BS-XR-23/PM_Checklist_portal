@@ -5,7 +5,7 @@ import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { SubNav } from "@/components/ui/sub-nav";
 import { PageGuide } from "@/components/ui/page-guide";
 import { IconUsers } from "@/components/layout/icons";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, SYSTEM_ACTOR_EMAIL } from "@/lib/constants";
 import { AddMemberForm } from "./add-member-form";
 import { MemberCard } from "./member-card";
 
@@ -22,7 +22,7 @@ export default async function TeamPage({ params }: { params: { projectId: string
   const canEdit = user.role === "ADMIN";
 
   const subNavOptions = [
-    { href: "/team", label: "Access" },
+    { href: "/team", label: "Portal access" },
     ...(canViewResourcing(user.role) ? [{ href: "/resourcing", label: "Engagement" }] : []),
   ];
 
@@ -31,6 +31,21 @@ export default async function TeamPage({ params }: { params: { projectId: string
     include: { user: true, permissions: true },
     orderBy: { createdAt: "asc" },
   });
+  // The accounts that can still be given access: active, project-scoped
+  // (Super Admin, Admin and Management already see every project), and not
+  // already on this project. Only what the picker shows goes to the browser.
+  const addableAccounts = canEdit
+    ? await prisma.user.findMany({
+        where: {
+          isActive: true,
+          role: { in: ["PM", "CLIENT", "LIMITED"] },
+          email: { not: SYSTEM_ACTOR_EMAIL },
+          id: { notIn: memberships.map((m) => m.userId) },
+        },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, email: true, role: true },
+      })
+    : [];
 
   const counts = (["PM", "CLIENT", "LIMITED"] as const)
     .map((r) => ({ r, n: memberships.filter((m) => m.role === r).length }))
@@ -61,7 +76,7 @@ export default async function TeamPage({ params }: { params: { projectId: string
         />
       )}
 
-      {canEdit && <AddMemberForm projectId={params.projectId} />}
+      {canEdit && <AddMemberForm projectId={params.projectId} accounts={addableAccounts} />}
 
       {memberships.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">

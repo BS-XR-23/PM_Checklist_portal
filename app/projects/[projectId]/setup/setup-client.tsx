@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { OWNER_ROLES, OWNER_ROLE_LABELS, PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
-import { copyFromProjectAction, fillScheduleAction, previewDetailsChange, saveProjectDetails, setKeyPersonAction, type DetailsInput } from "./setup-actions";
+import { fillScheduleAction, previewDetailsChange, saveProjectDetails, setKeyPersonAction, type DetailsInput } from "./setup-actions";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -21,8 +21,6 @@ export function SetupClient({
   keyPeople,
   gaps,
   naCount,
-  sources,
-  copyParts,
 }: {
   projectId: string;
   details: DetailsInput;
@@ -30,15 +28,12 @@ export function SetupClient({
   keyPeople: Record<string, string | null>;
   gaps: { undated: number; unowned: number };
   naCount: number;
-  sources: { id: string; name: string; client: string | null }[];
-  copyParts: { key: string; label: string }[];
 }) {
   return (
     <div className="space-y-6">
       <DetailsCard projectId={projectId} initial={details} />
       <KeyPeopleCard projectId={projectId} people={people} initial={keyPeople} />
       <ScheduleCard projectId={projectId} gaps={gaps} naCount={naCount} hasDates={!!details.startDate || !!details.endDate} />
-      <CopyCard projectId={projectId} sources={sources} parts={copyParts} />
     </div>
   );
 }
@@ -197,6 +192,14 @@ function KeyPeopleCard({ projectId, people, initial }: { projectId: string; peop
           Each checklist item has a default owner role. Picking someone here adds them to the team and gives them that role&apos;s open items that are
           unassigned or still with the previous person. Items you reassigned by hand keep their owner.
         </p>
+        <p className="mt-1 text-xs text-slate-500">
+          The lists show People only (everyone designated to work on projects, with or without a portal account). Not in the list? A Super Admin
+          adds them in{" "}
+          <a href="/admin/people" className="font-medium text-blue-600 hover:underline">
+            People
+          </a>
+          .
+        </p>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {OWNER_ROLES.map((role) => (
@@ -265,72 +268,6 @@ function ScheduleCard({ projectId, gaps, naCount, hasDates }: { projectId: strin
           {pending ? "Filling…" : "Fill empty dates and owners"}
         </button>
         {message && <p className="text-sm text-emerald-700">{message}</p>}
-      </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-    </section>
-  );
-}
-
-function CopyCard({ projectId, sources, parts }: { projectId: string; sources: { id: string; name: string; client: string | null }[]; parts: { key: string; label: string }[] }) {
-  const [sourceId, setSourceId] = useState("");
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  return (
-    <section className={card}>
-      <div>
-        <h2 className="text-base font-semibold text-slate-900">Start from a past project</h2>
-        <p className="text-sm text-slate-500">
-          Copies into this project only where it&apos;s still empty, without dates, progress, owners, invoices or sign-offs.
-        </p>
-      </div>
-      <div>
-        <label className={labelClass}>Copy from</label>
-        <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className={inputClass}>
-          <option value="">Choose a project</option>
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-              {s.client ? ` — ${s.client}` : ""}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1.5">
-        {parts.map((p) => (
-          <label key={p.key} className="flex items-start gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={chosen.includes(p.key)}
-              onChange={(e) => setChosen((c) => (e.target.checked ? [...c, p.key] : c.filter((x) => x !== p.key)))}
-              className="mt-0.5"
-            />
-            {p.label}
-          </label>
-        ))}
-      </div>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          disabled={pending || !sourceId || chosen.length === 0}
-          onClick={() =>
-            startTransition(async () => {
-              setError(null);
-              try {
-                const results = await copyFromProjectAction(projectId, sourceId, chosen);
-                setMessage(results.map((r) => (r.skipped ? `${r.part}: skipped, ${r.skipped}` : `${r.part}: ${r.copied} copied`)).join(" · "));
-              } catch (e) {
-                setError(errText(e));
-              }
-            })
-          }
-          className={primary}
-        >
-          {pending ? "Copying…" : "Copy"}
-        </button>
-        {message && <p className="text-sm text-slate-700">{message}</p>}
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
     </section>

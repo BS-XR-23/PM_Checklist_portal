@@ -5,6 +5,7 @@ import { getModuleAccess, requireModuleAccess, requireUser } from "@/lib/rbac";
 import { appBaseUrl } from "@/lib/email";
 import { canViewRetros, isRetroOpen, isRetroSummary, RETRO_FORMAT_BY_KEY } from "@/lib/retro";
 import { fmtDate } from "@/lib/status-report";
+import { LocalDateTime } from "@/components/ui/local-date-time";
 import { RetroBoard } from "./retro-board";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,15 @@ export default async function RetroPage({ params }: { params: { projectId: strin
         <p className="text-sm text-slate-500">
           {RETRO_FORMAT_BY_KEY[retro.format]?.label ?? retro.format}
           {retro.sprint ? ` · ${retro.sprint.name}` : ""} · made {fmtDate(retro.createdAt.toISOString())} by {retro.createdBy} ·{" "}
-          {retro.closedAt ? `closed ${fmtDate(retro.closedAt.toISOString())}` : open ? `open until ${fmtDate(retro.expiresAt.toISOString())}` : "link expired"}
+          {retro.closedAt ? (
+            `closed ${fmtDate(retro.closedAt.toISOString())}`
+          ) : open ? (
+            <>
+              link open until <LocalDateTime value={retro.expiresAt.toISOString()} />
+            </>
+          ) : (
+            "link expired"
+          )}
         </p>
       </div>
 
