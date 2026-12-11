@@ -79,8 +79,30 @@ const getMembership = cache(async (userId: string, projectId: string): Promise<M
     include: { permissions: true },
   });
   if (!membership) return null;
+  // Access from the staffing plan lasts only while one of the person's rows
+  // on this project hasn't ended — checked here on every request, so it
+  // never outlives the dates even before the daily clean-up removes the row.
+  if (membership.viaStaffing) {
+    const today = new Date(new Date().setHours(0, 0, 0, 0));
+    const live = await prisma.projectEngagement.findFirst({
+      where: { projectId, person: { userId }, OR: [{ endDate: null }, { endDate: { gte: today } }] },
+      select: { id: true },
+    });
+    if (!live) return null;
+  }
   return { role: membership.role, permissions: membership.permissions };
 });
+
+/**
+ * Is the current user this project's PM (or a Super Admin)? A global PM can
+ * also be on other projects as a Team member through the staffing plan; only
+ * a PM membership makes them that project's PM.
+ */
+export async function isProjectPm(user: CurrentUser, projectId: string): Promise<boolean> {
+  if (user.role === "ADMIN") return true;
+  if (user.role !== "PM") return false;
+  return (await getMembership(user.id, projectId))?.role === "PM";
+}
 
 /** For layouts/pages: 404s (never a "you're not allowed" page — existence isn't revealed) if the user can't enter this project at all. */
 export async function requireProjectAccess(projectId: string): Promise<CurrentUser> {

@@ -33,8 +33,9 @@ export default async function MyProjectsPage() {
       })
     : [];
   const { rows } = buildPortfolioData(projects);
-  // Overseeing a project doesn't by itself give portal access to it: that still
-  // comes from the role (Admin/TPM/Management) or a membership on the project.
+  // Portal access comes from the role (Admin/TPM/Management) or a membership,
+  // which the staffing plan gives Team member and PM accounts
+  // (lib/staffing-access.ts) — not Guest accounts.
   const myMemberships = projects.length
     ? await prisma.projectMembership.findMany({ where: { userId: user.id, projectId: { in: projects.map((p) => p.id) } }, include: { permissions: { select: { module: true, access: true } } } })
     : [];
@@ -91,7 +92,7 @@ export default async function MyProjectsPage() {
                               {r.name}
                             </Link>
                           ) : (
-                            <span className="font-medium text-slate-900" title="You don't have portal access to this project yet. A Super Admin can give it on the project's Team › Portal access.">
+                            <span className="font-medium text-slate-900" title="You don't have portal access to this project. The staffing plan gives it to Team member and PM accounts; a Super Admin can change your account type on Portal accounts.">
                               {r.name}
                             </span>
                           )}

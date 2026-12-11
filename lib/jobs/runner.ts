@@ -1,3 +1,4 @@
+import { syncAllStaffingAccess } from "@/lib/staffing-access";
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -72,6 +73,13 @@ export const JOBS: JobDefinition[] = [
     description: "Logs finished Outlook meetings named after the project and a ceremony (\"Sprint review – Project\") on the matching recurring checklist item.",
     schedule: { everyMinutes: 60 },
     run: () => runMeetingSyncs(),
+  },
+  {
+    name: "staffing-access",
+    label: "Access from staffing plans",
+    description: "Ends portal access whose staffing dates have passed and gives it to Team member and PM accounts newly on a staffing plan. Access is also checked against the dates on every request.",
+    schedule: { hour: 0, minute: 30 },
+    run: () => syncAllStaffingAccess(),
   },
   {
     name: "integration-log-cleanup",

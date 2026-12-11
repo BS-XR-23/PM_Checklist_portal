@@ -26,7 +26,7 @@ export function computeProjectAccess(userRole: Role, membership: MembershipLike)
   // read-only, same blanket rule as TPM
   // (that table is organizational bookkeeping only, never consulted here).
   if (userRole === "ADMIN" || userRole === "TPM" || userRole === "PROGRAM_MANAGER") return true;
-  // PM / CLIENT / LIMITED: only via an explicit membership row
+  // PM / TEAM_MEMBER / CLIENT / LIMITED: only via an explicit membership row
   return membership != null;
 }
 
@@ -46,7 +46,7 @@ export function computeModuleAccess(userRole: Role, membership: MembershipLike, 
   // explicit per-module rows it has, normally none).
   if (membership.role === "PM") return userRole === "PM" ? "WRITE" : (membership.permissions.find((p) => p.module === module)?.access ?? "NONE");
 
-  // CLIENT / LIMITED: explicit per-module override only, secure-by-default.
+  // TEAM_MEMBER / CLIENT / LIMITED: explicit per-module rows only, secure-by-default.
   const perm = membership.permissions.find((p) => p.module === module);
   return perm?.access ?? "NONE";
 }
@@ -98,6 +98,27 @@ export const ALL_MODULES: ModuleName[] = [
  */
 export const DEFAULT_LIMITED_PERMISSIONS: { module: ModuleName; access: AccessLevel }[] = ALL_MODULES.map((module) => ({ module, access: "READ_LIMITED" }));
 
+/** The checklist modules: the only modules a staffing role's write access can cover. */
+export const CHECKLIST_MODULES: ModuleName[] = ["PM_CHECKLIST", "DELIVERY_QA_CHECKLIST", "DEVOPS_CHECKLIST", "CREATIVE_XR_CHECKLIST", "DEV_CHECKLIST"];
+
+// What a lead needs to follow a project: dashboard, delivery, checklists,
+// risks, releases and UAT. No money (Milestones & Payments), PM Plan, change
+// requests, dependencies, decisions or action items.
+const STAFFING_READ_MODULES: ModuleName[] = ["DASHBOARD", "DELIVERY", ...CHECKLIST_MODULES, "RISK_REGISTER", "RELEASE", "UAT"];
+
+/**
+ * The module access a staffing-plan membership gets (lib/staffing-access.ts):
+ * Read Full on what a lead needs, Write on the checklists their roles own
+ * items in, nothing elsewhere.
+ */
+export function staffingPermissions(writeChecklists: ModuleName[]): { module: ModuleName; access: AccessLevel }[] {
+  const write = new Set(writeChecklists.filter((m) => CHECKLIST_MODULES.includes(m)));
+  return ALL_MODULES.map((module) => ({
+    module,
+    access: write.has(module) ? "WRITE" : STAFFING_READ_MODULES.includes(module) ? "READ_FULL" : "NONE",
+  }));
+}
+
 export type AccessPreset = {
   key: string;
   label: string;
@@ -106,7 +127,7 @@ export type AccessPreset = {
 };
 
 /**
- * One-click starting points for a CLIENT/LIMITED member's module grid on
+ * One-click starting points for a Client/Guest/Team member's module grid on
  * the Team tab — still freely editable per-module afterward, this just
  * saves setting every dropdown by hand for the common cases.
  */

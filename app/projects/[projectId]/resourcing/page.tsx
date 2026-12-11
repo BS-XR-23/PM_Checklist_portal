@@ -22,15 +22,17 @@ export default async function StaffingPlanPage({ params }: { params: { projectId
   await requireProjectAccess(projectId);
   if (!canViewResourcing(user.role)) redirect(`/projects/${projectId}/dashboard`);
 
-  const canSeeTeamTab = user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER" || user.role === "PM";
+  const membership =
+    user.role === "PM" ? await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } }) : null;
+  // Same as the Team page: a PM who is only a Team member here doesn't manage it.
+  const isPm = user.role === "ADMIN" || (user.role === "PM" && membership?.role === "PM");
+  const canSeeTeamTab = user.role === "TPM" || user.role === "PROGRAM_MANAGER" || isPm;
   const subNavOptions = [
     ...(canSeeTeamTab ? [{ href: "/team", label: "Portal access" }] : []),
     { href: "/resourcing", label: "Staffing plan" },
   ];
 
-  const membership =
-    user.role === "PM" ? await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } }) : null;
-  const canEdit = user.role === "ADMIN" || (user.role === "PM" && membership?.role === "PM");
+  const canEdit = isPm;
 
   const [project, engagements, roles, people, ownedItems, holders] = await Promise.all([
     prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { projectType: true } }),

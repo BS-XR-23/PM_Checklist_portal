@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { InlineSelect, InlineDate } from "@/components/ui/inline-edit";
 import { avatarColorFromString } from "@/lib/colors";
 import { formatDate, initials } from "@/lib/format";
-import { addRolesForTypeAction, addStaffingRow, removeStaffingRow, updateStaffingRow } from "./resourcing-actions";
+import { addRolesForTypeAction, addStaffingRow, removeStaffingRow, updateStaffingRow, type StaffingResult } from "./resourcing-actions";
 
 export type StaffingRow = {
   id: string;
@@ -28,7 +28,15 @@ type Person = { id: string; name: string; title: string | null };
 
 const field = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
-const movedText = (n: number) => (n ? `${n} open checklist item${n === 1 ? "" : "s"} moved to the role's owner.` : null);
+/** "3 open checklist items moved to the role's owner. Gave Ana portal access." — or null when nothing else changed. */
+const changeText = (r: StaffingResult) => {
+  const parts = [
+    r.moved ? `${r.moved} open checklist item${r.moved === 1 ? "" : "s"} moved to the role's owner.` : null,
+    r.access.given.length ? `Gave ${r.access.given.join(", ")} portal access to this project.` : null,
+    r.access.ended.length ? `Ended portal access for ${r.access.ended.join(", ")}.` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : null;
+};
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 export function StaffingPlan({
@@ -162,7 +170,7 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
             setPersonId("");
             setStartDate("");
             setEndDate("");
-            onDone(movedText(r.moved));
+            onDone(changeText(r));
           } catch (err) {
             setError(errText(err));
           }
@@ -257,7 +265,7 @@ function Row({
   const [error, setError] = useState<string | null>(null);
   const save = async (input: Parameters<typeof updateStaffingRow>[2]) => {
     const r = await updateStaffingRow(row.id, projectId, input);
-    onDone(movedText(r.moved));
+    onDone(changeText(r));
   };
   // A retired role or an old free-text role still has to show as the current value.
   const roleIds = row.roleId && !roles.some((r) => r.id === row.roleId) ? [row.roleId, ...roles.map((r) => r.id)] : ["", ...roles.map((r) => r.id)];
@@ -344,7 +352,7 @@ function Row({
                 startTransition(async () => {
                   try {
                     const r = await removeStaffingRow(row.id, projectId);
-                    onDone(movedText(r.moved));
+                    onDone(changeText(r));
                   } catch (e) {
                     setError(errText(e));
                   }

@@ -9,7 +9,7 @@ export type ExistingAccount = { id: string; isActive: boolean; microsoftOid: str
 export type SignInDecision =
   | { action: "refuse"; reason: string }
   | { action: "link"; userId: string; setOid: boolean }
-  | { action: "create"; email: string; name: string; role: "LIMITED" | "PM" };
+  | { action: "create"; email: string; name: string; role: "LIMITED" | "TEAM_MEMBER" | "PM" };
 
 /** The email to match on: the token's email claim, else the sign-in name (UPN). */
 export function profileEmail(claims: Record<string, unknown>): string | null {
@@ -53,6 +53,7 @@ export function decideMicrosoftSignIn(
     }
     return { action: "link", userId: existing.id, setOid: !existing.microsoftOid && !!profile.oid };
   }
-  const role = settings.defaultRole?.trim().toUpperCase() === "PM" ? "PM" : "LIMITED";
+  const wanted = settings.defaultRole?.trim().toUpperCase();
+  const role = wanted === "PM" ? "PM" : wanted === "TEAM_MEMBER" ? "TEAM_MEMBER" : "LIMITED";
   return { action: "create", email: profile.email, name: profile.name?.trim() || profile.email.split("@")[0], role };
 }

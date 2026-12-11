@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireUser, requireProjectAccess } from "@/lib/rbac";
+import { isProjectPm, requireUser, requireProjectAccess } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { SubNav } from "@/components/ui/sub-nav";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -14,7 +14,8 @@ export default async function TeamPage({ params }: { params: { projectId: string
   await requireProjectAccess(params.projectId);
 
   // Admin edits; TPM, Program Manager, and the project's own PM can see who has access.
-  if (user.role !== "ADMIN" && user.role !== "TPM" && user.role !== "PROGRAM_MANAGER" && user.role !== "PM") {
+  const isPm = await isProjectPm(user, params.projectId);
+  if (user.role !== "TPM" && user.role !== "PROGRAM_MANAGER" && !isPm) {
     // 404 like every other RBAC denial (existence isn't revealed) — a throw
     // here surfaced as a 500 for Guest/Management.
     notFound();
@@ -38,7 +39,7 @@ export default async function TeamPage({ params }: { params: { projectId: string
     ? await prisma.user.findMany({
         where: {
           isActive: true,
-          role: { in: ["PM", "CLIENT", "LIMITED"] },
+          role: { in: ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"] },
           email: { not: SYSTEM_ACTOR_EMAIL },
           id: { notIn: memberships.map((m) => m.userId) },
         },
@@ -47,7 +48,7 @@ export default async function TeamPage({ params }: { params: { projectId: string
       })
     : [];
 
-  const counts = (["PM", "CLIENT", "LIMITED"] as const)
+  const counts = (["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"] as const)
     .map((r) => ({ r, n: memberships.filter((m) => m.role === r).length }))
     .filter((c) => c.n > 0)
     .map((c) => `${c.n} ${ROLE_LABELS[c.r]}${c.n > 1 ? "s" : ""}`);
@@ -59,18 +60,19 @@ export default async function TeamPage({ params }: { params: { projectId: string
         <h2 className="text-base font-semibold text-slate-900">Who can open this project</h2>
         <p className="text-sm text-slate-500">
           Portal accounts given access to this project, and which areas each one sees. Super Admin, Admin and Management already see every
-          project and don&apos;t need to be added here.
+          project and don&apos;t need to be added here. Team member and PM accounts on the staffing plan get access from it automatically.
           {memberships.length > 0 && <span className="text-slate-700"> {memberships.length} added: {counts.join(", ")}.</span>}
         </p>
       </div>
 
-      {canEdit && (
+      {(canEdit || isPm) && (
         <PageGuide
           id="team-access"
           title="How access works"
           points={[
             <>A <strong>PM</strong> sees and edits every area except the Budget Tracker — there&apos;s nothing to set per area.</>,
-            <>A <strong>Client</strong> or <strong>Guest</strong> is set per area: <strong>No Access</strong> hides it, <strong>Read Limited</strong> shows it without sensitive detail (rates and costs, internal notes), <strong>Read Full</strong> shows everything read-only, <strong>Write</strong> allows editing.</>,
+            <>A <strong>Team member</strong>, <strong>Client</strong> or <strong>Guest</strong> is set per area: <strong>No Access</strong> hides it, <strong>Read Limited</strong> shows it without sensitive detail (rates and costs, internal notes), <strong>Read Full</strong> shows everything read-only, <strong>Write</strong> allows editing.</>,
+            <>Someone with a Team member or PM account who is on the <strong>staffing plan</strong> gets access from it: read-only on the dashboard, delivery, checklists, risks, releases and UAT, and editing on the checklists their roles own. It ends with their dates there. The project&apos;s PM can change a Team member&apos;s areas; <strong>Reset</strong> goes back to what their roles give.</>,
             <>A new Client starts locked down; a new Guest starts at Read Limited everywhere. Use a preset to set every area at once, then adjust single areas.</>,
           ]}
         />
@@ -90,11 +92,15 @@ export default async function TeamPage({ params }: { params: { projectId: string
               key={m.id}
               projectId={params.projectId}
               canEdit={canEdit}
+              canTune={canEdit || (isPm && m.role === "TEAM_MEMBER")}
               membership={{
                 id: m.id,
                 role: m.role,
                 userName: m.user.name,
                 userEmail: m.user.email,
+                viaStaffing: m.viaStaffing,
+                accessCustomized: m.accessCustomized,
+                statusReportCopy: m.statusReportCopy,
                 permissions: m.permissions.map((p) => ({ module: p.module, access: p.access })),
               }}
             />

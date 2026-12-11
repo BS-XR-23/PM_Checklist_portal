@@ -98,6 +98,7 @@ describe("Microsoft sign-in", () => {
     expect(decideMicrosoftSignIn(profile, null, settings)).toEqual({ action: "create", email: "rina@brainstation-23.com", name: "Rina Das", role: "LIMITED" });
     expect(decideMicrosoftSignIn({ ...profile, name: null }, null, { ...settings, defaultRole: "pm" })).toEqual({ action: "create", email: "rina@brainstation-23.com", name: "rina", role: "PM" });
     expect(decideMicrosoftSignIn(profile, null, { ...settings, defaultRole: "ADMIN" })).toMatchObject({ role: "LIMITED" });
+    expect(decideMicrosoftSignIn(profile, null, { ...settings, defaultRole: "team_member" })).toMatchObject({ role: "TEAM_MEMBER" });
   });
   it("links an existing account by email, once", () => {
     expect(decideMicrosoftSignIn(profile, { id: "u1", isActive: true, microsoftOid: null, role: "PM" }, settings)).toEqual({ action: "link", userId: "u1", setOid: true });

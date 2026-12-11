@@ -149,13 +149,18 @@ export async function generateStatusReport(input: {
   return { id: row.id, fileName: reportFileName(data.project.name, data.period.end), docx, data };
 }
 
-/** Emails a stored report to the project's PMs, as an attachment. Returns how many emails went out. */
+/** Emails a stored report to the project's PMs and the Team members set to get a copy, as an attachment. Returns how many emails went out. */
 export async function emailStatusReport(report: { id: string; fileName: string; docx: Buffer; data: StatusReportData }, projectId: string): Promise<number> {
   if (!isEmailConfigured()) return 0;
-  const recipients = await prisma.projectMembership.findMany({
-    where: { projectId, role: "PM", user: { isActive: true } },
-    select: { user: { select: { email: true } } },
+  const today = new Date(new Date().setHours(0, 0, 0, 0));
+  const members = await prisma.projectMembership.findMany({
+    where: { projectId, user: { isActive: true }, OR: [{ role: "PM" }, { role: "TEAM_MEMBER", statusReportCopy: true }] },
+    select: { viaStaffing: true, user: { select: { email: true, person: { select: { engagements: { where: { projectId }, select: { endDate: true } } } } } } },
   });
+  // Staffing-plan access only counts while one of their rows here hasn't ended (as in lib/rbac.ts).
+  const recipients = members.filter(
+    (m) => !m.viaStaffing || (m.user.person?.engagements ?? []).some((e) => !e.endDate || e.endDate >= today)
+  );
   let sent = 0;
   for (const r of recipients) {
     const mail = statusReportEmail({ data: report.data, href: `${appBaseUrl()}/projects/${projectId}/reports`, baseUrl: appBaseUrl() });

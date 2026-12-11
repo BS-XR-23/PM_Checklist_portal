@@ -16,6 +16,10 @@ enum Role {
   CLIENT
   PM
   LIMITED
+  // BS23 staff who aren't PMs (leads, developers, designers). Unlike Guest,
+  // being on a project's staffing plan gives them access to it
+  // (lib/staffing-access.ts).
+  TEAM_MEMBER
 }
 
 enum ModuleName {
@@ -145,13 +149,22 @@ model Project {
 /// roles — ADMIN/TPM/PROGRAM_MANAGER get their scope from their global Role alone
 /// and don't need a row here.
 model ProjectMembership {
-  id        String   @id @default(cuid())
-  userId    String
-  projectId String
-  role      Role
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  id               String   @id @default(cuid())
+  userId           String
+  projectId        String
+  role             Role
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+  // Made by the staffing plan (lib/staffing-access.ts), not by hand: it ends
+  // when the person's last staffing row on the project ends, and is checked
+  // against those dates on every request (lib/rbac.ts getMembership).
+  viaStaffing      Boolean  @default(false)
+  // Someone changed this staffing membership's module access by hand, so a
+  // staffing change no longer resets it to the defaults for their roles.
+  accessCustomized Boolean  @default(false)
+  // Also emailed the weekly status report (PMs always are).
+  statusReportCopy Boolean  @default(false)
 
   permissions ModulePermission[]
 

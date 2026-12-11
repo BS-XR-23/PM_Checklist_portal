@@ -12,7 +12,7 @@
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireModuleWrite, writeAudit, type CurrentUser } from "@/lib/rbac";
+import { isProjectPm, requireModuleWrite, writeAudit, type CurrentUser } from "@/lib/rbac";
 import { appBaseUrl } from "@/lib/email";
 import { normalizeBaseUrl, readJiraConfig, readMicrosoftConfig, tokenHint, type JiraConfig } from "@/lib/integrations/core";
 import { encryptSecret, newToken } from "@/lib/integrations/secrets";
@@ -25,7 +25,7 @@ export type ActionResult = { ok: boolean; message: string; secret?: string };
 
 async function requireIntegrationAdmin(projectId: string): Promise<CurrentUser> {
   const user = await requireModuleWrite(projectId, "PM_CHECKLIST");
-  if (user.role !== "ADMIN" && user.role !== "PM") throw new Error("Only the project's PM or a Super Admin can change integrations.");
+  if (!(await isProjectPm(user, projectId))) throw new Error("Only the project's PM or a Super Admin can change integrations.");
   return user;
 }
 

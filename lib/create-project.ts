@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_STAKEHOLDER_ROWS, DEFAULT_COMMS_ROWS, DEFAULT_RACI_ROWS } from "@/lib/seed-data";
 import { computePlannedDate, effectiveOwner, isProjectType, profileNaNote, type KeyPeople } from "@/lib/schedule";
+import { syncStaffingAccess } from "@/lib/staffing-access";
 import { addRolesForProjectType } from "@/lib/staffing";
 
 /**
@@ -91,6 +92,8 @@ export async function createProject(input: {
         });
       }
       await addRolesForProjectType(project.id, projectType, tx);
+      // Team member and PM accounts on the plan get the project (lib/staffing-access.ts).
+      await syncStaffingAccess(project.id, tx);
 
       const pmPlanId = randomUUID();
       await tx.pMPlan.create({ data: { id: pmPlanId, projectId: project.id } });
