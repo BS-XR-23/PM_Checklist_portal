@@ -1,0 +1,168 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { deleteProjectReport, generateCpiReportAction, generateSprintReportAction, generateUatReportAction } from "./report-actions";
+
+const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
+const labelClass = "block text-xs font-medium text-slate-600 mb-1";
+const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
+
+type Result = { text: string; href?: string } | null;
+
+function useMaker(projectId: string) {
+  const [message, setMessage] = useState<Result>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const run = (make: () => Promise<{ id: string }>, after?: () => void) =>
+    startTransition(async () => {
+      setError(null);
+      setMessage(null);
+      try {
+        const r = await make();
+        after?.();
+        setMessage({ text: "Report ready.", href: `/api/projects/${projectId}/project-reports/${r.id}` });
+      } catch (e) {
+        setError(errText(e));
+      }
+    });
+  return { message, error, pending, run };
+}
+
+function Outcome({ message, error }: { message: Result; error: string | null }) {
+  return (
+    <>
+      {message && (
+        <p className="text-sm text-emerald-700">
+          {message.text}{" "}
+          {message.href && (
+            <a href={message.href} className="font-medium underline">
+              Download
+            </a>
+          )}
+        </p>
+      )}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+    </>
+  );
+}
+
+export type SprintOption = { id: string; name: string; state: "Draft" | "Open" | "Closed" };
+
+export function SprintReportForm({ projectId, sprints, defaultSprintId }: { projectId: string; sprints: SprintOption[]; defaultSprintId: string }) {
+  const [sprintId, setSprintId] = useState(defaultSprintId);
+  const [pmNote, setPmNote] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [meetingLink, setMeetingLink] = useState("");
+  const { message, error, pending, run } = useMaker(projectId);
+  const chosen = sprints.find((s) => s.id === sprintId);
+
+  return (
+    <div className="space-y-4">
+      <label className="block max-w-sm">
+        <span className={labelClass}>Sprint</span>
+        <select className={inputClass} value={sprintId} onChange={(e) => setSprintId(e.target.value)}>
+          {sprints.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} ({s.state.toLowerCase()})
+            </option>
+          ))}
+        </select>
+      </label>
+      {chosen?.state === "Draft" && <p className="text-xs text-slate-500">This sprint hasn&apos;t started, so the report is its plan only.</p>}
+      <label className="block">
+        <span className={labelClass}>Your note (optional, follows the review summary)</span>
+        <textarea className={`${inputClass} min-h-[72px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className={labelClass}>Client feedback (optional)</span>
+          <textarea className={`${inputClass} min-h-[72px]`} value={feedback} maxLength={3000} onChange={(e) => setFeedback(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Sprint review meeting link (optional)</span>
+          <input className={inputClass} value={meetingLink} maxLength={500} placeholder="https://…" onChange={(e) => setMeetingLink(e.target.value)} />
+        </label>
+      </div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className={primary}
+          disabled={pending || !sprintId}
+          onClick={() =>
+            run(
+              () => generateSprintReportAction(projectId, { sprintId, pmNote, feedback, meetingLink }),
+              () => {
+                setPmNote("");
+                setFeedback("");
+                setMeetingLink("");
+              }
+            )
+          }
+        >
+          {pending ? "Making the report…" : "Make sprint report"}
+        </button>
+        <Outcome message={message} error={error} />
+      </div>
+    </div>
+  );
+}
+
+export function UatReportForm({ projectId, releases }: { projectId: string; releases: { id: string; label: string }[] }) {
+  const [releaseId, setReleaseId] = useState("");
+  const { message, error, pending, run } = useMaker(projectId);
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="block w-full max-w-sm">
+        <span className={labelClass}>Scope</span>
+        <select className={inputClass} value={releaseId} onChange={(e) => setReleaseId(e.target.value)}>
+          <option value="">All releases</option>
+          {releases.map((r) => (
+            <option key={r.id} value={r.id}>
+              Release {r.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="button" className={primary} disabled={pending} onClick={() => run(() => generateUatReportAction(projectId, { releaseId: releaseId || null }))}>
+        {pending ? "Making the report…" : "Make UAT report"}
+      </button>
+      <Outcome message={message} error={error} />
+    </div>
+  );
+}
+
+export function CpiReportButton({ projectId }: { projectId: string }) {
+  const { message, error, pending, run } = useMaker(projectId);
+  return (
+    <div className="flex items-center gap-3">
+      <button type="button" className={primary} disabled={pending} onClick={() => run(() => generateCpiReportAction(projectId))}>
+        {pending ? "Making the report…" : "Make CPI report"}
+      </button>
+      <Outcome message={message} error={error} />
+    </div>
+  );
+}
+
+export function DeleteProjectReportButton({ reportId }: { reportId: string }) {
+  const [pending, startTransition] = useTransition();
+  return (
+    <button
+      type="button"
+      className="ml-3 text-sm text-slate-400 hover:text-red-600 disabled:opacity-50"
+      disabled={pending}
+      onClick={() => {
+        if (!confirm("Delete this report?")) return;
+        startTransition(async () => {
+          try {
+            await deleteProjectReport(reportId);
+          } catch (e) {
+            alert(errText(e));
+          }
+        });
+      }}
+    >
+      {pending ? "Deleting…" : "Delete"}
+    </button>
+  );
+}

@@ -137,6 +137,7 @@ model Project {
   uatCases        UatCase[]
   uatDefects      UatDefect[]
   notifications   Notification[]
+  projectReports  ProjectReport[]
   statusReports   StatusReport[]
   retros          Retro[]
   evidenceFiles   EvidenceFile[]
@@ -519,6 +520,8 @@ model Sprint {
   startDate DateTime
   endDate   DateTime
   createdAt DateTime @default(now())
+  // What the sprint sets out to do — leads the sprint report (lib/sprint-report.ts).
+  goal      String?
 
   startedAt            DateTime?
   closedAt             DateTime?
@@ -1158,6 +1161,27 @@ model JobRun {
 /// `data` is the snapshot the document was built from, so a report never
 /// changes after the fact; `docx` holds the file itself (a few KB) — no
 /// separate file store needed.
+// A sprint, UAT or CPI report (next-release plan, step D): a snapshot of the
+// figures when it was made. The file is built from `data` when someone
+// downloads it (lib/project-reports.ts), so what it shows can depend on who
+// downloads it — competency multipliers only ever go to a Super Admin.
+model ProjectReport {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      String // "SPRINT" | "UAT" | "CPI"
+  // What it covers, for the history list: "Sprint 4", "Release 1.2", "Sprints 1–6".
+  title     String
+  sprintId  String?
+  releaseId String?
+  data      Json
+  trigger   String   @default("manual") // "manual" | "sprint-close"
+  createdBy String // display name; "PM Portal (automatic)" when made on sprint close
+  createdAt DateTime @default(now())
+
+  @@index([projectId, kind, createdAt])
+}
+
 model StatusReport {
   id          String   @id @default(cuid())
   projectId   String

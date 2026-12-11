@@ -22,6 +22,7 @@ const TYPE_STYLE: Record<string, { label: string; className: string }> = {
   MILESTONE_OVERDUE: { label: "Milestone", className: "bg-amber-50 text-amber-700" },
   DEPENDENCY_OVERDUE: { label: "Dependency", className: "bg-violet-50 text-violet-700" },
   ESCALATED: { label: "Escalated", className: "bg-red-100 text-red-800" },
+  REPORT_READY: { label: "Report", className: "bg-blue-50 text-blue-700" },
 };
 
 function when(iso: string): string {

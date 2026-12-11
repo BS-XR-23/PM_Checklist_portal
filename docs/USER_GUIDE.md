@@ -38,7 +38,7 @@ _Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar f
 25. [Quick answers to "why can't I see X?"](#25-quick-answers-to-why-cant-i-see-x)
 26. [Setup tab](#26-setup-tab)
 27. [Alerts, email digest and calendar](#27-alerts-email-digest-and-calendar)
-28. [Status reports](#28-status-reports)
+28. [Reports: status, sprint, UAT and CPI](#28-reports-status-sprint-uat-and-cpi)
 29. [Sprint retros](#29-sprint-retros)
 30. [What the portal does by itself](#30-what-the-portal-does-by-itself)
 31. [Entering data faster](#31-entering-data-faster)
@@ -456,6 +456,10 @@ them to another sprint or accept them as spillover. A task that leaves an
 open sprint keeps its contribution to that sprint. Each sprint shows PV, EV,
 AV, **SPI** and **Effort Index**; per-person allocation and Jira hours are
 reference only. Sprint Playbook and Excel export are on this tab.
+
+**Goal:** each sprint has a one-line goal (up to 500 characters) in its
+header, editable by anyone who can edit Delivery, even after the sprint
+closes. The sprint report leads with it (section 28).
 
 **Renaming:** a PM renames a sprint while it's Draft or Open (Sprint
 settings). Admin and Super Admin can rename any sprint, including a closed
@@ -915,11 +919,19 @@ proportion (never below a quarter) so the order of stages still fits.
 - Email needs the server's SMTP settings (Admin → Jobs & Email says whether
   it's on). Without them, alerts still appear in the portal.
 
-## 28. Status reports
+## 28. Reports: status, sprint, UAT and CPI
 
-**Reports** tab on each project. Super Admin, Admin, Management and the PM can
-open it. Clients and guests can't, because a report is a draft until the PM
-sends it.
+**Reports** tab on each project. Super Admin, Admin, Management and the
+project's PM can open it. Clients, guests and Team members can't, and neither
+can a PM who is only staffed on the project as a Team member: a report is a
+draft until the project's PM reads it through and sends it. Nothing is sent to
+the client from the portal.
+
+Each report keeps the figures it was made from, so a past report doesn't
+change as the project moves on. The project's PM or a Super Admin makes and
+deletes reports; everyone who can open the tab can download them.
+
+### Status report
 
 - **Make report**:
   - pick the period (the last 7 days by default) and, optionally, add your
@@ -939,6 +951,60 @@ sends it.
   "weekly status report" cadence item.
 - Download any past report from the list. The PM or a Super Admin can delete
   one; the evidence entry stays.
+
+### Sprint report
+
+For the client and the team: one Word document per sprint, in the BS23 house
+layout. It has the sprint's dates, goal and who prepared it, then:
+
+- **Sprint Review Summary**: what the sprint set out to do (its goal), how
+  many work items and story points were completed, what carries over and
+  what's next, written by the portal from the numbers. Your note, if you add
+  one, follows it.
+- **Completed Sprint Tasks** (at 100%, the 0/100 rule) and **Carry-Over
+  Tasks**, with the sprint each one moved to and how far along it is.
+- **Velocity**: tasks planned, completed and carried forward, the completion
+  rate, and story points planned and completed.
+- **Client Feedback**: what you type in, with the sprint review meeting link;
+  "No comments for this sprint." when there's none.
+- **Upcoming Sprint Plan**: the next sprint's goal, dates and work items.
+
+A sprint that hasn't started gets a plan-only report ("Sprint 1 Plan"). When a
+sprint is closed, the portal makes its report straight away (prepared by
+whoever closed it) and alerts the project's PMs. To add the client's feedback
+or a note, make it again from the Reports tab: pick the sprint, fill in the
+fields, **Make sprint report**. No money figures.
+
+### UAT report
+
+For the client and the team: where user acceptance testing stands, for one
+release or all of them. It has the sign-off status and date, a summary line,
+cases by status with the **pass rate** (passed ÷ cases run, where a case
+counts as run once it has passed or failed), defects by severity (open and
+closed; Closed and Rejected count as closed), **open blockers** (open High or
+Critical defects, and Blocked cases), the open defects, and the full case
+list. No money figures.
+
+### CPI report
+
+Internal only: an Excel workbook, one block per sprint, newest on the left
+(sprints that have started). Each block has:
+
+- the team on that sprint: engagement, planned hours (engagement × working
+  days × 8, with Friday and Saturday off), Jira hours and productive %
+  (Jira hours ÷ the sprint's full-time hours);
+- the WBS items worked on: story points, % complete, earned points and hours
+  logged on each in that sprint;
+- the figures: **PV** (committed story points), **EV** (points of items at
+  100%), **AC** (hours on the sprint's tasks ÷ 8 × each task's competency
+  multiplier, in man-days), CV, SV, **CPI** (EV ÷ AC, the Sprints page's
+  Effort Index), **SPI** (EV ÷ PV), and cumulative EV, AC and CPI.
+
+The **WBS** sheet lists every task with its sprint, progress and earned
+value; the **Guide** sheet explains each figure. Competency multipliers are
+visible to Super Admin only, so the per-person multiplier and weighted hours
+(and a **Config** sheet of the competency levels) appear only in a copy a
+Super Admin downloads. A weekly view may come later.
 
 ## 29. Sprint retros
 
@@ -1005,6 +1071,8 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
   status report logs "weekly status report". Each appears in that cadence
   item's log, recorded by the portal. You can still add your own evidence,
   such as the SRS Sprint PDF.
+- **Sprint report on close.** Closing a sprint makes its sprint report on the
+  Reports tab and alerts the project's PMs to read it through (§28).
 - **Automatic risks and action items** (every morning):
   - when cumulative **SPI falls below 0.90** after at least two closed sprints,
     a schedule risk is raised and the PMs get an alert. Closing the risk is up

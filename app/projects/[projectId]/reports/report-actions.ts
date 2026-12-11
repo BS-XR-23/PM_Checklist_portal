@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getModuleAccess, requireProjectAccess, writeAudit } from "@/lib/rbac";
+import { requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
-import { canGenerateReports } from "@/lib/report-access";
+import { reportRights } from "@/lib/report-guard";
+import { generateProjectReport, KIND_LABEL, type ProjectReportKind } from "@/lib/project-reports";
 import { emailStatusReport, generateStatusReport } from "@/lib/status-report-service";
 import { generateClosingReport, markClosingReportSent, saveProjectClosure } from "@/lib/closing-report-service";
 
 async function requireGenerator(projectId: string) {
   const user = await requireProjectAccess(projectId);
-  if (!canGenerateReports(user.role, await getModuleAccess(projectId, "PM_CHECKLIST"))) throw new Error("Only the project's PM or a Super Admin can make status reports.");
+  if (!(await reportRights(user, projectId)).canGenerate) throw new Error("Only the project's PM or a Super Admin can make reports.");
   return user;
 }
 
@@ -76,5 +77,49 @@ export async function deleteClosingReport(reportId: string) {
   if (report.sentAt) throw new Error("A report that was sent is kept as the record.");
   await prisma.closingReport.delete({ where: { id: reportId } });
   await writeAudit({ actor: user, projectId: report.projectId, action: "delete", entityType: "ClosingReport", entityId: reportId, summary: "Deleted a draft closing report" });
+  revalidatePath(`/projects/${report.projectId}/reports`);
+}
+
+// --- Sprint, UAT and CPI reports (lib/project-reports.ts) ---
+
+export async function generateSprintReportAction(
+  projectId: string,
+  input: { sprintId: string; pmNote: string; feedback: string; meetingLink: string }
+): Promise<{ id: string }> {
+  const user = await requireGenerator(projectId);
+  if (input.pmNote.length > 3000 || input.feedback.length > 3000) throw new Error("Keep the note and the feedback under 3,000 characters each.");
+  const link = input.meetingLink.trim();
+  if (link && !/^https?:\/\//i.test(link)) throw new Error("The meeting link should start with http:// or https://.");
+  const r = await generateProjectReport({ projectId, kind: "SPRINT", sprintId: input.sprintId, sprintInput: input, actor: user });
+  revalidatePath(`/projects/${projectId}/reports`);
+  return { id: r.id };
+}
+
+export async function generateUatReportAction(projectId: string, input: { releaseId: string | null }): Promise<{ id: string }> {
+  const user = await requireGenerator(projectId);
+  const r = await generateProjectReport({ projectId, kind: "UAT", releaseId: input.releaseId || null, actor: user });
+  revalidatePath(`/projects/${projectId}/reports`);
+  return { id: r.id };
+}
+
+export async function generateCpiReportAction(projectId: string): Promise<{ id: string }> {
+  const user = await requireGenerator(projectId);
+  const r = await generateProjectReport({ projectId, kind: "CPI", actor: user });
+  revalidatePath(`/projects/${projectId}/reports`);
+  return { id: r.id };
+}
+
+export async function deleteProjectReport(reportId: string) {
+  const report = await prisma.projectReport.findUniqueOrThrow({ where: { id: reportId }, select: { id: true, projectId: true, kind: true, title: true } });
+  const user = await requireGenerator(report.projectId);
+  await prisma.projectReport.delete({ where: { id: reportId } });
+  await writeAudit({
+    actor: user,
+    projectId: report.projectId,
+    action: "delete",
+    entityType: "ProjectReport",
+    entityId: reportId,
+    summary: `Deleted the ${(KIND_LABEL[report.kind as ProjectReportKind] ?? "report").toLowerCase()} (${report.title})`,
+  });
   revalidatePath(`/projects/${report.projectId}/reports`);
 }

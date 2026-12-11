@@ -12,6 +12,7 @@ import {
   type SprintTaskContribution,
 } from "@/lib/calculations";
 import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidence";
+import { makeSprintReportOnClose } from "@/lib/project-reports";
 import { assignTaskToSprintAs, createSprintAs, updateSprintDatesAs, updateTaskProgressAs, updateWbsTaskAs } from "@/lib/delivery-core";
 
 /**
@@ -344,6 +345,29 @@ export async function updateSprint(
  * no normal write path, so their rename is tagged isOverride in the audit
  * log like every other TPM edit.
  */
+/**
+ * What the sprint sets out to do — the sprint report leads with it. Stays
+ * editable after the sprint closes: it's a description, not a frozen figure.
+ */
+export async function setSprintGoal(id: string, _projectId: string, goal: string) {
+  const existing = await prisma.sprint.findUniqueOrThrow({ where: { id }, select: { projectId: true, name: true, goal: true } });
+  const user = await requireModuleWrite(existing.projectId, "DELIVERY");
+  const trimmed = goal.trim().slice(0, 500) || null;
+  if (trimmed === existing.goal) return;
+
+  await prisma.sprint.update({ where: { id }, data: { goal: trimmed } });
+  await writeAudit({
+    actor: user,
+    projectId: existing.projectId,
+    action: "update",
+    entityType: "Sprint",
+    entityId: id,
+    summary: trimmed ? `Set the goal of sprint "${existing.name}"` : `Cleared the goal of sprint "${existing.name}"`,
+    diff: { before: { goal: existing.goal }, changes: { goal: trimmed } },
+  });
+  revalidateDelivery(existing.projectId);
+}
+
 export async function renameSprint(id: string, _projectId: string, name: string) {
   const existing = await prisma.sprint.findUniqueOrThrow({ where: { id } });
   const current = await requireUser();
@@ -447,7 +471,11 @@ export async function closeSprint(id: string, _projectId: string) {
     sprintId: id,
   });
 
+  // The sprint report, for the PM to read through and send (never blocks the close).
+  await makeSprintReportOnClose(existing.projectId, id, existing.name, user);
+
   revalidateDelivery(existing.projectId);
+  revalidatePath(`/projects/${existing.projectId}/reports`);
 }
 
 /**

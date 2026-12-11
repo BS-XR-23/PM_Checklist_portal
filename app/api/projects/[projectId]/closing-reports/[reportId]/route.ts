@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser, getModuleAccess, meetsLevel } from "@/lib/rbac";
-import { canViewReports } from "@/lib/report-access";
+import { reportDownloader } from "@/lib/report-guard";
 import { closingReportFileName } from "@/lib/closing-report";
 
 export const dynamic = "force-dynamic";
 
 /** Downloads a stored closing report (.docx). Same audience as the Reports tab. */
 export async function GET(_req: Request, { params }: { params: { projectId: string; reportId: string } }) {
-  const user = await getCurrentUser();
-  if (!user || !canViewReports(user.role) || !meetsLevel(await getModuleAccess(params.projectId, "DASHBOARD"), "READ_LIMITED")) {
+  if (!(await reportDownloader(params.projectId))) {
     return new NextResponse("Not found", { status: 404 });
   }
   const report = await prisma.closingReport.findFirst({

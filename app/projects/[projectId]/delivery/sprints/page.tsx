@@ -129,6 +129,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
     return {
       id: s.id,
       name: s.name,
+      goal: s.goal,
       startDate: s.startDate,
       endDate: s.endDate,
       closedAt: s.closedAt,
