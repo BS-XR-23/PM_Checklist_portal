@@ -1,7 +1,8 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_STAKEHOLDER_ROWS, DEFAULT_COMMS_ROWS, DEFAULT_RACI_ROWS } from "@/lib/seed-data";
-import { OWNER_ROLE_LABELS, computePlannedDate, isOwnerRole, isProjectType, profileNaNote, rolesByPerson, type KeyPeople } from "@/lib/schedule";
+import { computePlannedDate, effectiveOwner, isProjectType, profileNaNote, type KeyPeople } from "@/lib/schedule";
+import { addRolesForProjectType } from "@/lib/staffing";
 
 /**
  * Creates a new project and a fresh instance of all 8 modules: the two
@@ -70,27 +71,26 @@ export async function createProject(input: {
         ownerRole: item.ownerRole,
         notApplicableFor: item.notApplicableFor,
         plannedDate: item.isRecurring ? null : computePlannedDate(item, startDate, endDate),
-        ownerPersonId: isOwnerRole(item.ownerRole) ? keyPeople[item.ownerRole] ?? null : null,
+        ownerPersonId: effectiveOwner(item.ownerRole, keyPeople),
         ...(projectType && item.notApplicableFor.includes(projectType) ? { status: "NOT_APPLICABLE", notes: profileNaNote(projectType) } : {}),
       }));
 
       await tx.checklistItem.createMany({ data: checklistItems });
 
-      // Key people join the project's Engagement list (one row per person,
-      // listing every role they hold) so they can be picked as assignees.
-      const people = Array.from(rolesByPerson(keyPeople).entries());
-      if (people.length > 0) {
+      // The staffing plan: a filled row for each role the wizard filled,
+      // then an empty row for each other role a project of this type needs.
+      const picked = Object.entries(keyPeople).filter((e): e is [string, string] => !!e[1]);
+      if (picked.length > 0) {
+        const roles = await tx.projectRole.findMany({ where: { key: { in: picked.map(([key]) => key) } }, select: { id: true, key: true, name: true } });
+        const byKey = new Map(roles.map((r) => [r.key, r]));
         await tx.projectEngagement.createMany({
-          data: people.map(([personId, roles]) => ({
-            projectId: project.id,
-            personId,
-            roleOnProject: roles.map((r) => OWNER_ROLE_LABELS[r]).join(" / "),
-            keyRoles: roles,
-            startDate,
-            endDate,
-          })),
+          data: picked.flatMap(([key, personId]) => {
+            const role = byKey.get(key);
+            return role ? [{ projectId: project.id, personId, roleId: role.id, roleOnProject: role.name, startDate, endDate }] : [];
+          }),
         });
       }
+      await addRolesForProjectType(project.id, projectType, tx);
 
       const pmPlanId = randomUUID();
       await tx.pMPlan.create({ data: { id: pmPlanId, projectId: project.id } });

@@ -1,3 +1,4 @@
+import { unfilledRoles } from "@/lib/staffing-core";
 import type { Prisma } from "@prisma/client";
 import { PM_STAGES } from "@/lib/seed-data";
 import { toSprintsForTotals, currentStage, isTrackedChecklistItem, COMPLETED_STAGE_LABEL } from "@/lib/calculations";
@@ -21,6 +22,8 @@ export const PORTFOLIO_PROJECT_INCLUDE = {
   memberships: { where: { role: "PM" as const }, include: { user: { select: { name: true } } }, take: 1 },
   dependencies: { where: { status: { not: "Done" } }, select: { status: true, priority: true, expectedDate: true } },
   wbsTasks: { select: { storyPoints: true, pctComplete: true } },
+  // The staffing plan, for its unfilled roles (lib/staffing-core.ts).
+  engagements: { select: { personId: true, endDate: true, createdAt: true, role: { select: { key: true, name: true, order: true } } } },
 } satisfies Prisma.ProjectInclude;
 
 type ProjectWithPortfolioData = Prisma.ProjectGetPayload<{ include: typeof PORTFOLIO_PROJECT_INCLUDE }>;
@@ -59,6 +62,8 @@ export type PortfolioRow = {
   nextPaymentAmount: number; // earliest-due milestone tranche not yet invoiced
   financialStatus: FinancialStatus;
   nextMilestone: { name: string; date: Date; owner: string | null } | null;
+  /** Roles on the staffing plan nobody fills now, in role-list order. */
+  unfilledRoles: string[];
   updatedAt: Date;
   hasMissingData: boolean;
   issues: AttentionIssue[]; // sorted most-severe first
@@ -80,6 +85,7 @@ function buildAttentionIssues(input: {
   overdueDependencies: number;
   hasMissingData: boolean;
   overdueChecklistCount: number;
+  unfilledRoles?: string[];
 }): AttentionIssue[] {
   const issues: AttentionIssue[] = [];
   const today = new Date();
@@ -103,6 +109,10 @@ function buildAttentionIssues(input: {
   }
   if (input.overdueDependencies > 0) {
     issues.push({ severity: "Medium", label: `${input.overdueDependencies} overdue dependenc${input.overdueDependencies > 1 ? "ies" : "y"}` });
+  }
+  if (input.unfilledRoles?.length) {
+    const n = input.unfilledRoles.length;
+    issues.push({ severity: "Medium", label: n <= 2 ? `${input.unfilledRoles.join(", ")} not filled` : `${n} roles not filled` });
   }
   if (input.hasMissingData) {
     issues.push({ severity: "Low", label: "Missing PM or contract value" });
@@ -169,7 +179,14 @@ function buildPortfolioRow(
   const blockedDependencies = p.dependencies.filter((d) => d.status === "Blocked").length;
   const overdueDependencies = p.dependencies.filter((d) => isDependencyOverdue(d, today)).length;
 
+  const roleOf = new Map(p.engagements.flatMap((e) => (e.role ? [[e.role.key, e.role] as const] : [])));
+  const unfilled = unfilledRoles(p.engagements.map((e) => ({ personId: e.personId, endDate: e.endDate, createdAt: e.createdAt, roleKey: e.role?.key ?? null })), today)
+    .map((key) => roleOf.get(key)!)
+    .sort((a, b) => a.order - b.order)
+    .map((r) => r.name);
+
   const issues = buildAttentionIssues({
+    unfilledRoles: unfilled,
     openHighRisks,
     latestSpi,
     nextMilestone,
@@ -191,6 +208,7 @@ function buildPortfolioRow(
     contractValue: p.contractValue,
     rag,
     healthReasons: health.reasons,
+    unfilledRoles: unfilled,
     latestSpi,
     effortIndex,
     openHighRisks,

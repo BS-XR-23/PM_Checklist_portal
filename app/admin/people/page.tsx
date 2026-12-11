@@ -39,7 +39,7 @@ export default async function AdminPeoplePage() {
         // Only what the page shows — never the whole User row: it carries
         // the password hash, and everything here is sent to the browser.
         user: { select: { id: true, name: true, email: true } },
-        engagements: { include: { project: { select: { name: true } } } },
+        engagements: { include: { project: { select: { name: true } }, role: { select: { name: true } } } },
         _count: {
           select: {
             sprintAllocations: true,
@@ -99,7 +99,7 @@ export default async function AdminPeoplePage() {
       // its own badge, one per line: someone staffed across several projects
       // was producing an unbroken line that forced the table wider than the
       // viewport.
-      engagements: active.map((e) => ({ projectName: e.project.name, roleOnProject: e.roleOnProject })),
+      engagements: active.map((e) => ({ projectName: e.project.name, roleOnProject: e.role?.name ?? e.roleOnProject })),
       // A likely portal account for an unlinked person (same email, else the
       // only same-name account) — offered as a one-click link, never applied
       // on its own.

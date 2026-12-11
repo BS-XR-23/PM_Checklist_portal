@@ -19,7 +19,7 @@ export default async function MyEngagementPage() {
   const person = await prisma.person.findUnique({
     where: { userId: user.id },
     include: {
-      engagements: { include: { project: true }, orderBy: { createdAt: "asc" } },
+      engagements: { where: { project: { deletedAt: null } }, include: { project: true, role: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
     },
   });
 
@@ -57,7 +57,7 @@ export default async function MyEngagementPage() {
                   {(person.engagements ?? []).map((e) => (
                     <tr key={e.id} className="border-b border-slate-50 last:border-0">
                       <td className="px-3 py-2 text-slate-800 font-medium">{e.project.name}</td>
-                      <td className="px-3 py-2 text-slate-600">{e.roleOnProject}</td>
+                      <td className="px-3 py-2 text-slate-600">{e.role?.name ?? e.roleOnProject}</td>
                       <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
                         {e.startDate || e.endDate ? `${e.startDate ? formatDate(e.startDate) : "…"} – ${e.endDate ? formatDate(e.endDate) : "ongoing"}` : "No dates"}
                       </td>

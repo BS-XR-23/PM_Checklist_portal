@@ -34,7 +34,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
       relationLoadStrategy: "join",
     }),
     prisma.projectEngagement.findMany({
-      where: { projectId: params.projectId },
+      where: { projectId: params.projectId, personId: { not: null } },
       include: { person: { include: { competency: true } } },
       orderBy: { person: { name: "asc" } },
     }),
@@ -62,10 +62,11 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
   // move into right now (self excluded per-row below).
   const openSprints = sprints.filter((s) => !s.closedAt).map((s) => ({ id: s.id, name: s.name }));
 
-  const roster = Array.from(new Map(engagements.map((e) => [e.personId, e])).values()).map((e) => ({
-    personId: e.person.id,
-    personName: e.person.name,
-    competencyLevel: e.person.competency?.level ?? null,
+  // One entry per person on the staffing plan (someone can fill several roles; empty roles have no one).
+  const roster = Array.from(new Map(engagements.flatMap((e) => (e.person ? [[e.person.id, e.person] as const] : []))).values()).map((p) => ({
+    personId: p.id,
+    personName: p.name,
+    competencyLevel: p.competency?.level ?? null,
   }));
 
   // Open sprints: PV/EV/AV computed live from current WbsTask state (0/100

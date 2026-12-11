@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { createProjectAction } from "./actions";
-import { OWNER_ROLES, OWNER_ROLE_LABELS, PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
+import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -16,11 +16,14 @@ const labelClass = "block text-xs font-medium text-slate-600 mb-1";
 export function NewProjectDialog({
   pmUsers,
   people,
+  roles,
   checklistSummary,
   offerWorkspace = false,
 }: {
   pmUsers: { id: string; name: string }[];
   people: { id: string; name: string; title: string | null }[];
+  /** Roles to fill up front (ProjectRole key and name); the rest go on the staffing plan later. */
+  roles: { key: string; name: string }[];
   checklistSummary: string;
   /** Microsoft 365 is set up (Phase 4): offer to create the Teams channel and SharePoint folder. */
   offerWorkspace?: boolean;
@@ -104,8 +107,9 @@ export function NewProjectDialog({
             <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
               <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Schedule and team</legend>
               <p className="text-xs text-slate-500">
-                Fill these in and every checklist item gets its planned date and owner straight away. All optional; you can set them later on the project&apos;s
-                Setup tab.
+                Fill these in and every checklist item gets its planned date and owner straight away (a role left empty hands its items to the
+                Project Manager). The project type also adds the roles that type needs to the staffing plan. All optional; dates and type can
+                change on Setup, people on Team › Staffing plan.
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
@@ -129,11 +133,11 @@ export function NewProjectDialog({
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {OWNER_ROLES.map((role) => (
-                  <div key={role}>
-                    <label className={labelClass}>{OWNER_ROLE_LABELS[role]}</label>
-                    <select name={`key_${role}`} defaultValue="" className={inputClass}>
-                      <option value="">{role === "PM" ? "The PM above (if linked to a person)" : "Not yet"}</option>
+                {roles.map((role) => (
+                  <div key={role.key}>
+                    <label className={labelClass}>{role.name}</label>
+                    <select name={`key_${role.key}`} defaultValue="" className={inputClass}>
+                      <option value="">{role.key === "PM" ? "The PM above (if linked to a person)" : "Not yet"}</option>
                       {people.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}

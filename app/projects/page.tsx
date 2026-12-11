@@ -7,6 +7,7 @@ import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types
 import { AppShell } from "@/components/layout/app-shell";
 import { ProjectFilters, type ProjectCardData, type ProjectStats } from "./project-filters";
 import { NewProjectDialog } from "./new-project-form";
+import { OWNER_ROLES } from "@/lib/schedule";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function ProjectsPage() {
   // Independent of each other — fetched concurrently instead of as
   // serialized round trips. The PM list and template counts only feed the
   // Super-Admin-only New Project dialog.
-  const [projects, reminderItems, pmUsers, templateCounts, people] = await Promise.all([
+  const [projects, reminderItems, pmUsers, templateCounts, people, wizardRoles] = await Promise.all([
     prisma.project.findMany({
       where: canSeeAll ? {} : { memberships: { some: { userId: user.id } }, deletedAt: null },
       orderBy: { createdAt: "desc" },
@@ -37,6 +38,15 @@ export default async function ProjectsPage() {
     isAdmin ? prisma.checklistTemplateItem.groupBy({ by: ["type"], _count: true }) : Promise.resolve([]),
     // Key people pickers in the New Project wizard.
     isAdmin ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, title: true } }) : Promise.resolve([]),
+    // The roles the wizard offers to fill up front: the checklist owner roles
+    // and the Delivery Manager. Everything else goes on the staffing plan later.
+    isAdmin
+      ? prisma.projectRole.findMany({
+          where: { isActive: true, key: { in: ["DELIVERY_MANAGER", ...OWNER_ROLES] } },
+          orderBy: [{ order: "asc" }, { name: "asc" }],
+          select: { key: true, name: true },
+        })
+      : Promise.resolve([]),
   ]);
   const overdueCounts = new Map<string, number>();
   for (const r of reminderItems) {
@@ -96,7 +106,7 @@ export default async function ProjectsPage() {
               {canSeeAll ? "Every signed project — worst health first, so what needs you is at the top." : "Your projects — worst health first, so what needs you is at the top."}
             </p>
           </div>
-          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />}
+          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} roles={wizardRoles} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />}
         </div>
 
         {cards.length === 0 ? (

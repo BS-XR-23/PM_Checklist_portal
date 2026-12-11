@@ -15,7 +15,7 @@ import {
   IconChevronDown,
 } from "@/components/layout/icons";
 import type { ChecklistType } from "@/lib/checklist-types";
-import { TemplateItemRow, type TemplateItemRowData } from "./template-item-row";
+import { TemplateItemRow, type OwnerRoleOption, type TemplateItemRowData } from "./template-item-row";
 import { AddTemplateItemButton } from "./add-template-item-button";
 
 export type TemplateItemWithStage = TemplateItemRowData & { stage: string };
@@ -59,9 +59,11 @@ const SECTION_PALETTE = [
 export function ChecklistTemplateBoard({
   types,
   itemsByType,
+  ownerRoles,
 }: {
   types: BoardType[];
   itemsByType: Record<ChecklistType, TemplateItemWithStage[]>;
+  ownerRoles: OwnerRoleOption[];
 }) {
   const [activeKey, setActiveKey] = useState<ChecklistType>(types[0].key);
   const [search, setSearch] = useState("");
@@ -291,6 +293,7 @@ export function ChecklistTemplateBoard({
                           index={`${sectionNumber}.${itemIdx + 1}`}
                           isFirst={itemIdx === 0}
                           isLast={itemIdx === items.length - 1}
+                          ownerRoles={ownerRoles}
                         />
                       ))}
                       <tr>

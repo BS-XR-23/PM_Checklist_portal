@@ -7,13 +7,10 @@ import {
   defaultRuleFor,
   fillSchedule,
   guessProjectType,
-  keyPeopleFrom,
-  rolesByPerson,
   isProfileNaNote,
   offsetScale,
   profileChanges,
   profileNaNote,
-  reassignChanges,
   rescheduleChanges,
   type ScheduleItem,
 } from "./schedule";
@@ -134,8 +131,11 @@ describe("fillSchedule", () => {
     expect(fillSchedule([item({ status: "IN_PROGRESS" })], start, end, { PM: "p1" })).toEqual([]);
     expect(fillSchedule([item({ isRecurring: true })], start, end, { PM: "p1" })).toEqual([{ id: "i1", ownerPersonId: "p1" }]);
   });
-  it("skips roles with no key person", () => {
-    expect(fillSchedule([item({ ownerRole: "QA_LEAD", dueAnchor: null })], start, end, { PM: "p1" })).toEqual([]);
+  it("gives an unfilled role's items to the Project Manager", () => {
+    // Nobody fills QA Lead, so the Project Manager takes the item.
+    expect(fillSchedule([item({ ownerRole: "QA_LEAD", dueAnchor: null })], start, end, { PM: "p1" })).toEqual([{ id: "i1", ownerPersonId: "p1" }]);
+    expect(fillSchedule([item({ ownerRole: "QA_LEAD", dueAnchor: null })], start, end, { PM: "p1", QA_LEAD: "q1" })).toEqual([{ id: "i1", ownerPersonId: "q1" }]);
+    expect(fillSchedule([item({ ownerRole: null, dueAnchor: null })], start, end, { PM: "p1" })).toEqual([]);
   });
 });
 
@@ -163,23 +163,6 @@ describe("rescheduleChanges", () => {
   });
 });
 
-describe("reassignChanges", () => {
-  it("moves unassigned items and the previous key person's open items", () => {
-    const items = [
-      item({ id: "a" }),
-      item({ id: "b", ownerPersonId: "old" }),
-      item({ id: "c", ownerPersonId: "someone-else" }),
-      item({ id: "d", ownerPersonId: "old", status: "COMPLETED" }),
-      item({ id: "e", ownerRole: "QA_LEAD" }),
-    ];
-    expect(reassignChanges(items, "PM", "old", "new")).toEqual(["a", "b"]);
-  });
-  it("does nothing without a new person", () => {
-    expect(reassignChanges([item()], "PM", "old", null)).toEqual([]);
-    expect(reassignChanges([item()], "PM", "same", "same")).toEqual([]);
-  });
-});
-
 describe("guessProjectType", () => {
   it("reads common words", () => {
     expect(guessProjectType("Unity, Meta Quest 3")).toBe("VR");
@@ -187,18 +170,5 @@ describe("guessProjectType", () => {
     expect(guessProjectType("ARKit app")).toBe("AR");
     expect(guessProjectType("React web portal")).toBeNull();
     expect(guessProjectType(null, undefined)).toBeNull();
-  });
-});
-
-
-describe("key people", () => {
-  it("reads roles off engagements and ignores unknown roles", () => {
-    expect(keyPeopleFrom([{ personId: "a", keyRoles: ["PM", "QA_LEAD"] }, { personId: "b", keyRoles: ["TECH_LEAD", "BOGUS"] }])).toEqual({ PM: "a", QA_LEAD: "a", TECH_LEAD: "b" });
-  });
-  it("groups a person's roles into one engagement", () => {
-    expect(Array.from(rolesByPerson({ PM: "a", QA_LEAD: "a", TECH_LEAD: "b" }).entries())).toEqual([
-      ["a", ["PM", "QA_LEAD"]],
-      ["b", ["TECH_LEAD"]],
-    ]);
   });
 });

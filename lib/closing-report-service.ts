@@ -28,7 +28,11 @@ export async function buildClosingReportData(projectId: string): Promise<Closing
     prisma.uatCase.findMany({ where: { projectId }, select: { status: true } }),
     prisma.uatDefect.findMany({ where: { projectId }, select: { status: true, severity: true } }),
     prisma.riskItem.findMany({ where: { projectId }, select: { type: true, description: true, status: true } }),
-    prisma.projectEngagement.findMany({ where: { projectId }, include: { person: { select: { name: true, title: true } } } }),
+    prisma.projectEngagement.findMany({
+      where: { projectId, personId: { not: null } },
+      include: { person: { select: { name: true, title: true } }, role: { select: { name: true, order: true } } },
+      orderBy: { createdAt: "asc" },
+    }),
     prisma.checklistItem.findMany({ where: { projectId, type: "PM", stage: "Closing", isRecurring: false }, orderBy: { order: "asc" } }),
     prisma.projectClosure.findUnique({ where: { projectId } }),
     loadQmsReport(projectId),
@@ -39,10 +43,16 @@ export async function buildClosingReportData(projectId: string): Promise<Closing
   const agreedCrs = crs.filter((c) => isCrAgreed(c.status));
   const openDefect = (s: string) => s !== "Closed" && s !== "Rejected";
   const threats = risks.filter((r) => r.type !== "Opportunity");
-  const team = Array.from(new Map(engagements.map((e) => [e.personId, e])).values()).map((e) => ({
-    name: e.person.name,
-    role: e.keyRoles.length ? e.keyRoles.join(", ") : e.person.title,
-  }));
+  // One line per person, listing every role they filled (staffing plan rows).
+  const teamByPerson = new Map<string, { name: string; roles: string[]; title: string | null }>();
+  for (const e of engagements) {
+    if (!e.personId || !e.person) continue;
+    const entry = teamByPerson.get(e.personId) ?? { name: e.person.name, roles: [], title: e.person.title };
+    const role = e.role?.name ?? e.roleOnProject;
+    if (role && !entry.roles.includes(role)) entry.roles.push(role);
+    teamByPerson.set(e.personId, entry);
+  }
+  const team = Array.from(teamByPerson.values()).map((t) => ({ name: t.name, role: t.roles.length ? t.roles.join(", ") : t.title }));
   const contractValue = dash.financial.contractValue;
 
   return {

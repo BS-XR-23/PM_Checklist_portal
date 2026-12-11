@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { SignOutLink } from "@/components/ui/sign-out-link";
 import { ChangePasswordModal } from "@/components/ui/change-password-modal";
-import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh } from "./icons";
+import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge } from "./icons";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@prisma/client";
@@ -18,11 +18,14 @@ export function Sidebar({
   reminderCount = 0,
   alertCount = 0,
   hasLinkedPerson = false,
+  oversees = false,
 }: {
   user: { name: string; role: Role };
   reminderCount?: number;
   alertCount?: number;
   hasLinkedPerson?: boolean;
+  /** Fills the Delivery Manager role on at least one project now. */
+  oversees?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -69,6 +72,9 @@ export function Sidebar({
   // something to show, since the page itself has no role restriction.
   // PROGRAM_MANAGER is excluded even when linked — the page itself
   // redirects them away, so showing the link here would just bounce.
+  if (oversees) {
+    primaryItems.push({ href: "/my-projects", label: "My projects", icon: IconLayers });
+  }
   if ((user.role === "LIMITED" || hasLinkedPerson) && user.role !== "PROGRAM_MANAGER") {
     primaryItems.push({ href: "/my-engagement", label: "My Engagement", icon: IconUser });
   }
@@ -85,6 +91,7 @@ export function Sidebar({
   }
   if (user.role === "ADMIN") {
     adminItems.push(
+      { href: "/admin/project-roles", label: "Project roles", icon: IconBadge },
       { href: "/admin/checklist-template", label: "Checklist Template", icon: IconLayers },
       { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList },
       { href: "/admin/jobs", label: "Jobs & Email", icon: IconClock },

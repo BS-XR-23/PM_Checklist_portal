@@ -187,14 +187,25 @@ export type ScheduleItem = {
   ownerRole: string | null;
 };
 
-export type KeyPeople = Partial<Record<OwnerRole, string>>; // role -> personId
+/** Role key (ProjectRole.key) -> the person who fills it on a project (lib/staffing-core.ts roleHolders). */
+export type KeyPeople = Partial<Record<string, string>>;
+
+/** The role whose holder takes the items of any role nobody fills. */
+export const FALLBACK_OWNER_ROLE = "PM";
+
+/** Who owns an item of `role` on a project: whoever fills that role, else the Project Manager. */
+export function effectiveOwner(role: string | null | undefined, holders: KeyPeople): string | null {
+  if (!role) return null;
+  return holders[role] ?? holders[FALLBACK_OWNER_ROLE] ?? null;
+}
 
 export type FillChange = { id: string; plannedDate?: Date; ownerPersonId?: string };
 
 /**
  * Fills what's empty on items nobody has started: a planned date from the
- * due rule, and an owner from the key person for the item's owner role.
- * Never overwrites a date or owner someone already set.
+ * due rule, and an owner: whoever fills the item's owner role on the
+ * staffing plan, else the Project Manager. Never overwrites a date or owner
+ * someone already set.
  */
 export function fillSchedule(items: ScheduleItem[], start: Date | null, end: Date | null, keyPeople: KeyPeople): FillChange[] {
   const changes: FillChange[] = [];
@@ -205,9 +216,8 @@ export function fillSchedule(items: ScheduleItem[], start: Date | null, end: Dat
       const date = computePlannedDate(item, start, end);
       if (date) change.plannedDate = date;
     }
-    if (!item.ownerPersonId && !item.owner && isOwnerRole(item.ownerRole) && keyPeople[item.ownerRole]) {
-      change.ownerPersonId = keyPeople[item.ownerRole];
-    }
+    const owner = effectiveOwner(item.ownerRole, keyPeople);
+    if (!item.ownerPersonId && !item.owner && owner) change.ownerPersonId = owner;
     if (change.plannedDate || change.ownerPersonId) changes.push(change);
   }
   return changes;
@@ -238,19 +248,6 @@ export function rescheduleChanges(
   return changes;
 }
 
-/**
- * A new key person for a role takes over that role's open items that are
- * unassigned or still assigned to the previous key person. Items someone
- * reassigned by hand to anyone else keep their owner.
- */
-export function reassignChanges(items: ScheduleItem[], role: OwnerRole, previousPersonId: string | null, newPersonId: string | null): string[] {
-  if (!newPersonId || newPersonId === previousPersonId) return [];
-  return items
-    .filter((i) => i.ownerRole === role && i.status !== "COMPLETED" && i.status !== "NOT_APPLICABLE")
-    .filter((i) => (!i.ownerPersonId && !i.owner) || (previousPersonId !== null && i.ownerPersonId === previousPersonId))
-    .map((i) => i.id);
-}
-
 /** A best guess at the project type from free text such as a deal's technology field. */
 export function guessProjectType(...texts: (string | null | undefined)[]): ProjectType | null {
   const t = texts.filter(Boolean).join(" ").toLowerCase();
@@ -259,22 +256,4 @@ export function guessProjectType(...texts: (string | null | undefined)[]): Proje
   if (/\b(vr|virtual reality|quest|vision pro|pcvr|steamvr)\b/.test(t)) return "VR";
   if (/\b(ar|augmented reality|arkit|arcore)\b/.test(t)) return "AR";
   return null;
-}
-
-/** role -> personId from a project's engagements (first holder wins if data ever disagrees). */
-export function keyPeopleFrom(engagements: { personId: string; keyRoles: string[] }[]): KeyPeople {
-  const out: KeyPeople = {};
-  for (const e of engagements) for (const r of e.keyRoles) if (isOwnerRole(r) && !out[r]) out[r] = e.personId;
-  return out;
-}
-
-/** Groups key people by person, so each person gets one engagement listing all their roles. */
-export function rolesByPerson(keyPeople: KeyPeople): Map<string, OwnerRole[]> {
-  const map = new Map<string, OwnerRole[]>();
-  for (const role of OWNER_ROLES) {
-    const personId = keyPeople[role];
-    if (!personId) continue;
-    map.set(personId, [...(map.get(personId) ?? []), role]);
-  }
-  return map;
 }

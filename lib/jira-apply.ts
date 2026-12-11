@@ -14,9 +14,9 @@ export async function planForProject(projectId: string, rows: JiraRow[]): Promis
   const [tasks, sprints, engagements] = await Promise.all([
     prisma.wbsTask.findMany({ where: { projectId }, select: { id: true, wbsNumber: true, title: true, storyPoints: true, pctComplete: true, actualHours: true, sprintId: true, personId: true } }),
     prisma.sprint.findMany({ where: { projectId }, select: { id: true, name: true, closedAt: true } }),
-    prisma.projectEngagement.findMany({ where: { projectId }, select: { person: { select: { id: true, name: true } } } }),
+    prisma.projectEngagement.findMany({ where: { projectId, personId: { not: null } }, select: { person: { select: { id: true, name: true } } } }),
   ]);
-  const people = Array.from(new Map(engagements.map((e) => [e.person.id, e.person])).values());
+  const people = Array.from(new Map(engagements.flatMap((e) => (e.person ? [[e.person.id, e.person] as const] : []))).values());
   return planJiraImport(rows, tasks, sprints.map((s) => ({ id: s.id, name: s.name, closed: !!s.closedAt })), people);
 }
 

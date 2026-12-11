@@ -2,6 +2,7 @@ import { Sidebar } from "./sidebar";
 import { getReminderCount } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import type { CurrentUser } from "@/lib/rbac";
+import { DELIVERY_MANAGER_ROLE } from "@/lib/staffing-core";
 
 export async function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
   // getReminderCount already returns 0 for roles outside ADMIN/TPM/PM
@@ -10,13 +11,30 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
   // this user — the page itself has no role restriction at all.
   const [reminderCount, person, alertCount] = await Promise.all([
     getReminderCount(user),
-    prisma.person.findUnique({ where: { userId: user.id }, select: { id: true } }),
+    // Also: is this person a Delivery Manager on any project now (shows "My projects").
+    prisma.person.findUnique({
+      where: { userId: user.id },
+      select: {
+        id: true,
+        _count: {
+          select: {
+            engagements: {
+              where: {
+                role: { key: DELIVERY_MANAGER_ROLE },
+                project: { deletedAt: null },
+                OR: [{ endDate: null }, { endDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } }],
+              },
+            },
+          },
+        },
+      },
+    }),
     prisma.notification.count({ where: { userId: user.id, readAt: null } }),
   ]);
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-slate-50">
-      <Sidebar user={user} reminderCount={reminderCount} alertCount={alertCount} hasLinkedPerson={!!person} />
+      <Sidebar user={user} reminderCount={reminderCount} alertCount={alertCount} hasLinkedPerson={!!person} oversees={(person?._count.engagements ?? 0) > 0} />
       <div className="flex-1 min-w-0">{children}</div>
     </div>
   );

@@ -917,24 +917,46 @@ model PresalesChecklistItem {
 /// A person's lightweight staffing on one project: role, coarse intensity,
 /// and a date range. Not a scheduling tool — just enough to reason about how
 /// stretched someone is across projects.
+/// One row of a project's staffing plan: a role the project needs and who
+/// fills it, from when to when. No person = the role is a gap. One person can
+/// fill several roles (one row each) and a role can have several people.
+/// Checklist items follow the role (lib/staffing.ts).
 model ProjectEngagement {
-  id            String    @id @default(cuid())
-  personId      String
-  person        Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+  id            String       @id @default(cuid())
+  personId      String?
+  person        Person?      @relation(fields: [personId], references: [id], onDelete: Cascade)
   projectId     String
-  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  roleOnProject String // free text, defaults to Person.title, editable per engagement
-  // The owner roles (PM, Tech Lead, QA Lead, ...) this person holds as the
-  // project's key person; checklist items with that ownerRole are assigned to
-  // them. One person can hold several (a PM who is also QA lead); each role
-  // is held by at most one engagement per project (lib/project-setup.ts).
-  keyRoles      String[]  @default([])
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  roleId        String?
+  role          ProjectRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  // Free text from before the role list (often a job title); shown only when
+  // the row has no role from the list.
+  roleOnProject String
+  // Superseded by roleId (20261214120000_project_roles_staffing moved every
+  // key role into its own row). Kept, unread, so no data is lost.
+  keyRoles      String[]     @default([])
   startDate     DateTime?
   endDate       DateTime?
   notes         String?
-  createdAt     DateTime  @default(now())
+  createdAt     DateTime     @default(now())
 
   @@index([projectId])
+  @@index([roleId])
+}
+
+/// The roles a project can need, kept by the Admin (Admin → Project roles).
+/// `key` never changes: checklist items and template items name their owner
+/// role by it (ChecklistItem.ownerRole), so a rename touches nothing else.
+model ProjectRole {
+  id           String              @id @default(cuid())
+  key          String              @unique
+  name         String              @unique
+  /// Project types (lib/schedule.ts PROJECT_TYPES) whose new projects start with this role on the staffing plan.
+  projectTypes String[]            @default([])
+  isActive     Boolean             @default(true)
+  order        Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  engagements  ProjectEngagement[]
 }
 
 /// A major delivery checkpoint (Requirements Baseline, MVP Complete, UAT

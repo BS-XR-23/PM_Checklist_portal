@@ -27,7 +27,7 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
   const [tasksRaw, engagements, sprints] = await Promise.all([
     prisma.wbsTask.findMany({ where: { projectId: params.projectId }, orderBy: { createdAt: "asc" } }),
     prisma.projectEngagement.findMany({
-      where: { projectId: params.projectId },
+      where: { projectId: params.projectId, personId: { not: null } },
       include: { person: { include: { competency: true } } },
       orderBy: { person: { name: "asc" } },
     }),
@@ -40,10 +40,11 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
   // column) sort to the end rather than the top.
   const tasks = [...tasksRaw].sort((a, b) => compareWbsNumbers(a.wbsNumber, b.wbsNumber));
 
-  const roster = Array.from(new Map(engagements.map((e) => [e.personId, e])).values()).map((e) => ({
-    personId: e.person.id,
-    personName: e.person.name,
-    competencyLevel: e.person.competency?.level ?? null,
+  // One entry per person on the staffing plan (someone can fill several roles; empty roles have no one).
+  const roster = Array.from(new Map(engagements.flatMap((e) => (e.person ? [[e.person.id, e.person] as const] : []))).values()).map((p) => ({
+    personId: p.id,
+    personName: p.name,
+    competencyLevel: p.competency?.level ?? null,
   }));
 
   const sprintOptions = sprints.map((s) => ({ id: s.id, name: s.name, closedAt: s.closedAt, startedAt: s.startedAt }));

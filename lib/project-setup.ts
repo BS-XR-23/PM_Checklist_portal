@@ -1,17 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import {
-  OWNER_ROLE_LABELS,
-  fillSchedule,
-  keyPeopleFrom,
-  profileChanges,
-  reassignChanges,
-  rescheduleChanges,
-  daysBetween,
-  type KeyPeople,
-  type OwnerRole,
-  type ScheduleItem,
-} from "@/lib/schedule";
+import { fillSchedule, profileChanges, rescheduleChanges, daysBetween, type ScheduleItem } from "@/lib/schedule";
+import { loadRoleHolders } from "@/lib/staffing";
 
 // Applies lib/schedule.ts's pure rules to a project's rows. Updates are
 // batched as updateMany per distinct value (a handful of statements, not one
@@ -28,15 +18,6 @@ const SCHEDULE_SELECT = {
   dueOffsetDays: true,
   ownerRole: true,
 } as const;
-
-export async function loadKeyPeople(projectId: string): Promise<KeyPeople> {
-  const engagements = await prisma.projectEngagement.findMany({
-    where: { projectId, NOT: { keyRoles: { isEmpty: true } } },
-    select: { personId: true, keyRoles: true },
-    orderBy: { createdAt: "asc" },
-  });
-  return keyPeopleFrom(engagements);
-}
 
 async function loadScheduleItems(projectId: string): Promise<ScheduleItem[]> {
   return prisma.checklistItem.findMany({ where: { projectId }, select: SCHEDULE_SELECT });
@@ -63,7 +44,7 @@ async function setOwners(changes: { id: string; personId: string }[]) {
 /** Fills empty planned dates and owners on not-started items. Never overwrites. */
 export async function fillProjectSchedule(projectId: string): Promise<{ dated: number; assigned: number }> {
   const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { startDate: true, endDate: true } });
-  const [items, keyPeople] = await Promise.all([loadScheduleItems(projectId), loadKeyPeople(projectId)]);
+  const [items, keyPeople] = await Promise.all([loadScheduleItems(projectId), loadRoleHolders(projectId)]);
   const changes = fillSchedule(items, project.startDate, project.endDate, keyPeople);
   const dates = changes.filter((c) => c.plannedDate).map((c) => ({ id: c.id, date: c.plannedDate as Date }));
   const owners = changes.filter((c) => c.ownerPersonId).map((c) => ({ id: c.id, personId: c.ownerPersonId as string }));
@@ -75,7 +56,7 @@ export async function fillProjectSchedule(projectId: string): Promise<{ dated: n
 /** How many not-started items are missing a date or owner that Setup could fill. */
 export async function scheduleGaps(projectId: string): Promise<{ undated: number; unowned: number }> {
   const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { startDate: true, endDate: true } });
-  const [items, keyPeople] = await Promise.all([loadScheduleItems(projectId), loadKeyPeople(projectId)]);
+  const [items, keyPeople] = await Promise.all([loadScheduleItems(projectId), loadRoleHolders(projectId)]);
   const changes = fillSchedule(items, project.startDate, project.endDate, keyPeople);
   return { undated: changes.filter((c) => c.plannedDate).length, unowned: changes.filter((c) => c.ownerPersonId).length };
 }
@@ -109,35 +90,4 @@ export async function applyProjectReschedule(projectId: string, oldDates: { star
   const changes = rescheduleChanges(items, oldDates, newDates);
   await setPlannedDates(changes.map((c) => ({ id: c.id, date: c.to })));
   return changes.length;
-}
-
-/**
- * Makes someone the project's key person for a role (or clears the role).
- * They're added to the project's Engagement list if they aren't on it, and
- * take over the role's open items that were unassigned or held by the
- * previous key person.
- */
-export async function assignKeyPerson(projectId: string, role: OwnerRole, personId: string | null): Promise<{ reassigned: number; addedToTeam: boolean }> {
-  const previous = (await loadKeyPeople(projectId))[role] ?? null;
-  if (previous === personId) return { reassigned: 0, addedToTeam: false };
-
-  const holders = await prisma.projectEngagement.findMany({ where: { projectId, keyRoles: { has: role } }, select: { id: true, keyRoles: true } });
-  for (const h of holders) {
-    await prisma.projectEngagement.update({ where: { id: h.id }, data: { keyRoles: h.keyRoles.filter((r) => r !== role) } });
-  }
-
-  let addedToTeam = false;
-  if (personId) {
-    const existing = await prisma.projectEngagement.findFirst({ where: { projectId, personId }, select: { id: true, keyRoles: true } });
-    if (existing) {
-      await prisma.projectEngagement.update({ where: { id: existing.id }, data: { keyRoles: Array.from(new Set([...existing.keyRoles, role])) } });
-    } else {
-      await prisma.projectEngagement.create({ data: { projectId, personId, roleOnProject: OWNER_ROLE_LABELS[role], keyRoles: [role] } });
-      addedToTeam = true;
-    }
-  }
-
-  const ids = reassignChanges(await loadScheduleItems(projectId), role, previous, personId);
-  if (personId && ids.length) await prisma.checklistItem.updateMany({ where: { id: { in: ids } }, data: { ownerPersonId: personId } });
-  return { reassigned: personId ? ids.length : 0, addedToTeam };
 }

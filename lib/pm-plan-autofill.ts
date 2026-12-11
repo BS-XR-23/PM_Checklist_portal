@@ -2,7 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { escapeHtml } from "@/lib/email-templates";
 import { milestoneDueDate } from "@/lib/milestones";
-import { OWNER_ROLES, OWNER_ROLE_LABELS, isOwnerRole, keyPeopleFrom, type OwnerRole } from "@/lib/schedule";
+import { OWNER_ROLES, OWNER_ROLE_LABELS, isOwnerRole, type OwnerRole } from "@/lib/schedule";
+import { roleHolders } from "@/lib/staffing-core";
 import type { PmPlanScalarField } from "@/lib/pm-plan-rules";
 
 // PM Plan auto-fill (PM Plan → "Auto-fill from project data"). Fills only
@@ -57,7 +58,7 @@ export async function autofillPmPlan(projectId: string): Promise<AutofillResult>
       contractValue: true,
       projectType: true,
       pmPlan: { include: { stakeholders: true, resourceRows: true, timelineRows: true } },
-      engagements: { include: { person: { select: { id: true, name: true } } }, orderBy: { createdAt: "asc" } },
+      engagements: { include: { person: { select: { id: true, name: true } }, role: { select: { key: true, name: true } } }, orderBy: { createdAt: "asc" } },
       milestones: { select: { name: true, status: true, plannedDate: true, forecastDate: true } },
       sprints: { select: { startDate: true, endDate: true } },
       memberships: { where: { role: "PM" }, select: { user: { select: { name: true } } } },
@@ -66,8 +67,8 @@ export async function autofillPmPlan(projectId: string): Promise<AutofillResult>
   const plan = project.pmPlan;
   if (!plan) throw new Error("This project has no PM Plan.");
 
-  const keyPeople = keyPeopleFrom(project.engagements);
-  const nameOf = (role: OwnerRole) => project.engagements.find((e) => e.personId === keyPeople[role])?.person.name ?? null;
+  const keyPeople = roleHolders(project.engagements.map((e) => ({ personId: e.personId, roleKey: e.role?.key ?? null, endDate: e.endDate, createdAt: e.createdAt })));
+  const nameOf = (role: OwnerRole) => project.engagements.find((e) => e.personId === keyPeople[role])?.person?.name ?? null;
   const pmName = nameOf("PM") ?? project.memberships[0]?.user.name ?? null;
   const dev = devices(project.projectType);
   const xr = project.projectType === "VR" || project.projectType === "AR";
@@ -139,18 +140,19 @@ export async function autofillPmPlan(projectId: string): Promise<AutofillResult>
     stakeholders++;
   }
 
-  // Resource plan: one row per person on the project, only if the table is empty.
+  // Resource plan: one row per filled staffing row, only if the table is empty.
   let resources = 0;
-  if (plan.resourceRows.length === 0 && project.engagements.length > 0) {
-    // Allocation is left for the PM: engagements carry no capacity figure.
-    const rows = project.engagements.map((e, i) => {
-      const roles = e.keyRoles.filter(isOwnerRole);
+  const filled = project.engagements.filter((e) => e.person);
+  if (plan.resourceRows.length === 0 && filled.length > 0) {
+    // Allocation is left for the PM: the staffing plan carries no capacity figure.
+    const rows = filled.map((e, i) => {
+      const roleKey = e.role?.key;
       return {
         pmPlanId: plan.id,
         order: i,
-        role: `${e.roleOnProject} — ${e.person.name}`,
+        role: `${e.role?.name ?? e.roleOnProject} — ${e.person?.name ?? ""}`,
         allocation: "",
-        responsibility: roles.map((r) => RESPONSIBILITY[r]).join("; "),
+        responsibility: isOwnerRole(roleKey) ? RESPONSIBILITY[roleKey] : "",
         backup: "",
       };
     });
