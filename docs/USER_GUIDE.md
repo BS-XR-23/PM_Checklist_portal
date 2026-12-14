@@ -405,6 +405,29 @@ In Progress) first, then Completed; Rejected folded away.
   which QMS needs) and the **Timeline effect**.
 - **Read Limited** viewers don't see rate, amount, Paid CR value, Notes or the
   CR document link (page and export).
+- **Check WBS impact (AI, experimental):** when the server has the AI
+  assistant switched on, the project's PM and Super Admin see this on an
+  open CR. It starts from the CR's title and description; edit them or paste
+  the client's words. The portal shows the AI the WBS items that share words
+  with the request (all of them for a WBS of up to 40 items), by number and
+  title only. The small in-browser model (the same one as **Draft from
+  SRS**) lists the affected items with what changes, plus any new work,
+  each sized S, M or L. The portal then checks the list:
+  - WBS numbers that don't exist are left out;
+  - an item whose title shares no word with the request starts unticked and
+    is marked;
+  - new work with a WBS item's exact title becomes that item; new work that
+    reads like an existing item is marked, and starts unticked if that item
+    is already listed;
+  - up to five items the AI didn't pick but that share an unusual word with
+    the request are added unticked, for you to consider.
+
+  Tick and size the rows, and set the man-days per size (S 1, M 3, L 6 to
+  start, as in **Draft from SRS**). **Save** sets the CR's **man-days
+  planned** to the total and adds the ticked list to its description; a list
+  saved before is replaced. It doesn't change the WBS itself: do that on
+  Delivery → Tasks, then set **WBS updated**. The AI's picks and sizes are
+  rough, so check every row.
 
 ## 10. Dependencies
 

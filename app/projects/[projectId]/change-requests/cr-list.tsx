@@ -9,6 +9,7 @@ import { crWarnings } from "@/lib/risks";
 import { formatMoney, formatDate, toDateInputValue } from "@/lib/format";
 import { safeHref } from "@/lib/checklist";
 import { createChangeRequest, updateChangeRequest, deleteChangeRequest } from "./cr-actions";
+import { CrImpactDraft } from "./cr-impact-draft";
 
 export type CrRow = {
   id: string;
@@ -53,12 +54,25 @@ const SIGNOFF_STYLE: Record<string, { bg: string; text: string }> = {
  * completed; rejected folded away. Each reads as text with its money line
  * and anything missing; "Edit" opens the fields.
  */
-export function CrList({ projectId, rows, canWrite, financialsHidden }: { projectId: string; rows: CrRow[]; canWrite: boolean; financialsHidden: boolean }) {
+export function CrList({
+  projectId,
+  rows,
+  canWrite,
+  financialsHidden,
+  aiImpact = false,
+}: {
+  projectId: string;
+  rows: CrRow[];
+  canWrite: boolean;
+  financialsHidden: boolean;
+  /** The project's PM or a Super Admin, AI assistant on: open CRs offer "Check WBS impact". */
+  aiImpact?: boolean;
+}) {
   const [showRejected, setShowRejected] = useState(false);
   const open = rows.filter((r) => r.status !== "Completed" && r.status !== "Rejected");
   const completed = rows.filter((r) => r.status === "Completed");
   const rejected = rows.filter((r) => r.status === "Rejected");
-  const item = (r: CrRow) => <CrItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} financialsHidden={financialsHidden} />;
+  const item = (r: CrRow) => <CrItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} financialsHidden={financialsHidden} aiImpact={aiImpact} />;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
@@ -122,7 +136,7 @@ function moneyLine(r: CrRow, financialsHidden: boolean): string {
   return parts.join(" · ");
 }
 
-function CrItem({ projectId, row, canWrite, financialsHidden }: { projectId: string; row: CrRow; canWrite: boolean; financialsHidden: boolean }) {
+function CrItem({ projectId, row, canWrite, financialsHidden, aiImpact }: { projectId: string; row: CrRow; canWrite: boolean; financialsHidden: boolean; aiImpact: boolean }) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const save = (data: Parameters<typeof updateChangeRequest>[2]) => updateChangeRequest(row.id, projectId, data);
@@ -160,6 +174,7 @@ function CrItem({ projectId, row, canWrite, financialsHidden }: { projectId: str
           {row.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{row.description}</p>}
           {row.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{row.notes}</p>}
           {warnings.length > 0 && <p className="mt-1 text-xs text-amber-700">{warnings.join(" · ")}</p>}
+          {aiImpact && row.status !== "Completed" && row.status !== "Rejected" && <CrImpactDraft projectId={projectId} cr={row} />}
         </div>
         {canWrite && (
           <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700">
