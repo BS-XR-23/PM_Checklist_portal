@@ -1038,6 +1038,13 @@ Each report keeps the figures it was made from, so a past report doesn't
 change as the project moves on. The project's PM or a Super Admin makes and
 deletes reports; everyone who can open the tab can download them.
 
+The page has one tab per kind of report: **Status**, **Sprint**, **UAT**,
+**CPI** and **Closing**, each showing how many have been made. Each tab has the
+form to make that report, then **Made so far**. Switching tabs keeps what you've
+typed, and the address remembers the tab (…/reports#sprint) for a refresh or a
+shared link. The AI client emails sit in their own **Client email** box under
+the sprint and UAT forms.
+
 ### Status report
 
 - **Make report**:

@@ -21,7 +21,8 @@ export default function DeliveryLayout({
         projectId={params.projectId}
         options={[
           { href: "/delivery", label: "Overview" },
-          { href: "/delivery/tasks", label: "Tasks" },
+          // SRS to WBS drafts into the task list, so it sits under Tasks.
+          { href: "/delivery/tasks", label: "Tasks", matchHrefs: ["/delivery/srs-to-wbs"] },
           { href: "/delivery/sprints", label: "Sprints" },
           { href: "/delivery/retros", label: "Retros" },
           { href: "/delivery/releases", label: "Releases" },

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { startOfMonthUTC, addMonthsUTC, parseMonthParam, toMonthParam, formatMonthLabel, formatMonthShortLabel, compareWbsNumbers, normalizeTaskTitle } from "./format";
+import { startOfMonthUTC, addMonthsUTC, parseMonthParam, toMonthParam, formatMonthLabel, formatMonthShortLabel, compareWbsNumbers, normalizeTaskTitle, initials } from "./format";
 
 describe("startOfMonthUTC", () => {
   it("normalizes any day of the month to the 1st at UTC midnight", () => {
@@ -82,5 +82,18 @@ describe("normalizeTaskTitle", () => {
 
   it("still distinguishes genuinely different titles", () => {
     expect(normalizeTaskTitle("Admin Auth")).not.toBe(normalizeTaskTitle("Admin Authorization"));
+  });
+});
+
+describe("initials", () => {
+  it("takes first and last name letters, or two letters of one name", () => {
+    expect(initials("Ziad Mohib")).toBe("ZM");
+    expect(initials("Anika")).toBe("AN");
+  });
+
+  it("ignores a bracketed note and punctuation", () => {
+    expect(initials("Local Admin (test)")).toBe("LA");
+    expect(initials("O'Brien, Sean")).toBe("OS");
+    expect(initials("(test)")).toBe("?");
   });
 });
