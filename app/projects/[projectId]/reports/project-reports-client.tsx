@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { deleteProjectReport, generateCpiReportAction, generateSprintReportAction, generateUatReportAction } from "./report-actions";
 import { SprintNoteDraft } from "./sprint-note-draft";
+import { UatNoteDraft } from "./uat-note-draft";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -121,12 +122,22 @@ export function SprintReportForm({
   );
 }
 
-export function UatReportForm({ projectId, releases }: { projectId: string; releases: { id: string; label: string }[] }) {
+export function UatReportForm({
+  projectId,
+  releases,
+  aiDraft = false,
+}: {
+  projectId: string;
+  releases: { id: string; label: string }[];
+  /** Show "Draft with AI" (the project's PM or Super Admin, with the AI assistant on). */
+  aiDraft?: boolean;
+}) {
   const [releaseId, setReleaseId] = useState("");
+  const [pmNote, setPmNote] = useState("");
   const { message, error, pending, run } = useMaker(projectId);
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="block w-full max-w-sm">
+    <div className="space-y-4">
+      <label className="block max-w-sm">
         <span className={labelClass}>Scope</span>
         <select className={inputClass} value={releaseId} onChange={(e) => setReleaseId(e.target.value)}>
           <option value="">All releases</option>
@@ -137,10 +148,22 @@ export function UatReportForm({ projectId, releases }: { projectId: string; rele
           ))}
         </select>
       </label>
-      <button type="button" className={primary} disabled={pending} onClick={() => run(() => generateUatReportAction(projectId, { releaseId: releaseId || null }))}>
-        {pending ? "Making the report…" : "Make UAT report"}
-      </button>
-      <Outcome message={message} error={error} />
+      <label className="block">
+        <span className={labelClass}>Blockers and risks (optional, follows the open blockers)</span>
+        <textarea className={`${inputClass} min-h-[72px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
+      </label>
+      {aiDraft && <UatNoteDraft projectId={projectId} releaseId={releaseId || null} note={pmNote} onNote={setPmNote} disabled={pending} />}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className={primary}
+          disabled={pending}
+          onClick={() => run(() => generateUatReportAction(projectId, { releaseId: releaseId || null, pmNote }), () => setPmNote(""))}
+        >
+          {pending ? "Making the report…" : "Make UAT report"}
+        </button>
+        <Outcome message={message} error={error} />
+      </div>
     </div>
   );
 }
