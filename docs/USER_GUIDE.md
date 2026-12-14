@@ -446,6 +446,20 @@ estimate unit), default assignee, sprint. Import from Excel, export to
 Excel, bulk select, duplicate-title warnings. **Done points** = story points
 × % complete. The sum of all story points is the project's **baseline**.
 
+**Draft from SRS (AI, experimental):** the project's PM and Super Admin see a
+**Draft from SRS** button here when the server has the AI assistant switched
+on. Upload the SRS as .docx (or paste its text); the page splits it by
+headings and leaves background sections (introduction, glossary,
+non-functional requirements and so on) unticked. A small AI model, running in
+your own browser, reads one section at a time and lists its features and work
+items, each sized S, M or L; mandays come from an editable size table
+(default S = 1, M = 3, L = 6). The SRS never leaves your computer. The first
+run downloads the model (about 2 GB, or 1 GB for the light one) into the
+browser, once; **Remove model** deletes it. It needs a recent Chrome or Edge
+with WebGPU. Review every row (a small model misses things and sometimes
+invents them), then **Save to the WBS** (rows with the same WBS # and title
+are skipped) or **Download .xlsx**, which the Excel import above reads.
+
 ### Sprints
 Lifecycle: **Draft** (plan freely; numbers are zero) → **Open** (started;
 PV/EV/AV tracked live) → **Closed** (numbers frozen permanently; only a Super

@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@prisma/client": "^5.22.0",
     "@tiptap/extension-link": "^3.31.3",
     "@tiptap/extension-placeholder": "^3.31.3",
