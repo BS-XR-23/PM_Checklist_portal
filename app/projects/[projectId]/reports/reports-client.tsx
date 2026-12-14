@@ -31,9 +31,8 @@ export function GenerateReportForm({ projectId, defaultStart, defaultEnd, emailO
     });
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-      <h2 className="text-sm font-semibold text-slate-800">Make a status report</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-4">
+      <div className="grid max-w-md gap-4 sm:grid-cols-2">
         <label>
           <span className={labelClass}>Period start</span>
           <input type="date" className={inputClass} value={start} onChange={(e) => setStart(e.target.value)} />
@@ -46,7 +45,7 @@ export function GenerateReportForm({ projectId, defaultStart, defaultEnd, emailO
       <label className="block">
         <span className={labelClass}>Your commentary (optional, goes at the top of the report)</span>
         <textarea
-          className={`${inputClass} min-h-[96px]`}
+          className={`${inputClass} min-h-[88px]`}
           value={commentary}
           maxLength={5000}
           placeholder="Highlights, concerns, decisions you need from the client…"
@@ -75,7 +74,7 @@ export function GenerateReportForm({ projectId, defaultStart, defaultEnd, emailO
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}
       </div>
-    </section>
+    </div>
   );
 }
 

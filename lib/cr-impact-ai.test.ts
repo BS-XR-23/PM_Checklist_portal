@@ -8,7 +8,6 @@ import {
   crImpactMessages,
   impactManDays,
   impactText,
-  keywords,
   looksLikeImpact,
   parseImpactAnswer,
   pickCandidates,
@@ -16,6 +15,7 @@ import {
   type ImpactRow,
   type WbsRef,
 } from "./cr-impact-ai";
+import { keywords } from "./ai-text";
 
 const wbs: WbsRef[] = [
   { wbsNumber: "2.10", title: "Order history page" },

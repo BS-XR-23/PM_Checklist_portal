@@ -269,6 +269,22 @@ Delayed · Blocked · Not Applicable.
   and what evidence is expected. A completed item missing its owner, actual date
   or link shows **Not counted yet**. **QMS items only** filters the list. Not
   shown to Client or Limited viewers.
+- **Explain (AI, experimental):** when the server has the AI assistant
+  switched on, the project's PM and Super Admin (with write access to that
+  checklist) see **Explain** next to the QMS badge. It opens a panel with:
+  - the item's QMS criteria and the evidence each expects;
+  - the QMS manager's guidance steps that bear on it;
+  - how the QMS Audit counts it;
+  - the portal rule that can tick it by itself, if one does.
+
+  All of that comes straight from the QMS checklist, not from AI. **Explain in
+  plain words** adds a short paragraph written by the same small in-browser
+  model as the other AI drafts (§11). Sentences with a number, a name, a
+  frequency or evidence the QMS text doesn't have are dropped. The paragraph
+  is kept in this browser, so opening it again is instant; **Explain again**
+  writes a new one. Nothing is saved on the item. Only items linked to a QMS
+  criterion have it, since the others have no guidance to explain from. Read
+  the QMS text in the panel too: that is what the audit checks.
 - **Stage pills** show completed/tracked per stage and turn green when
   done. The page opens on the **current stage** — the first stage with
   unfinished tracked items.
@@ -1021,6 +1037,13 @@ the client from the portal.
 Each report keeps the figures it was made from, so a past report doesn't
 change as the project moves on. The project's PM or a Super Admin makes and
 deletes reports; everyone who can open the tab can download them.
+
+The page has one tab per kind of report: **Status**, **Sprint**, **UAT**,
+**CPI** and **Closing**, each showing how many have been made. Each tab has the
+form to make that report, then **Made so far**. Switching tabs keeps what you've
+typed, and the address remembers the tab (…/reports#sprint) for a refresh or a
+shared link. The AI client emails sit in their own **Client email** box under
+the sprint and UAT forms.
 
 ### Status report
 

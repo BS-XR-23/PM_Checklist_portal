@@ -26,7 +26,8 @@ export function DelayNoticeDraft({ milestone, planned, forecast, ctx }: { milest
     );
 
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+    // The same amber panel as the other AI tools (CR impact, checklist Explain).
+    <div className="mt-2 space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-slate-600">
           An email telling the client this milestone moved. The dates come from the milestone; the AI writes only from what you put here, and nothing is sent.
@@ -35,26 +36,29 @@ export function DelayNoticeDraft({ milestone, planned, forecast, ctx }: { milest
           Close
         </button>
       </div>
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-slate-600">Why it moved</span>
-        <textarea
-          className={`${field} min-h-[56px]`}
-          value={reason}
-          maxLength={400}
-          placeholder="The payment vendor sent the sandbox credentials 10 days late"
-          onChange={(e) => setReason(e.target.value)}
-        />
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-slate-600">What we&apos;re doing about it (optional)</span>
-        <textarea
-          className={`${field} min-h-[56px]`}
-          value={action}
-          maxLength={400}
-          placeholder="Two developers moved onto payments; QA testing the other modules in parallel"
-          onChange={(e) => setAction(e.target.value)}
-        />
-      </label>
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-600">Why it moved</span>
+          <textarea
+            className={`${field} min-h-[72px] bg-white`}
+            value={reason}
+            maxLength={400}
+            placeholder="The payment vendor sent the sandbox credentials 10 days late"
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-600">What we&apos;re doing about it (optional)</span>
+          <textarea
+            className={`${field} min-h-[72px] bg-white`}
+            value={action}
+            maxLength={400}
+            placeholder="Two developers moved onto payments; QA testing the other modules in parallel"
+            onChange={(e) => setAction(e.target.value)}
+          />
+        </label>
+      </div>
+      {!reason.trim() && <p className="text-xs text-slate-500">Say why it moved, then draft the email.</p>}
       <AiEmailDraft
         label="Draft the email"
         disabled={!reason.trim()}

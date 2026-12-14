@@ -51,6 +51,17 @@ function Outcome({ message, error }: { message: Result; error: string | null }) 
   );
 }
 
+/** The AI client email, set apart from the report form it's drafted from. */
+function ClientEmail({ hint, children }: { hint: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+      <p className="text-xs font-semibold text-slate-700">Client email</p>
+      <p className="mb-2.5 mt-0.5 text-xs text-slate-500">{hint}</p>
+      {children}
+    </div>
+  );
+}
+
 export type SprintOption = { id: string; name: string; state: "Draft" | "Open" | "Closed" };
 
 export function SprintReportForm({
@@ -89,11 +100,13 @@ export function SprintReportForm({
         </select>
       </label>
       {chosen?.state === "Draft" && <p className="text-xs text-slate-500">This sprint hasn&apos;t started, so the report is its plan only.</p>}
-      <label className="block">
-        <span className={labelClass}>Your note (optional, follows the review summary)</span>
-        <textarea className={`${inputClass} min-h-[72px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
-      </label>
-      {aiDraft && <SprintNoteDraft projectId={projectId} sprintId={sprintId} note={pmNote} onNote={setPmNote} disabled={pending} />}
+      <div>
+        <label className="block">
+          <span className={labelClass}>Your note (optional, follows the review summary)</span>
+          <textarea className={`${inputClass} min-h-[88px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
+        </label>
+        {aiDraft && <SprintNoteDraft projectId={projectId} sprintId={sprintId} note={pmNote} onNote={setPmNote} disabled={pending} />}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>Client feedback (optional)</span>
@@ -126,11 +139,13 @@ export function SprintReportForm({
         <Outcome message={message} error={error} />
       </div>
       {aiDraft && emailCtx && (
-        <AiEmailDraft
-          label="Draft cover email (AI, experimental)"
-          disabled={pending || !sprintId}
-          prepare={async () => sprintCoverEmail(await sprintNoteFactsAction(projectId, sprintId), emailCtx, meetingLink || madeLink)}
-        />
+        <ClientEmail hint="A cover email to send with the report, from the chosen sprint's figures.">
+          <AiEmailDraft
+            label="Draft cover email (AI, experimental)"
+            disabled={pending || !sprintId}
+            prepare={async () => sprintCoverEmail(await sprintNoteFactsAction(projectId, sprintId), emailCtx, meetingLink || madeLink)}
+          />
+        </ClientEmail>
       )}
     </div>
   );
@@ -164,11 +179,13 @@ export function UatReportForm({
           ))}
         </select>
       </label>
-      <label className="block">
-        <span className={labelClass}>Blockers and risks (optional, follows the open blockers)</span>
-        <textarea className={`${inputClass} min-h-[72px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
-      </label>
-      {aiDraft && <UatNoteDraft projectId={projectId} releaseId={releaseId || null} note={pmNote} onNote={setPmNote} disabled={pending} />}
+      <div>
+        <label className="block">
+          <span className={labelClass}>Blockers and risks (optional, follows the open blockers)</span>
+          <textarea className={`${inputClass} min-h-[88px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
+        </label>
+        {aiDraft && <UatNoteDraft projectId={projectId} releaseId={releaseId || null} note={pmNote} onNote={setPmNote} disabled={pending} />}
+      </div>
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -181,11 +198,13 @@ export function UatReportForm({
         <Outcome message={message} error={error} />
       </div>
       {aiDraft && emailCtx && (
-        <AiEmailDraft
-          label="Draft sign-off email (AI, experimental)"
-          disabled={pending}
-          prepare={async () => uatSignoffEmail(await uatNoteFactsAction(projectId, releaseId || null), emailCtx) ?? { skip: "No UAT test cases yet: there's nothing to ask sign-off for." }}
-        />
+        <ClientEmail hint="An email asking the client for UAT sign-off, or saying what's left first, for the chosen scope.">
+          <AiEmailDraft
+            label="Draft sign-off email (AI, experimental)"
+            disabled={pending}
+            prepare={async () => uatSignoffEmail(await uatNoteFactsAction(projectId, releaseId || null), emailCtx) ?? { skip: "No UAT test cases yet: there's nothing to ask sign-off for." }}
+          />
+        </ClientEmail>
       )}
     </div>
   );

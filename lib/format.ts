@@ -85,7 +85,13 @@ export function formatMonthShortLabel(date: Date): string {
 
 /** 1-2 letter avatar initials from a display name — "Ziad Mohib" -> "ZM", "Anika" -> "AN". */
 export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  // Letters and digits only, and no bracketed note: "Local Admin (test)" → "LA", not "L(".
+  const parts = name
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .split(/\s+/)
+    // ASCII punctuation out (the ES5 target has no \p{L}); letters in other scripts stay.
+    .map((p) => p.replace(/[!-/:-@[-`{-~]/g, ""))
+    .filter(Boolean);
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();

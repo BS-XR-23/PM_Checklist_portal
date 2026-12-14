@@ -584,7 +584,8 @@ export function SprintSummaryRow({
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl max-w-6xl w-full max-h-[88vh] overflow-y-auto p-7">
             <div className="flex items-start justify-between gap-4 mb-5">
-              <div>
+              {/* Takes the row's width, so the goal box isn't squeezed to its minimum. */}
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2.5">
                   <span className={`h-2.5 w-2.5 rounded-full ${closed ? "bg-slate-400" : draft ? "bg-amber-400" : "bg-emerald-500"}`} />
                   <h3 className="text-xl font-bold text-slate-900">{sprint.name}</h3>
@@ -602,7 +603,7 @@ export function SprintSummaryRow({
                 <div className="mt-2 flex items-start gap-2 text-sm">
                   <span className="mt-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Goal</span>
                   {canWrite ? (
-                    <div className="min-w-[280px] max-w-xl flex-1">
+                    <div className="min-w-[280px] max-w-2xl flex-1">
                       {/* Keyed on the saved goal so a picked AI suggestion shows up here. */}
                       <InlineText
                         key={sprint.goal ?? ""}

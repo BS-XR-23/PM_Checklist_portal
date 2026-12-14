@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
+import { IconUpload } from "@/components/layout/icons";
 import {
   DEFAULT_SIZE_DAYS,
   EXTRACTION_SCHEMA,
@@ -223,18 +224,25 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
       <section className={card}>
         <h3 className="text-sm font-semibold text-slate-900">1. The SRS</h3>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <input
-            type="file"
-            accept=".docx,.txt,.md"
-            disabled={running}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void readFile(f);
-              e.target.value = "";
-            }}
-            className="text-xs text-slate-500 file:mr-2 file:rounded file:border-0 file:bg-slate-100 file:px-2 file:py-1 file:text-xs file:font-medium file:text-slate-600 hover:file:bg-slate-200"
-          />
-          <span className="text-xs text-slate-400">.docx, .txt or .md — or paste the text:</span>
+          {/* A styled label instead of the browser's own file box, whose fixed width left the hint floating mid-row. */}
+          <label
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 ${running ? "pointer-events-none opacity-50" : ""}`}
+          >
+            <IconUpload className="h-4 w-4" width={16} height={16} />
+            Upload the SRS
+            <input
+              type="file"
+              accept=".docx,.txt,.md"
+              disabled={running}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void readFile(f);
+                e.target.value = "";
+              }}
+              className="sr-only"
+            />
+          </label>
+          <span className="text-xs text-slate-500">.docx, .txt or .md, or paste the text below</span>
         </div>
         <textarea
           value={pasted}

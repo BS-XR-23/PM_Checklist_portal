@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/rbac";
@@ -30,6 +31,9 @@ export default async function UatDraftPage({ params }: { params: { projectId: st
   return (
     <div className="space-y-6">
       <div>
+        <Link href={`/projects/${params.projectId}/delivery/uat`} prefetch={false} className="mb-1 inline-block text-xs text-slate-500 hover:text-slate-800">
+          ← Back to UAT
+        </Link>
         <h2 className="text-base font-semibold text-slate-900">
           Draft UAT test cases{" "}
           <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Experimental</span>

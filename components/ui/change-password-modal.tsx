@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { changePassword } from "@/app/admin/users/user-actions";
+import { IconKey } from "@/components/layout/icons";
 
 export function ChangePasswordModal() {
   const [open, setOpen] = useState(false);
@@ -22,7 +23,8 @@ export function ChangePasswordModal() {
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="text-sm font-medium text-slate-500 hover:text-slate-800">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-slate-500 hover:text-slate-800">
+        <IconKey className="h-3.5 w-3.5" width={14} height={14} />
         Change password
       </button>
     );
