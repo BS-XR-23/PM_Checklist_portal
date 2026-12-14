@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
+import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import {
   DEFAULT_SIZE_DAYS,
   EXTRACTION_SCHEMA,
@@ -25,19 +26,8 @@ import {
 } from "@/lib/srs-wbs";
 import { saveDraftWbs } from "./actions";
 
-// Models from WebLLM's prebuilt list. Both have a 4k context, which is why
-// lib/srs-wbs.ts sends at most ~6,000 characters of SRS per call.
-const MODELS = [
-  { id: "Qwen2.5-3B-Instruct-q4f16_1-MLC", label: "Standard (Qwen 2.5 3B, about 2 GB)" },
-  { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", label: "Light, for weaker laptops (Qwen 2.5 1.5B, about 1 GB)" },
-] as const;
-
-type GpuState = "checking" | "ok" | "none";
-type ModelState =
-  | { kind: "idle" }
-  | { kind: "loading"; progress: number; text: string }
-  | { kind: "ready" }
-  | { kind: "error"; message: string };
+// lib/srs-wbs.ts sends at most ~6,000 characters of SRS per call: the
+// models have a 4k-token context.
 type Failure = { sectionId: string; title: string; message: string };
 
 const btn =
@@ -52,17 +42,11 @@ const fmtSecs = (ms: number) => {
 };
 
 export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string; existingTasks: number }) {
-  const [gpu, setGpu] = useState<GpuState>("checking");
+  const { gpu, modelId, setModelId, cached, model, ensureEngine, removeModel, interrupt } = useWebLlm();
   const [sourceName, setSourceName] = useState("");
   const [pasted, setPasted] = useState("");
   const [readError, setReadError] = useState<string | null>(null);
   const [sections, setSections] = useState<SrsSection[]>([]);
-
-  const [modelId, setModelId] = useState<string>(MODELS[0].id);
-  const [cached, setCached] = useState<boolean | null>(null);
-  const [model, setModel] = useState<ModelState>({ kind: "idle" });
-  const engineRef = useRef<WebWorkerMLCEngine | null>(null);
-  const loadedIdRef = useRef<string | null>(null);
 
   const [running, setRunning] = useState(false);
   const stopRef = useRef(false);
@@ -76,36 +60,6 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
   const [saving, startSaving] = useTransition();
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  // WebGPU check: without it the model can't run, so nothing else is offered.
-  useEffect(() => {
-    const nav = navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
-    if (!nav.gpu) {
-      setGpu("none");
-      return;
-    }
-    nav.gpu
-      .requestAdapter()
-      .then((a) => setGpu(a ? "ok" : "none"))
-      .catch(() => setGpu("none"));
-  }, []);
-
-  // Is the chosen model already in this browser? Decides the download warning.
-  useEffect(() => {
-    if (gpu !== "ok") return;
-    let live = true;
-    setCached(null);
-    import("@mlc-ai/web-llm")
-      .then((w) => w.hasModelInCache(modelId))
-      .then((has) => live && setCached(has))
-      .catch(() => live && setCached(false));
-    return () => {
-      live = false;
-    };
-  }, [gpu, modelId, model.kind]);
-
-  // Free the GPU memory when the PM leaves the page.
-  useEffect(() => () => void engineRef.current?.unload(), []);
 
   const included = sections.filter((s) => s.include);
   const totals = useMemo(() => draftTotals(rows), [rows]);
@@ -137,42 +91,6 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
     setSaveNotice(null);
   }
 
-  async function loadModel(): Promise<WebWorkerMLCEngine | null> {
-    if (engineRef.current && loadedIdRef.current === modelId) return engineRef.current;
-    if (!cached) {
-      const size = modelId.includes("1.5B") ? "about 1 GB" : "about 2 GB";
-      if (!window.confirm(`This downloads the AI model (${size}) into this browser, once. Later runs use the saved copy. Continue?`)) return null;
-    }
-    setModel({ kind: "loading", progress: 0, text: "Starting…" });
-    try {
-      await engineRef.current?.unload();
-      const webllm = await import("@mlc-ai/web-llm");
-      const worker = new Worker(new URL("./srs-wbs.worker.ts", import.meta.url), { type: "module" });
-      const engine = await webllm.CreateWebWorkerMLCEngine(worker, modelId, {
-        initProgressCallback: (r) => setModel({ kind: "loading", progress: r.progress, text: r.text }),
-      });
-      engineRef.current = engine;
-      loadedIdRef.current = modelId;
-      setModel({ kind: "ready" });
-      setCached(true);
-      return engine;
-    } catch (e) {
-      setModel({ kind: "error", message: e instanceof Error ? e.message : "The model didn't load." });
-      return null;
-    }
-  }
-
-  async function removeModel() {
-    if (!window.confirm("Remove the downloaded model from this browser? The next run downloads it again.")) return;
-    await engineRef.current?.unload();
-    engineRef.current = null;
-    loadedIdRef.current = null;
-    const webllm = await import("@mlc-ai/web-llm");
-    await webllm.deleteModelAllInfoInCache(modelId);
-    setModel({ kind: "idle" });
-    setCached(false);
-  }
-
   async function extract(engine: WebWorkerMLCEngine, section: SrsSection): Promise<ExtractedFeature[]> {
     let lastError: unknown = null;
     // One retry: a small model sometimes cuts its JSON short.
@@ -194,7 +112,7 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
 
   async function run(only?: string[]) {
     if (edited && !window.confirm("Running again rebuilds the draft and drops your edits to it. Continue?")) return;
-    const engine = await loadModel();
+    const engine = await ensureEngine();
     if (!engine) return;
     const todo = included.filter((s) => !only || only.includes(s.id));
     const nextResults = { ...results };
@@ -226,7 +144,7 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
 
   function stop() {
     stopRef.current = true;
-    void engineRef.current?.interruptGenerate();
+    interrupt();
   }
 
   function updateRow(key: string, patch: Partial<DraftRow>) {
@@ -407,7 +325,7 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
               onChange={(e) => setModelId(e.target.value)}
               className="rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-700"
             >
-              {MODELS.map((m) => (
+              {AI_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
                 </option>
@@ -423,15 +341,7 @@ export function SrsToWbsClient({ projectId, existingTasks }: { projectId: string
             )}
           </div>
 
-          {model.kind === "loading" && (
-            <div className="mt-3">
-              <div className="h-2 w-full overflow-hidden rounded bg-slate-100">
-                <div className="h-2 bg-blue-500 transition-all" style={{ width: `${Math.round(model.progress * 100)}%` }} />
-              </div>
-              <p className="mt-1 text-xs text-slate-500">{model.text}</p>
-            </div>
-          )}
-          {model.kind === "error" && <p className="mt-2 text-xs text-red-600">The model didn&apos;t load: {model.message}</p>}
+          <ModelProgress model={model} />
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {!running ? (

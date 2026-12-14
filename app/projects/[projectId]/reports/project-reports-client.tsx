@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteProjectReport, generateCpiReportAction, generateSprintReportAction, generateUatReportAction } from "./report-actions";
+import { SprintNoteDraft } from "./sprint-note-draft";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -49,7 +50,18 @@ function Outcome({ message, error }: { message: Result; error: string | null }) 
 
 export type SprintOption = { id: string; name: string; state: "Draft" | "Open" | "Closed" };
 
-export function SprintReportForm({ projectId, sprints, defaultSprintId }: { projectId: string; sprints: SprintOption[]; defaultSprintId: string }) {
+export function SprintReportForm({
+  projectId,
+  sprints,
+  defaultSprintId,
+  aiDraft = false,
+}: {
+  projectId: string;
+  sprints: SprintOption[];
+  defaultSprintId: string;
+  /** Show "Draft with AI" (the project's PM or Super Admin, with the AI assistant on). */
+  aiDraft?: boolean;
+}) {
   const [sprintId, setSprintId] = useState(defaultSprintId);
   const [pmNote, setPmNote] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -74,6 +86,7 @@ export function SprintReportForm({ projectId, sprints, defaultSprintId }: { proj
         <span className={labelClass}>Your note (optional, follows the review summary)</span>
         <textarea className={`${inputClass} min-h-[72px]`} value={pmNote} maxLength={3000} onChange={(e) => setPmNote(e.target.value)} />
       </label>
+      {aiDraft && <SprintNoteDraft projectId={projectId} sprintId={sprintId} note={pmNote} onNote={setPmNote} disabled={pending} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>Client feedback (optional)</span>
