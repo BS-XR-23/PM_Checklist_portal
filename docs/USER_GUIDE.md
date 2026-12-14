@@ -484,6 +484,19 @@ are too long, read as a list of features, or mention a number not in the
 titles, money, "all tasks" or a deadline. **Use** saves the one you pick, the
 same as typing it; edit it afterwards as needed, or ignore them all.
 
+**Explain these numbers (AI, experimental):** for the same people, an Open
+or Closed sprint shows **Explain these numbers** under its PV, EV, AV, SPI
+and Effort Index. The portal works out the facts: the figures and their
+bands, how many tasks finished, the biggest unfinished ones (they earn
+nothing until 100%), tasks whose logged days ran at least 20% over their
+points, and finished tasks with no hours. The in-browser model puts them
+into a short paragraph with one next step. It never sees people or
+competency multipliers. The portal removes any sentence with a number that
+isn't in the facts, one that calls a figure on track when its band is Off
+Track (or the reverse), and talk of unfinished or overrunning tasks when
+there are none. The explanation is for you only: it isn't saved or sent.
+Check it against the figures.
+
 **Renaming:** a PM renames a sprint while it's Draft or Open (Sprint
 settings). Admin and Super Admin can rename any sprint, including a closed
 one, from the **Admin — rename sprint** box. Only the name changes; a closed
