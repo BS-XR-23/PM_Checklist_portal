@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess, requireUser } from "@/lib/rbac";
 import { compareWbsNumbers } from "@/lib/format";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { liveSprintContribution, parseSprintContributions, sprintTotalsFromContributions, sprintOwnHours } from "@/lib/calculations";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -22,6 +23,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
   // to Super Admin and Admin (TPM); PMs rename only while it's open.
   const isAdmin = user.role === "ADMIN";
   const canRenameAny = user.role === "ADMIN" || user.role === "TPM";
+  const aiGoal = canWrite && (await aiAssistantAllowed(user, params.projectId));
 
   const [sprints, engagements, backlog] = await Promise.all([
     prisma.sprint.findMany({
@@ -215,6 +217,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
               canWrite={canWrite}
               isAdmin={isAdmin}
               canRenameAny={canRenameAny}
+              aiGoal={aiGoal}
             />
           ))
         ) : (
