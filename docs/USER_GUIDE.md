@@ -475,6 +475,15 @@ reference only. Sprint Playbook and Excel export are on this tab.
 header, editable by anyone who can edit Delivery, even after the sprint
 closes. The sprint report leads with it (section 28).
 
+**Suggest a goal (AI, experimental):** when the server has the AI assistant
+switched on, the project's PM and Super Admin see **Suggest a goal** under
+the goal of a Draft or Open sprint that has tasks. The same small in-browser
+model as **Draft from SRS** reads the sprint's task titles (no points, people
+or dates) and offers up to three one-line goals. The portal drops any that
+are too long, read as a list of features, or mention a number not in the
+titles, money, "all tasks" or a deadline. **Use** saves the one you pick, the
+same as typing it; edit it afterwards as needed, or ignore them all.
+
 **Renaming:** a PM renames a sprint while it's Draft or Open (Sprint
 settings). Admin and Super Admin can rename any sprint, including a closed
 one, from the **Admin — rename sprint** box. Only the name changes; a closed

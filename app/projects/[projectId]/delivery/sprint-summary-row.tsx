@@ -29,6 +29,7 @@ import {
   deleteSprintAllocation,
 } from "./delivery-actions";
 import type { RosterPerson } from "./delivery-tasks-table";
+import { SprintGoalDraft } from "./sprint-goal-draft";
 
 // Compact colored badge for the collapsed summary row's dense inline PV/EV/AV
 // bar. The modal's own SPI/CPI figures use StatTile's valueColor instead.
@@ -378,6 +379,7 @@ export function SprintSummaryRow({
   canWrite,
   isAdmin,
   canRenameAny,
+  aiGoal = false,
 }: {
   projectId: string;
   sprint: SprintSummaryData;
@@ -389,6 +391,8 @@ export function SprintSummaryRow({
   isAdmin: boolean;
   /** Super Admin or Admin (TPM): may rename this sprint even when closed or read-only otherwise. */
   canRenameAny: boolean;
+  /** Show "Suggest a goal (AI)" (the project's PM or Super Admin, with the AI assistant on). */
+  aiGoal?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Same duplicate-title detection as the Tasks tab, against every task in
@@ -592,11 +596,20 @@ export function SprintSummaryRow({
                 <p className="text-sm text-slate-500 mt-1">
                   {formatDate(sprint.startDate)} – {formatDate(sprint.endDate)}
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-sm">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Goal</span>
+                <div className="mt-2 flex items-start gap-2 text-sm">
+                  <span className="mt-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Goal</span>
                   {canWrite ? (
                     <div className="min-w-[280px] max-w-xl flex-1">
-                      <InlineText value={sprint.goal ?? ""} placeholder="What this sprint sets out to do (leads the sprint report)" onSave={(v) => setSprintGoal(sprint.id, projectId, v)} />
+                      {/* Keyed on the saved goal so a picked AI suggestion shows up here. */}
+                      <InlineText
+                        key={sprint.goal ?? ""}
+                        value={sprint.goal ?? ""}
+                        placeholder="What this sprint sets out to do (leads the sprint report)"
+                        onSave={(v) => setSprintGoal(sprint.id, projectId, v)}
+                      />
+                      {aiGoal && !closed && (
+                        <SprintGoalDraft sprintName={sprint.name} titles={sprint.tasks.map((t) => t.title)} onUse={(g) => setSprintGoal(sprint.id, projectId, g)} />
+                      )}
                     </div>
                   ) : (
                     <span className="text-slate-700">{sprint.goal ?? "Not set"}</span>
