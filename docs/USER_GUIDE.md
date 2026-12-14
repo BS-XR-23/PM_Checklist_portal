@@ -503,6 +503,22 @@ High · Critical), priority, status (Open · In Progress · Fixed · Retest ·
 Closed · Rejected), owner, reported date, target fix date, retest result,
 closed date.
 
+**Draft with AI (experimental):** the project's PM and Super Admin (with UAT
+write access) see a **Draft with AI** button above the test cases when the
+server has the AI assistant switched on. Pick up to 25 WBS tasks (a task that
+already has cases from an earlier draft says **has cases**) and, for each,
+paste its requirement from the SRS or user story. Without one the model has
+only the task title and its steps are guesses; those cases are flagged. The
+same small in-browser model as **Draft from SRS** (§11, Tasks) writes 1 to 4
+cases per task, main path first: title, preconditions, steps, expected result
+and priority (High · Medium · Low). Nothing leaves your computer. Review every
+case: edit any field (one step per line), untick the ones you don't want, and
+check flagged ones (no requirement, or the same expected result as another
+case for the task). Cases whose titles are already in the register start
+unticked and are skipped on save. **Save to UAT** adds them as **Not Started**
+under the release you pick, linked to the task's milestone, with the task
+named in **Scenario**.
+
 ## 12. Budget Tracker (removed)
 
 Removed in the December 2026 cleanup, with the role rate card and the
