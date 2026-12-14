@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteProjectReport, generateCpiReportAction, generateSprintReportAction, generateUatReportAction } from "./report-actions";
+import { AiEmailDraft } from "@/components/ai/ai-email-draft";
+import { sprintCoverEmail, uatSignoffEmail, type EmailContext } from "@/lib/client-email-ai";
+import { deleteProjectReport, generateCpiReportAction, generateSprintReportAction, generateUatReportAction, sprintNoteFactsAction, uatNoteFactsAction } from "./report-actions";
 import { SprintNoteDraft } from "./sprint-note-draft";
 import { UatNoteDraft } from "./uat-note-draft";
 
@@ -56,17 +58,21 @@ export function SprintReportForm({
   sprints,
   defaultSprintId,
   aiDraft = false,
+  emailCtx = null,
 }: {
   projectId: string;
   sprints: SprintOption[];
   defaultSprintId: string;
-  /** Show "Draft with AI" (the project's PM or Super Admin, with the AI assistant on). */
+  /** Show "Draft with AI" and the AI cover email (the project's PM or Super Admin, with the AI assistant on). */
   aiDraft?: boolean;
+  emailCtx?: EmailContext | null;
 }) {
   const [sprintId, setSprintId] = useState(defaultSprintId);
   const [pmNote, setPmNote] = useState("");
   const [feedback, setFeedback] = useState("");
   const [meetingLink, setMeetingLink] = useState("");
+  // The link of the report just made (the form clears), for its cover email.
+  const [madeLink, setMadeLink] = useState("");
   const { message, error, pending, run } = useMaker(projectId);
   const chosen = sprints.find((s) => s.id === sprintId);
 
@@ -107,6 +113,7 @@ export function SprintReportForm({
             run(
               () => generateSprintReportAction(projectId, { sprintId, pmNote, feedback, meetingLink }),
               () => {
+                setMadeLink(meetingLink);
                 setPmNote("");
                 setFeedback("");
                 setMeetingLink("");
@@ -118,6 +125,13 @@ export function SprintReportForm({
         </button>
         <Outcome message={message} error={error} />
       </div>
+      {aiDraft && emailCtx && (
+        <AiEmailDraft
+          label="Draft cover email (AI, experimental)"
+          disabled={pending || !sprintId}
+          prepare={async () => sprintCoverEmail(await sprintNoteFactsAction(projectId, sprintId), emailCtx, meetingLink || madeLink)}
+        />
+      )}
     </div>
   );
 }
@@ -126,11 +140,13 @@ export function UatReportForm({
   projectId,
   releases,
   aiDraft = false,
+  emailCtx = null,
 }: {
   projectId: string;
   releases: { id: string; label: string }[];
-  /** Show "Draft with AI" (the project's PM or Super Admin, with the AI assistant on). */
+  /** Show "Draft with AI" and the AI sign-off email (the project's PM or Super Admin, with the AI assistant on). */
   aiDraft?: boolean;
+  emailCtx?: EmailContext | null;
 }) {
   const [releaseId, setReleaseId] = useState("");
   const [pmNote, setPmNote] = useState("");
@@ -164,6 +180,13 @@ export function UatReportForm({
         </button>
         <Outcome message={message} error={error} />
       </div>
+      {aiDraft && emailCtx && (
+        <AiEmailDraft
+          label="Draft sign-off email (AI, experimental)"
+          disabled={pending}
+          prepare={async () => uatSignoffEmail(await uatNoteFactsAction(projectId, releaseId || null), emailCtx) ?? { skip: "No UAT test cases yet: there's nothing to ask sign-off for." }}
+        />
+      )}
     </div>
   );
 }

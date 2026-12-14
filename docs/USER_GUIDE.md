@@ -343,6 +343,22 @@ list.
   invoice status is set back to Not Invoiced.
 - **Read Limited** viewers see milestones, dates, status and sign-off, but no
   contract value, payment, invoice status or notes.
+- **Draft delay notice (AI, experimental):** when the server has the AI
+  assistant switched on, the project's PM and Super Admin see this on a
+  milestone that isn't done and whose forecast is later than its plan. Say
+  why it moved and, if you like, what you're doing about it, then **Draft the
+  email**. The portal writes the subject and the opening line: the
+  milestone, the new date, how much later it is, and the planned date. The
+  small in-browser model writes one paragraph from your words only. The
+  portal then removes any sentence that:
+  - repeats a date or uses a number you didn't write;
+  - apologises (the email already does), promises more than you said, or
+    calls the milestone on schedule;
+  - adds a step or cause you didn't mention.
+
+  With no steps given, the email says you'll keep them updated. Edit the
+  email, then **Copy email** or **Open in email app**. The portal doesn't send
+  or keep it.
 
 ## 9. Risk & CR
 
@@ -1038,6 +1054,19 @@ the review summary above states those from the numbers. Read every sentence
 and edit it before you make the report. It needs a recent Chrome or Edge with
 WebGPU.
 
+**Draft cover email (AI, experimental):** for the same people, under the
+form. It drafts the email you send with the report:
+- the portal writes the subject, greeting (the project's client), the line
+  saying the report is attached, the review meeting link (if you gave one),
+  and your sign-off;
+- the in-browser model writes two or three sentences of highlights from the
+  task titles; the portal removes any sentence about money, carry-over or
+  whether the work was all done or on time, and any number that isn't a
+  task's own.
+
+Edit it, then **Copy email** or **Open in email app** (add the client's
+address there). The portal doesn't send or keep it.
+
 ### UAT report
 
 For the client and the team: where user acceptance testing stands, for one
@@ -1062,6 +1091,22 @@ happen. If what's left no longer names the main blocker, it tries once more.
 It can still get a case's status wrong, so read every sentence against the
 report before you make it. With nothing open, failed, blocked or still to
 run, there's nothing to draft.
+
+**Draft sign-off email (AI, experimental):** for the same people, under the
+form: the email asking the client to sign off the scope you picked.
+- The portal writes the subject, greeting, the line saying the report is
+  attached, the case counts and the open defects by severity, the ask, and
+  your sign-off.
+- When every case has run, none failed or is blocked, and no Critical or
+  High defect is open, the portal writes the whole email and asks for
+  sign-off outright.
+- Otherwise the in-browser model adds a paragraph on what's still open, with
+  the same checks as **Blockers and risks** above. The email then asks the
+  client to sign off with those as known issues, or wait until they're
+  resolved.
+
+Edit it, then copy it or open it in your email app. The portal doesn't send
+or keep it.
 
 ### CPI report
 

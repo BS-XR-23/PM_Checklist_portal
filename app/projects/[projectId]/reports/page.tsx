@@ -26,7 +26,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     : [false, false];
   if (!canView) notFound();
 
-  const [reports, closure, closingReports, closingData, projectReports, sprints, releases] = await Promise.all([
+  const [reports, closure, closingReports, closingData, projectReports, sprints, releases, project] = await Promise.all([
     prisma.statusReport.findMany({
       where: { projectId },
       orderBy: { createdAt: "desc" },
@@ -45,7 +45,10 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     }),
     prisma.sprint.findMany({ where: { projectId }, orderBy: [{ startDate: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, startedAt: true, closedAt: true } }),
     prisma.release.findMany({ where: { projectId }, orderBy: [{ releaseDate: "desc" }, { createdAt: "desc" }], select: { id: true, version: true, name: true } }),
+    prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true, client: true } }),
   ]);
+  // Who the AI-drafted client emails are from and to (only for those who see the drafts).
+  const emailCtx = aiDraft || aiUatDraft ? { projectName: project.name, client: project.client, sender: user.name } : null;
   const sprintOptions: SprintOption[] = sprints.map((s) => ({ id: s.id, name: s.name, state: s.closedAt ? "Closed" : s.startedAt ? "Open" : "Draft" }));
   // The report a PM most likely wants: the latest closed sprint, else the running one.
   const defaultSprintId = (sprintOptions.find((s) => s.state === "Closed") ?? sprintOptions.find((s) => s.state === "Open") ?? sprintOptions[0])?.id ?? "";
@@ -129,7 +132,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
         reports={ofKind("SPRINT")}
         form={
           sprintOptions.length > 0 ? (
-            <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} aiDraft={aiDraft} />
+            <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} aiDraft={aiDraft} emailCtx={emailCtx} />
           ) : (
             <p className="text-sm text-slate-500">Add a sprint on Delivery → Sprints first.</p>
           )
@@ -147,6 +150,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
             projectId={projectId}
             releases={releases.map((r) => ({ id: r.id, label: r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version }))}
             aiDraft={aiUatDraft}
+            emailCtx={emailCtx}
           />
         }
       />
