@@ -1214,6 +1214,26 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
   - decisions get the meeting date.
 
   Check and edit the list, untick anything to leave out, then save.
+
+  **Read with AI (experimental):** when the server has the AI assistant
+  switched on, the project's PM and Super Admin also see **Read with AI** in
+  the dialog, for minutes written freely (no `Action:` lines). The same small
+  in-browser model as **Draft from SRS** lists the action items, decisions
+  and risks. It reads long notes part by part, then takes a second look at
+  lines that read like an item but were skipped. The portal then checks
+  each item against the notes:
+  - an owner is kept only if the notes name them; it's matched to People as
+    above, and a name that matches nobody shows as "Name? pick…";
+  - a due date is kept only if the notes say it, and is worked out from the
+    meeting date; one it can't work out ("asap", "after the backups") is
+    shown under the item for you to set;
+  - an item the portal can't find in the notes is marked **Not found in the
+    notes** and starts unticked;
+  - "Nadia will load the questions" becomes an action, whatever the model
+    called it.
+
+  The rows land in the same review table: check the type, wording, owner and
+  date of each one before saving. Nothing leaves your computer.
 - **Bulk edit.** Tick rows (or the heading box for all rows shown), then set
   the fields in the bar that appears; fields left on **Keep** don't change:
   - checklist: status, owner, planned date;

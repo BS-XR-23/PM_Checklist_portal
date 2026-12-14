@@ -3,6 +3,7 @@ import { MeetingNotesButton } from "./meeting-notes-dialog";
 import clsx from "clsx";
 import { prisma } from "@/lib/prisma";
 import { getModuleAccess, requireUser } from "@/lib/rbac";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { ActionItemsList } from "./action-items-list";
 import { DecisionTimeline } from "./decision-timeline";
 
@@ -51,12 +52,14 @@ export default async function DecisionsPage({ params }: { params: { projectId: s
   const both = decisionAccess !== "NONE" && actionAccess !== "NONE";
 
   const canImportNotes = canWriteActions || canWriteDecisions;
+  // "Read with AI" in the import: the project's PM or a Super Admin, with write on what the notes save into.
+  const aiNotes = canImportNotes && ((await aiAssistantAllowed(user, params.projectId, "ACTION_ITEMS")) || (await aiAssistantAllowed(user, params.projectId, "DECISION_LOG")));
 
   return (
     <div className="space-y-4">
       {canImportNotes && (
         <div className="flex justify-end">
-          <MeetingNotesButton projectId={params.projectId} people={people} allowed={{ action: canWriteActions, decision: canWriteDecisions, risk: riskAccess === "WRITE" }} />
+          <MeetingNotesButton projectId={params.projectId} people={people} allowed={{ action: canWriteActions, decision: canWriteDecisions, risk: riskAccess === "WRITE" }} ai={aiNotes} />
         </div>
       )}
     <div className={clsx("grid grid-cols-1 gap-6 items-start", both && "xl:grid-cols-5")}>
