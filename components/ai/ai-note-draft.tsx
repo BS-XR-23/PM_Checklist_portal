@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 
 type Message = { role: "system" | "user"; content: string };
@@ -14,6 +15,34 @@ export type NoteJob = {
   looksOk: (text: string) => boolean;
   maxTokens: number;
 };
+
+/**
+ * Runs one draft: streams the text to `onText` as it comes, then cleans it;
+ * if the cleaned text doesn't pass `looksOk`, tries once more (a small model
+ * sometimes answers with a list instead of a note). Returns the best cleaned
+ * text and whether it passed. Shared by the notes and the client emails
+ * (ai-email-draft.tsx).
+ */
+export async function runNoteJob(engine: WebWorkerMLCEngine, job: NoteJob, onText: (text: string) => void, stopped: () => boolean): Promise<{ text: string; ok: boolean }> {
+  let best = "";
+  for (let attempt = 0; attempt < 2 && !stopped(); attempt++) {
+    const stream = await engine.chat.completions.create({
+      messages: job.messages,
+      temperature: attempt === 0 ? 0.4 : 0.7,
+      max_tokens: job.maxTokens,
+      stream: true,
+    });
+    let text = "";
+    for await (const chunk of stream) {
+      text += chunk.choices[0]?.delta?.content ?? "";
+      onText(text);
+    }
+    const clean = job.clean(text);
+    if (job.looksOk(clean)) return { text: clean, ok: true };
+    if (clean) best = clean;
+  }
+  return { text: best, ok: false };
+}
 
 /**
  * "Draft with AI" under a report's note box (experimental, plan section 8),
@@ -62,30 +91,12 @@ export function AiNoteDraft({
         setNotice({ tone: "warn", text: job.skip });
         return;
       }
-      let best = "";
-      // One retry: a small model sometimes answers with a list instead of a note.
-      for (let attempt = 0; attempt < 2 && !stopped.current; attempt++) {
-        const stream = await engine.chat.completions.create({
-          messages: job.messages,
-          temperature: attempt === 0 ? 0.4 : 0.7,
-          max_tokens: job.maxTokens,
-          stream: true,
-        });
-        let text = "";
-        for await (const chunk of stream) {
-          text += chunk.choices[0]?.delta?.content ?? "";
-          onNote(text);
-        }
-        const clean = job.clean(text);
-        if (job.looksOk(clean)) {
-          best = clean;
-          onNote(clean);
-          setNotice({ tone: "ok", text: doneText });
-          return;
-        }
-        if (clean) best = clean;
-      }
+      const { text: best, ok } = await runNoteJob(engine, job, onNote, () => stopped.current);
       onNote(best);
+      if (ok) {
+        setNotice({ tone: "ok", text: doneText });
+        return;
+      }
       setNotice(
         best
           ? { tone: "warn", text: "The draft doesn't read well. Edit it, or write the note yourself." }
