@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { reportRights } from "@/lib/report-guard";
-import { generateProjectReport, KIND_LABEL, type ProjectReportKind } from "@/lib/project-reports";
+import { buildSprintReportData, generateProjectReport, KIND_LABEL, type ProjectReportKind } from "@/lib/project-reports";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
+import { toSprintNoteFacts, type SprintNoteFacts } from "@/lib/sprint-note-ai";
 import { emailStatusReport, generateStatusReport } from "@/lib/status-report-service";
 import { generateClosingReport, markClosingReportSent, saveProjectClosure } from "@/lib/closing-report-service";
 
@@ -93,6 +95,17 @@ export async function generateSprintReportAction(
   const r = await generateProjectReport({ projectId, kind: "SPRINT", sprintId: input.sprintId, sprintInput: input, actor: user });
   revalidatePath(`/projects/${projectId}/reports`);
   return { id: r.id };
+}
+
+/**
+ * What the in-browser AI model is told when it drafts the PM's note: the
+ * sprint's task titles and states, never points or money (lib/sprint-note-ai.ts).
+ * Reads only; nothing is saved.
+ */
+export async function sprintNoteFactsAction(projectId: string, sprintId: string): Promise<SprintNoteFacts> {
+  const user = await requireGenerator(projectId);
+  if (!(await aiAssistantAllowed(user, projectId))) throw new Error("The AI assistant isn't available here.");
+  return toSprintNoteFacts(await buildSprintReportData(projectId, sprintId, {}, user));
 }
 
 export async function generateUatReportAction(projectId: string, input: { releaseId: string | null }): Promise<{ id: string }> {

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/rbac";
 import { reportRights } from "@/lib/report-guard";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { defaultPeriod, fmtDate, ragText, type StatusReportData } from "@/lib/status-report";
 import { toDateInputValue } from "@/lib/format";
 import { isEmailConfigured } from "@/lib/email";
@@ -19,6 +20,8 @@ export default async function ReportsPage({ params }: { params: { projectId: str
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   const { canView, canGenerate } = await reportRights(user, projectId);
+  // The experimental AI draft of the sprint report note: Super Admin and the project's PM.
+  const aiDraft = canGenerate && (await aiAssistantAllowed(user, projectId));
   if (!canView) notFound();
 
   const [reports, closure, closingReports, closingData, projectReports, sprints, releases] = await Promise.all([
@@ -124,7 +127,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
         reports={ofKind("SPRINT")}
         form={
           sprintOptions.length > 0 ? (
-            <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} />
+            <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} aiDraft={aiDraft} />
           ) : (
             <p className="text-sm text-slate-500">Add a sprint on Delivery → Sprints first.</p>
           )

@@ -989,6 +989,17 @@ whoever closed it) and alerts the project's PMs. To add the client's feedback
 or a note, make it again from the Reports tab: pick the sprint, fill in the
 fields, **Make sprint report**. No money figures.
 
+**Draft with AI (experimental):** when the server has the AI assistant
+switched on, the project's PM and Super Admin see **Draft with AI** under the
+note. A small AI model, running in your own browser (the same one the SRS to
+WBS page uses, downloaded once), writes a short note: what the sprint
+delivered, in plain words, and what the next sprint focuses on. It sees only
+task titles, never points, hours or money, and the portal removes any sentence
+it writes about money, carry-over, or whether the work was all done or on time:
+the review summary above states those from the numbers. Read every sentence
+and edit it before you make the report. It needs a recent Chrome or Edge with
+WebGPU.
+
 ### UAT report
 
 For the client and the team: where user acceptance testing stands, for one
