@@ -49,3 +49,23 @@ export function toSentences(text: string, label?: RegExp): string[] {
 
 /** For dropping repeated sentences: lower case, punctuation folded to spaces. */
 export const sentenceKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+// Word matching for picking what's relevant before the model reads it
+// (lib/cr-impact-ai.ts, lib/checklist-explain-ai.ts).
+const STOP = new Set(
+  "the and for with from that this into will should must can are was were has have had not but all any our your their its add adds added new make makes use used using also more when then than able need needs each per via user users across whole even later same back another like other others get gets they them out one two three after before".split(
+    " "
+  )
+);
+/** Lower-case words of three letters or more, without common filler. */
+export const keywords = (s: string): string[] => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !STOP.has(w));
+/** A word without its ending: "payment" → "pay", "answers" → "answer", "progression" → "progress". */
+const stem = (w: string) => w.replace(/(?:ments?|ings?|ions?|ers?|ed|es|s)$/, (end) => (w.length - end.length >= 3 ? "" : end));
+/** The same word, or one stem starts the other with at least four letters ("chat" and "chatbot"; "dev" isn't "device"). */
+export const sameWord = (a: string, b: string) => {
+  const x = stem(a);
+  const y = stem(b);
+  return x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)));
+};
+/** Whether two word lists share a word (in any of its forms). */
+export const shares = (a: string[], b: string[]) => a.some((x) => b.some((y) => sameWord(x, y)));

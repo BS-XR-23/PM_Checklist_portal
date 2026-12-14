@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { compareWbsNumbers, normalizeTaskTitle } from "@/lib/format";
 import { DEFAULT_SIZE_DAYS, type Size, type SizeDays } from "@/lib/srs-wbs";
+import { keywords, sameWord, shares } from "@/lib/ai-text";
 
 // "Check WBS impact" on a change request (plan section 8, item 9): which of
 // the project's WBS items a new requirement touches, and what new work it
@@ -21,23 +22,6 @@ export type WbsRef = { wbsNumber: string; title: string };
 export const MAX_CANDIDATES = 40;
 /** The request as the model reads it: about 750 tokens. */
 export const MAX_REQUEST_CHARS = 3000;
-
-const STOP = new Set(
-  "the and for with from that this into will should must can are was were has have had not but all any our your their its add adds added new make makes use used using also more when then than able need needs each per via user users across whole even later same back another like other others get gets they them out one two three after before".split(
-    " "
-  )
-);
-/** Lower-case words of three letters or more, without common filler. */
-export const keywords = (s: string): string[] => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !STOP.has(w));
-/** A word without its ending: "payment" → "pay", "answers" → "answer", "progression" → "progress". */
-const stem = (w: string) => w.replace(/(?:ments?|ings?|ions?|ers?|ed|es|s)$/, (end) => (w.length - end.length >= 3 ? "" : end));
-/** The same word, or one stem starts the other with at least four letters ("chat" and "chatbot"; "dev" isn't "device"). */
-const sameWord = (a: string, b: string) => {
-  const x = stem(a);
-  const y = stem(b);
-  return x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)));
-};
-const shares = (a: string[], b: string[]) => a.some((x) => b.some((y) => sameWord(x, y)));
 
 /**
  * Each WBS item (in WBS order) with how strongly its title matches the
