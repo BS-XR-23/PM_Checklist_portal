@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
-import { requireModuleWrite, writeAudit } from "@/lib/rbac";
+import { getModuleAccess, requireModuleWrite, writeAudit } from "@/lib/rbac";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
+import type { WbsRef } from "@/lib/cr-impact-ai";
 import { CR_TYPES, CR_SIGNOFF_STATUSES, CR_WBS_UPDATED, CR_STATUSES } from "@/lib/constants";
 import { normalizeLink } from "@/lib/checklist";
 
@@ -133,4 +135,17 @@ export async function deleteChangeRequest(id: string, _projectId: string) {
   });
 
   revalidateCrLog(existing.projectId);
+}
+
+/**
+ * What the in-browser AI model gets when it checks a CR's impact on the WBS
+ * (lib/cr-impact-ai.ts): each WBS item's number and title, nothing else (no
+ * points, people, hours or money). Reads only; saving goes through
+ * updateChangeRequest.
+ */
+export async function crImpactTasksAction(projectId: string): Promise<WbsRef[]> {
+  const user = await requireModuleWrite(projectId, "CR_LOG");
+  if (!(await aiAssistantAllowed(user, projectId, "CR_LOG"))) throw new Error("The AI assistant isn't available here.");
+  if ((await getModuleAccess(projectId, "DELIVERY")) === "NONE") throw new Error("You can't see this project's WBS.");
+  return prisma.wbsTask.findMany({ where: { projectId }, select: { wbsNumber: true, title: true } });
 }
