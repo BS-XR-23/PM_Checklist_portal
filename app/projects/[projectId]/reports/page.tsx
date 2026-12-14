@@ -21,7 +21,9 @@ export default async function ReportsPage({ params }: { params: { projectId: str
   const user = await requireProjectAccess(projectId);
   const { canView, canGenerate } = await reportRights(user, projectId);
   // The experimental AI draft of the sprint report note: Super Admin and the project's PM.
-  const aiDraft = canGenerate && (await aiAssistantAllowed(user, projectId));
+  const [aiDraft, aiUatDraft] = canGenerate
+    ? await Promise.all([aiAssistantAllowed(user, projectId), aiAssistantAllowed(user, projectId, "UAT")])
+    : [false, false];
   if (!canView) notFound();
 
   const [reports, closure, closingReports, closingData, projectReports, sprints, releases] = await Promise.all([
@@ -61,7 +63,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
           <>Every report is built from what&apos;s already in the portal and kept here with its history. Read each one through before you send it: nothing goes to the client from here.</>,
           <>The status report covers a period: health, progress, SPI, what was completed and what&apos;s next, key risks, dependencies, action items and change requests. Each {weekday} at {time} the portal makes one for the last 7 days and emails it to the project&apos;s PMs (when email and the scheduler are on).</>,
           <>The sprint report reviews one sprint (goal, completed and carried-over work, velocity, client feedback) and sets out the next sprint&apos;s plan. The portal makes one when a sprint closes; make it again to add the client&apos;s feedback or your note.</>,
-          <>The UAT report gives the cases run and the pass rate, defects by severity, open blockers and sign-off, for one release or all of them.</>,
+          <>The UAT report gives the cases run and the pass rate, defects by severity, open blockers and sign-off, for one release or all of them, with your note on blockers and risks.</>,
           <>Status, sprint and UAT reports carry no money figures. The CPI report (Excel) is internal: hours, effort and the cost and schedule indices per sprint.</>,
         ]}
       />
@@ -140,7 +142,13 @@ export default async function ReportsPage({ params }: { params: { projectId: str
         projectId={projectId}
         canGenerate={canGenerate}
         reports={ofKind("UAT")}
-        form={<UatReportForm projectId={projectId} releases={releases.map((r) => ({ id: r.id, label: r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version }))} />}
+        form={
+          <UatReportForm
+            projectId={projectId}
+            releases={releases.map((r) => ({ id: r.id, label: r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version }))}
+            aiDraft={aiUatDraft}
+          />
+        }
       />
 
       <ReportSection

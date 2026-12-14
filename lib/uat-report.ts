@@ -28,6 +28,8 @@ export type UatReportData = {
   cases: UatCaseRow[];
   defects: UatDefectRow[];
   signoffs: UatSignoff[];
+  /** The PM's note on blockers and risks, typed (or drafted with AI) when making the report. Older reports have none. */
+  pmNote?: string | null;
 };
 
 const CLOSED_DEFECT = new Set(["Closed", "Rejected"]);
@@ -126,6 +128,7 @@ export function buildUatReportDocx(d: UatReportData): Buffer {
 
   body.push(h2("Open Blockers"));
   body.push(s.blockers.length ? houseTable(["#", "Blocker"], s.blockers.map((b, i) => [String(i + 1), b]), [900, 8460]) : paragraph("Nothing blocks sign-off."));
+  for (const p of (d.pmNote ?? "").split(/\n\s*\n/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean)) body.push(paragraph(p));
 
   const openDefects = d.defects.filter((x) => !CLOSED_DEFECT.has(x.status));
   if (openDefects.length) {

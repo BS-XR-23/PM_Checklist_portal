@@ -5,9 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { reportRights } from "@/lib/report-guard";
-import { buildSprintReportData, generateProjectReport, KIND_LABEL, type ProjectReportKind } from "@/lib/project-reports";
+import { buildSprintReportData, buildUatReportData, generateProjectReport, KIND_LABEL, type ProjectReportKind } from "@/lib/project-reports";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { toSprintNoteFacts, type SprintNoteFacts } from "@/lib/sprint-note-ai";
+import { toUatNoteFacts, type UatNoteFacts } from "@/lib/uat-note-ai";
 import { emailStatusReport, generateStatusReport } from "@/lib/status-report-service";
 import { generateClosingReport, markClosingReportSent, saveProjectClosure } from "@/lib/closing-report-service";
 
@@ -108,11 +109,23 @@ export async function sprintNoteFactsAction(projectId: string, sprintId: string)
   return toSprintNoteFacts(await buildSprintReportData(projectId, sprintId, {}, user));
 }
 
-export async function generateUatReportAction(projectId: string, input: { releaseId: string | null }): Promise<{ id: string }> {
+export async function generateUatReportAction(projectId: string, input: { releaseId: string | null; pmNote?: string }): Promise<{ id: string }> {
   const user = await requireGenerator(projectId);
-  const r = await generateProjectReport({ projectId, kind: "UAT", releaseId: input.releaseId || null, actor: user });
+  if ((input.pmNote ?? "").length > 3000) throw new Error("Keep the note under 3,000 characters.");
+  const r = await generateProjectReport({ projectId, kind: "UAT", releaseId: input.releaseId || null, uatNote: input.pmNote, actor: user });
   revalidatePath(`/projects/${projectId}/reports`);
   return { id: r.id };
+}
+
+/**
+ * What the in-browser AI model is told when it drafts the UAT report's note
+ * on blockers and risks: counts, open defects, blocked and failed cases
+ * (lib/uat-note-ai.ts). Reads only; nothing is saved.
+ */
+export async function uatNoteFactsAction(projectId: string, releaseId: string | null): Promise<UatNoteFacts> {
+  const user = await requireGenerator(projectId);
+  if (!(await aiAssistantAllowed(user, projectId, "UAT"))) throw new Error("The AI assistant isn't available here.");
+  return toUatNoteFacts(await buildUatReportData(projectId, releaseId || null, user));
 }
 
 export async function generateCpiReportAction(projectId: string): Promise<{ id: string }> {

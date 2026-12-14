@@ -136,7 +136,9 @@ export function sprintNoteMessages(f: SprintNoteFacts): { role: "system" | "user
 // generation" as a feature stays; "the invoice of 40,000" goes.
 const CURRENCY = /[$€£৳]|\b(usd|bdt|eur|gbp|tk|taka|dollars?|euros?|lakh|crore)\b/i;
 const MONEY_WORD = /\b(budget|cost|costs|costing|price|prices|priced|fee|fees|invoice|invoices|invoiced|billed|billing|paid|payment|payments|spend|spent|rate)\b/i;
-const isMoney = (sentence: string) => CURRENCY.test(sentence) || (/\d/.test(sentence) && MONEY_WORD.test(sentence));
+/** A currency in a sentence; also used by the UAT report's note (lib/uat-note-ai.ts). */
+export const mentionsCurrency = (sentence: string) => CURRENCY.test(sentence);
+const mentionsMoney = (sentence: string) => mentionsCurrency(sentence) || (/\d/.test(sentence) && MONEY_WORD.test(sentence));
 // In a review, the first paragraph is what was delivered: "next sprint" talk and
 // future tense belong in the last one (small models leak them into the first).
 const NEXT = /\b(?:next|coming|upcoming|following) sprint\b|\bwill\b|\bwe'll\b|\bgoing to\b|\bplan to\b/i;
@@ -184,7 +186,7 @@ export function cleanSprintNote(text: string, kind: NoteKind = "review"): string
     .map((sentences, i) =>
       sentences
         .filter((s) => {
-          if (isMoney(s) || CARRY.test(s) || STATUS.test(s) || LABEL.test(s)) return false;
+          if (mentionsMoney(s) || CARRY.test(s) || STATUS.test(s) || LABEL.test(s)) return false;
           if (kind === "review" && i < paragraphs.length - 1 && NEXT.test(s)) return false;
           const key = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
           if (seen.has(key)) return false;

@@ -1024,7 +1024,22 @@ cases by status with the **pass rate** (passed ÷ cases run, where a case
 counts as run once it has passed or failed), defects by severity (open and
 closed; Closed and Rejected count as closed), **open blockers** (open High or
 Critical defects, and Blocked cases), the open defects, and the full case
-list. No money figures.
+list. No money figures. **Blockers and risks** (optional) is your note,
+printed under the open blockers: what stands between the release and
+sign-off, and what could still go wrong.
+
+**Draft with AI (experimental):** when the server has the AI assistant
+switched on, the project's PM and Super Admin (with UAT write access) see
+**Draft with AI** under that note. The same small in-browser model writes 2
+to 4 sentences from the report's facts: the case counts, the open defects
+(severity, status and fix date, never owners) and the blocked and failed
+cases. The portal then removes any sentence that gives a count, date or
+other number the facts don't have, names a severity no open defect has,
+claims every case passed, mentions money, or says when sign-off will
+happen. If what's left no longer names the main blocker, it tries once more.
+It can still get a case's status wrong, so read every sentence against the
+report before you make it. With nothing open, failed, blocked or still to
+run, there's nothing to draft.
 
 ### CPI report
 

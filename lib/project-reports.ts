@@ -109,7 +109,7 @@ export async function buildSprintReportData(projectId: string, sprintId: string,
 
 // --- UAT report ---
 
-export async function buildUatReportData(projectId: string, releaseId: string | null, actor: CurrentUser): Promise<UatReportData> {
+export async function buildUatReportData(projectId: string, releaseId: string | null, actor: CurrentUser, pmNote?: string | null): Promise<UatReportData> {
   const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true } });
   const release = releaseId ? await prisma.release.findFirst({ where: { id: releaseId, projectId } }) : null;
   if (releaseId && !release) throw new Error("That release isn't on this project.");
@@ -168,6 +168,7 @@ export async function buildUatReportData(projectId: string, releaseId: string | 
       release: d.release ? releaseLabel(d.release) : null,
     })),
     signoffs: releases.map((r) => ({ release: releaseLabel(r), status: r.uatSignoffStatus, date: r.uatSignoffDate?.toISOString() ?? null, feedback: r.uatFeedback })),
+    pmNote: clean(pmNote, 3000),
   };
 }
 
@@ -232,6 +233,8 @@ export async function generateProjectReport(input: {
   sprintId?: string | null;
   releaseId?: string | null;
   sprintInput?: SprintReportInput;
+  /** The UAT report's note on blockers and risks. */
+  uatNote?: string | null;
   actor: CurrentUser;
   /** Made by the portal when `actor` closed the sprint. */
   automatic?: boolean;
@@ -249,7 +252,7 @@ export async function generateProjectReport(input: {
     title = d.planOnly ? `${d.sprintName} plan` : d.sprintName;
     sprintId = input.sprintId;
   } else if (kind === "UAT") {
-    const d = await buildUatReportData(projectId, input.releaseId ?? null, actor);
+    const d = await buildUatReportData(projectId, input.releaseId ?? null, actor, input.uatNote);
     if (d.cases.length === 0 && d.defects.length === 0) throw new Error(`There are no UAT cases or defects for ${d.scope === "All releases" ? "this project" : d.scope} yet.`);
     data = d as unknown as Prisma.InputJsonValue;
     title = d.scope;
