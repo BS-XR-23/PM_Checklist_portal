@@ -162,6 +162,16 @@ export function parseSprintContributions(value: unknown): SprintTaskContribution
 }
 
 /**
+ * A frozen or departed contribution as the sprint view shows it in the
+ * browser: the snapshot's competency multiplier (Super Admin only) and,
+ * in older snapshots, the retired Budget Tracker's man-day rate and role
+ * are left out, since every viewer (Guest included) gets these lists.
+ */
+export function shownSprintContribution(e: SprintTaskContribution) {
+  return { taskId: e.taskId, wbsNumber: e.wbsNumber, title: e.title, storyPoints: e.storyPoints, pctComplete: e.pctComplete, sprintOwnHours: e.sprintOwnHours };
+}
+
+/**
  * PV/EV/AV from a unified list of contribution entries — used
  * identically whether the entries are all-live (an open sprint with no
  * departures, the common case), all-frozen (a closed sprint), or a mix of

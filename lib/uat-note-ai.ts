@@ -2,6 +2,7 @@ import { UAT_DEFECT_SEVERITIES } from "@/lib/constants";
 import { fmtReportDate } from "@/lib/sprint-report";
 import { mentionsCurrency } from "@/lib/sprint-note-ai";
 import { summarizeUat, type UatReportData } from "@/lib/uat-report";
+import { factNumbers, numbersIn, sentenceKey, toSentences } from "@/lib/ai-text";
 
 // The UAT report's "blockers and risks" note, drafted by the in-browser
 // model (plan section 8, item 4). Code works out every number and picks the
@@ -146,9 +147,6 @@ const META = /\b(?:are|is|were|was) (?:not )?(?:provided|given|listed|mentioned)
 const NOT_RUN = /\bnot (?:yet )?(?:been )?(?:run|tested|executed)\b|\buntested\b|\bremaining (?:test )?cases\b/i;
 // A leading connector left dangling when the sentence before it was dropped.
 const CONNECTOR = /^(?:additionally|also|moreover|furthermore|in addition),\s*/i;
-// A number on its own: not part of a code like "D2", "U3" or "3G".
-const NUMBER = /(?<![A-Za-z\d.])\d+(?:[.,]\d+)?(?![A-Za-z\d])/g;
-const numbersIn = (s: string) => (s.match(NUMBER) ?? []).map((n) => Number(n.replace(",", "")));
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 // "3 cases have not been run", "two high-severity open defects": a count, up to two words, then what's counted.
 const COUNT = new RegExp(`\\b(\\d+|${WORDS.join("|")})\\s+((?:[a-z-]+\\s+){0,2}?)(defects?|issues?|bugs?|(?:test )?cases?)\\b([^.!?]{0,40})`, "gi");
@@ -206,32 +204,16 @@ function countsMatch(s: string, f: UatNoteFacts): boolean {
  * numbers); repeats removed; one paragraph, at most 1,500 characters.
  */
 export function cleanUatNote(text: string, f: UatNoteFacts): string {
-  const allowed = numbersIn(uatNoteFactsText(f));
+  const knownNumber = factNumbers(uatNoteFactsText(f));
   const hasOpen = (severity: string) => f.openDefects.some((x) => x.severity === severity);
   const wrongSeverity = (s: string) => (CRITICAL.test(s) && !hasOpen("Critical")) || (HIGH.test(s) && !hasOpen("High"));
-  const knownNumber = (n: number) => allowed.some((a) => Math.abs(a - n) <= 0.5);
-  const sentences = text
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .filter((line) => !/^\s*#{1,6}\s/.test(line))
-    .map((line) =>
-      line
-        .replace(/\*\*|__|`/g, "")
-        .replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")
-        .trim()
-    )
-    .filter(Boolean)
-    .join(" ")
-    // Sentence ends are . ! ? followed by a space, so "Release 2.0" stays whole.
-    .split(/(?<=[.!?]["')\]]?)\s+/)
-    .map((s) => s.trim().replace(LABEL, "").trim())
-    .filter(Boolean);
+  const sentences = toSentences(text, LABEL);
   const seen = new Set<string>();
   const kept = sentences.filter((s) => {
     if (mentionsCurrency(s) || PREDICTION.test(s) || ALL_DONE.test(s) || META.test(s) || wrongSeverity(s)) return false;
     if (!numbersIn(s).every(knownNumber) || !countsMatch(s, f)) return false;
     if (f.cases.notRun === 0 && NOT_RUN.test(s)) return false;
-    const key = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const key = sentenceKey(s);
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;

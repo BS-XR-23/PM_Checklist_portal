@@ -13,6 +13,7 @@ import {
   sprintOwnHours,
   sprintTotalsFromContributions,
   parseSprintContributions,
+  shownSprintContribution,
   type SprintTaskContribution,
 } from "./calculations";
 
@@ -294,5 +295,14 @@ describe("recurring cadence items (isTrackedChecklistItem)", () => {
     expect(isTrackedChecklistItem({ status: "NOT_STARTED" })).toBe(true);
     expect(isTrackedChecklistItem({ status: "NOT_APPLICABLE" })).toBe(false);
     expect(isTrackedChecklistItem({ status: "COMPLETED", isRecurring: true })).toBe(false);
+  });
+});
+
+describe("shownSprintContribution", () => {
+  it("leaves out the competency multiplier and the old man-day rate and role", () => {
+    const [entry] = parseSprintContributions([
+      { taskId: "t1", wbsNumber: "1.1", title: "Login", storyPoints: 3, pctComplete: 1, sprintOwnHours: 12, competencyMultiplier: 1.4, manDayRate: 9000, roleName: "Senior Dev" },
+    ]);
+    expect(shownSprintContribution(entry)).toEqual({ taskId: "t1", wbsNumber: "1.1", title: "Login", storyPoints: 3, pctComplete: 1, sprintOwnHours: 12 });
   });
 });

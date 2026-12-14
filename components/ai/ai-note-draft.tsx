@@ -16,7 +16,8 @@ export type NoteJob = {
 };
 
 /**
- * "Draft with AI" under a report's note box (experimental, plan section 8).
+ * "Draft with AI" under a report's note box (experimental, plan section 8),
+ * and the sprint view's "Explain these numbers".
  * The model runs in the PM's browser — the same one the SRS to WBS page
  * uses, downloaded once — and writes into the box as it goes. `prepare`
  * fetches the facts and builds the prompt, or says why there's nothing to
@@ -27,11 +28,18 @@ export function AiNoteDraft({
   onNote,
   prepare,
   disabled,
+  label = "Draft with AI (experimental)",
+  replaceQuestion = "Replace your note with an AI draft?",
+  doneText = "AI draft: check every sentence before you make the report.",
 }: {
   note: string;
   onNote: (text: string) => void;
   prepare: () => Promise<NoteJob | { skip: string }>;
   disabled?: boolean;
+  label?: string;
+  /** Asked before overwriting text already there; null to overwrite without asking. */
+  replaceQuestion?: string | null;
+  doneText?: string;
 }) {
   const { gpu, model, ensureEngine, interrupt } = useWebLlm();
   const [busy, setBusy] = useState(false);
@@ -42,7 +50,7 @@ export function AiNoteDraft({
   if (gpu === "none") return <p className="mt-1 text-xs text-slate-400">AI draft needs a recent Chrome or Edge with WebGPU.</p>;
 
   async function draft() {
-    if (note.trim() && !window.confirm("Replace your note with an AI draft?")) return;
+    if (note.trim() && replaceQuestion && !window.confirm(replaceQuestion)) return;
     setNotice(null);
     setBusy(true);
     stopped.current = false;
@@ -72,7 +80,7 @@ export function AiNoteDraft({
         if (job.looksOk(clean)) {
           best = clean;
           onNote(clean);
-          setNotice({ tone: "ok", text: "AI draft: check every sentence before you make the report." });
+          setNotice({ tone: "ok", text: doneText });
           return;
         }
         if (clean) best = clean;
@@ -100,7 +108,7 @@ export function AiNoteDraft({
             onClick={() => void draft()}
             className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:border-amber-300 disabled:opacity-50"
           >
-            Draft with AI (experimental)
+            {label}
           </button>
         ) : (
           <button

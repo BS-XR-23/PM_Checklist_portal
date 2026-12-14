@@ -30,6 +30,7 @@ import {
 } from "./delivery-actions";
 import type { RosterPerson } from "./delivery-tasks-table";
 import { SprintGoalDraft } from "./sprint-goal-draft";
+import { SprintCpiExplain } from "./sprint-cpi-explain";
 
 // Compact colored badge for the collapsed summary row's dense inline PV/EV/AV
 // bar. The modal's own SPI/CPI figures use StatTile's valueColor instead.
@@ -146,6 +147,8 @@ export type FrozenTaskSnapshotEntry = {
   title: string;
   storyPoints: number;
   pctComplete: number;
+  /** In snapshots taken since hours were frozen with each task (all current ones). */
+  sprintOwnHours?: number;
 };
 
 // A backlog task not yet committed to any sprint — offered by the "import
@@ -379,7 +382,7 @@ export function SprintSummaryRow({
   canWrite,
   isAdmin,
   canRenameAny,
-  aiGoal = false,
+  ai = false,
 }: {
   projectId: string;
   sprint: SprintSummaryData;
@@ -391,8 +394,8 @@ export function SprintSummaryRow({
   isAdmin: boolean;
   /** Super Admin or Admin (TPM): may rename this sprint even when closed or read-only otherwise. */
   canRenameAny: boolean;
-  /** Show "Suggest a goal (AI)" (the project's PM or Super Admin, with the AI assistant on). */
-  aiGoal?: boolean;
+  /** Show the AI helpers, "Suggest a goal" and "Explain these numbers" (the project's PM or Super Admin, with the AI assistant on). */
+  ai?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Same duplicate-title detection as the Tasks tab, against every task in
@@ -607,7 +610,7 @@ export function SprintSummaryRow({
                         placeholder="What this sprint sets out to do (leads the sprint report)"
                         onSave={(v) => setSprintGoal(sprint.id, projectId, v)}
                       />
-                      {aiGoal && !closed && (
+                      {ai && !closed && (
                         <SprintGoalDraft sprintName={sprint.name} titles={sprint.tasks.map((t) => t.title)} onUse={(g) => setSprintGoal(sprint.id, projectId, g)} />
                       )}
                     </div>
@@ -644,6 +647,24 @@ export function SprintSummaryRow({
                 valueColor={cpi == null ? undefined : INDEX_BAND_COLORS[indexBand(cpi)].text}
               />
             </div>
+
+            {ai && !draft && (
+              <SprintCpiExplain
+                input={{
+                  sprintName: sprint.name,
+                  closed,
+                  pv: sprint.pv,
+                  ev: sprint.ev,
+                  av: sprint.av,
+                  tasks: closed
+                    ? sprint.frozenTasks.map((t) => ({ ...t, hours: t.sprintOwnHours ?? null }))
+                    : [
+                        ...sprint.tasks.map((t) => ({ ...t, hours: t.actualHours })),
+                        ...sprint.departedTasks.map((t) => ({ ...t, hours: t.sprintOwnHours })),
+                      ],
+                }}
+              />
+            )}
 
             <div className="mb-7">
               <SectionHeader icon={<IconClipboardList />} iconWrapClass="bg-blue-50 text-blue-600" title="Tasks" className="mb-2" />
