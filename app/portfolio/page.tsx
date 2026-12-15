@@ -195,7 +195,8 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
   const rows: { key: string; label: string; bucket: BillingBucket; tone?: "green" | "red" }[] = [
     ...(b.ready.items.length ? [{ key: "ready", label: "Ready to invoice", bucket: b.ready, tone: "green" as const }] : []),
     ...(b.overdue.items.length ? [{ key: "overdue", label: "Past due date", bucket: b.overdue, tone: "red" as const }] : []),
-    ...b.months.map((m) => ({ key: m.month, label: formatMonthShortLabel(new Date(`${m.month}-01T00:00:00Z`)), bucket: m })),
+    // Months with nothing due are left out: a column of "—" rows read as data.
+    ...b.months.filter((m) => m.items.length > 0).map((m) => ({ key: m.month, label: formatMonthShortLabel(new Date(`${m.month}-01T00:00:00Z`)), bucket: m })),
     ...(b.later.items.length ? [{ key: "later", label: "Later", bucket: b.later }] : []),
   ];
   const maxBucket = Math.max(1, ...rows.map((r) => r.bucket.amount));
@@ -238,9 +239,18 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
           </ul>
 
           {(b.unallocated.projects.length > 0 || b.undated.items.length > 0) && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900 space-y-1.5">
-              <p className="font-semibold">Can&apos;t be forecast yet</p>
-              <ul className="space-y-1">
+            <details className="group rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-900">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                <span>
+                  <span className="font-semibold">{formatMoney(b.unallocated.amount + b.undated.items.reduce((n, i) => n + i.amount, 0))} can&apos;t be forecast yet</span>
+                  {" "}· {cantForecastProjects(b)} project{cantForecastProjects(b) === 1 ? "" : "s"}
+                </span>
+                <span className="shrink-0 font-medium text-amber-800">
+                  <span className="group-open:hidden">Why ▾</span>
+                  <span className="hidden group-open:inline">Hide ▴</span>
+                </span>
+              </summary>
+              <ul className="mt-1.5 space-y-1">
                 {b.unallocated.projects.map((p) => (
                   <li key={p.projectId}>
                     <Link href={`/projects/${p.projectId}/milestones`} prefetch={false} className="font-medium hover:underline">
@@ -258,7 +268,7 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           )}
         </div>
 
@@ -325,12 +335,20 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
   );
 }
 
+/** Distinct projects behind the "can't be forecast" money. */
+function cantForecastProjects(b: PortfolioSummary["billing"]): number {
+  return new Set([...b.unallocated.projects.map((p) => p.projectId), ...b.undated.items.map((i) => i.projectId)]).size;
+}
+
 function AttentionCard({ row: r }: { row: PortfolioRow }) {
   const isCritical = r.rag === "RED";
   const issues = r.issues.length > 0 ? r.issues : [{ severity: "Low" as const, label: "Needs review" }];
 
   return (
-    <div className="rounded-lg border bg-white p-3.5" style={{ borderColor: isCritical ? RAG_COLORS.RED.bg : RAG_COLORS.AMBER.bg }}>
+    <div
+      className="rounded-lg border border-l-4 bg-white p-3.5"
+      style={{ borderColor: isCritical ? RAG_COLORS.RED.bg : RAG_COLORS.AMBER.bg, borderLeftColor: isCritical ? "#E11D48" : "#F59E0B" }}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">

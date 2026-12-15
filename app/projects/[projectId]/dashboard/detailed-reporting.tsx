@@ -38,6 +38,15 @@ export function DetailedReporting({
   milestonesList: DashboardData["milestonesList"];
 }) {
   const [expanded, setExpanded] = useState(false);
+  // Stages are many and mostly finished or not begun; by default show only
+  // the ones that need a look — started but unfinished, or with overdue items.
+  const [allStages, setAllStages] = useState(false);
+  const isLive = (st: { pct: number; overdue: number }) => st.overdue > 0 || (st.pct > 0 && st.pct < 1);
+  const stageCount = stageSummaryByType.reduce((n, c) => n + c.stages.length, 0);
+  const liveCount = stageSummaryByType.reduce((n, c) => n + c.stages.filter(isLive).length, 0);
+  const shownStages = stageSummaryByType
+    .map((c) => ({ ...c, stages: allStages ? c.stages : c.stages.filter(isLive) }))
+    .filter((c) => c.stages.length > 0);
 
   useEffect(() => {
     try {
@@ -141,7 +150,24 @@ export function DetailedReporting({
 
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <SectionHeader icon={<IconLayers />} iconWrapClass="bg-blue-50 text-blue-600" title="Checklist stages" className="" />
+              <SectionHeader
+                icon={<IconLayers />}
+                iconWrapClass="bg-blue-50 text-blue-600"
+                title="Checklist stages"
+                action={
+                  liveCount < stageCount && (
+                    <button type="button" onClick={() => setAllStages((v) => !v)} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                      {allStages ? "Show only in progress or overdue" : `Show all ${stageCount} stages`}
+                    </button>
+                  )
+                }
+                className=""
+              />
+              {!allStages && liveCount < stageCount && (
+                <p className="mt-1 text-xs text-slate-500">
+                  {liveCount === 0 ? "No stage is in progress or overdue." : `${liveCount} of ${stageCount} stages in progress or overdue.`} Finished and not-yet-started stages are hidden.
+                </p>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
@@ -154,7 +180,7 @@ export function DetailedReporting({
                   </tr>
                 </thead>
                 <tbody>
-                  {stageSummaryByType.map((c) => (
+                  {shownStages.map((c) => (
                     <Fragment key={c.key}>
                       <tr className="bg-slate-50/60">
                         <td colSpan={4} className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -171,6 +197,11 @@ export function DetailedReporting({
                               </span>
                               <span className="w-16 shrink-0 text-right text-xs text-slate-500">
                                 {st.completed}/{st.total}
+                              </span>
+                              <span className="w-20 shrink-0 text-right">
+                                {st.overdue > 0 && (
+                                  <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">{st.overdue} overdue</span>
+                                )}
                               </span>
                             </div>
                           </td>

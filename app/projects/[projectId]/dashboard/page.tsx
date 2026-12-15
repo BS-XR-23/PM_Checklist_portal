@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { formatPct, formatMoney, formatDate, formatShortDate } from "@/lib/format";
 import { RISK_SEVERITY_COLORS, INDEX_BAND_COLORS, indexBand } from "@/lib/colors";
-import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
+import { RAG_LABELS, type Rag } from "@/lib/rag";
 import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +11,7 @@ import { loadUnfilledRoleKeys } from "@/lib/staffing";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
-import { IconShield, IconLayers, IconDollar, IconBell, IconBadge, IconTarget, IconCheckCircle, IconGauge } from "@/components/layout/icons";
+import { IconLayers, IconDollar, IconBell, IconBadge, IconTarget, IconCheckCircle, IconGauge, IconChevronDown } from "@/components/layout/icons";
 import { SpiSparkline } from "@/components/charts/spi-sparkline";
 import { DeliveryProgressGauge } from "@/components/charts/delivery-progress-gauge";
 import { MoneyBar } from "@/components/ui/money-bar";
@@ -69,24 +69,22 @@ export default async function DashboardPage({ params }: { params: { projectId: s
           </Link>
         </div>
       )}
-      {/* 1 · Where are we — every role with dashboard access */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatTile
-          icon={<IconShield />}
-          iconWrapClass="bg-slate-100"
-          accentColor={RAG_COLORS[data.rag].text}
-          label="Health"
-          value={RAG_LABELS[data.rag]}
-          valueColor={RAG_COLORS[data.rag].text}
-          // Reasons can name risks/schedule figures — never for a READ_LIMITED Client.
-          subtitle={
-            data.rag === "NONE"
-              ? "Add a client milestone, start a sprint, or log risks to rate health"
-              : financialsVisible
-                ? data.healthReasons.join(" · ") || "No issues found"
-                : undefined
-          }
-        />
+      {/* 1 · Where are we — the one line a manager reads first, then the
+          three facts behind it. Every role with dashboard access. */}
+      <HealthHeadline
+        rag={data.rag}
+        // Reasons can name risks/schedule figures — never for a READ_LIMITED Client.
+        reasons={
+          data.rag === "NONE"
+            ? ["Add a client milestone, start a sprint, or log risks to rate health"]
+            : financialsVisible
+              ? data.healthReasons
+              : []
+        }
+        problems={warnings.length}
+        overdue={financialsVisible ? overdueCount : 0}
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatTile
           icon={<IconLayers />}
           iconWrapClass="bg-indigo-50 text-indigo-600"
@@ -141,18 +139,8 @@ export default async function DashboardPage({ params }: { params: { projectId: s
       {(hasAttention || showDecisions) && (
         <div className={hasAttention && showDecisions ? "grid grid-cols-1 lg:grid-cols-5 gap-4 items-start" : undefined}>
           {hasAttention && (
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-3">
-              <SectionHeader
-                icon={<IconBell />}
-                iconWrapClass="bg-rose-50 text-rose-600"
-                title="Needs attention"
-                action={
-                  overdueCount > 0 && (
-                    <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">{overdueCount} overdue</span>
-                  )
-                }
-                className="mb-2"
-              />
+            <div id="needs-attention" className="min-w-0 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-3">
+              <SectionHeader icon={<IconBell />} iconWrapClass="bg-rose-50 text-rose-600" title="Needs attention" className="mb-2" />
               {warnings.length > 0 && (
                 <ul className="mb-2 space-y-1">
                   {warnings.map((w) => (
@@ -173,32 +161,49 @@ export default async function DashboardPage({ params }: { params: { projectId: s
                   ))}
                 </ul>
               )}
+              {/* The problems above are what to act on; dated items are many
+                  and alike, so they're one line until opened. */}
               {data.reminders.length > 0 && (
-                <div className="space-y-1">
-                  {data.reminders.slice(0, 6).map((r) => {
-                    const color = r.band === "OVERDUE" ? RISK_SEVERITY_COLORS.high : RISK_SEVERITY_COLORS.medium;
-                    return (
-                      <Link key={r.id} href={`${base}/${r.route}`} prefetch={false} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-slate-50">
-                        <div className="min-w-0">
-                          <p className="text-sm text-slate-800 truncate">{r.itemText}</p>
-                          <p className="text-xs text-slate-400">
-                            {r.context} · {r.source === "ACTION_ITEM" ? "Due" : "Planned"} {formatDate(r.plannedDate)}
-                          </p>
-                        </div>
-                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium shrink-0" style={{ backgroundColor: color.bg, color: color.text }}>
-                          {r.band === "OVERDUE" ? "Overdue" : "Due soon"}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-              {data.reminders.length > 6 && (
-                <div className="mt-2 pt-2 border-t border-slate-100 text-right">
-                  <Link href="/my-work" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-                    +{data.reminders.length - 6} more on My Work →
-                  </Link>
-                </div>
+                <details className="group rounded-md border border-slate-100">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-2 py-2 text-sm hover:bg-slate-50">
+                    <span className="text-slate-700">
+                      {overdueCount > 0 && <span className="font-semibold text-rose-700">{overdueCount} overdue</span>}
+                      {overdueCount > 0 && data.reminders.length > overdueCount && " · "}
+                      {data.reminders.length > overdueCount && <span className="font-medium text-amber-700">{data.reminders.length - overdueCount} due within 7 days</span>}
+                      <span className="text-slate-500"> checklist and action items</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600">
+                      <span className="group-open:hidden">Show</span>
+                      <span className="hidden group-open:inline">Hide</span>
+                      <IconChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+                    </span>
+                  </summary>
+                  <div className="space-y-1 border-t border-slate-100 px-1 py-1">
+                    {data.reminders.slice(0, 6).map((r) => {
+                      const color = r.band === "OVERDUE" ? RISK_SEVERITY_COLORS.high : RISK_SEVERITY_COLORS.medium;
+                      return (
+                        <Link key={r.id} href={`${base}/${r.route}`} prefetch={false} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-slate-50">
+                          <div className="min-w-0">
+                            <p className="text-sm text-slate-800 truncate">{r.itemText}</p>
+                            <p className="text-xs text-slate-400">
+                              {r.context} · {r.source === "ACTION_ITEM" ? "Due" : "Planned"} {formatDate(r.plannedDate)}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium shrink-0" style={{ backgroundColor: color.bg, color: color.text }}>
+                            {r.band === "OVERDUE" ? "Overdue" : "Due soon"}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                    {data.reminders.length > 6 && (
+                      <div className="pt-1 text-right">
+                        <Link href="/my-work" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                          +{data.reminders.length - 6} more on My Work →
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                </details>
               )}
             </div>
           )}
@@ -411,6 +416,42 @@ function Bar({ label, value, detail, color }: { label: string; value: number; de
       <span className="w-20 shrink-0 text-right text-slate-500">
         <span className="font-semibold text-slate-700">{formatPct(value)}</span> · {detail}
       </span>
+    </div>
+  );
+}
+
+const HEADLINE_TONE: Record<Rag, { box: string; label: string; dot: string }> = {
+  RED: { box: "border-rose-300 border-l-rose-600 bg-rose-50", label: "text-rose-700", dot: "bg-rose-600" },
+  AMBER: { box: "border-amber-300 border-l-amber-500 bg-amber-50", label: "text-amber-800", dot: "bg-amber-500" },
+  GREEN: { box: "border-emerald-300 border-l-emerald-600 bg-emerald-50", label: "text-emerald-700", dot: "bg-emerald-600" },
+  NONE: { box: "border-slate-200 border-l-slate-400 bg-slate-50", label: "text-slate-600", dot: "bg-slate-400" },
+};
+
+/**
+ * The first thing on the page: health in large type and, in one line, why —
+ * so nobody has to read the tiles to learn whether the project is in trouble.
+ * The right side says how much is waiting below and jumps to it.
+ */
+function HealthHeadline({ rag, reasons, problems, overdue }: { rag: Rag; reasons: string[]; problems: number; overdue: number }) {
+  const tone = HEADLINE_TONE[rag];
+  const waiting = [problems > 0 && `${problems} problem${problems > 1 ? "s" : ""} to fix`, overdue > 0 && `${overdue} overdue item${overdue > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
+  return (
+    <div className={clsx("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-l-[6px] px-5 py-4", tone.box)}>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Project health</p>
+        <p className="flex items-center gap-2">
+          <span className={clsx("h-3 w-3 shrink-0 rounded-full", tone.dot)} aria-hidden />
+          <span className={clsx("text-2xl font-bold", tone.label)}>{RAG_LABELS[rag]}</span>
+        </p>
+        {reasons.length > 0 && <p className="mt-0.5 text-sm font-medium text-slate-700">{reasons.join(" · ")}</p>}
+      </div>
+      {waiting ? (
+        <a href="#needs-attention" className={clsx("shrink-0 rounded-lg bg-white/70 px-3 py-2 text-sm font-semibold shadow-sm hover:bg-white", tone.label)}>
+          {waiting} ↓
+        </a>
+      ) : (
+        rag === "GREEN" && <p className="shrink-0 text-sm font-medium text-emerald-700">Nothing needs you right now</p>
+      )}
     </div>
   );
 }

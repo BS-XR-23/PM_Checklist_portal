@@ -92,7 +92,9 @@ export async function getDashboardData(projectId: string) {
       const actualDates = applicable.map((r) => r.actualDate).filter((d): d is Date => d != null);
       const start = plannedDates.length ? new Date(Math.min(...plannedDates.map((d) => d.getTime()))) : null;
       const end = actualDates.length ? new Date(Math.max(...actualDates.map((d) => d.getTime()))) : null;
-      return { stage, total: applicable.length, completed, pct: applicable.length ? completed / applicable.length : 0, start, end };
+      // Same "overdue" as the reminders below and My Work.
+      const overdue = applicable.filter((i) => reminderBand(i.plannedDate, i.status === "COMPLETED") === "OVERDUE").length;
+      return { stage, total: applicable.length, completed, pct: applicable.length ? completed / applicable.length : 0, start, end, overdue };
     });
   }
 

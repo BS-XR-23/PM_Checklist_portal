@@ -57,6 +57,26 @@ type DateRange = "ALL" | "7" | "30" | "90";
 type SortKey = "health" | "progress" | "contractValue" | "spi" | "effort" | "risks" | "nextMilestone" | "updatedAt";
 type SortDir = "asc" | "desc";
 
+// Columns a viewer can switch on. Project, Health and the row menu are always
+// there; the default set is what a manager scans for — who runs it, how it's
+// doing, how far along, on schedule, what's next. The rest is one click away
+// (Columns), and the choice is remembered in this browser.
+type ColKey = "client" | "pm" | "stage" | "progress" | "contract" | "spi" | "effort" | "risks" | "next" | "updated";
+const COLUMNS: { key: ColKey; label: string }[] = [
+  { key: "client", label: "Client" },
+  { key: "pm", label: "PM" },
+  { key: "stage", label: "Stage" },
+  { key: "progress", label: "Progress" },
+  { key: "contract", label: "Contract value" },
+  { key: "spi", label: "SPI" },
+  { key: "effort", label: "Effort Index" },
+  { key: "risks", label: "Open risks" },
+  { key: "next", label: "Next milestone" },
+  { key: "updated", label: "Last updated" },
+];
+const DEFAULT_COLUMNS: ColKey[] = ["pm", "progress", "spi", "next"];
+const COLUMNS_STORAGE_KEY = "portfolio:columns";
+
 const HEALTH_RANK: Record<PortfolioRow["rag"], number> = { RED: 3, AMBER: 2, NONE: 1, GREEN: 0 };
 
 function compareRows(a: PortfolioRow, b: PortfolioRow, key: SortKey): number {
@@ -99,6 +119,29 @@ export function PortfolioClient({
   const [dateRange, setDateRange] = useState<DateRange>("ALL");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir } | null>(null);
+  const [cols, setCols] = useState<ColKey[]>(DEFAULT_COLUMNS);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COLUMNS_STORAGE_KEY) ?? "null");
+      if (Array.isArray(saved)) setCols(saved.filter((k): k is ColKey => COLUMNS.some((c) => c.key === k)));
+    } catch {
+      // nothing saved or unreadable — keep the default set
+    }
+  }, []);
+
+  function toggleCol(key: ColKey) {
+    setCols((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      try {
+        localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore — still applies for this visit
+      }
+      return next;
+    });
+  }
+  const show = (key: ColKey) => cols.includes(key);
 
   const attention = summary.critical + summary.atRisk;
 
@@ -260,7 +303,9 @@ export function PortfolioClient({
               options={["7", "30", "90"]}
               renderOption={(v) => `Last ${v} days`}
             />
-            <div className="relative ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+            <ColumnsMenu cols={cols} onToggle={toggleCol} />
+            <div className="relative">
               <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
               <input
                 type="text"
@@ -269,6 +314,7 @@ export function PortfolioClient({
                 placeholder="Search projects…"
                 className="w-56 rounded-md border border-slate-200 pl-8 pr-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
               />
+            </div>
             </div>
           </div>
 
@@ -294,23 +340,25 @@ export function PortfolioClient({
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400 border-b border-slate-100 bg-slate-50">
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">Project</th>
-                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">Client</th>
-                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">PM</th>
-                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">Stage</th>
+                  {show("client") && <th className="px-3 py-2.5 font-medium whitespace-nowrap">Client</th>}
+                  {show("pm") && <th className="px-3 py-2.5 font-medium whitespace-nowrap">PM</th>}
+                  {show("stage") && <th className="px-3 py-2.5 font-medium whitespace-nowrap">Stage</th>}
                   <SortableHeader label="Health" sortKey="health" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Progress" sortKey="progress" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Contract Value" sortKey="contractValue" sort={sort} setSort={setSort} />
-                  <SortableHeader label="SPI" sortKey="spi" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Effort" sortKey="effort" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Risks" sortKey="risks" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Next Milestone" sortKey="nextMilestone" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Last Updated" sortKey="updatedAt" sort={sort} setSort={setSort} />
-                  <th className="px-3 py-2.5 font-medium whitespace-nowrap text-right">Actions</th>
+                  {show("progress") && <SortableHeader label="Progress" sortKey="progress" sort={sort} setSort={setSort} />}
+                  {show("contract") && <SortableHeader label="Contract Value" sortKey="contractValue" sort={sort} setSort={setSort} />}
+                  {show("spi") && <SortableHeader label="SPI" sortKey="spi" sort={sort} setSort={setSort} />}
+                  {show("effort") && <SortableHeader label="Effort" sortKey="effort" sort={sort} setSort={setSort} />}
+                  {show("risks") && <SortableHeader label="Risks" sortKey="risks" sort={sort} setSort={setSort} />}
+                  {show("next") && <SortableHeader label="Next Milestone" sortKey="nextMilestone" sort={sort} setSort={setSort} />}
+                  {show("updated") && <SortableHeader label="Last Updated" sortKey="updatedAt" sort={sort} setSort={setSort} />}
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap text-right">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {sorted.map((r) => (
-                  <ProjectRow key={r.id} row={r} />
+                  <ProjectRow key={r.id} row={r} show={show} />
                 ))}
               </tbody>
             </table>
@@ -365,23 +413,27 @@ function SortableHeader({
   );
 }
 
-function ProjectRow({ row: r }: { row: PortfolioRow }) {
+const ROW_ACCENT: Record<PortfolioRow["rag"], string> = { RED: "border-l-rose-500", AMBER: "border-l-amber-400", GREEN: "border-l-transparent", NONE: "border-l-transparent" };
+
+function ProjectRow({ row: r, show }: { row: PortfolioRow; show: (key: ColKey) => boolean }) {
   const ragColor = RAG_COLORS[r.rag];
   const spiColor = r.latestSpi != null ? INDEX_BAND_COLORS[indexBand(r.latestSpi)] : null;
   const effortColor = r.effortIndex != null ? INDEX_BAND_COLORS[indexBand(r.effortIndex)] : null;
 
   return (
     <tr className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
-      <td className="px-3 py-2.5 whitespace-nowrap">
+      {/* A coloured edge on Critical / At Risk rows, so they stand out while scanning. */}
+      <td className={clsx("border-l-4 px-3 py-2.5 whitespace-nowrap", r.status === "ARCHIVED" ? "border-l-transparent" : ROW_ACCENT[r.rag])}>
         <Link href={`/projects/${r.id}/dashboard`} prefetch={false} className="font-medium text-slate-800 hover:text-blue-600 hover:underline">
           {r.name}
         </Link>
         {r.status === "ARCHIVED" && (
           <span className="ml-1.5 inline-flex items-center rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Archived</span>
         )}
+        {!show("client") && r.client && <p className="text-xs text-slate-400">{r.client}</p>}
       </td>
-      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">{r.client || "—"}</td>
-      <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
+      {show("client") && <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">{r.client || "—"}</td>}
+      {show("pm") && <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
         {r.pmName ? (
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -395,8 +447,8 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
         ) : (
           "—"
         )}
-      </td>
-      <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">{r.stage}</td>
+      </td>}
+      {show("stage") && <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">{r.stage}</td>}
       <td className="px-3 py-2.5 whitespace-nowrap">
         {r.status === "ARCHIVED" ? (
           <span className="text-slate-400">—</span>
@@ -410,7 +462,7 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
           </span>
         )}
       </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
+      {show("progress") && <td className="px-3 py-2.5 whitespace-nowrap">
         {/* Governance (checklist) bar + Delivery (story points) figure — the
             two named progress numbers every page uses (lib/project-health.ts). */}
         <div className="flex items-center gap-2 w-32" title="Governance: checklist items completed">
@@ -427,15 +479,15 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
           </div>
           <span className="text-xs text-slate-500 shrink-0 w-8 text-right">{r.deliveryPct != null ? `${Math.round(r.deliveryPct * 100)}%` : "—"}</span>
         </div>
-      </td>
-      <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{formatMoney(r.contractValue)}</td>
-      <td className="px-3 py-2.5 whitespace-nowrap font-medium" style={{ color: spiColor?.text }}>
+      </td>}
+      {show("contract") && <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{formatMoney(r.contractValue)}</td>}
+      {show("spi") && <td className="px-3 py-2.5 whitespace-nowrap font-semibold" style={{ color: spiColor?.text }}>
         {r.latestSpi != null ? r.latestSpi.toFixed(2) : "—"}
-      </td>
-      <td className="px-3 py-2.5 whitespace-nowrap font-medium" style={{ color: effortColor?.text }}>
+      </td>}
+      {show("effort") && <td className="px-3 py-2.5 whitespace-nowrap font-medium" style={{ color: effortColor?.text }}>
         {r.effortIndex != null ? r.effortIndex.toFixed(2) : "—"}
-      </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
+      </td>}
+      {show("risks") && <td className="px-3 py-2.5 whitespace-nowrap">
         <span
           className={clsx(
             "inline-flex items-center justify-center rounded-full min-w-[1.5rem] px-1.5 py-0.5 text-xs font-medium",
@@ -444,24 +496,15 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
         >
           {r.openRisks}
         </span>
-      </td>
-      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap" title={r.nextMilestone?.name}>
-        {r.nextMilestone ? `${formatShortDate(r.nextMilestone.date)} · ${r.nextMilestone.name}` : "—"}
-      </td>
-      <td className="px-3 py-2.5 text-slate-400 whitespace-nowrap" title={formatDateTime(r.updatedAt)}>
+      </td>}
+      {show("next") && <td className="px-3 py-2.5 whitespace-nowrap" title={r.nextMilestone?.name}>
+        {r.nextMilestone ? <NextMilestone name={r.nextMilestone.name} date={r.nextMilestone.date} /> : <span className="text-slate-400">—</span>}
+      </td>}
+      {show("updated") && <td className="px-3 py-2.5 text-slate-400 whitespace-nowrap" title={formatDateTime(r.updatedAt)}>
         {formatShortDate(r.updatedAt)}
-      </td>
+      </td>}
       <td className="px-3 py-2.5 whitespace-nowrap text-right">
-        <div className="flex items-center justify-end gap-1.5">
-          <Link
-            href={`/projects/${r.id}/dashboard`}
-            prefetch={false}
-            className="inline-flex items-center rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
-          >
-            View Project
-          </Link>
-          <RowActionsMenu projectId={r.id} />
-        </div>
+        <RowActionsMenu projectId={r.id} />
       </td>
     </tr>
   );
@@ -570,5 +613,59 @@ function HealthSplit({ summary }: { summary: PortfolioSummary }) {
           .join(" · ")}
       </span>
     </span>
+  );
+}
+
+/** "Phase 1 MVP" over "Dec 29 · in 14 days", the days in red once it's late. */
+function NextMilestone({ name, date }: { name: string; date: Date }) {
+  const today = new Date();
+  const days = Math.round((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  const when = days < 0 ? `${-days}d late` : days === 0 ? "today" : `in ${days}d`;
+  return (
+    <span className="block max-w-[14rem]">
+      <span className="block truncate text-slate-800">{name}</span>
+      <span className="text-xs text-slate-400">
+        {formatShortDate(date)} · <span className={clsx(days < 0 ? "font-semibold text-rose-600" : days <= 7 ? "font-medium text-amber-700" : "")}>{when}</span>
+      </span>
+    </span>
+  );
+}
+
+function ColumnsMenu({ cols, onToggle }: { cols: ColKey[]; onToggle: (key: ColKey) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-400"
+      >
+        Columns <span className="text-slate-400">({cols.length + 2})</span>
+        <IconChevronDown className="h-3 w-3 text-slate-400" />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+          <p className="px-3 py-1 text-[11px] text-slate-400">Project and Health always show</p>
+          {COLUMNS.map((c) => (
+            <label key={c.key} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+              <input type="checkbox" checked={cols.includes(c.key)} onChange={() => onToggle(c.key)} className="h-3.5 w-3.5 rounded border-slate-300" />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

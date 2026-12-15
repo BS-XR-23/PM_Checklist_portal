@@ -184,12 +184,16 @@ Winning a presales opportunity uses the same creation path.
 
 The first tab, ordered by question: where are we → what needs me → how far
 along → money → detail. A read-limited viewer (Client default) sees the
-status strip (health without reasons), Governance and Delivery % only.
+health headline (without reasons), the status strip, Governance and
+Delivery % only.
 
+- **Health headline** — first and largest: Critical / At Risk / Healthy /
+  No data yet on a red, amber, green or grey band, with its **reasons** in
+  one line (e.g. "3 open high risks/issues · SPI 0.97"). On the right, how
+  much is waiting ("3 problems to fix · 7 overdue items ↓") jumps to Needs
+  attention. Reasons only for viewers who can see risks and money. See §24
+  for the rule.
 - **Status strip:**
-  - **Health** — Critical / At Risk / Healthy / No data yet, with its
-    **reasons** (e.g. "3 open high risks"). Reasons only for viewers who
-    can see risks and money. See §24 for the rule.
   - **Stage** — the current PM checklist stage, e.g. "Planning · Stage 2
     of 6".
   - **Current sprint** — the running sprint's points earned of committed
@@ -201,8 +205,9 @@ status strip (health without reasons), Governance and Delivery % only.
   with a **Fix →** link: a milestone that's invoiced or paid but not
   completed, milestones with no date, contract value not assigned to any
   milestone payment (or payments over 100%), no client milestones yet, and
-  open high-severity risks. Below them, overdue and due-soon checklist and
-  action items (recurring items excluded). Green line when there's nothing.
+  open high-severity risks. Below them, one line counts the overdue and
+  due-within-7-days checklist and action items (recurring items excluded);
+  **Show** lists them. Green line when there's nothing.
 - **Recent decisions** — last 5 Decision Log entries.
 - **Governance** — the gauge with per-checklist bars and item counts.
 - **Delivery** — Delivery % as story points done of total, plus **SPI**
@@ -210,9 +215,12 @@ status strip (health without reasons), Governance and Delivery % only.
 - **Contract & payments** — one bar: collected · invoiced, awaiting payment
   · on milestones, not invoiced · not on any milestone; plus the next
   payment and any active change-request man-days.
-- **Detailed reporting** (expand): checklist stages table (done, first
-  planned, last actual), the project Gantt from PM Plan → Timeline (flags
-  phases still on their default names), the client milestones table, .
+- **Detailed reporting** (expand): the project Gantt from PM Plan →
+  Timeline (flags phases still on their default names), the client
+  milestones table, and the checklist stages table (done, overdue, first
+  planned, last actual). The stages table shows only stages in progress or
+  with overdue items; **Show all stages** lists the finished and not-started
+  ones too.
 
 ## 7. Checklists
 
@@ -825,14 +833,20 @@ only** (archived projects appear only under the table's "All" tab).
   - **Contract value bar:** collected · invoiced, awaiting payment ·
     scheduled on milestones, not invoiced · **not tied to any milestone**.
   - **Billing forecast:** not-yet-invoiced tranches by due month for the
-    next 6 months, plus **Ready to invoice** (milestone completed, not yet
-    invoiced), **Past due date**, and Later. Click a row to see its tranches.
-  - **Can't be forecast yet:** projects whose milestone payment % doesn't
-    reach 100% of the contract, and tranches with no date.
+    next 6 months (months with nothing due are left out), plus **Ready to
+    invoice** (milestone completed, not yet invoiced), **Past due date**,
+    and Later. Click a row to see its tranches.
+  - **Can't be forecast yet:** one line with the amount and number of
+    projects; **Why** lists projects whose milestone payment % doesn't reach
+    100% of the contract, and tranches with no date.
 - **Project table** — opens on Active; tabs for Needs attention, Critical,
-  At Risk, No data yet, Healthy, Completed, and All (incl. archived). Stage,
-  health (hover for reasons), Gov/Del progress, contract value, SPI, Effort,
-  risks, next milestone. Export to Excel.
+  At Risk, No data yet, Healthy, Completed, and All (incl. archived).
+  Critical and At Risk rows have a red or amber left edge. Shows project
+  (client underneath), PM, health (hover for reasons), Gov/Del progress,
+  SPI and next milestone (with "in 14d" or "3d late"). **Columns** adds
+  client, stage, contract value, Effort, open risks or last updated, or
+  hides any of the defaults; your choice is remembered in this browser.
+  Export to Excel has every column.
 - **Upcoming Milestones** — not-done dated milestones across active
   projects, overdue ones badged.
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
