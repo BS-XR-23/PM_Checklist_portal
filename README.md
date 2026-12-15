@@ -357,10 +357,14 @@ no database configured (the Docker image), other branches, and macOS/Windows,
 so a developer's `npm run build` never changes the shared database.
 `MIGRATE_ON_BUILD=1` forces it on (not in CI); `MIGRATE_ON_BUILD=0` turns it off.
 
-The experimental AI assistant stays hidden until the server's `.env` has
-`AI_ASSISTANT_ENABLED=true`; then restart (`pm2 restart <app> --update-env`).
-It shows only to Super Admin and each project's PM, and needs Chrome or Edge
-with WebGPU.
+The experimental AI assistant is on for `next start` servers: the committed
+`.env.production` sets `AI_ASSISTANT_ENABLED=true`. Next.js reads that file
+ahead of the server's `.env`, so to turn it off change it there in a PR, or on
+the server put `AI_ASSISTANT_ENABLED=false` in `.env.production.local` or the
+pm2 environment and restart (`pm2 restart <app> --update-env`). Docker stays
+off unless the variable is passed in (see below). It shows only to Super Admin and each
+project's PM, and needs Chrome or Edge with WebGPU. Admin → Jobs & Email shows
+whether it's on.
 
 ## Docker
 
