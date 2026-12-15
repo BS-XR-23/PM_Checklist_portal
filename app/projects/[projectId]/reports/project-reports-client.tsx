@@ -140,7 +140,9 @@ export function SprintReportForm({
       </div>
       {aiDraft && emailCtx && (
         <ClientEmail hint="A cover email to send with the report, from the chosen sprint's figures.">
+          {/* Keyed by sprint: another sprint's email mustn't stay on screen. */}
           <AiEmailDraft
+            key={sprintId}
             label="Draft cover email (AI, experimental)"
             disabled={pending || !sprintId}
             prepare={async () => sprintCoverEmail(await sprintNoteFactsAction(projectId, sprintId), emailCtx, meetingLink || madeLink)}
@@ -200,6 +202,7 @@ export function UatReportForm({
       {aiDraft && emailCtx && (
         <ClientEmail hint="An email asking the client for UAT sign-off, or saying what's left first, for the chosen scope.">
           <AiEmailDraft
+            key={releaseId}
             label="Draft sign-off email (AI, experimental)"
             disabled={pending}
             prepare={async () => uatSignoffEmail(await uatNoteFactsAction(projectId, releaseId || null), emailCtx) ?? { skip: "No UAT test cases yet: there's nothing to ask sign-off for." }}

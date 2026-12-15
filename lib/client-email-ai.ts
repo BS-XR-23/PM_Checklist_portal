@@ -1,6 +1,6 @@
 import { factNumbers, numbersIn, sentenceKey, toSentences } from "@/lib/ai-text";
 import { fmtReportDate } from "@/lib/sprint-report";
-import { cleanSprintNote, looksLikeNote, mentionsCurrency, noteKind, sprintNoteMessages, type SprintNoteFacts } from "@/lib/sprint-note-ai";
+import { cleanSprintNote, looksLikeNote, mentionsCurrency, noteKind, sprintNoteFactsText, type SprintNoteFacts } from "@/lib/sprint-note-ai";
 import { cleanUatNote, looksLikeUatNote, uatNoteMessages, uatNoteNeeded, type UatNoteFacts } from "@/lib/uat-note-ai";
 
 // Client emails drafted with the in-browser model (plan section 8, item 8):
@@ -15,7 +15,7 @@ import { cleanUatNote, looksLikeUatNote, uatNoteMessages, uatNoteNeeded, type Ua
 // already has). Nothing is sent: the PM copies the email or opens it in
 // their mail app. Pure and browser-safe — tested in client-email-ai.test.ts.
 
-type Message = { role: "system" | "user"; content: string };
+type Message = { role: "system" | "user" | "assistant"; content: string };
 
 /** The model's part of an email: the prompt and how to clean and check what comes back. */
 export type EmailParagraphJob = {
@@ -114,7 +114,7 @@ const COVER_NEXT_PROMPT = [
 /** The cover email for a sprint report (or a sprint plan, for a sprint that hasn't started). */
 export function sprintCoverEmail(f: SprintNoteFacts, ctx: EmailContext, meetingLink = ""): ClientEmail {
   const kind = noteKind(f);
-  const facts = sprintNoteMessages(f)[1].content;
+  const facts = sprintNoteFactsText(f);
   const known = factNumbers(facts);
   const link = /^https?:\/\//i.test(meetingLink.trim()) ? meetingLink.trim() : "";
   const subject = `${ctx.projectName}: ${f.sprintName} ${kind === "plan" ? "plan" : "report"}`;

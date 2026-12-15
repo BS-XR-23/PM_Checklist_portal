@@ -44,7 +44,7 @@ export function toUatNoteFacts(d: UatReportData, max = MAX_NOTE_ITEMS): UatNoteF
   const openCount = (sev: string) => open.filter((x) => x.severity === sev).length;
   return {
     scope: d.scope,
-    signoff: d.signoffs.length ? d.signoffs.map((x) => `${x.release}: ${x.status}`).join("; ") : "no release in scope",
+    signoff: d.signoffs.length ? d.signoffs.map((x) => `${x.release}: ${x.status}`).join("; ") : "none recorded",
     cases: {
       total: s.total,
       passed: s.byStatus.PASSED,
@@ -77,7 +77,13 @@ export const UAT_NOTE_PROMPT = [
   "- Give a fix date only if the facts give one, written exactly as given.",
   "- Do not invent causes, people, dates or numbers. Do not say when sign-off will happen.",
   "- No money. No headings, lists or markdown.",
-  "Example facts:",
+].join("\n");
+
+// A worked example, as an earlier turn of the chat: written inside the
+// instructions, the browser's model copied its shape onto real facts ("a fix
+// is due …", "the case … is blocked" for a case that had failed).
+const EXAMPLE_FACTS = [
+  "Facts:",
   "Scope: Release 2.0",
   "Sign-off: 2.0: Pending",
   "Test cases written: 20",
@@ -93,9 +99,9 @@ export const UAT_NOTE_PROMPT = [
   "Failed cases: 2",
   "- U3 Pay with a new card",
   "- U9 Download the receipt",
-  "Example answer:",
-  "Sign-off is waiting on one High defect, D1: card payment fails after a declined card, and a fix is due on 18 Dec 2026. Until it is fixed, the case \"Pay with a saved card\" is blocked and \"Pay with a new card\" has to be retested. Three cases have not been run yet, so we will run them alongside the retest.",
 ].join("\n");
+const EXAMPLE_ANSWER =
+  "Sign-off is waiting on one High defect, D1: card payment fails after a declined card, and a fix is due on 18 Dec 2026. Until it is fixed, the case \"Pay with a saved card\" is blocked and \"Pay with a new card\" has to be retested. Three cases have not been run yet, so we will run them alongside the retest.";
 
 const more = (n: number) => (n > 0 ? [`- …and ${n} more`] : []);
 const defectLine = (x: UatNoteDefect) => `- ${named(x.code, x.title)}. Severity: ${x.severity}. Status: ${x.status}.${x.fixDue ? ` Fix due ${x.fixDue}.` : ""}`;
@@ -124,9 +130,11 @@ export function uatNoteFactsText(f: UatNoteFacts): string {
   return lines.join("\n");
 }
 
-export function uatNoteMessages(f: UatNoteFacts): { role: "system" | "user"; content: string }[] {
+export function uatNoteMessages(f: UatNoteFacts): { role: "system" | "user" | "assistant"; content: string }[] {
   return [
     { role: "system", content: UAT_NOTE_PROMPT },
+    { role: "user", content: EXAMPLE_FACTS },
+    { role: "assistant", content: EXAMPLE_ANSWER },
     { role: "user", content: `Facts:\n${uatNoteFactsText(f)}` },
   ];
 }
@@ -141,10 +149,16 @@ const CRITICAL = /\bcritical\b/i;
 const HIGH = /\bhigh[- ]severity\b|\bhigh (?:defects?|issues?|bugs?)\b/i;
 // A fact label echoed back ("Scope: Release 2.0.").
 const LABEL = /^(?:scope|sign-?off|test cases(?: written)?|pass rate|open defects[^:]*|blocked cases|failed cases|facts|answer|note|blockers(?: and risks)?)\s*:/i;
-// Talk about the facts themselves ("No fix dates are provided"), not about testing.
-const META = /\b(?:are|is|were|was) (?:not )?(?:provided|given|listed|mentioned)\b|\bno fix dates?\b|\bdates? (?:is |are )?(?:not )?(?:provided|given)\b|\bthe facts\b/i;
+// Talk about the facts themselves ("No fix dates are provided"), not about
+// testing; and a made-up reason sign-off waits ("no release has reached the
+// required standards", "pending as none have been recorded"): the report
+// states the sign-off status itself.
+const META = /\b(?:are|is|were|was) (?:not )?(?:provided|given|listed|mentioned)\b|\bno fix dates?\b|\bdates? (?:is |are )?(?:not )?(?:provided|given)\b|\bthe facts\b|\brequired (?:standards?|pass rate|quality)\b|\bsign-?offs?\b[^.!?]{0,60}\b(?:recorded|marked|no release|none have|for any release|been completed)\b|\brecorded for sign-?off\b/i;
 // Cases still to run, said without a number ("the remaining cases have not been run").
 const NOT_RUN = /\bnot (?:yet )?(?:been )?(?:run|tested|executed)\b|\buntested\b|\bremaining (?:test )?cases\b/i;
+// A fix date when no open defect has one ("and a fix is due as soon as
+// possible"): the clause goes, the rest of the sentence stays.
+const FIX_DUE = /,?\s*(?:(?:and|with|so|but)\s+)?(?:(?:has|have|had|having)\s+)?(?:a|the) fix(?:\s+(?:is|was))?\s+(?:due|expected|planned|scheduled|coming)\b[^.!?;]*/i;
 // A leading connector left dangling when the sentence before it was dropped.
 const CONNECTOR = /^(?:additionally|also|moreover|furthermore|in addition),\s*/i;
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
@@ -194,6 +208,32 @@ function countsMatch(s: string, f: UatNoteFacts): boolean {
   return true;
 }
 
+const caseName = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+const QUOTED = /["“]([^"”]{3,120}?)[,.]?["”]/g;
+
+/**
+ * A sentence that calls a case blocked names a blocked case, and one that
+ * calls a case failed or due a retest names a failed case. A 3B model
+ * called a failed case blocked. Cases are found by their title (with or
+ * without code) or by a quoted name; a sentence naming no case passes.
+ */
+function caseStatesMatch(s: string, f: UatNoteFacts): boolean {
+  const lower = caseName(s);
+  // Each case by its full name and, if it starts with a code ("U7 Pay …"), without it.
+  const forms = (x: string) => [caseName(x), caseName(x.replace(/^\S*\d\S*\s+(?=\S)/, ""))];
+  const blocked = f.blockedCases.flatMap(forms);
+  const failed = f.failedCases.flatMap(forms);
+  const quoted: string[] = [];
+  const re = new RegExp(QUOTED.source, "g");
+  for (let m = re.exec(s); m; m = re.exec(s)) quoted.push(caseName(m[1]));
+  const named = new Set([...quoted, ...[...blocked, ...failed].filter((t) => lower.includes(t))]);
+  if (!named.size) return true;
+  const isIn = (list: string[]) => Array.from(named).some((n) => list.includes(n));
+  if (/\bblocked\b/.test(lower) && !isIn(blocked)) return false;
+  if (/\b(?:fail(?:s|ed|ing)?|retest(?:ed|ing)?|re-test(?:ed)?)\b/.test(lower) && !isIn(failed)) return false;
+  return true;
+}
+
 /**
  * The model's text, made safe to drop into the note: markdown, lists and
  * labels removed; any sentence dropped if it names a currency, predicts
@@ -204,15 +244,17 @@ function countsMatch(s: string, f: UatNoteFacts): boolean {
  * numbers); repeats removed; one paragraph, at most 1,500 characters.
  */
 export function cleanUatNote(text: string, f: UatNoteFacts): string {
+  const anyFixDue = f.openDefects.some((x) => x.fixDue);
   const knownNumber = factNumbers(uatNoteFactsText(f));
   const hasOpen = (severity: string) => f.openDefects.some((x) => x.severity === severity);
   const wrongSeverity = (s: string) => (CRITICAL.test(s) && !hasOpen("Critical")) || (HIGH.test(s) && !hasOpen("High"));
-  const sentences = toSentences(text, LABEL);
+  const sentences = toSentences(text, LABEL).map((s) => (anyFixDue ? s : s.replace(FIX_DUE, "")));
   const seen = new Set<string>();
   const kept = sentences.filter((s) => {
     if (mentionsCurrency(s) || PREDICTION.test(s) || ALL_DONE.test(s) || META.test(s) || wrongSeverity(s)) return false;
     if (!numbersIn(s).every(knownNumber) || !countsMatch(s, f)) return false;
     if (f.cases.notRun === 0 && NOT_RUN.test(s)) return false;
+    if (!caseStatesMatch(s, f)) return false;
     const key = sentenceKey(s);
     if (!key || seen.has(key)) return false;
     seen.add(key);
