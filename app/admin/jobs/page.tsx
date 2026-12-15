@@ -6,6 +6,8 @@ import { HeaderBar } from "@/components/ui/header-bar";
 import { JOBS, jobTimeZone } from "@/lib/jobs/runner";
 import { describeSchedule } from "@/lib/jobs/clock";
 import { emailFrom, isEmailConfigured } from "@/lib/email";
+import { aiAssistantEnabled } from "@/lib/ai-access";
+import { buildInfo } from "@/lib/build-info";
 import { RunJobButton, TestEmailButton } from "./job-buttons";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +25,13 @@ export default async function JobsPage() {
   const runs = await prisma.jobRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 });
   const schedulerOn = process.env.JOBS_ENABLED === "true";
   const emailOn = isEmailConfigured();
+  const aiOn = aiAssistantEnabled();
+  const build = buildInfo();
   const fmt = (d: Date) => d.toLocaleString("en-GB", { timeZone: jobTimeZone(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
     <AppShell user={user}>
-      <HeaderBar title="Jobs & Email" subtitle="Background jobs that keep alerts and digests going, and the email set-up they use." />
+      <HeaderBar title="Jobs & Email" subtitle="Background jobs that keep alerts and digests going, the email set-up they use, and what this server runs." />
       <main className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
         <section className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -43,6 +47,27 @@ export default async function JobsPage() {
               {emailOn ? `On — sending from ${emailFrom()}.` : "Off — set SMTP_HOST (plus SMTP_USER, SMTP_PASS, EMAIL_FROM) to send email. Alerts still show in the portal."}
             </p>
             <TestEmailButton />
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-medium text-slate-800">AI assistant (experimental)</p>
+            <p className={`mt-1 text-sm ${aiOn ? "text-emerald-700" : "text-amber-700"}`}>
+              {aiOn
+                ? "On — Super Admin and each project's PM see the AI assistant tab and the AI tools."
+                : "Off — nobody sees the AI tools. To turn it on, add AI_ASSISTANT_ENABLED=true to the server's .env and restart the app (pm2 restart <app> --update-env)."}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">The model runs in each PM&apos;s browser (Chrome or Edge with WebGPU); the server only serves the pages.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-medium text-slate-800">Version running</p>
+            <p className="mt-1 text-sm text-slate-700">
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{build.commit}</code>
+              {build.branch && <span className="ml-2 text-xs text-slate-500">on {build.branch}</span>}
+            </p>
+            {build.subject && <p className="mt-1 truncate text-xs text-slate-600" title={build.subject}>{build.subject}</p>}
+            <p className="mt-1 text-xs text-slate-400">
+              {build.commitDate ? `Committed ${fmt(build.commitDate)}` : "Commit date unknown"}
+              {build.builtAt ? ` · built ${fmt(build.builtAt)}` : ""}. If a merged change isn&apos;t here, the server hasn&apos;t been updated since.
+            </p>
           </div>
         </section>
 

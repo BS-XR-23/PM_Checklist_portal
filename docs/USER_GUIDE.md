@@ -912,9 +912,11 @@ People and portal accounts are two different lists:
   - **Retire** stops a role being offered on staffing plans and as an owner
     role; projects that already have it keep it. Project Manager can't be
     retired: it's the fallback owner for every role nobody fills.
-- **Jobs & Email** (Super Admin) — whether the scheduler and email are on,
-  each background job's schedule and last result, **Run now**, the last 100
-  runs, and **Send me a test email**.
+- **Jobs & Email** (Super Admin) — whether the scheduler, email and the AI
+  assistant are on, which version the server runs (commit, branch, when it
+  was committed and built: if a merged change isn't there, the server hasn't
+  been updated), each background job's schedule and last result, **Run now**,
+  the last 100 runs, and **Send me a test email**.
 - **Audit Log** — every write across the portal, filterable by project,
   actor, and action.
 
@@ -984,7 +986,8 @@ including the project roles that follow a role change.
   only after it's been soft-deleted.
 - **"There's no AI assistant tab."** It shows only to Super Admin and the
   project's PM, and only when the server has the AI assistant switched on
-  (§34).
+  (§34). Admin → Jobs & Email says whether it is, and which version the
+  server runs.
 
 ## 26. Setup tab
 
