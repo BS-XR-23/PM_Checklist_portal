@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { getProjectContext, isProjectPm } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { canViewReports } from "@/lib/report-access";
+import { aiAssistantEnabled } from "@/lib/ai-access";
 import { CHECKLIST_TYPES, CHECKLIST_TYPE_BY_KEY } from "@/lib/checklist-types";
 
 type Tab = { href: string; label: string; matchHrefs?: string[] };
@@ -80,6 +81,9 @@ export default async function ProjectLayout({
   // Status reports (app/projects/[projectId]/reports) — drafts for the PM
   // to send, so not for the client or guests (lib/report-access.ts).
   if (canViewReports(user.role, isPm)) visibleTabs.push({ href: "/reports", label: "Reports" });
+  // The experimental AI assistant's front door: Super Admin and the
+  // project's PM, when the server turns it on (lib/ai-access.ts).
+  if (aiAssistantEnabled() && isPm) visibleTabs.push({ href: "/ai", label: "AI assistant" });
   if (canSeeTeam || canSeeResourcing) {
     visibleTabs.push({ href: "/team", label: "Team", matchHrefs: ["/resourcing"] });
   }

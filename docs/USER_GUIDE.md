@@ -44,6 +44,7 @@ _Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar f
 31. [Entering data faster](#31-entering-data-faster)
 32. [Closing report](#32-closing-report)
 33. [Integrations: Jira, Microsoft 365 and the pipeline](#33-integrations-jira-microsoft-365-and-the-pipeline)
+34. [AI assistant (experimental)](#34-ai-assistant-experimental)
 
 ---
 
@@ -981,6 +982,9 @@ including the project roles that follow a role change.
   PM have it, and only items with a date appear.
 - **"I can't permanently delete something."** Only a Super Admin can, and
   only after it's been soft-deleted.
+- **"There's no AI assistant tab."** It shows only to Super Admin and the
+  project's PM, and only when the server has the AI assistant switched on
+  (§34).
 
 ## 26. Setup tab
 
@@ -1423,3 +1427,29 @@ The CSV import on Delivery → Tasks still works as a fallback.
 pipeline calls, with what changed or why one failed. Failed syncs have
 **Retry**. While one keeps failing, the PM gets one alert a day.
 
+## 34. AI assistant (experimental)
+
+The **AI assistant** tab gathers every AI tool for the project in one place.
+Super Admin and the project's PM see it when the server has the AI assistant
+switched on (`AI_ASSISTANT_ENABLED=true`); for anyone else the tab isn't there
+and the page doesn't exist.
+
+A small model runs in your own browser: nothing about the project leaves your
+computer, and nothing is saved or sent until you check it. It needs a recent
+Chrome or Edge with WebGPU. The first draft downloads the model once (about
+2 GB, or 1 GB for the **Light** one) and keeps it in that browser.
+
+- **Model in this browser:** whether this browser can run it, which model
+  every AI tool uses, and whether it's downloaded. **Download now** fetches it
+  ahead of the first draft; **Remove model** frees the space.
+- **The tools,** each with **Open**, which goes to the page where it works:
+  - *Plan the work:* SRS to WBS (§11), Sprint goal (§11), Change request
+    impact (§9).
+  - *Test and track:* UAT test cases (§11), Meeting notes (§31), Explain a
+    checklist item (§7), Explain CPI and SPI (§11).
+  - *Report and write to the client:* Sprint report note and cover email,
+    UAT blockers note and sign-off email (§28), Delay notice (§8).
+
+A tool you can't use here (no write access to that part of the project) is
+greyed out. Code works out every number and date; the model only writes words,
+and it can still miss or invent things, so check every line.
