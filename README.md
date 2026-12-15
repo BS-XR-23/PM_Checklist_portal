@@ -357,6 +357,11 @@ no database configured (the Docker image), other branches, and macOS/Windows,
 so a developer's `npm run build` never changes the shared database.
 `MIGRATE_ON_BUILD=1` forces it on (not in CI); `MIGRATE_ON_BUILD=0` turns it off.
 
+The experimental AI assistant stays hidden until the server's `.env` has
+`AI_ASSISTANT_ENABLED=true`; then restart (`pm2 restart <app> --update-env`).
+It shows only to Super Admin and each project's PM, and needs Chrome or Edge
+with WebGPU.
+
 ## Docker
 
 ```bash
