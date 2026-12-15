@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 
-type Message = { role: "system" | "user"; content: string };
+type Message = { role: "system" | "user" | "assistant"; content: string };
 
 /** One draft: the prompt, and how to clean and check what comes back. */
 export type NoteJob = {

@@ -61,11 +61,6 @@ const REVIEW_PROMPT = [
   "- Write no numbers, percentages, dates, prices or money.",
   "- Do not name people and do not promise delivery dates.",
   '- Write as the team ("we"), in clear, friendly, professional English.',
-  "Example. Delivered: Login screen; Password reset; Profile page; Push notification setup. Next sprint work: Payment gateway; Refunds; Order history.",
-  "Answer:",
-  "This sprint we delivered the account basics: people can now sign in, reset their password and manage their profile, and the app is ready to send push notifications.",
-  "",
-  "Next sprint we will focus on payments: the payment gateway, refunds, and an order history so people can see what they have bought.",
 ].join("\n");
 
 const PLAN_PROMPT = [
@@ -73,7 +68,7 @@ const PLAN_PROMPT = [
   "The plan already lists every task and gives every number. Your note explains the coming sprint in plain words.",
   "Write two short paragraphs, under 110 words in total, as plain text: no headings, no bullet points, no markdown.",
   "1. What this sprint will focus on, starting from its goal if there is one.",
-  "2. The main pieces of work, grouped into two to four themes in business terms. Do not list every task.",
+  "2. The main pieces of work in business terms, with related tasks described together in one sentence. Do not list every task, and do not use headings or labels.",
   "Rules:",
   "- Use only the facts given. Do not invent features, reasons or problems.",
   "- Write no numbers, percentages, dates, prices or money.",
@@ -95,8 +90,52 @@ const NEXT_ONLY_PROMPT = [
   "- Write no numbers, percentages, dates, prices or money.",
   "- Do not name people and do not promise delivery dates.",
   '- Write as the team ("we"), in clear, friendly, professional English.',
-  "Example. Next sprint work: Payment gateway; Refunds; Order history.",
-  "Answer: Next sprint we will focus on payments: the payment gateway, refunds, and an order history so people can see what they have bought.",
+].join("\n");
+
+// A worked example, given as an earlier turn of the chat rather than inside
+// the instructions: in the browser (Qwen 2.5 3B, q4f16) an inline example
+// left the model echoing the task list back, unpunctuated, on a real sprint
+// of 12 done and 18 next tasks. As a turn, 6 of 6 drafts read as a note.
+const exampleFacts = (delivered: string[]) =>
+  [
+    "Project: Shop app",
+    "Sprint: Sprint 2",
+    "Sprint goal: (none set)",
+    `Sprint status: ${delivered.length ? "closed" : "still running"}`,
+    "",
+    "Delivered:",
+    ...(delivered.length ? delivered.map((t) => `- ${t}`) : ["- (nothing completed)"]),
+    "",
+    "Next sprint: Sprint 3",
+    "Next sprint goal: (none set)",
+    "Next sprint work:",
+    "- Payment gateway",
+    "- Refunds",
+    "- Order history",
+  ].join("\n");
+const EXAMPLE_PLAN_FACTS = [
+  "Project: Shop app",
+  "Sprint: Sprint 3",
+  "Sprint goal: Customers can pay online",
+  "",
+  "Planned work:",
+  "- Payment gateway integration",
+  "- Card payment screen",
+  "- Refund requests",
+  "- Refund approval for admins",
+  "- Order history list",
+  "- Order details page",
+].join("\n");
+const EXAMPLE_PLAN = [
+  "This sprint we will focus on letting customers pay online, so an order can go from cart to payment without leaving the app.",
+  "",
+  "We will connect the payment gateway and build the card payment screen, add refunds that customers can request and admins can approve, and give customers an order history where they can see each order's details.",
+].join("\n");
+const EXAMPLE_NEXT = "Next sprint we will focus on payments: the payment gateway, refunds, and an order history so people can see what they have bought.";
+const EXAMPLE_REVIEW = [
+  "This sprint we delivered the account basics: people can now sign in, reset their password and manage their profile, and the app is ready to send push notifications.",
+  "",
+  EXAMPLE_NEXT,
 ].join("\n");
 
 const more = (n: number) => (n > 0 ? `\n- …and ${n} more` : "");
@@ -105,17 +144,16 @@ const more = (n: number) => (n > 0 ? `\n- …and ${n} more` : "");
 export type NoteKind = "review" | "plan" | "next";
 export const noteKind = (f: SprintNoteFacts): NoteKind => (f.planOnly ? "plan" : f.completed.length ? "review" : "next");
 
-/** The prompt, with the facts as plain-text lists. */
-export function sprintNoteMessages(f: SprintNoteFacts): { role: "system" | "user"; content: string }[] {
+type Message = { role: "system" | "user" | "assistant"; content: string };
+
+/** The facts as plain-text lists: the prompt's last turn, and what the cover email checks numbers against. */
+export function sprintNoteFactsText(f: SprintNoteFacts): string {
   const lines: string[] = [`Project: ${f.projectName}`, `Sprint: ${f.sprintName}`, `Sprint goal: ${f.goal ?? "(none set)"}`];
   if (f.planOnly) {
     const tasks = f.next?.tasks ?? [];
     lines.push("", "Planned work:", ...(tasks.length ? tasks.map((t) => `- ${t}`) : ["- (no tasks yet)"]));
     if (f.omitted.next) lines.push(more(f.omitted.next).trim());
-    return [
-      { role: "system", content: PLAN_PROMPT },
-      { role: "user", content: lines.join("\n") },
-    ];
+    return lines.join("\n");
   }
   lines.push(`Sprint status: ${f.closed ? "closed" : "still running"}`);
   lines.push("", "Delivered:", ...(f.completed.length ? f.completed.map((t) => `- ${t.title}${t.milestone ? ` (${t.milestone})` : ""}`) : ["- (nothing completed)"]));
@@ -126,9 +164,25 @@ export function sprintNoteMessages(f: SprintNoteFacts): { role: "system" | "user
   } else {
     lines.push("", "Next sprint: (not planned yet)");
   }
+  return lines.join("\n");
+}
+
+/** The prompt: instructions, a worked example (not for a plan), then the facts. */
+export function sprintNoteMessages(f: SprintNoteFacts): Message[] {
+  const facts: Message = { role: "user", content: sprintNoteFactsText(f) };
+  const kind = noteKind(f);
+  if (kind === "plan")
+    return [
+      { role: "system", content: PLAN_PROMPT },
+      { role: "user", content: EXAMPLE_PLAN_FACTS },
+      { role: "assistant", content: EXAMPLE_PLAN },
+      facts,
+    ];
   return [
-    { role: "system", content: noteKind(f) === "review" ? REVIEW_PROMPT : NEXT_ONLY_PROMPT },
-    { role: "user", content: lines.join("\n") },
+    { role: "system", content: kind === "review" ? REVIEW_PROMPT : NEXT_ONLY_PROMPT },
+    { role: "user", content: exampleFacts(kind === "review" ? ["Login screen", "Password reset", "Profile page", "Push notification setup"] : []) },
+    { role: "assistant", content: kind === "review" ? EXAMPLE_REVIEW : EXAMPLE_NEXT },
+    facts,
   ];
 }
 
@@ -148,6 +202,12 @@ const STATUS =
   /\ball\b[^.!?]{0,40}\b(?:complete|completed|done|delivered|finished|in place|ready|wrapped up)\b|\beverything\b[^.!?]{0,30}\b(?:complete|completed|done|delivered|finished|in place|ready|wrapped up)\b|\bfully (?:complete|completed|delivered)\b|\bon (?:time|schedule|track)\b|\b(?:ahead of|behind) schedule\b|\bdelay(?:s|ed)?\b|\blate\b/i;
 // A fact label echoed back ("Sprint 0.3 status: Closed.", "Next sprint: Sprint 0.4.").
 const LABEL = /^(?:sprint [\w.-]+ )?(?:status|sprint status|next sprint|sprint goal|next sprint goal|project|sprint)\s*:/i;
+// Talk about the note itself ("divided into themes: …", "we don't have a
+// specific goal"), and a label standing in for a sentence ("Chat UI &
+// Routing: building …"): in the browser a plan came back as a "Key themes:"
+// list of these.
+const META = /\bthemes?\b|\b(?:no|without an?|won't have an?|don't have an?)\s+(?:specific\s+|set\s+)?(?:sprint\s+)?goal\b|\bgoal (?:is|was|has not been|hasn't been) (?:not )?set\b|\(none set\)/i;
+const LABEL_LEAD = /^(?:[A-Z][\w'-]*|&|and|of|the|for|to)(?:\s+(?:[A-Z][\w'-]*|&|and|of|the|for|to))*\s*:\s/;
 // Carry-over, which the code-written summary already states correctly.
 const CARRY = /\bcarr(?:y|ies|ied|ying)\b|\bcarry-?over\b|\bleft (?:over|unfinished)\b|\bscope was (?:fully )?completed\b|\bunfinished\b|\bspill(?:ed|s)? ?over\b/i;
 
@@ -186,7 +246,7 @@ export function cleanSprintNote(text: string, kind: NoteKind = "review"): string
     .map((sentences, i) =>
       sentences
         .filter((s) => {
-          if (mentionsMoney(s) || CARRY.test(s) || STATUS.test(s) || LABEL.test(s)) return false;
+          if (mentionsMoney(s) || CARRY.test(s) || STATUS.test(s) || LABEL.test(s) || META.test(s) || LABEL_LEAD.test(s)) return false;
           if (kind === "review" && i < paragraphs.length - 1 && NEXT.test(s)) return false;
           const key = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
           if (seen.has(key)) return false;

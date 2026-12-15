@@ -58,7 +58,12 @@ describe("toUatNoteFacts", () => {
   });
 
   it("sends the facts after the prompt", () => {
-    const [system, user] = uatNoteMessages(toUatNoteFacts(data));
+    const msgs = uatNoteMessages(toUatNoteFacts(data));
+    const [system, example, answer] = msgs;
+    const user = msgs[msgs.length - 1];
+    expect(msgs.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(example.content).toContain("- U7 Pay with a saved card");
+    expect(answer.content).toMatch(/^Sign-off is waiting on one High defect/);
     expect(system.content).toMatch(/blockers and risks/);
     expect(user.content).toBe(
       [
@@ -122,6 +127,37 @@ describe("cleanUatNote", () => {
     expect(cleanUatNote("D2 is open and has no fix date provided. Two cases have not been run yet.", f)).toBe("Two cases have not been run yet.");
     expect(cleanUatNote("One case is blocked. 2 cases are blocked. One critical defect is open. Two open defects remain. Ten open defects remain.", f)).toBe(
       "One case is blocked. One critical defect is open. Two open defects remain."
+    );
+  });
+
+  it("drops a made-up reason for sign-off being pending", () => {
+    for (const reason of [
+      "Sign-off is pending as none have been recorded.",
+      "Sign-off is pending as there are no recorded sign-offs for any release.",
+      "Sign-off is pending as no release has been marked as signed off.",
+      "Sign-off is pending as no release in scope has reached the required standards.",
+    ])
+      expect(cleanUatNote(`${reason} D2 is still open.`, f)).toBe("D2 is still open.");
+    expect(cleanUatNote("Sign-off is waiting on the critical defect D2.", f)).toBe("Sign-off is waiting on the critical defect D2.");
+  });
+
+  it("drops a sentence that gives a case the wrong state", () => {
+    // U3 "Pay with a new card" failed; U4 "Pay with a saved card" is blocked.
+    expect(cleanUatNote('Until it is fixed, the case "Pay with a new card" is blocked.', f)).toBe("");
+    expect(cleanUatNote('One case is blocked, "Pay with a new card," so we will run it later.', f)).toBe("");
+    expect(cleanUatNote("Pay with a saved card has to be retested.", f)).toBe("");
+    const both = 'Until it is fixed, the case "Pay with a saved card" is blocked and "Pay with a new card" has to be retested.';
+    expect(cleanUatNote(both, f)).toBe(both);
+    expect(cleanUatNote("The case U4 Pay with a saved card is blocked.", f)).toBe("The case U4 Pay with a saved card is blocked.");
+  });
+
+  it("cuts a fix-date clause when no open defect has a fix date", () => {
+    expect(cleanUatNote("D-1 is still open and has a fix due date of 18 Dec 2026. We will retest it.", toUatNoteFacts({ ...data, defects: [d("High", "Open", "D-1", "Layout")] }))).toBe(
+      "D-1 is still open. We will retest it."
+    );
+    const noDate = toUatNoteFacts({ ...data, defects: [d("High", "Open", "E1", "Room fails to load")] });
+    expect(cleanUatNote("Sign-off is waiting on one High defect, E1: room fails to load, and a fix is due as soon as possible.", noDate)).toBe(
+      "Sign-off is waiting on one High defect, E1: room fails to load."
     );
   });
 

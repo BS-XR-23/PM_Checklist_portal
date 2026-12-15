@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSprintNote, looksLikeNote, noteKind, sprintNoteMessages, toSprintNoteFacts } from "./sprint-note-ai";
+import { cleanSprintNote, looksLikeNote, noteKind, sprintNoteFactsText, sprintNoteMessages, toSprintNoteFacts } from "./sprint-note-ai";
 import type { SprintReportData } from "./sprint-report";
 
 const task = (wbsNumber: string, title: string, milestone: string | null = null) => ({ wbsNumber, title, milestone, storyPoints: 5 });
@@ -43,13 +43,18 @@ describe("sprint note facts", () => {
     const f = toSprintNoteFacts(many, 30);
     expect(f.completed).toHaveLength(30);
     expect(f.omitted.completed).toBe(5);
-    expect(sprintNoteMessages(f)[1].content).toContain("- …and 5 more");
+    expect(sprintNoteFactsText(f)).toContain("- …and 5 more");
   });
 });
 
 describe("sprint note prompt", () => {
   it("gives a review its delivered and next lists", () => {
-    const [system, user] = sprintNoteMessages(toSprintNoteFacts(base));
+    const msgs = sprintNoteMessages(toSprintNoteFacts(base));
+    const [system, example, answer] = msgs;
+    const user = msgs[msgs.length - 1];
+    expect(msgs.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(example.content).toContain("- Login screen");
+    expect(answer.content).toMatch(/^This sprint we delivered/);
     expect(system.content).toMatch(/two short paragraphs/);
     expect(system.content).toMatch(/Do not say whether all the work was completed, carried over, on time or late/);
     expect(system.content).toMatch(/no numbers, percentages, dates, prices or money/);
@@ -75,15 +80,22 @@ describe("sprint note prompt", () => {
 
   it("gives a plan-only report the sprint's own planned work", () => {
     const plan = { ...base, planOnly: true, closed: false, completed: [], carryOver: [], goal: null, plan: { ...base.plan!, name: "Sprint 3", tasks: [task("1.1", "Book a slot")] } };
-    const [system, user] = sprintNoteMessages(toSprintNoteFacts(plan));
+    const msgs = sprintNoteMessages(toSprintNoteFacts(plan));
+    const [system, example, answer] = msgs;
+    const user = msgs[msgs.length - 1];
+    expect(example.content).toContain("Planned work:");
+    expect(answer.content).toMatch(/^This sprint we will focus/);
     expect(system.content).toMatch(/two short paragraphs, under 110 words/);
+    expect(system.content).not.toMatch(/themes/);
     expect(user.content).toBe(["Project: CareSlot", "Sprint: Sprint 3", "Sprint goal: (none set)", "", "Planned work:", "- Book a slot"].join("\n"));
   });
 });
 
 describe("sprint note prompt, nothing completed yet", () => {
   it("asks only for the next sprint's focus", () => {
-    const [system] = sprintNoteMessages(toSprintNoteFacts({ ...base, closed: false, completed: [] }));
+    const [system, example, answer] = sprintNoteMessages(toSprintNoteFacts({ ...base, closed: false, completed: [] }));
+    expect(example.content).toContain("- (nothing completed)");
+    expect(answer.content).toMatch(/^Next sprint we will focus/);
     const facts = toSprintNoteFacts({ ...base, closed: false, completed: [] });
     expect(noteKind(facts)).toBe("next");
     expect(system.content).toMatch(/Nothing in this sprint is completed yet/);
@@ -127,6 +139,15 @@ describe("cleanSprintNote", () => {
     const text = "We built the tour. Other modules will also be developed.\n\nWe will add languages.";
     expect(cleanSprintNote(text, "review")).toBe("We built the tour.\n\nWe will add languages.");
     expect(cleanSprintNote(text, "plan")).toBe(text);
+  });
+
+  it("drops talk about themes or a missing goal, and labels standing in for sentences", () => {
+    expect(
+      cleanSprintNote(
+        "We will build the chat. This sprint we won't have a specific goal.\n\nKey themes: User Authentication & Progress Tracking: Building robust log-in. Chat UI & Routing: Creating a chatbot. Next sprint we will focus on payments: the gateway and refunds.",
+        "plan"
+      )
+    ).toBe("We will build the chat.\n\nNext sprint we will focus on payments: the gateway and refunds.");
   });
 
   it("fixes a sentence that starts with the sprint's name", () => {

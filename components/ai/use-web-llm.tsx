@@ -80,7 +80,10 @@ export function useWebLlm() {
   const ensureEngine = useCallback(async (): Promise<WebWorkerMLCEngine | null> => {
     if (engineRef.current && loadedIdRef.current === modelId) return engineRef.current;
     const info = AI_MODELS.find((m) => m.id === modelId) ?? AI_MODELS[0];
-    if (!cached && !window.confirm(`This downloads the AI model (${info.size}) into this browser, once. Later drafts use the saved copy. Continue?`)) return null;
+    // A click before the cache check above has answered would otherwise ask
+    // to download a model that's already here: ask the cache now.
+    const have = cached ?? (await import("@mlc-ai/web-llm").then((w) => w.hasModelInCache(modelId)).catch(() => false));
+    if (!have && !window.confirm(`This downloads the AI model (${info.size}) into this browser, once. Later drafts use the saved copy. Continue?`)) return null;
     setModel({ kind: "loading", progress: 0, text: "Starting…" });
     try {
       await engineRef.current?.unload();
