@@ -44,4 +44,7 @@ services:
       MS_TEAMS_TEAM_ID: ${MS_TEAMS_TEAM_ID:-}
       MS_SHAREPOINT_SITE_ID: ${MS_SHAREPOINT_SITE_ID:-}
       MS_SHAREPOINT_FOLDER: ${MS_SHAREPOINT_FOLDER:-Projects}
+      # Experimental AI assistant (runs in the PM's browser). "true" shows it
+      # to Super Admin and each project's PM; anything else hides it.
+      AI_ASSISTANT_ENABLED: ${AI_ASSISTANT_ENABLED:-false}
     restart: unless-stopped
