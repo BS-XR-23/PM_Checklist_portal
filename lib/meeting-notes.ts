@@ -34,7 +34,7 @@ const LINE = /^\s*(?:[-*•·]|\d+[.)])?\s*(action item|action|ai|todo|to do|dec
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 function validYmd(y: number, m: number, d: number): Date | null {
@@ -81,7 +81,8 @@ export function parseDueDate(raw: string, meeting: Date): Date | null {
 const BY = /\s*\b(?:by|due|before)\s*:?\s+((?:next\s+)?[a-z]+(?:\s+(?:of\s+)?(?:the\s+)?week|\s+month)?|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?|\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}(?:\s+\d{4})?|[a-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?)\s*([.,;]?)\s*$/i;
 const MENTION = /@(?:"([^"]+)"|([A-Za-z][\w.'-]*(?:_[\w.'-]+)*))/;
 
-function matchPerson(raw: string, people: { id: string; name: string }[]): string | null {
+/** The one person whose name (full, without spaces, or first name) is `raw`; null if none or several. */
+export function matchPerson(raw: string, people: { id: string; name: string }[]): string | null {
   const want = raw.replace(/_/g, " ").trim().toLowerCase();
   const exact = people.filter((p) => p.name.trim().toLowerCase() === want);
   if (exact.length === 1) return exact[0].id;

@@ -16,16 +16,18 @@ export function SubNav({
   options,
 }: {
   projectId: string;
-  options: { href: string; label: string; count?: number }[];
+  /** matchHrefs: other pages that belong under this option (e.g. a tool opened from it). */
+  options: { href: string; label: string; count?: number; matchHrefs?: string[] }[];
 }) {
   const pathname = usePathname();
   if (options.length < 2) return null;
   // The longest option that is the page or one of its parents is active, so
   // a detail page (e.g. /delivery/retros/abc) keeps its sub-tab lit.
+  const under = (h: string) => pathname === h || pathname.startsWith(`${h}/`);
   const activeHref = options
-    .map((o) => `/projects/${projectId}${o.href}`)
-    .filter((h) => pathname === h || pathname.startsWith(`${h}/`))
-    .sort((a, b) => b.length - a.length)[0];
+    .flatMap((o) => [o.href, ...(o.matchHrefs ?? [])].map((h) => ({ own: `/projects/${projectId}${o.href}`, path: `/projects/${projectId}${h}` })))
+    .filter((m) => under(m.path))
+    .sort((a, b) => b.path.length - a.path.length)[0]?.own;
 
   return (
     <div className="flex flex-wrap gap-2 mb-4">

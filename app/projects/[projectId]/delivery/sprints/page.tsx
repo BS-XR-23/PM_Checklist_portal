@@ -1,13 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess, requireUser } from "@/lib/rbac";
 import { compareWbsNumbers } from "@/lib/format";
-import { liveSprintContribution, parseSprintContributions, sprintTotalsFromContributions, sprintOwnHours } from "@/lib/calculations";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
+import { liveSprintContribution, parseSprintContributions, shownSprintContribution, sprintTotalsFromContributions, sprintOwnHours } from "@/lib/calculations";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
 import { IconLayers, IconClock, IconCheckCircle, IconClipboardList } from "@/components/layout/icons";
 import { AddSprintModal } from "../add-sprint-modal";
 import { SprintPlaybookModal } from "../sprint-playbook-modal";
-import { SprintSummaryRow, type SprintSummaryData, type FrozenTaskSnapshotEntry } from "../sprint-summary-row";
+import { SprintSummaryRow, type SprintSummaryData } from "../sprint-summary-row";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
   // to Super Admin and Admin (TPM); PMs rename only while it's open.
   const isAdmin = user.role === "ADMIN";
   const canRenameAny = user.role === "ADMIN" || user.role === "TPM";
+  const ai = canWrite && (await aiAssistantAllowed(user, params.projectId));
 
   const [sprints, engagements, backlog] = await Promise.all([
     prisma.sprint.findMany({
@@ -110,12 +112,14 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
     // accounts for them, not just its live total. Closed sprints don't
     // need this separately: their departures are already folded into
     // frozenTaskSnapshot at close time.
+    // Both lists go to the browser: shownSprintContribution keeps only what
+    // the view shows (no competency multipliers or old man-day rates).
     const departedTasks =
-      s.closedAt || !s.startedAt ? [] : [...departedEntries].sort((a, b) => compareWbsNumbers(a.wbsNumber, b.wbsNumber));
+      s.closedAt || !s.startedAt ? [] : departedEntries.map(shownSprintContribution).sort((a, b) => compareWbsNumbers(a.wbsNumber, b.wbsNumber));
 
-    const frozenTasks = Array.isArray(s.frozenTaskSnapshot)
-      ? [...(s.frozenTaskSnapshot as unknown as FrozenTaskSnapshotEntry[])].sort((a, b) => compareWbsNumbers(a.wbsNumber, b.wbsNumber))
-      : [];
+    const frozenTasks = parseSprintContributions(s.frozenTaskSnapshot)
+      .map(shownSprintContribution)
+      .sort((a, b) => compareWbsNumbers(a.wbsNumber, b.wbsNumber));
 
     const allocations = s.allocations.map((a) => ({
       id: a.id,
@@ -215,6 +219,7 @@ export default async function DeliverySprintsPage({ params }: { params: { projec
               canWrite={canWrite}
               isAdmin={isAdmin}
               canRenameAny={canRenameAny}
+              ai={ai}
             />
           ))
         ) : (

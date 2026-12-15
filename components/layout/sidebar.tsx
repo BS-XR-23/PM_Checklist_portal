@@ -168,22 +168,25 @@ export function Sidebar({
         </nav>
 
         <div className="border-t border-slate-100 px-3 py-3">
-          <div className="flex items-center gap-2.5 mb-2">
+          <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
               {initials(user.name)}
             </span>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-800 truncate">{user.name}</p>
-              <p className="text-xs text-slate-400">{ROLE_LABELS[user.role]}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-slate-800 truncate" title={user.name}>
+                {user.name}
+              </p>
+              <p className="text-xs text-slate-400 truncate">{ROLE_LABELS[user.role]}</p>
             </div>
+            <SignOutLink />
           </div>
-          <div className="flex items-center gap-3 pl-0.5">
-            <Link href="/settings" prefetch={false} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
+          {/* Two short links on one line: three didn't fit the 240px sidebar and wrapped. */}
+          <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2.5 px-1">
+            <Link href="/settings" prefetch={false} className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-slate-500 hover:text-slate-800">
               <IconSettings className="h-3.5 w-3.5" width={14} height={14} />
               Settings
             </Link>
             <ChangePasswordModal />
-            <SignOutLink />
           </div>
         </div>
       </aside>

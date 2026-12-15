@@ -51,6 +51,15 @@ describe("buildUatReportDocx", () => {
     expect(doc).toContain("4 of 6 UAT cases have been run, with a 75% pass rate. 2 defects are open, and 2 items block sign-off.");
     expect(doc).toContain("Release 1.0 — Beta");
   });
+  it("puts the PM's note under the open blockers, one paragraph each, and older reports without one still build", () => {
+    const doc = new PizZip(buildUatReportDocx({ ...data, pmNote: "Sign-off waits on D1.\n\nWe retest U4 next." })).file("word/document.xml")!.asText();
+    const blockers = doc.indexOf("Open Blockers");
+    expect(doc.indexOf("Sign-off waits on D1.")).toBeGreaterThan(blockers);
+    expect(doc.indexOf("We retest U4 next.")).toBeLessThan(doc.indexOf("Open Defects"));
+    // `data` has no pmNote at all, like a report stored before the note existed.
+    expect("pmNote" in data).toBe(false);
+    expect(() => buildUatReportDocx(data)).not.toThrow();
+  });
   it("builds a safe file name", () => {
     expect(uatReportFileName("Acme Portal", "Release 1.0 — Beta")).toBe("Acme_Portal_UAT_Report_Release_1.0_Beta.docx");
   });

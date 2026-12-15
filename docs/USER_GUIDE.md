@@ -269,6 +269,22 @@ Delayed · Blocked · Not Applicable.
   and what evidence is expected. A completed item missing its owner, actual date
   or link shows **Not counted yet**. **QMS items only** filters the list. Not
   shown to Client or Limited viewers.
+- **Explain (AI, experimental):** when the server has the AI assistant
+  switched on, the project's PM and Super Admin (with write access to that
+  checklist) see **Explain** next to the QMS badge. It opens a panel with:
+  - the item's QMS criteria and the evidence each expects;
+  - the QMS manager's guidance steps that bear on it;
+  - how the QMS Audit counts it;
+  - the portal rule that can tick it by itself, if one does.
+
+  All of that comes straight from the QMS checklist, not from AI. **Explain in
+  plain words** adds a short paragraph written by the same small in-browser
+  model as the other AI drafts (§11). Sentences with a number, a name, a
+  frequency or evidence the QMS text doesn't have are dropped. The paragraph
+  is kept in this browser, so opening it again is instant; **Explain again**
+  writes a new one. Nothing is saved on the item. Only items linked to a QMS
+  criterion have it, since the others have no guidance to explain from. Read
+  the QMS text in the panel too: that is what the audit checks.
 - **Stage pills** show completed/tracked per stage and turn green when
   done. The page opens on the **current stage** — the first stage with
   unfinished tracked items.
@@ -343,6 +359,22 @@ list.
   invoice status is set back to Not Invoiced.
 - **Read Limited** viewers see milestones, dates, status and sign-off, but no
   contract value, payment, invoice status or notes.
+- **Draft delay notice (AI, experimental):** when the server has the AI
+  assistant switched on, the project's PM and Super Admin see this on a
+  milestone that isn't done and whose forecast is later than its plan. Say
+  why it moved and, if you like, what you're doing about it, then **Draft the
+  email**. The portal writes the subject and the opening line: the
+  milestone, the new date, how much later it is, and the planned date. The
+  small in-browser model writes one paragraph from your words only. The
+  portal then removes any sentence that:
+  - repeats a date or uses a number you didn't write;
+  - apologises (the email already does), promises more than you said, or
+    calls the milestone on schedule;
+  - adds a step or cause you didn't mention.
+
+  With no steps given, the email says you'll keep them updated. Edit the
+  email, then **Copy email** or **Open in email app**. The portal doesn't send
+  or keep it.
 
 ## 9. Risk & CR
 
@@ -389,6 +421,29 @@ In Progress) first, then Completed; Rejected folded away.
   which QMS needs) and the **Timeline effect**.
 - **Read Limited** viewers don't see rate, amount, Paid CR value, Notes or the
   CR document link (page and export).
+- **Check WBS impact (AI, experimental):** when the server has the AI
+  assistant switched on, the project's PM and Super Admin see this on an
+  open CR. It starts from the CR's title and description; edit them or paste
+  the client's words. The portal shows the AI the WBS items that share words
+  with the request (all of them for a WBS of up to 40 items), by number and
+  title only. The small in-browser model (the same one as **Draft from
+  SRS**) lists the affected items with what changes, plus any new work,
+  each sized S, M or L. The portal then checks the list:
+  - WBS numbers that don't exist are left out;
+  - an item whose title shares no word with the request starts unticked and
+    is marked;
+  - new work with a WBS item's exact title becomes that item; new work that
+    reads like an existing item is marked, and starts unticked if that item
+    is already listed;
+  - up to five items the AI didn't pick but that share an unusual word with
+    the request are added unticked, for you to consider.
+
+  Tick and size the rows, and set the man-days per size (S 1, M 3, L 6 to
+  start, as in **Draft from SRS**). **Save** sets the CR's **man-days
+  planned** to the total and adds the ticked list to its description; a list
+  saved before is replaced. It doesn't change the WBS itself: do that on
+  Delivery → Tasks, then set **WBS updated**. The AI's picks and sizes are
+  rough, so check every row.
 
 ## 10. Dependencies
 
@@ -475,6 +530,28 @@ reference only. Sprint Playbook and Excel export are on this tab.
 header, editable by anyone who can edit Delivery, even after the sprint
 closes. The sprint report leads with it (section 28).
 
+**Suggest a goal (AI, experimental):** when the server has the AI assistant
+switched on, the project's PM and Super Admin see **Suggest a goal** under
+the goal of a Draft or Open sprint that has tasks. The same small in-browser
+model as **Draft from SRS** reads the sprint's task titles (no points, people
+or dates) and offers up to three one-line goals. The portal drops any that
+are too long, read as a list of features, or mention a number not in the
+titles, money, "all tasks" or a deadline. **Use** saves the one you pick, the
+same as typing it; edit it afterwards as needed, or ignore them all.
+
+**Explain these numbers (AI, experimental):** for the same people, an Open
+or Closed sprint shows **Explain these numbers** under its PV, EV, AV, SPI
+and Effort Index. The portal works out the facts: the figures and their
+bands, how many tasks finished, the biggest unfinished ones (they earn
+nothing until 100%), tasks whose logged days ran at least 20% over their
+points, and finished tasks with no hours. The in-browser model puts them
+into a short paragraph with one next step. It never sees people or
+competency multipliers. The portal removes any sentence with a number that
+isn't in the facts, one that calls a figure on track when its band is Off
+Track (or the reverse), and talk of unfinished or overrunning tasks when
+there are none. The explanation is for you only: it isn't saved or sent.
+Check it against the figures.
+
 **Renaming:** a PM renames a sprint while it's Draft or Open (Sprint
 settings). Admin and Super Admin can rename any sprint, including a closed
 one, from the **Admin — rename sprint** box. Only the name changes; a closed
@@ -502,6 +579,22 @@ milestone. **Defects:** code, title, description, severity (Low · Medium ·
 High · Critical), priority, status (Open · In Progress · Fixed · Retest ·
 Closed · Rejected), owner, reported date, target fix date, retest result,
 closed date.
+
+**Draft with AI (experimental):** the project's PM and Super Admin (with UAT
+write access) see a **Draft with AI** button above the test cases when the
+server has the AI assistant switched on. Pick up to 25 WBS tasks (a task that
+already has cases from an earlier draft says **has cases**) and, for each,
+paste its requirement from the SRS or user story. Without one the model has
+only the task title and its steps are guesses; those cases are flagged. The
+same small in-browser model as **Draft from SRS** (§11, Tasks) writes 1 to 4
+cases per task, main path first: title, preconditions, steps, expected result
+and priority (High · Medium · Low). Nothing leaves your computer. Review every
+case: edit any field (one step per line), untick the ones you don't want, and
+check flagged ones (no requirement, or the same expected result as another
+case for the task). Cases whose titles are already in the register start
+unticked and are skipped on save. **Save to UAT** adds them as **Not Started**
+under the release you pick, linked to the task's milestone, with the task
+named in **Scenario**.
 
 ## 12. Budget Tracker (removed)
 
@@ -945,6 +1038,13 @@ Each report keeps the figures it was made from, so a past report doesn't
 change as the project moves on. The project's PM or a Super Admin makes and
 deletes reports; everyone who can open the tab can download them.
 
+The page has one tab per kind of report: **Status**, **Sprint**, **UAT**,
+**CPI** and **Closing**, each showing how many have been made. Each tab has the
+form to make that report, then **Made so far**. Switching tabs keeps what you've
+typed, and the address remembers the tab (…/reports#sprint) for a refresh or a
+shared link. The AI client emails sit in their own **Client email** box under
+the sprint and UAT forms.
+
 ### Status report
 
 - **Make report**:
@@ -1000,6 +1100,19 @@ the review summary above states those from the numbers. Read every sentence
 and edit it before you make the report. It needs a recent Chrome or Edge with
 WebGPU.
 
+**Draft cover email (AI, experimental):** for the same people, under the
+form. It drafts the email you send with the report:
+- the portal writes the subject, greeting (the project's client), the line
+  saying the report is attached, the review meeting link (if you gave one),
+  and your sign-off;
+- the in-browser model writes two or three sentences of highlights from the
+  task titles; the portal removes any sentence about money, carry-over or
+  whether the work was all done or on time, and any number that isn't a
+  task's own.
+
+Edit it, then **Copy email** or **Open in email app** (add the client's
+address there). The portal doesn't send or keep it.
+
 ### UAT report
 
 For the client and the team: where user acceptance testing stands, for one
@@ -1008,7 +1121,38 @@ cases by status with the **pass rate** (passed ÷ cases run, where a case
 counts as run once it has passed or failed), defects by severity (open and
 closed; Closed and Rejected count as closed), **open blockers** (open High or
 Critical defects, and Blocked cases), the open defects, and the full case
-list. No money figures.
+list. No money figures. **Blockers and risks** (optional) is your note,
+printed under the open blockers: what stands between the release and
+sign-off, and what could still go wrong.
+
+**Draft with AI (experimental):** when the server has the AI assistant
+switched on, the project's PM and Super Admin (with UAT write access) see
+**Draft with AI** under that note. The same small in-browser model writes 2
+to 4 sentences from the report's facts: the case counts, the open defects
+(severity, status and fix date, never owners) and the blocked and failed
+cases. The portal then removes any sentence that gives a count, date or
+other number the facts don't have, names a severity no open defect has,
+claims every case passed, mentions money, or says when sign-off will
+happen. If what's left no longer names the main blocker, it tries once more.
+It can still get a case's status wrong, so read every sentence against the
+report before you make it. With nothing open, failed, blocked or still to
+run, there's nothing to draft.
+
+**Draft sign-off email (AI, experimental):** for the same people, under the
+form: the email asking the client to sign off the scope you picked.
+- The portal writes the subject, greeting, the line saying the report is
+  attached, the case counts and the open defects by severity, the ask, and
+  your sign-off.
+- When every case has run, none failed or is blocked, and no Critical or
+  High defect is open, the portal writes the whole email and asks for
+  sign-off outright.
+- Otherwise the in-browser model adds a paragraph on what's still open, with
+  the same checks as **Blockers and risks** above. The email then asks the
+  client to sign off with those as known issues, or wait until they're
+  resolved.
+
+Edit it, then copy it or open it in your email app. The portal doesn't send
+or keep it.
 
 ### CPI report
 
@@ -1161,6 +1305,26 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
   - decisions get the meeting date.
 
   Check and edit the list, untick anything to leave out, then save.
+
+  **Read with AI (experimental):** when the server has the AI assistant
+  switched on, the project's PM and Super Admin also see **Read with AI** in
+  the dialog, for minutes written freely (no `Action:` lines). The same small
+  in-browser model as **Draft from SRS** lists the action items, decisions
+  and risks. It reads long notes part by part, then takes a second look at
+  lines that read like an item but were skipped. The portal then checks
+  each item against the notes:
+  - an owner is kept only if the notes name them; it's matched to People as
+    above, and a name that matches nobody shows as "Name? pick…";
+  - a due date is kept only if the notes say it, and is worked out from the
+    meeting date; one it can't work out ("asap", "after the backups") is
+    shown under the item for you to set;
+  - an item the portal can't find in the notes is marked **Not found in the
+    notes** and starts unticked;
+  - "Nadia will load the questions" becomes an action, whatever the model
+    called it.
+
+  The rows land in the same review table: check the type, wording, owner and
+  date of each one before saving. Nothing leaves your computer.
 - **Bulk edit.** Tick rows (or the heading box for all rows shown), then set
   the fields in the bar that appears; fields left on **Keep** don't change:
   - checklist: status, owner, planned date;

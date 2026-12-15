@@ -21,6 +21,8 @@ import { canViewQms, missingQmsEvidence, qmsItemStatus } from "@/lib/qms";
 import { QMS_CRITERION_BY_ID } from "@/lib/qms-criteria";
 import { updateChecklistItem, createChecklistItem, deleteChecklistItem, logChecklistOccurrenceWithEvidence, deleteChecklistOccurrence, undoAutoComplete } from "@/app/projects/[projectId]/checklist-actions";
 import { autoRuleLabel } from "@/lib/checklist-rules-core";
+import { explainable } from "@/lib/checklist-explain-ai";
+import { ChecklistExplainPanel, ExplainToggle } from "@/components/checklist/checklist-explain";
 import { CompleteWithEvidenceButton, EvidenceInput, evidenceFormData } from "@/components/checklist/complete-with-evidence";
 import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } from "@/components/bulk/bulk-edit";
 import { bulkUpdateChecklistItems } from "@/app/projects/[projectId]/bulk-actions";
@@ -77,6 +79,7 @@ export function ChecklistTable({
   access,
   viewerRole,
   people,
+  aiExplain = false,
 }: {
   projectId: string;
   checklistType: ChecklistType;
@@ -86,8 +89,11 @@ export function ChecklistTable({
   access: AccessLevel;
   viewerRole: Role;
   people: { id: string; name: string }[];
+  /** "Explain" on QMS-linked items (AI, experimental): the project's PM and Admin, per lib/ai-guard.ts. */
+  aiExplain?: boolean;
 }) {
   const canWrite = access === "WRITE";
+  const explainType = aiExplain ? checklistType : null;
   const notesHidden = access === "READ_LIMITED";
   const canOverride = viewerRole === "TPM" && access === "READ_FULL";
   const showQms = canViewQms(viewerRole);
@@ -218,6 +224,7 @@ export function ChecklistTable({
             people={people}
             showActions={showActions}
             showQms={showQms}
+            explainType={explainType}
             today={today}
             selection={canWrite ? selection : null}
           />
@@ -254,7 +261,7 @@ export function ChecklistTable({
       )}
 
       {visibleRecurring.length > 0 && (
-        <CadenceBlock rows={visibleRecurring} canWrite={canWrite} notesHidden={notesHidden} showQms={showQms} people={people} today={today} />
+        <CadenceBlock rows={visibleRecurring} canWrite={canWrite} notesHidden={notesHidden} showQms={showQms} explainType={explainType} people={people} today={today} />
       )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1">
@@ -283,6 +290,7 @@ function StageGroupCard({
   people,
   showActions,
   showQms,
+  explainType,
   today,
   selection,
 }: {
@@ -300,6 +308,7 @@ function StageGroupCard({
   people: { id: string; name: string }[];
   showActions: boolean;
   showQms: boolean;
+  explainType: ChecklistType | null;
   today: Date;
   selection: Selection | null;
 }) {
@@ -369,6 +378,7 @@ function StageGroupCard({
                     people={people}
                     showActions={showActions}
                     showQms={showQms}
+                    explainType={explainType}
                     today={today}
                     selection={selection}
                   />
@@ -652,6 +662,7 @@ function ChecklistItemRow({
   people,
   showActions,
   showQms,
+  explainType,
   today,
   selection,
 }: {
@@ -667,163 +678,178 @@ function ChecklistItemRow({
   people: { id: string; name: string }[];
   showActions: boolean;
   showQms: boolean;
+  /** The checklist's type when "Explain" is on, else null. */
+  explainType: ChecklistType | null;
   today: Date;
   selection: Selection | null;
 }) {
   const flag = checklistFlag(item, today);
   const linkedToQms = showQms && item.qmsRefs.length > 0;
+  const canExplain = explainType !== null && explainable(item);
+  const [explaining, setExplaining] = useState(false);
   // A PM may reword an item they added themselves; rewording a fixed
   // template item's text is Admin-only (enforced server-side too).
   const canEditText = item.isCustom ? canWrite : viewerRole === "ADMIN";
   const save = (data: Parameters<typeof updateChecklistItem>[1]) => updateChecklistItem(item.id, data);
 
   return (
-    <tr className="border-t border-slate-100 align-top hover:bg-slate-50/40">
-      <td className="px-3 py-2 text-xs text-slate-400" title={`Template order: ${item.order}`}>
-        <span className="flex items-center gap-2">
-          {selection && <SelectBox selection={selection} id={item.id} />}
-          {displayIndex}
-        </span>
-      </td>
-      <td className="px-3 py-2">
-        <div className="flex items-start gap-2">
-          <span className="mt-1"><StatusDot status={item.status as ItemStatus} /></span>
-          <div className="min-w-0 flex-1">
-            {canEditText ? (
-              <ChecklistItemText value={item.itemText} onSave={(v) => save({ itemText: v })} />
-            ) : (
-              <p className="text-sm font-medium text-slate-900 line-clamp-2" title={item.itemText}>
-                {item.itemText}
-              </p>
-            )}
-            {(flag || item.isCustom || linkedToQms || item.autoRule) && (
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                {flag && (
-                  <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", FLAG_CLASS[flag.tone])}>
-                    {flag.tone === "red" && <IconAlertTriangle className="h-3 w-3" />}
-                    {flag.text}
-                  </span>
-                )}
-                {linkedToQms && <QmsBadge item={item} />}
-                {item.autoRule && <SystemBadge rule={item.autoRule} canUndo={canWrite} />}
-                {item.isCustom && (
-                  <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-500 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide">Custom</span>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </td>
-      <td className="px-3 py-2">
-        {canWrite ? (
-          <InlineSelect
-            value={item.status}
-            options={ITEM_STATUSES}
-            renderOption={(s) => STATUS_COLORS[s as ItemStatus].label}
-            className="rounded-full px-2.5 py-1 text-xs font-medium border-0 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer"
-            style={{ backgroundColor: STATUS_COLORS[item.status as ItemStatus].bg, color: STATUS_COLORS[item.status as ItemStatus].text }}
-            onSave={(v) => save({ status: v as ItemStatus })}
-          />
-        ) : (
-          <StatusBadge status={item.status as ItemStatus} />
-        )}
-      </td>
-      <td className="px-3 py-2">
-        <div className="flex items-center gap-2">
-          <span
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
-            style={{ backgroundColor: avatarColorFromString(item.ownerPersonName ?? item.owner ?? "?") }}
-          >
-            {initials(item.ownerPersonName ?? item.owner ?? "?")}
+    <>
+      <tr className="border-t border-slate-100 align-top hover:bg-slate-50/40">
+        <td className="px-3 py-2 text-xs text-slate-400" title={`Template order: ${item.order}`}>
+          <span className="flex items-center gap-2">
+            {selection && <SelectBox selection={selection} id={item.id} />}
+            {displayIndex}
           </span>
-          {/* A fixed width floor, not min-w-0: in auto table layout a flex-1
-              child with no floor can get collapsed to near-zero by the
-              browser's column-width algorithm. */}
-          <div className="min-w-[120px] flex-1">
-            {canWrite ? (
-              <PersonPicker personId={item.ownerPersonId} legacyText={item.owner} people={people} onSave={(personId) => save({ ownerPersonId: personId })} />
-            ) : (
-              <span className="text-sm text-slate-700 truncate block" title={item.ownerPersonName || item.owner || undefined}>
-                {item.ownerPersonName || item.owner || "—"}
-              </span>
-            )}
+        </td>
+        <td className="px-3 py-2">
+          <div className="flex items-start gap-2">
+            <span className="mt-1"><StatusDot status={item.status as ItemStatus} /></span>
+            <div className="min-w-0 flex-1">
+              {canEditText ? (
+                <ChecklistItemText value={item.itemText} onSave={(v) => save({ itemText: v })} />
+              ) : (
+                <p className="text-sm font-medium text-slate-900 line-clamp-2" title={item.itemText}>
+                  {item.itemText}
+                </p>
+              )}
+              {(flag || item.isCustom || linkedToQms || item.autoRule || canExplain) && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {flag && (
+                    <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", FLAG_CLASS[flag.tone])}>
+                      {flag.tone === "red" && <IconAlertTriangle className="h-3 w-3" />}
+                      {flag.text}
+                    </span>
+                  )}
+                  {linkedToQms && <QmsBadge item={item} />}
+                  {item.autoRule && <SystemBadge rule={item.autoRule} canUndo={canWrite} />}
+                  {item.isCustom && (
+                    <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-500 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide">Custom</span>
+                  )}
+                  {canExplain && <ExplainToggle open={explaining} onToggle={() => setExplaining((v) => !v)} />}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </td>
-      <td className="px-3 py-2">
-        {/* Empty date cells recede (opacity) so a scan down the column finds the
-            filled-in dates first. */}
-        <div className={clsx("flex items-center gap-1.5 text-slate-400", !item.plannedDate && "opacity-50")}>
-          {!canWrite && <IconCalendar className="h-3.5 w-3.5 shrink-0" />}
+        </td>
+        <td className="px-3 py-2">
           {canWrite ? (
-            <InlineDate value={toDateInputValue(item.plannedDate)} onSave={(v) => save({ plannedDate: v })} />
+            <InlineSelect
+              value={item.status}
+              options={ITEM_STATUSES}
+              renderOption={(s) => STATUS_COLORS[s as ItemStatus].label}
+              className="rounded-full px-2.5 py-1 text-xs font-medium border-0 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer"
+              style={{ backgroundColor: STATUS_COLORS[item.status as ItemStatus].bg, color: STATUS_COLORS[item.status as ItemStatus].text }}
+              onSave={(v) => save({ status: v as ItemStatus })}
+            />
           ) : (
-            <span className="text-sm text-slate-600">{formatDate(item.plannedDate)}</span>
+            <StatusBadge status={item.status as ItemStatus} />
           )}
-        </div>
-      </td>
-      <td className="px-3 py-2">
-        <div className={clsx("flex items-center gap-1.5 text-slate-400", !item.actualDate && "opacity-50")}>
-          {!canWrite && <IconCalendar className="h-3.5 w-3.5 shrink-0" />}
-          {canWrite ? (
-            <InlineDate value={toDateInputValue(item.actualDate)} onSave={(v) => save({ actualDate: v })} />
-          ) : (
-            <span className="text-sm text-slate-600">{formatDate(item.actualDate)}</span>
-          )}
-        </div>
-      </td>
-      <td className="px-2 py-2">
-        <ChecklistLinkCell value={item.link} canWrite={canWrite} onSave={(v) => save({ link: v })} />
-      </td>
-      <td className="px-2 py-2">
-        {!notesHidden && (
-          <NotesCell icon={<IconFileText className="h-3.5 w-3.5 shrink-0" />} value={item.notes} canWrite={canWrite} iconOnly onSave={(v) => save({ notes: v })} />
-        )}
-      </td>
-      {showActions && (
-        <td className="px-2 py-2">
-          <div className="flex items-center gap-1.5">
-            {canWrite && item.status !== "COMPLETED" && item.status !== "NOT_APPLICABLE" && (
-              <CompleteWithEvidenceButton itemId={item.id} itemText={item.itemText} today={toDateInputValue(today) ?? ""} />
-            )}
-            {canOverride && <TpmOverrideChecklistModal item={item} people={people} />}
-            {canWrite && (
-              <RowActionsMenu
-                actions={[
-                  ...(item.autoRule
-                    ? [
-                        {
-                          label: "Undo automatic completion",
-                          pendingLabel: "Undoing...",
-                          confirmMessage: `Reopen "${item.itemText.slice(0, 60)}"? It goes back to how it was before the portal completed it, and the portal won't complete it automatically again.`,
-                          onClick: () => undoAutoComplete(item.id),
-                        },
-                      ]
-                    : []),
-                  {
-                    label: "Move to ongoing cadence",
-                    pendingLabel: "Moving...",
-                    confirmMessage: `Move "${item.itemText.slice(0, 60)}" to Ongoing cadence? It stops counting toward completion % and overdue until you move it back.`,
-                    onClick: () => save({ isRecurring: true }),
-                  },
-                  ...(item.isCustom
-                    ? [
-                        {
-                          label: "Delete item",
-                          pendingLabel: "Deleting...",
-                          danger: true,
-                          confirmMessage: `Delete "${item.itemText.slice(0, 60)}"? This can't be undone.`,
-                          onClick: () => deleteChecklistItem(item.id),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
+        </td>
+        <td className="px-3 py-2">
+          <div className="flex items-center gap-2">
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+              style={{ backgroundColor: avatarColorFromString(item.ownerPersonName ?? item.owner ?? "?") }}
+            >
+              {initials(item.ownerPersonName ?? item.owner ?? "?")}
+            </span>
+            {/* A fixed width floor, not min-w-0: in auto table layout a flex-1
+                child with no floor can get collapsed to near-zero by the
+                browser's column-width algorithm. */}
+            <div className="min-w-[120px] flex-1">
+              {canWrite ? (
+                <PersonPicker personId={item.ownerPersonId} legacyText={item.owner} people={people} onSave={(personId) => save({ ownerPersonId: personId })} />
+              ) : (
+                <span className="text-sm text-slate-700 truncate block" title={item.ownerPersonName || item.owner || undefined}>
+                  {item.ownerPersonName || item.owner || "—"}
+                </span>
+              )}
+            </div>
+          </div>
+        </td>
+        <td className="px-3 py-2">
+          {/* Empty date cells recede (opacity) so a scan down the column finds the
+              filled-in dates first. */}
+          <div className={clsx("flex items-center gap-1.5 text-slate-400", !item.plannedDate && "opacity-50")}>
+            {!canWrite && <IconCalendar className="h-3.5 w-3.5 shrink-0" />}
+            {canWrite ? (
+              <InlineDate value={toDateInputValue(item.plannedDate)} onSave={(v) => save({ plannedDate: v })} />
+            ) : (
+              <span className="text-sm text-slate-600">{formatDate(item.plannedDate)}</span>
             )}
           </div>
         </td>
+        <td className="px-3 py-2">
+          <div className={clsx("flex items-center gap-1.5 text-slate-400", !item.actualDate && "opacity-50")}>
+            {!canWrite && <IconCalendar className="h-3.5 w-3.5 shrink-0" />}
+            {canWrite ? (
+              <InlineDate value={toDateInputValue(item.actualDate)} onSave={(v) => save({ actualDate: v })} />
+            ) : (
+              <span className="text-sm text-slate-600">{formatDate(item.actualDate)}</span>
+            )}
+          </div>
+        </td>
+        <td className="px-2 py-2">
+          <ChecklistLinkCell value={item.link} canWrite={canWrite} onSave={(v) => save({ link: v })} />
+        </td>
+        <td className="px-2 py-2">
+          {!notesHidden && (
+            <NotesCell icon={<IconFileText className="h-3.5 w-3.5 shrink-0" />} value={item.notes} canWrite={canWrite} iconOnly onSave={(v) => save({ notes: v })} />
+          )}
+        </td>
+        {showActions && (
+          <td className="px-2 py-2">
+            <div className="flex items-center gap-1.5">
+              {canWrite && item.status !== "COMPLETED" && item.status !== "NOT_APPLICABLE" && (
+                <CompleteWithEvidenceButton itemId={item.id} itemText={item.itemText} today={toDateInputValue(today) ?? ""} />
+              )}
+              {canOverride && <TpmOverrideChecklistModal item={item} people={people} />}
+              {canWrite && (
+                <RowActionsMenu
+                  actions={[
+                    ...(item.autoRule
+                      ? [
+                          {
+                            label: "Undo automatic completion",
+                            pendingLabel: "Undoing...",
+                            confirmMessage: `Reopen "${item.itemText.slice(0, 60)}"? It goes back to how it was before the portal completed it, and the portal won't complete it automatically again.`,
+                            onClick: () => undoAutoComplete(item.id),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: "Move to ongoing cadence",
+                      pendingLabel: "Moving...",
+                      confirmMessage: `Move "${item.itemText.slice(0, 60)}" to Ongoing cadence? It stops counting toward completion % and overdue until you move it back.`,
+                      onClick: () => save({ isRecurring: true }),
+                    },
+                    ...(item.isCustom
+                      ? [
+                          {
+                            label: "Delete item",
+                            pendingLabel: "Deleting...",
+                            danger: true,
+                            confirmMessage: `Delete "${item.itemText.slice(0, 60)}"? This can't be undone.`,
+                            onClick: () => deleteChecklistItem(item.id),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              )}
+            </div>
+          </td>
+        )}
+      </tr>
+      {canExplain && explaining && (
+        <tr>
+          {/* Full width under the row: in the item's own column the panel made the row very tall. A colSpan past the last column is clamped. */}
+          <td colSpan={100} className="px-3 pb-3">
+            <ChecklistExplainPanel item={{ ...item, type: explainType }} />
+          </td>
+        </tr>
       )}
-    </tr>
+    </>
   );
 }
 
@@ -862,6 +888,7 @@ function CadenceBlock({
   canWrite,
   notesHidden,
   showQms,
+  explainType,
   people,
   today,
 }: {
@@ -869,6 +896,7 @@ function CadenceBlock({
   canWrite: boolean;
   notesHidden: boolean;
   showQms: boolean;
+  explainType: ChecklistType | null;
   people: { id: string; name: string }[];
   today: Date;
 }) {
@@ -894,7 +922,7 @@ function CadenceBlock({
           </thead>
           <tbody>
             {rows.map((item) => (
-              <CadenceRow key={item.id} item={item} canWrite={canWrite} notesHidden={notesHidden} showQms={showQms} people={people} today={today} />
+              <CadenceRow key={item.id} item={item} canWrite={canWrite} notesHidden={notesHidden} showQms={showQms} explainType={explainType} people={people} today={today} />
             ))}
           </tbody>
         </table>
@@ -908,6 +936,7 @@ function CadenceRow({
   canWrite,
   notesHidden,
   showQms,
+  explainType,
   people,
   today,
 }: {
@@ -915,24 +944,27 @@ function CadenceRow({
   canWrite: boolean;
   notesHidden: boolean;
   showQms: boolean;
+  explainType: ChecklistType | null;
   people: { id: string; name: string }[];
   today: Date;
 }) {
-  const [panel, setPanel] = useState<"none" | "log" | "history">("none");
+  const [panel, setPanel] = useState<"none" | "log" | "history" | "explain">("none");
   const logCount = item.occurrences.length;
   const notApplicable = item.status === "NOT_APPLICABLE";
   const columns = canWrite ? 6 : 5;
-  const togglePanel = (next: "log" | "history") => setPanel((p) => (p === next ? "none" : next));
+  const togglePanel = (next: "log" | "history" | "explain") => setPanel((p) => (p === next ? "none" : next));
+  const canExplain = explainType !== null && explainable(item);
 
   return (
     <>
       <tr className="border-t border-slate-100 align-top">
         <td className="px-3 py-2.5 text-slate-800">
           {item.itemText}
-          {(notApplicable || (showQms && item.qmsRefs.length > 0)) && (
+          {(notApplicable || (showQms && item.qmsRefs.length > 0) || canExplain) && (
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {notApplicable && <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Not applicable</span>}
               {showQms && item.qmsRefs.length > 0 && <QmsBadge item={item} />}
+              {canExplain && <ExplainToggle open={panel === "explain"} onToggle={() => togglePanel("explain")} />}
             </div>
           )}
         </td>
@@ -1005,6 +1037,13 @@ function CadenceRow({
         <tr className="bg-slate-50/60">
           <td colSpan={columns} className="px-3 py-3">
             <OccurrenceHistory occurrences={item.occurrences} canWrite={canWrite} />
+          </td>
+        </tr>
+      )}
+      {panel === "explain" && canExplain && (
+        <tr>
+          <td colSpan={columns} className="px-3 pb-3">
+            <ChecklistExplainPanel item={{ ...item, type: explainType }} />
           </td>
         </tr>
       )}

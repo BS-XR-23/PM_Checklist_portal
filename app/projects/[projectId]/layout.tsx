@@ -70,7 +70,7 @@ export default async function ProjectLayout({
     visibleTabs.push({
       href: "/delivery",
       label: "Delivery",
-      matchHrefs: ["/delivery/tasks", "/delivery/sprints", "/delivery/retros", "/delivery/releases", "/delivery/uat"],
+      matchHrefs: ["/delivery/tasks", "/delivery/srs-to-wbs", "/delivery/sprints", "/delivery/retros", "/delivery/releases", "/delivery/uat"],
     });
   }
   if (moduleAccess.PM_PLAN !== "NONE") visibleTabs.push({ href: "/pm-plan", label: "PM Plan" });

@@ -13,6 +13,8 @@ import { ClosingPanel } from "./closing-panel";
 import { closingGaps } from "@/lib/closing-report";
 import { buildClosingReportData } from "@/lib/closing-report-service";
 import { CpiReportButton, DeleteProjectReportButton, SprintReportForm, UatReportForm, type SprintOption } from "./project-reports-client";
+import { ReportTabs } from "./report-tabs";
+import { ReportCard } from "./report-card";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +23,12 @@ export default async function ReportsPage({ params }: { params: { projectId: str
   const user = await requireProjectAccess(projectId);
   const { canView, canGenerate } = await reportRights(user, projectId);
   // The experimental AI draft of the sprint report note: Super Admin and the project's PM.
-  const aiDraft = canGenerate && (await aiAssistantAllowed(user, projectId));
+  const [aiDraft, aiUatDraft] = canGenerate
+    ? await Promise.all([aiAssistantAllowed(user, projectId), aiAssistantAllowed(user, projectId, "UAT")])
+    : [false, false];
   if (!canView) notFound();
 
-  const [reports, closure, closingReports, closingData, projectReports, sprints, releases] = await Promise.all([
+  const [reports, closure, closingReports, closingData, projectReports, sprints, releases, project] = await Promise.all([
     prisma.statusReport.findMany({
       where: { projectId },
       orderBy: { createdAt: "desc" },
@@ -43,11 +47,16 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     }),
     prisma.sprint.findMany({ where: { projectId }, orderBy: [{ startDate: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, startedAt: true, closedAt: true } }),
     prisma.release.findMany({ where: { projectId }, orderBy: [{ releaseDate: "desc" }, { createdAt: "desc" }], select: { id: true, version: true, name: true } }),
+    prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true, client: true } }),
   ]);
+  // Who the AI-drafted client emails are from and to (only for those who see the drafts).
+  const emailCtx = aiDraft || aiUatDraft ? { projectName: project.name, client: project.client, sender: user.name } : null;
   const sprintOptions: SprintOption[] = sprints.map((s) => ({ id: s.id, name: s.name, state: s.closedAt ? "Closed" : s.startedAt ? "Open" : "Draft" }));
   // The report a PM most likely wants: the latest closed sprint, else the running one.
   const defaultSprintId = (sprintOptions.find((s) => s.state === "Closed") ?? sprintOptions.find((s) => s.state === "Open") ?? sprintOptions[0])?.id ?? "";
   const ofKind = (kind: string) => projectReports.filter((r) => r.kind === kind);
+  const historyOf = (kind: string, download?: string) =>
+    ofKind(kind).length ? <ProjectReportTable projectId={projectId} canGenerate={canGenerate} reports={ofKind(kind)} download={download} /> : null;
   const period = defaultPeriod(new Date());
   const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(process.env.STATUS_REPORT_WEEKDAY ?? 4)] ?? "Thursday";
   const time = process.env.STATUS_REPORT_TIME || "17:00";
@@ -61,167 +70,177 @@ export default async function ReportsPage({ params }: { params: { projectId: str
           <>Every report is built from what&apos;s already in the portal and kept here with its history. Read each one through before you send it: nothing goes to the client from here.</>,
           <>The status report covers a period: health, progress, SPI, what was completed and what&apos;s next, key risks, dependencies, action items and change requests. Each {weekday} at {time} the portal makes one for the last 7 days and emails it to the project&apos;s PMs (when email and the scheduler are on).</>,
           <>The sprint report reviews one sprint (goal, completed and carried-over work, velocity, client feedback) and sets out the next sprint&apos;s plan. The portal makes one when a sprint closes; make it again to add the client&apos;s feedback or your note.</>,
-          <>The UAT report gives the cases run and the pass rate, defects by severity, open blockers and sign-off, for one release or all of them.</>,
+          <>The UAT report gives the cases run and the pass rate, defects by severity, open blockers and sign-off, for one release or all of them, with your note on blockers and risks.</>,
           <>Status, sprint and UAT reports carry no money figures. The CPI report (Excel) is internal: hours, effort and the cost and schedule indices per sprint.</>,
         ]}
       />
 
-      {canGenerate && (
-        <GenerateReportForm projectId={projectId} defaultStart={toDateInputValue(period.start) ?? ""} defaultEnd={toDateInputValue(period.end) ?? ""} emailOn={isEmailConfigured()} />
-      )}
-
-      <section className="rounded-xl border border-slate-200 bg-white">
-        <header className="border-b border-slate-100 px-5 py-3">
-          <h2 className="text-sm font-semibold text-slate-800">Status reports</h2>
-        </header>
-        {reports.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-slate-500">No reports yet.{canGenerate ? " Make the first one above." : ""}</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-5 py-2 font-medium">Period</th>
-                <th className="px-3 py-2 font-medium">Health</th>
-                <th className="px-3 py-2 font-medium">SPI</th>
-                <th className="px-3 py-2 font-medium">Made</th>
-                <th className="px-3 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {reports.map((r) => {
-                const data = r.data as unknown as StatusReportData;
-                const rag = RAG_COLORS[data.rag] ?? RAG_COLORS.NONE;
-                return (
-                  <tr key={r.id} className="border-t border-slate-100">
-                    <td className="px-5 py-2 text-slate-800">
-                      {fmtDate(r.periodStart.toISOString())} – {fmtDate(r.periodEnd.toISOString())}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: rag.bg, color: rag.text }}>
-                        {ragText(data.rag)}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-slate-600">{data.progress.spi == null ? "—" : data.progress.spi.toFixed(2)}</td>
-                    <td className="px-3 py-2 text-slate-500">
-                      {fmtDate(r.createdAt.toISOString())} by {r.trigger === "schedule" ? "the weekly schedule" : r.createdBy}
-                    </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
-                      <a href={`/api/projects/${projectId}/reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
-                        Download .docx
-                      </a>
-                      {canGenerate && <DeleteReportButton reportId={r.id} />}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <ReportSection
-        title="Sprint reports"
-        note="For the client and the team: one per sprint, made when it closes or whenever you need it."
-        projectId={projectId}
-        canGenerate={canGenerate}
-        reports={ofKind("SPRINT")}
-        form={
-          sprintOptions.length > 0 ? (
-            <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} aiDraft={aiDraft} />
-          ) : (
-            <p className="text-sm text-slate-500">Add a sprint on Delivery → Sprints first.</p>
-          )
-        }
-      />
-
-      <ReportSection
-        title="UAT reports"
-        note="For the client and the team: where user acceptance testing stands."
-        projectId={projectId}
-        canGenerate={canGenerate}
-        reports={ofKind("UAT")}
-        form={<UatReportForm projectId={projectId} releases={releases.map((r) => ({ id: r.id, label: r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version }))} />}
-      />
-
-      <ReportSection
-        title="CPI reports"
-        note={`Internal only (Excel): one block per sprint, newest first.${user.role === "ADMIN" ? " Your copy includes the competency multipliers." : " Competency multipliers appear only in a Super Admin's copy."}`}
-        projectId={projectId}
-        canGenerate={canGenerate}
-        reports={ofKind("CPI")}
-        download="Download .xlsx"
-        form={<CpiReportButton projectId={projectId} />}
-      />
-
-      <ClosingPanel
-        projectId={projectId}
-        canWrite={canGenerate}
-        closure={{
-          summary: closure?.summary ?? "",
-          lessonsLearned: closure?.lessonsLearned ?? "",
-          satisfaction: closure?.satisfaction ?? "",
-          certificateLink: closure?.certificateLink ?? "",
+      <ReportTabs
+        tabs={[
+          { key: "status", label: "Status", count: reports.length },
+          { key: "sprint", label: "Sprint", count: ofKind("SPRINT").length },
+          { key: "uat", label: "UAT", count: ofKind("UAT").length },
+          { key: "cpi", label: "CPI", count: ofKind("CPI").length },
+          { key: "closing", label: "Closing", count: closingReports.length },
+        ]}
+        panels={{
+          status: (
+            <ReportCard
+              title="Status reports"
+              note={`For the client: health, progress, SPI, risks and what's next over a period. One is also made each ${weekday} at ${time} for the last 7 days.`}
+              form={
+                canGenerate && (
+                  <GenerateReportForm
+                    projectId={projectId}
+                    defaultStart={toDateInputValue(period.start) ?? ""}
+                    defaultEnd={toDateInputValue(period.end) ?? ""}
+                    emailOn={isEmailConfigured()}
+                  />
+                )
+              }
+              history={
+                reports.length === 0 ? null : (
+                  <table className="mt-2 w-full text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th className="px-5 py-2 font-medium">Period</th>
+                        <th className="px-3 py-2 font-medium">Health</th>
+                        <th className="px-3 py-2 font-medium">SPI</th>
+                        <th className="px-3 py-2 font-medium">Made</th>
+                        <th className="px-5 py-2" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reports.map((r) => {
+                        const data = r.data as unknown as StatusReportData;
+                        const rag = RAG_COLORS[data.rag] ?? RAG_COLORS.NONE;
+                        return (
+                          <tr key={r.id} className="border-t border-slate-100">
+                            <td className="px-5 py-2.5 text-slate-800">
+                              {fmtDate(r.periodStart.toISOString())} – {fmtDate(r.periodEnd.toISOString())}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: rag.bg, color: rag.text }}>
+                                {ragText(data.rag)}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5 text-slate-600">{data.progress.spi == null ? "—" : data.progress.spi.toFixed(2)}</td>
+                            <td className="px-3 py-2.5 text-slate-500">
+                              {fmtDate(r.createdAt.toISOString())} by {r.trigger === "schedule" ? "the weekly schedule" : r.createdBy}
+                            </td>
+                            <td className="px-5 py-2.5 text-right whitespace-nowrap">
+                              <a href={`/api/projects/${projectId}/reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
+                                Download .docx
+                              </a>
+                              {canGenerate && <DeleteReportButton reportId={r.id} />}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )
+              }
+            />
+          ),
+          sprint: (
+            <ReportCard
+              title="Sprint reports"
+              note="For the client and the team: one sprint's review and the next sprint's plan. The portal makes one when a sprint closes; make it again to add feedback or your note."
+              form={
+                canGenerate &&
+                (sprintOptions.length > 0 ? (
+                  <SprintReportForm projectId={projectId} sprints={sprintOptions} defaultSprintId={defaultSprintId} aiDraft={aiDraft} emailCtx={emailCtx} />
+                ) : (
+                  <p className="text-sm text-slate-500">Add a sprint on Delivery → Sprints first.</p>
+                ))
+              }
+              history={historyOf("SPRINT")}
+            />
+          ),
+          uat: (
+            <ReportCard
+              title="UAT reports"
+              note="For the client and the team: cases run, pass rate, defects, open blockers and sign-off, for one release or all."
+              form={
+                canGenerate && (
+                  <UatReportForm
+                    projectId={projectId}
+                    releases={releases.map((r) => ({ id: r.id, label: r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version }))}
+                    aiDraft={aiUatDraft}
+                    emailCtx={emailCtx}
+                  />
+                )
+              }
+              history={historyOf("UAT")}
+            />
+          ),
+          cpi: (
+            <ReportCard
+              title="CPI reports"
+              note={`Internal only (Excel): hours, effort and the cost and schedule indices, one block per sprint, newest first.${
+                user.role === "ADMIN" ? " Your copy includes the competency multipliers." : " Competency multipliers appear only in a Super Admin's copy."
+              }`}
+              form={canGenerate && <CpiReportButton projectId={projectId} />}
+              history={historyOf("CPI", "Download .xlsx")}
+            />
+          ),
+          closing: (
+            <ClosingPanel
+              projectId={projectId}
+              canWrite={canGenerate}
+              closure={{
+                summary: closure?.summary ?? "",
+                lessonsLearned: closure?.lessonsLearned ?? "",
+                satisfaction: closure?.satisfaction ?? "",
+                certificateLink: closure?.certificateLink ?? "",
+              }}
+              reports={closingReports.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy, sentAt: r.sentAt?.toISOString() ?? null, sentBy: r.sentBy }))}
+              gaps={closingData ? closingGaps(closingData) : []}
+            />
+          ),
         }}
-        reports={closingReports.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy, sentAt: r.sentAt?.toISOString() ?? null, sentBy: r.sentBy }))}
-        gaps={closingData ? closingGaps(closingData) : []}
       />
     </div>
   );
 }
 
-function ReportSection({
-  title,
-  note,
+function ProjectReportTable({
   projectId,
   canGenerate,
   reports,
-  form,
   download = "Download .docx",
 }: {
-  title: string;
-  note: string;
   projectId: string;
   canGenerate: boolean;
   reports: { id: string; title: string; trigger: string; createdBy: string; createdAt: Date }[];
-  form: React.ReactNode;
   download?: string;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white">
-      <header className="border-b border-slate-100 px-5 py-3">
-        <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-        <p className="mt-0.5 text-xs text-slate-500">{note}</p>
-      </header>
-      {canGenerate && <div className="border-b border-slate-100 px-5 py-4">{form}</div>}
-      {reports.length === 0 ? (
-        <p className="px-5 py-6 text-sm text-slate-500">None yet.</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-5 py-2 font-medium">Covers</th>
-              <th className="px-3 py-2 font-medium">Made</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {reports.map((r) => (
-              <tr key={r.id} className="border-t border-slate-100">
-                <td className="px-5 py-2 text-slate-800">{r.title}</td>
-                <td className="px-3 py-2 text-slate-500">
-                  {fmtDate(r.createdAt.toISOString())} by {r.trigger === "sprint-close" ? "the portal when the sprint closed" : r.createdBy}
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <a href={`/api/projects/${projectId}/project-reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
-                    {download}
-                  </a>
-                  {canGenerate && <DeleteProjectReportButton reportId={r.id} />}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+    <table className="mt-2 w-full text-sm">
+      <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+        <tr>
+          <th className="px-5 py-2 font-medium">Covers</th>
+          <th className="px-3 py-2 font-medium">Made</th>
+          <th className="px-5 py-2" />
+        </tr>
+      </thead>
+      <tbody>
+        {reports.map((r) => (
+          <tr key={r.id} className="border-t border-slate-100">
+            <td className="px-5 py-2.5 text-slate-800">{r.title}</td>
+            <td className="px-3 py-2.5 text-slate-500">
+              {fmtDate(r.createdAt.toISOString())} by {r.trigger === "sprint-close" ? "the portal when the sprint closed" : r.createdBy}
+            </td>
+            <td className="px-5 py-2.5 text-right whitespace-nowrap">
+              <a href={`/api/projects/${projectId}/project-reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
+                {download}
+              </a>
+              {canGenerate && <DeleteProjectReportButton reportId={r.id} />}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

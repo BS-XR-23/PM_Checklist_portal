@@ -29,6 +29,8 @@ import {
   deleteSprintAllocation,
 } from "./delivery-actions";
 import type { RosterPerson } from "./delivery-tasks-table";
+import { SprintGoalDraft } from "./sprint-goal-draft";
+import { SprintCpiExplain } from "./sprint-cpi-explain";
 
 // Compact colored badge for the collapsed summary row's dense inline PV/EV/AV
 // bar. The modal's own SPI/CPI figures use StatTile's valueColor instead.
@@ -145,6 +147,8 @@ export type FrozenTaskSnapshotEntry = {
   title: string;
   storyPoints: number;
   pctComplete: number;
+  /** In snapshots taken since hours were frozen with each task (all current ones). */
+  sprintOwnHours?: number;
 };
 
 // A backlog task not yet committed to any sprint — offered by the "import
@@ -378,6 +382,7 @@ export function SprintSummaryRow({
   canWrite,
   isAdmin,
   canRenameAny,
+  ai = false,
 }: {
   projectId: string;
   sprint: SprintSummaryData;
@@ -389,6 +394,8 @@ export function SprintSummaryRow({
   isAdmin: boolean;
   /** Super Admin or Admin (TPM): may rename this sprint even when closed or read-only otherwise. */
   canRenameAny: boolean;
+  /** Show the AI helpers, "Suggest a goal" and "Explain these numbers" (the project's PM or Super Admin, with the AI assistant on). */
+  ai?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Same duplicate-title detection as the Tasks tab, against every task in
@@ -577,7 +584,8 @@ export function SprintSummaryRow({
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl max-w-6xl w-full max-h-[88vh] overflow-y-auto p-7">
             <div className="flex items-start justify-between gap-4 mb-5">
-              <div>
+              {/* Takes the row's width, so the goal box isn't squeezed to its minimum. */}
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2.5">
                   <span className={`h-2.5 w-2.5 rounded-full ${closed ? "bg-slate-400" : draft ? "bg-amber-400" : "bg-emerald-500"}`} />
                   <h3 className="text-xl font-bold text-slate-900">{sprint.name}</h3>
@@ -592,11 +600,20 @@ export function SprintSummaryRow({
                 <p className="text-sm text-slate-500 mt-1">
                   {formatDate(sprint.startDate)} – {formatDate(sprint.endDate)}
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-sm">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Goal</span>
+                <div className="mt-2 flex items-start gap-2 text-sm">
+                  <span className="mt-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Goal</span>
                   {canWrite ? (
-                    <div className="min-w-[280px] max-w-xl flex-1">
-                      <InlineText value={sprint.goal ?? ""} placeholder="What this sprint sets out to do (leads the sprint report)" onSave={(v) => setSprintGoal(sprint.id, projectId, v)} />
+                    <div className="min-w-[280px] max-w-2xl flex-1">
+                      {/* Keyed on the saved goal so a picked AI suggestion shows up here. */}
+                      <InlineText
+                        key={sprint.goal ?? ""}
+                        value={sprint.goal ?? ""}
+                        placeholder="What this sprint sets out to do (leads the sprint report)"
+                        onSave={(v) => setSprintGoal(sprint.id, projectId, v)}
+                      />
+                      {ai && !closed && (
+                        <SprintGoalDraft sprintName={sprint.name} titles={sprint.tasks.map((t) => t.title)} onUse={(g) => setSprintGoal(sprint.id, projectId, g)} />
+                      )}
                     </div>
                   ) : (
                     <span className="text-slate-700">{sprint.goal ?? "Not set"}</span>
@@ -631,6 +648,24 @@ export function SprintSummaryRow({
                 valueColor={cpi == null ? undefined : INDEX_BAND_COLORS[indexBand(cpi)].text}
               />
             </div>
+
+            {ai && !draft && (
+              <SprintCpiExplain
+                input={{
+                  sprintName: sprint.name,
+                  closed,
+                  pv: sprint.pv,
+                  ev: sprint.ev,
+                  av: sprint.av,
+                  tasks: closed
+                    ? sprint.frozenTasks.map((t) => ({ ...t, hours: t.sprintOwnHours ?? null }))
+                    : [
+                        ...sprint.tasks.map((t) => ({ ...t, hours: t.actualHours })),
+                        ...sprint.departedTasks.map((t) => ({ ...t, hours: t.sprintOwnHours })),
+                      ],
+                }}
+              />
+            )}
 
             <div className="mb-7">
               <SectionHeader icon={<IconClipboardList />} iconWrapClass="bg-blue-50 text-blue-600" title="Tasks" className="mb-2" />

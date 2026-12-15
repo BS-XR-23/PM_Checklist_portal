@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { RegisterImportButton } from "@/components/import/register-import-button";
-import { requireModuleAccess } from "@/lib/rbac";
+import { requireModuleAccess, requireUser } from "@/lib/rbac";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -17,6 +19,7 @@ export default async function UatPage({ params }: { params: { projectId: string 
   const projectId = params.projectId;
   const access = await requireModuleAccess(projectId, "UAT", "READ_LIMITED");
   const canWrite = access === "WRITE";
+  const canDraftWithAi = canWrite && (await aiAssistantAllowed(await requireUser(), projectId, "UAT"));
 
   const [cases, defects, releases, people] = await Promise.all([
     prisma.uatCase.findMany({ where: { projectId }, orderBy: { createdAt: "asc" }, include: { ownerPerson: true, release: true } }),
@@ -72,6 +75,14 @@ export default async function UatPage({ params }: { params: { projectId: string 
           action={
             canWrite && (
               <div className="flex items-center gap-2">
+                {canDraftWithAi && (
+                  <Link
+                    href={`/projects/${projectId}/delivery/uat/draft`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:border-amber-300"
+                  >
+                    Draft with AI (experimental)
+                  </Link>
+                )}
                 <RegisterImportButton projectId={projectId} register="uat-cases" label="UAT cases" />
                 <AddUatCaseModal projectId={projectId} releases={releases.map((r) => ({ id: r.id, label: `${r.version} — ${r.name}` }))} />
               </div>

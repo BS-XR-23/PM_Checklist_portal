@@ -10,7 +10,9 @@ import { INVOICE_STATUSES, ITEM_STATUSES, MILESTONE_TYPES, MILESTONE_TYPE_LABELS
 import { formatDate, formatMoney, formatPct, toDateInputValue } from "@/lib/format";
 import { trancheAmount } from "@/lib/calculations";
 import type { MilestoneFlag } from "@/lib/milestones";
+import { delayed, type EmailContext } from "@/lib/client-email-ai";
 import { createMilestone, updateMilestone, updateMilestonePayment, deleteMilestone } from "./milestone-actions";
+import { DelayNoticeDraft } from "./delay-notice-draft";
 
 export type MilestoneRow = {
   id: string;
@@ -63,6 +65,7 @@ export function MilestoneList({
   canWrite,
   showMoney,
   people,
+  emailCtx = null,
 }: {
   projectId: string;
   rows: MilestoneRow[]; // already in timeline order
@@ -70,6 +73,8 @@ export function MilestoneList({
   canWrite: boolean;
   showMoney: boolean;
   people: { id: string; name: string }[];
+  /** Set for the project's PM and Super Admin with the AI assistant on: moved milestones offer an AI delay notice. */
+  emailCtx?: EmailContext | null;
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
@@ -93,6 +98,7 @@ export function MilestoneList({
               canWrite={canWrite}
               showMoney={showMoney}
               people={people}
+              emailCtx={emailCtx}
             />
           ))}
         </ol>
@@ -127,6 +133,7 @@ function MilestoneItem({
   canWrite,
   showMoney,
   people,
+  emailCtx,
 }: {
   projectId: string;
   row: MilestoneRow;
@@ -135,6 +142,7 @@ function MilestoneItem({
   canWrite: boolean;
   showMoney: boolean;
   people: { id: string; name: string }[];
+  emailCtx: EmailContext | null;
 }) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -192,6 +200,9 @@ function MilestoneItem({
                 </span>
               ))}
             </div>
+          )}
+          {emailCtx && m.plannedDate && m.forecastDate && delayed({ plannedDate: m.plannedDate, forecastDate: m.forecastDate, done }) && (
+            <DelayNoticeDraft milestone={m.name} planned={m.plannedDate} forecast={m.forecastDate} ctx={emailCtx} />
           )}
         </div>
         {canWrite && (

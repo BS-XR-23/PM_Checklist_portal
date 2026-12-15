@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatMoney, formatPct } from "@/lib/format";
 import type { ItemStatus } from "@/lib/constants";
-import { requireModuleAccess } from "@/lib/rbac";
+import { requireModuleAccess, requireUser } from "@/lib/rbac";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { summarizeMilestones, contractMoneySplit, milestoneFlags, milestoneDueDate, isMilestoneDone } from "@/lib/milestones";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -18,8 +19,12 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
   // not just hidden in the browser.
   const showMoney = access !== "READ_LIMITED";
 
+  const user = await requireUser();
+  // The AI delay notice: the project's PM and Super Admin, with write on milestones.
+  const aiEmail = canWrite && (await aiAssistantAllowed(user, params.projectId, "MILESTONES"));
+
   const [project, milestones, people] = await Promise.all([
-    prisma.project.findUniqueOrThrow({ where: { id: params.projectId }, select: { id: true, contractValue: true } }),
+    prisma.project.findUniqueOrThrow({ where: { id: params.projectId }, select: { id: true, name: true, client: true, contractValue: true } }),
     prisma.milestone.findMany({
       where: { projectId: params.projectId },
       include: {
@@ -155,7 +160,15 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
         />
       </div>
 
-      <MilestoneList projectId={project.id} rows={rows} contractValue={project.contractValue} canWrite={canWrite} showMoney={showMoney} people={people} />
+      <MilestoneList
+        projectId={project.id}
+        rows={rows}
+        contractValue={project.contractValue}
+        canWrite={canWrite}
+        showMoney={showMoney}
+        people={people}
+        emailCtx={aiEmail ? { projectName: project.name, client: project.client, sender: user.name } : null}
+      />
     </div>
   );
 }

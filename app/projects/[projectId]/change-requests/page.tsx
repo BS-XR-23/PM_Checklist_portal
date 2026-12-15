@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { requireModuleAccess, getModuleAccess } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { SubNav } from "@/components/ui/sub-nav";
 import { PageGuide } from "@/components/ui/page-guide";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -9,11 +10,15 @@ import { summarizeCrs, crWarnings } from "@/lib/risks";
 import { CrList } from "./cr-list";
 
 export default async function CrLogPage({ params }: { params: { projectId: string } }) {
-  const [access, riskAccess] = await Promise.all([
+  const [access, riskAccess, deliveryAccess, user] = await Promise.all([
     requireModuleAccess(params.projectId, "CR_LOG", "READ_LIMITED"),
     getModuleAccess(params.projectId, "RISK_REGISTER"),
+    getModuleAccess(params.projectId, "DELIVERY"),
+    requireUser(),
   ]);
   const canWrite = access === "WRITE";
+  // "Check WBS impact" (AI): the project's PM and Super Admin, who can see the WBS it reads.
+  const aiImpact = canWrite && deliveryAccess !== "NONE" && (await aiAssistantAllowed(user, params.projectId, "CR_LOG"));
   // Read Limited hides financial fields and Notes — stripped here, not just hidden in the browser.
   const financialsHidden = access === "READ_LIMITED";
   const subNavOptions = [
@@ -94,7 +99,7 @@ export default async function CrLogPage({ params }: { params: { projectId: strin
         />
       </div>
 
-      <CrList projectId={params.projectId} rows={rows} canWrite={canWrite} financialsHidden={financialsHidden} />
+      <CrList projectId={params.projectId} rows={rows} canWrite={canWrite} financialsHidden={financialsHidden} aiImpact={aiImpact} />
     </div>
   );
 }

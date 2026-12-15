@@ -8,6 +8,7 @@ import { checklistSubNavOptions } from "@/lib/checklist-nav";
 import { loadChecklistItems } from "@/lib/checklist-items";
 import { requireModuleAccess, getCurrentUser } from "@/lib/rbac";
 import { canViewQms } from "@/lib/qms";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
 
 // Retired route segments — "engineering" and "qa" were two separate
 // checklist types/tabs until they merged into "delivery-qa" (see
@@ -24,10 +25,12 @@ export default async function ChecklistPage({ params }: { params: { projectId: s
 
   const [access, user] = await Promise.all([requireModuleAccess(params.projectId, active.moduleName, "READ_LIMITED"), getCurrentUser()]);
 
-  const [visibleItems, subNavOptions, people] = await Promise.all([
+  const [visibleItems, subNavOptions, people, aiExplain] = await Promise.all([
     loadChecklistItems(params.projectId, active.key, access),
     checklistSubNavOptions(params.projectId),
     access === "WRITE" || (user?.role === "TPM" && access === "READ_FULL") ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    // "Explain" on QMS-linked items (AI, experimental): the project's PM and Admin.
+    user ? aiAssistantAllowed(user, params.projectId, active.moduleName) : Promise.resolve(false),
   ]);
 
   return (
@@ -50,6 +53,7 @@ export default async function ChecklistPage({ params }: { params: { projectId: s
             ...(user && canViewQms(user.role)
               ? [<>An item with a <strong>QMS</strong> badge feeds the QMS Audit tab. It counts as done once it&apos;s Completed with an owner, actual date and link.</>]
               : []),
+            ...(aiExplain ? [<>On a QMS item, <strong>Explain</strong> shows what the QMS asks for and the evidence it expects, and can put it in plain words with AI (experimental).</>] : []),
           ]}
         />
       </div>
@@ -63,6 +67,7 @@ export default async function ChecklistPage({ params }: { params: { projectId: s
         access={access}
         viewerRole={user!.role}
         people={people}
+        aiExplain={aiExplain}
       />
     </div>
   );
