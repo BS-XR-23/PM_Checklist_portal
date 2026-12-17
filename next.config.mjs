@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 
 // Which code this build is: shown on Admin → Jobs & Email, so an admin can
 // tell whether the server has a release without logging in to it. Read from
@@ -17,6 +18,11 @@ const build = {
   BUILD_SUBJECT: process.env.BUILD_SUBJECT || git("log -1 --format=%s"),
   BUILD_COMMIT_DATE: process.env.BUILD_COMMIT_DATE || git("log -1 --format=%cI"),
   BUILD_TIME: new Date().toISOString(),
+  // What /api/health compares the database with: this code's migrations.
+  BUILD_MIGRATIONS: readdirSync("prisma/migrations", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .join(","),
 };
 
 /** @type {import('next').NextConfig} */
