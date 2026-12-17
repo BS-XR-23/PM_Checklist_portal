@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import AzureADProvider from "next-auth/providers/azure-ad";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { startLoginAttempt } from "@/lib/login-limit";
 import { profileEmail } from "@/lib/integrations/microsoft-auth-core";
 
 /**
@@ -42,19 +43,22 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials.password) return null;
 
+        // Throws while sign-in is paused after too many wrong passwords.
+        const attempt = await startLoginAttempt(credentials.email, req?.headers?.["x-forwarded-for"]);
+
         const user = await prisma.user.findUnique({ where: { email: credentials.email.toLowerCase() } });
-        if (!user) return null;
-
-        const valid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!valid) return null;
-
+        const valid = !!user && (await bcrypt.compare(credentials.password, user.passwordHash));
         // Deactivated accounts can't start a new session — surfaces as the
         // same generic invalid-credentials error, no info leak about why.
-        if (!user.isActive) return null;
+        if (!valid || !user.isActive) {
+          await attempt.failed(user);
+          return null;
+        }
 
+        await attempt.succeeded();
         return { id: user.id, email: user.email, name: user.name, role: user.role };
       },
     }),

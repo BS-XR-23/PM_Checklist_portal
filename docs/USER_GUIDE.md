@@ -926,6 +926,15 @@ Email + password. Wrong password and deactivated account show the same
 message. Role changes and deactivation take effect on the very next request,
 including the project roles that follow a role change.
 
+**Too many wrong passwords** pauses sign-in for that account: 1 minute after
+the 5th, then twice as long after each further one, up to 15 minutes. The login
+page says how long to wait, and the right password doesn't work until then. A
+correct sign-in clears the count, and so does a Super Admin's **Reset
+password**. 50 wrong passwords from one internet address within 15 minutes
+pause sign-in from that address too. Each pause is in the Audit Log as
+`sign_in_paused`, unless the email has no account. Sign in with Microsoft isn't
+affected.
+
 ## 24. Cheat sheet: how the numbers are calculated
 
 | Metric | Rule |

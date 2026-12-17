@@ -1387,3 +1387,15 @@ model IntegrationSyncLog {
   @@index([integrationId, startedAt])
   @@index([projectId, startedAt])
 }
+
+// Wrong-password counter behind the sign-in limit (lib/login-limit.ts). One
+// row per account ("account:" + a hash of the typed email, so nothing typed
+// into the box is stored) and per client address ("ip:1.2.3.4").
+model LoginAttempt {
+  key         String    @id
+  failures    Int
+  lockedUntil DateTime?
+  resetAt     DateTime // the count starts again after this
+
+  @@index([resetAt])
+}
