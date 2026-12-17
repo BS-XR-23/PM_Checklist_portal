@@ -366,6 +366,18 @@ no database configured (the Docker image), other branches, and macOS/Windows,
 so a developer's `npm run build` never changes the shared database.
 `MIGRATE_ON_BUILD=1` forces it on (not in CI); `MIGRATE_ON_BUILD=0` turns it off.
 
+**Uptime monitoring.** `GET /api/health` needs no sign-in and returns 200 with
+`{"status":"ok"}` when the portal can reach its database and the database has
+every migration of the running build. Otherwise it returns 503 with a `reason`,
+and the server log has the details:
+
+- `database`: it can't be reached, or took more than 5 seconds to answer.
+- `migrations`: the code is newer than the database; run `npx prisma migrate deploy`.
+
+Point an uptime monitor at `https://<portal>/api/health` and alert on anything
+but 200 (no answer means the app itself is down). The result is reused for 10
+seconds, so checking every minute is fine.
+
 The experimental AI assistant is on for `next start` servers: the committed
 `.env.production` sets `AI_ASSISTANT_ENABLED=true`. Next.js reads that file
 ahead of the server's `.env`, so to turn it off change it there in a PR, or on
