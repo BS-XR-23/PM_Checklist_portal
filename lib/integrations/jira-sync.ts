@@ -6,7 +6,7 @@ import { getSystemActor } from "@/lib/system-actor";
 import { notify, projectPmUserIds } from "@/lib/notify";
 import { createSprintAs, updateSprintDatesAs } from "@/lib/delivery-core";
 import { applyJiraPlan, planForProject } from "@/lib/jira-apply";
-import { changeCount } from "@/lib/jira-import";
+import { changeCount, missingSprintsNote } from "@/lib/jira-import";
 import { jiraConfigProblems, jiraJql, readJiraConfig, type JiraConfig } from "@/lib/integrations/core";
 import { decryptSecret } from "@/lib/integrations/secrets";
 import { recordSync, type SyncOutcome } from "@/lib/integrations/store";
@@ -136,6 +136,8 @@ export async function syncJiraProject(integration: ProjectIntegration, trigger: 
     errors.push(...applied.failed);
     if (truncated) notes.push(`only the first ${issues.length} issues were read`);
     if (!c.config.createTasks && plan.newIssues.length) notes.push(`${plan.newIssues.length} issue(s) have no WBS task (turn on "Add new issues as tasks" to add them)`);
+    const missingSprints = missingSprintsNote(plan);
+    if (missingSprints) notes.push(missingSprints);
     notes.push(...plan.warnings);
 
     if (changes > 0) {
