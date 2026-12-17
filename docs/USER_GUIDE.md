@@ -1300,7 +1300,13 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
     (or 50%);
   - Time Spent sets actual hours; where Jira has no time logged, your hours stay;
   - the latest sprint moves the task into the portal sprint with the same name;
-  - story points and assignee update too.
+  - story points and assignee update too;
+  - titles change to match Jira, unless you untick **Update task titles**.
+
+  **Sprints not in the portal** lists the sprints it doesn't know. Tick one and
+  enter its dates to add it as a draft and move its tasks there; you start it
+  yourself as usual. If a sprint was only renamed in Jira, rename the portal's
+  sprint instead and import again, or you'll have two.
 
   You see every change before anything is saved. Tasks in a closed sprint are
   left alone. Issues with no task can be added as new tasks. Upload a fresh
@@ -1397,6 +1403,8 @@ shows as **System** in the Activity log.
    - % complete from the status;
    - hours from time logged;
    - the sprint and the assignee.
+
+   Task titles stay as they are in the portal.
 
    Jira sprints the portal doesn't have are added as draft sprints. You still
    start and close sprints yourself; the portal tells you when Jira's sprint

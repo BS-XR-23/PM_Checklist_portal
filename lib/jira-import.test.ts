@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { changeCount, parseJiraDuration, parseJiraExport, pctFromStatus, planJiraImport, statusCategoryOf, type JiraRow, type TaskForImport } from "./jira-import";
+import { newSprintProblem } from "./jira-new-sprint";
+import { changeCount, missingSprintsNote, parseJiraDuration, parseJiraExport, pctFromStatus, planJiraImport, statusCategoryOf, type JiraRow, type TaskForImport } from "./jira-import";
 
 const csv = (s: string) => Buffer.from(s, "utf8");
 
@@ -104,11 +105,41 @@ describe("planJiraImport", () => {
       people
     );
     expect(plan.newIssues).toEqual([{ key: "APP-9", summary: "New thing", storyPoints: 2 }]);
-    expect(plan.warnings.join(" ")).toMatch(/Sprint 7/);
+    expect(plan.missingSprints).toEqual([{ name: "Sprint 7", tasks: 1 }]);
+    expect(missingSprintsNote(plan)).toMatch(/"Sprint 7"/);
     expect(plan.warnings.join(" ")).toMatch(/Ghost/);
+  });
+  it("changes titles only when asked to, and never to blank", () => {
+    const rows = [row({ summary: " New title " }), row({ key: "APP-2", summary: "" })];
+    const tasks = [task({ title: "Old title" }), task({ id: "t2", wbsNumber: "APP-2" })];
+    expect(planJiraImport(rows, tasks, sprints, people).updates).toEqual([]);
+    const plan = planJiraImport(rows, tasks, sprints, people, { titles: true });
+    expect(plan.updates).toHaveLength(1);
+    expect(plan.updates[0]).toMatchObject({ set: { title: "New title" }, changes: [{ field: "title", from: "Old title", to: "New title" }] });
+  });
+  it("leaves titles in closed sprints alone", () => {
+    const plan = planJiraImport([row({ summary: "New title" })], [task({ sprintId: "s1" })], sprints, people, { titles: true });
+    expect(plan).toMatchObject({ updates: [], unchanged: 1 });
+  });
+  it("counts the tasks waiting for each missing sprint, whatever its capitals", () => {
+    const rows = [row({ sprint: "Sprint 7" }), row({ key: "APP-2", sprint: "SPRINT 7 " }), row({ key: "APP-3", sprint: "Sprint 8" })];
+    const tasks = ["APP-1", "APP-2", "APP-3"].map((k) => task({ id: k, wbsNumber: k }));
+    expect(planJiraImport(rows, tasks, sprints, people).missingSprints).toEqual([{ name: "Sprint 7", tasks: 2 }, { name: "Sprint 8", tasks: 1 }]);
   });
   it("matches keys case-insensitively and uses the first of repeated rows", () => {
     const plan = planJiraImport([row({ key: "APP-1", storyPoints: 5 }), row({ key: "APP-1", storyPoints: 8 })], [task({ wbsNumber: "app-1" })], sprints, people);
     expect(plan.updates[0].set.storyPoints).toBe(5);
+  });
+});
+
+describe("newSprintProblem", () => {
+  const s = (startDate: string, endDate: string) => newSprintProblem({ name: "Sprint 7", startDate, endDate });
+  it("needs two real dates in order", () => {
+    expect(s("2026-12-20", "2027-01-02")).toBeNull();
+    expect(s("2026-12-20", "2026-12-20")).toBeNull();
+    expect(s("", "2027-01-02")).toMatch(/start and end date/);
+    expect(s("2026-12-20", "22027-01-02")).toMatch(/start and end date/);
+    expect(s("2026-02-31", "2027-01-02")).toMatch(/start and end date/);
+    expect(s("2027-01-02", "2026-12-20")).toMatch(/ends before/);
   });
 });

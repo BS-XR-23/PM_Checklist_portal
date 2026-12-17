@@ -140,7 +140,7 @@ export type TaskForImport = {
 export type SprintForImport = { id: string; name: string; closed: boolean };
 export type PersonForImport = { id: string; name: string };
 
-export type FieldChange = { field: "storyPoints" | "pctComplete" | "actualHours" | "sprint" | "assignee"; from: string; to: string };
+export type FieldChange = { field: "title" | "storyPoints" | "pctComplete" | "actualHours" | "sprint" | "assignee"; from: string; to: string };
 
 export type PlannedUpdate = {
   taskId: string;
@@ -148,7 +148,7 @@ export type PlannedUpdate = {
   title: string;
   changes: FieldChange[];
   /** Applied values (only the ones that change). */
-  set: { storyPoints?: number; pctComplete?: number; actualHours?: number; sprintId?: string; personId?: string };
+  set: { title?: string; storyPoints?: number; pctComplete?: number; actualHours?: number; sprintId?: string; personId?: string };
   /** Why some of this row's values can't be applied. */
   notes: string[];
 };
@@ -158,7 +158,9 @@ export type ImportPlan = {
   unchanged: number;
   /** Jira issues with no task: offered as new tasks. */
   newIssues: { key: string; summary: string; storyPoints: number | null }[];
-  /** Notes on the file as a whole (unknown sprint names, people not on the project). */
+  /** Sprints the portal has no sprint named after, and how many tasks would move there. */
+  missingSprints: { name: string; tasks: number }[];
+  /** Notes on the file as a whole (people not on the project). */
   warnings: string[];
 };
 
@@ -166,18 +168,22 @@ const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const hrs = (n: number) => `${round(n, 1)} h`;
 
-/** Compares the export with the project's tasks: every change the import would make, and why some can't be. */
-export function planJiraImport(rows: JiraRow[], tasks: TaskForImport[], sprints: SprintForImport[], people: PersonForImport[]): ImportPlan {
+/**
+ * Compares the export with the project's tasks: every change the import would
+ * make, and why some can't be. Titles change only when asked for: the file
+ * import shows them before saving, the live sync has no preview.
+ */
+export function planJiraImport(rows: JiraRow[], tasks: TaskForImport[], sprints: SprintForImport[], people: PersonForImport[], options: { titles?: boolean } = {}): ImportPlan {
   const byKey = new Map(tasks.filter((t) => t.wbsNumber.trim()).map((t) => [t.wbsNumber.trim().toUpperCase(), t]));
   const sprintByName = new Map(sprints.map((s) => [s.name.trim().toLowerCase(), s]));
   const sprintById = new Map(sprints.map((s) => [s.id, s]));
   const personByName = new Map(people.map((p) => [p.name.trim().toLowerCase(), p]));
   const personById = new Map(people.map((p) => [p.id, p]));
-  const unknownSprints = new Set<string>();
+  const missingSprints = new Map<string, { name: string; tasks: number }>();
   const unknownPeople = new Set<string>();
   const seen = new Set<string>();
 
-  const plan: ImportPlan = { updates: [], unchanged: 0, newIssues: [], warnings: [] };
+  const plan: ImportPlan = { updates: [], unchanged: 0, newIssues: [], missingSprints: [], warnings: [] };
 
   for (const row of rows) {
     if (seen.has(row.key)) continue; // a key repeated in the file: the first row wins
@@ -202,6 +208,12 @@ export function planJiraImport(rows: JiraRow[], tasks: TaskForImport[], sprints:
       continue;
     }
 
+    const summary = row.summary.trim();
+    if (options.titles && summary && summary !== task.title.trim()) {
+      set.title = summary;
+      changes.push({ field: "title", from: task.title, to: summary });
+    }
+
     if (row.storyPoints !== null && round(row.storyPoints) !== round(task.storyPoints)) {
       set.storyPoints = row.storyPoints;
       changes.push({ field: "storyPoints", from: String(task.storyPoints), to: String(row.storyPoints) });
@@ -210,8 +222,9 @@ export function planJiraImport(rows: JiraRow[], tasks: TaskForImport[], sprints:
     // Sprint: move it to the issue's latest sprint when that's a portal sprint.
     let effectiveSprint = currentSprint;
     if (row.sprint) {
-      const target = sprintByName.get(row.sprint.trim().toLowerCase());
-      if (!target) unknownSprints.add(row.sprint);
+      const sprintKey = row.sprint.trim().toLowerCase();
+      const target = sprintByName.get(sprintKey);
+      if (!target) missingSprints.set(sprintKey, { name: missingSprints.get(sprintKey)?.name ?? row.sprint.trim(), tasks: (missingSprints.get(sprintKey)?.tasks ?? 0) + 1 });
       else if (target.id !== task.sprintId) {
         if (target.closed) notes.push(`Jira has it in "${target.name}", which is closed in the portal`);
         else {
@@ -253,9 +266,15 @@ export function planJiraImport(rows: JiraRow[], tasks: TaskForImport[], sprints:
     else plan.unchanged++;
   }
 
-  if (unknownSprints.size) plan.warnings.push(`No portal sprint named ${Array.from(unknownSprints).map((s) => `"${s}"`).join(", ")}. Create it on Delivery → Sprints with the same name to move tasks into it.`);
+  plan.missingSprints = Array.from(missingSprints.values());
   if (unknownPeople.size) plan.warnings.push(`Not on this project's team: ${Array.from(unknownPeople).join(", ")}. Their tasks keep the current assignee.`);
   return plan;
+}
+
+/** For the live sync's log, where there's no one to offer the missing sprints to. */
+export function missingSprintsNote(plan: ImportPlan): string | null {
+  if (!plan.missingSprints.length) return null;
+  return `No portal sprint named ${plan.missingSprints.map((s) => `"${s.name}"`).join(", ")}. Create it on Delivery → Sprints with the same name to move tasks into it.`;
 }
 
 export function changeCount(plan: ImportPlan): number {
