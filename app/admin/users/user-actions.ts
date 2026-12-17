@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { rowsFromUpload } from "@/lib/upload-rows";
 import { requireUser, writeAudit, DEFAULT_CLIENT_PERMISSIONS, DEFAULT_LIMITED_PERMISSIONS } from "@/lib/rbac";
+import { clearLoginPause } from "@/lib/login-limit";
 import { normalizeEmail, isValidEmail, membershipRoleAfterGlobalChange } from "@/lib/user-rules";
 import { isCurrentlyActive } from "@/lib/overload";
 import { ROLE_LABELS } from "@/lib/constants";
@@ -243,6 +244,7 @@ export async function resetUserPassword(userId: string): Promise<{ tempPassword:
   const tempPassword = randomBytes(9).toString("base64url");
   const passwordHash = await bcrypt.hash(tempPassword, 10);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  await clearLoginPause(existing.email);
 
   await writeAudit({ actor: admin, action: "update", entityType: "User", entityId: userId, summary: `Reset password for ${existing.email}` });
 

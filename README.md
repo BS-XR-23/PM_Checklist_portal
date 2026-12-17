@@ -343,6 +343,15 @@ This prints a one-time temporary password. There's no self-serve signup; a Super
 creates accounts and resets passwords from **Admin > Users**, matching the "handful of
 PMs, no enterprise auth" requirement.
 
+Wrong passwords are limited per account and per client address
+(`lib/login-limit.ts`, counted in the `LoginAttempt` table). The address is read
+from the last `X-Forwarded-For` entry, the one our own proxy adds. Set
+`TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (default `1`),
+or to `0` if it's reached directly, where that header can be faked; the
+per-address limit is then off. nginx must pass the header on:
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Private and
+loopback addresses are never limited, only the accounts tried from them.
+
 ## Deploying to the server
 
 The server's update script runs `git pull`, `npm i`, `npx prisma generate`,

@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { getProviders, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { loginErrorText } from "@/lib/login-message";
 
 function LoginForm() {
   const router = useRouter();
@@ -37,7 +38,7 @@ function LoginForm() {
     setSubmitting(false);
 
     if (res?.error) {
-      setError("Incorrect email or password.");
+      setError(loginErrorText(res.error));
       return;
     }
     router.push(callbackUrl);
@@ -109,7 +110,7 @@ function LoginForm() {
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
           <button
             type="submit"
