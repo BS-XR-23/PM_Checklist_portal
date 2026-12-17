@@ -14,7 +14,7 @@ export type JiraRow = {
   status: string;
   statusCategory: string | null;
   storyPoints: number | null;
-  /** Lifetime hours logged in Jira, or null when the export has no time column. */
+  /** Lifetime hours logged in Jira, or null when there are none: the portal's own hours then stay. */
   hours: number | null;
   /** The issue's latest sprint (Jira repeats the Sprint column per sprint). */
   sprint: string | null;
@@ -92,7 +92,7 @@ export function parseJiraExport(buffer: ArrayBuffer | Buffer): JiraRow[] {
         status: text(row, statusCol) ?? "",
         statusCategory: text(row, categoryCol),
         storyPoints: parseNumber(cell(row, pointsCol)),
-        hours: hoursCol >= 0 ? parseJiraDuration(cell(row, hoursCol)) ?? 0 : null,
+        hours: parseJiraDuration(cell(row, hoursCol)) || null, // blank or 0, as in the live sync
         sprint: sprints.length ? sprints[sprints.length - 1] : null,
         assignee: text(row, assigneeCol),
       };

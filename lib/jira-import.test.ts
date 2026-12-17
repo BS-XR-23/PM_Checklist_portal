@@ -15,11 +15,19 @@ describe("parseJiraExport", () => {
     );
     expect(rows).toEqual([
       { key: "APP-12", summary: "Login page", status: "In Progress", statusCategory: null, storyPoints: 5, hours: 7.5, sprint: "Sprint 2", assignee: "Rafi Ahmed" },
-      { key: "APP-13", summary: "Signup", status: "Done", statusCategory: null, storyPoints: 3, hours: 0, sprint: null, assignee: null },
+      { key: "APP-13", summary: "Signup", status: "Done", statusCategory: null, storyPoints: 3, hours: null, sprint: null, assignee: null },
     ]);
   });
   it("needs the key column", () => {
     expect(() => parseJiraExport(csv("Summary,Status\nA,Done\n"))).toThrow(/Issue key/);
+  });
+  it("keeps the portal's hours when Jira has no time logged (blank or 0)", () => {
+    const rows = parseJiraExport(csv("Issue key,Status,Time Spent\nA-1,In Progress,\nA-2,In Progress,0\nA-3,In Progress,7200\n"));
+    expect(rows.map((r) => r.hours)).toEqual([null, null, 2]);
+    const tasks: TaskForImport[] = rows.map((r) => ({ id: r.key, wbsNumber: r.key, title: r.key, storyPoints: 1, pctComplete: 0.5, actualHours: 12, sprintId: "s1", personId: null }));
+    const plan = planJiraImport(rows, tasks, [{ id: "s1", name: "Sprint 1", closed: false }], []);
+    expect(plan.unchanged).toBe(2);
+    expect(plan.updates.map((u) => [u.key, u.set])).toEqual([["A-3", { actualHours: 2 }]]);
   });
   it("reports hours as unknown when the export has no time column", () => {
     expect(parseJiraExport(csv("Issue key,Status\nA-1,Done\n"))[0].hours).toBeNull();

@@ -1298,7 +1298,7 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
   Jira key = WBS#:
   - status sets % complete: Done 100%, To Do 0%, in progress keeps your figure
     (or 50%);
-  - Time Spent sets actual hours;
+  - Time Spent sets actual hours; where Jira has no time logged, your hours stay;
   - the latest sprint moves the task into the portal sprint with the same name;
   - story points and assignee update too.
 
