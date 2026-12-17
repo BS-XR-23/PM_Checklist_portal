@@ -239,6 +239,23 @@ describe("Delivery isolation boundary", () => {
     await expect(createWbsTask(projectB.id)).rejects.toThrow();
   });
 
+  it("uploadWbsTasks: keeps WBS# 1.10 apart from 1.1 in a CSV, and reads 1,000 as a number", async () => {
+    const { uploadWbsTasks } = await import("@/app/projects/[projectId]/delivery/delivery-actions");
+
+    actAs(pmAUserId);
+    const csv = ["WBS#,Title,Story Points", "1.1,Same title,2.5", '1.10,Same title,"1,000"'].join("\n");
+    const formData = new FormData();
+    formData.set("file", new Blob([csv], { type: "text/csv" }), "wbs.csv");
+
+    const result = await uploadWbsTasks(projectA.id, formData);
+    expect(result).toMatchObject({ importedCount: 2, skippedExactDuplicateCount: 0 });
+
+    const tasks = await prisma.wbsTask.findMany({ where: { projectId: projectA.id }, orderBy: { wbsNumber: "asc" } });
+    expect(tasks.map((t) => [t.wbsNumber, t.storyPoints])).toEqual([["1.1", 2.5], ["1.10", 1000]]);
+
+    await prisma.wbsTask.deleteMany({ where: { id: { in: tasks.map((t) => t.id) } } });
+  });
+
   it("uploadWbsTasks: parses a CSV, bulk-creates master WBS rows, and matches an assignee by name among engaged people", async () => {
     const { uploadWbsTasks } = await import("@/app/projects/[projectId]/delivery/delivery-actions");
 

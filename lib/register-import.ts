@@ -6,6 +6,7 @@
 // the paste) are skipped, as in the WBS import.
 
 import * as XLSX from "xlsx";
+import { unwrapCsvText } from "./upload-rows";
 import {
   DEPENDENCY_PRIORITIES,
   DEPENDENCY_STATUSES,
@@ -188,12 +189,24 @@ function parseDelimited(text: string, sep: string): string[][] {
   return rows;
 }
 
-/** An uploaded .xlsx/.csv: the first sheet as text cells. */
+/**
+ * An uploaded .xlsx/.csv: the first sheet as text cells. Date cells become
+ * yyyy-mm-dd here, from Excel's serial number, not via the library's Date
+ * objects: those are local time, so the day could shift with the server's time
+ * zone. `raw` keeps CSV values as typed, otherwise 12/05/2026 is read month-first.
+ */
 export function gridFromFile(buffer: ArrayBuffer | Buffer): string[][] {
-  const wb = XLSX.read(buffer, { type: buffer instanceof ArrayBuffer ? "array" : "buffer", cellDates: true });
+  const wb = XLSX.read(buffer, { type: buffer instanceof ArrayBuffer ? "array" : "buffer", cellNF: true, raw: true });
   const sheet = wb.Sheets[wb.SheetNames[0]];
+  const date1904 = Boolean(wb.Workbook?.WBProps?.date1904);
+  for (const [ref, cell] of Object.entries(sheet) as [string, XLSX.CellObject][]) {
+    if (ref.startsWith("!") || cell.t !== "n" || typeof cell.v !== "number" || cell.v < 1) continue;
+    if (!cell.z || !XLSX.SSF.is_date(cell.z)) continue;
+    const d = XLSX.SSF.parse_date_code(cell.v, { date1904 }) as { y: number; m: number; d: number } | null;
+    if (d) sheet[ref] = { t: "s", v: `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}` };
+  }
   const raw: unknown[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
-  return raw.map((r) => r.map((c) => (c instanceof Date ? c.toISOString().slice(0, 10) : String(c ?? ""))));
+  return raw.map((r) => r.map((c) => String(unwrapCsvText(c) ?? "")));
 }
 
 const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };

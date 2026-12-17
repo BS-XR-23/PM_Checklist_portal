@@ -1,9 +1,9 @@
 "use server";
 
 import { syncStaffingAccessForUser } from "@/lib/staffing-access";
-import * as XLSX from "xlsx";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { rowsFromUpload } from "@/lib/upload-rows";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { canManagePersonRegistry } from "@/lib/resourcing-rbac";
 import { normalizeEmail, isValidEmail } from "@/lib/user-rules";
@@ -115,11 +115,7 @@ const IMPORT_HEADER_ALIASES: Record<string, keyof ImportRow> = {
 };
 
 function parseImportRows(buffer: ArrayBuffer): ImportRow[] {
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const raw: Record<string, unknown>[] = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-
-  return raw
+  return rowsFromUpload(buffer)
     .map((rawRow) => {
       const row: Partial<ImportRow> = {};
       for (const [key, value] of Object.entries(rawRow)) {
