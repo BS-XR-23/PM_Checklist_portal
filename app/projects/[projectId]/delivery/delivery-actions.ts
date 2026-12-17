@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import * as XLSX from "xlsx";
 import { prisma } from "@/lib/prisma";
+import { rowsFromUpload, uploadNumber } from "@/lib/upload-rows";
 import { parseDateInput, normalizeTaskTitle } from "@/lib/format";
 import { requireModuleWrite, requireProjectAccess, requireUser, writeAudit, type CurrentUser } from "@/lib/rbac";
 import {
@@ -131,11 +131,7 @@ const HEADER_ALIASES: Record<string, keyof UploadRow> = {
 };
 
 function parseUploadRows(buffer: ArrayBuffer): UploadRow[] {
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const raw: Record<string, unknown>[] = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-
-  return raw
+  return rowsFromUpload(buffer)
     .map((rawRow) => {
       const row: Partial<UploadRow> = {};
       for (const [key, value] of Object.entries(rawRow)) {
@@ -145,8 +141,7 @@ function parseUploadRows(buffer: ArrayBuffer): UploadRow[] {
           const s = String(value).trim();
           (row as Record<string, unknown>)[field] = s || (field === "assignee" ? null : "");
         } else {
-          const n = typeof value === "number" ? value : Number(String(value).trim());
-          (row as Record<string, unknown>)[field] = Number.isNaN(n) ? 0 : n;
+          (row as Record<string, unknown>)[field] = uploadNumber(value);
         }
       }
       return {

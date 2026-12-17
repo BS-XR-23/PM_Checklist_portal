@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect } from "vitest";
 import * as XLSX from "xlsx";
 import { REGISTERS, gridFromFile, gridFromText, matchOption, parseDateCell, previewImport, templateWorkbook, type ImportContext } from "./register-import";
 
@@ -16,6 +16,42 @@ describe("gridFromText", () => {
   });
   it("falls back to commas, with Excel quoting", () => {
     expect(gridFromText('a,b\n"x, y","say ""hi"""')).toEqual([["a", "b"], ["x, y", 'say "hi"']]);
+  });
+});
+
+describe("gridFromFile", () => {
+  // East of UTC is where a date read as local midnight slips to the day before.
+  const tz = process.env.TZ;
+  beforeEach(() => { process.env.TZ = "Asia/Dhaka"; });
+  afterEach(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
+
+  /** Date cells as Excel stores them: a serial number with a date format. */
+  const workbook = (date1904 = false) => {
+    const ws = XLSX.utils.aoa_to_sheet([["Description", "Due", "Count"], ["A", 46387, 46387], ["B", 45292.75, 0.25]]);
+    ws["B2"].z = "yyyy-mm-dd";
+    ws["B3"].z = "d mmm yyyy h:mm";
+    const wb = XLSX.utils.book_new();
+    if (date1904) wb.Workbook = { WBProps: { date1904: true } };
+    XLSX.utils.book_append_sheet(wb, ws, "S");
+    return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+  };
+
+  it("keeps the calendar day of Excel date cells, and leaves plain numbers alone", () => {
+    expect(gridFromFile(workbook())).toEqual([["Description", "Due", "Count"], ["A", "2026-12-31", "46387"], ["B", "2024-01-01", "0.25"]]);
+  });
+  it("reads an ArrayBuffer (a browser upload) the same way", () => {
+    const b = workbook();
+    const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+    expect(gridFromFile(ab)[1]).toEqual(["A", "2026-12-31", "46387"]);
+  });
+  it("honours workbooks that count dates from 1904", () => {
+    expect(gridFromFile(workbook(true))[1][1]).toBe("2031-01-01");
+  });
+  it("keeps CSV values as typed, so dates stay day-first", () => {
+    // Starts with a byte-order mark, as Excel's "CSV UTF-8" does.
+    const grid = gridFromFile(Buffer.from("\ufeffDescription,Due\nCaf\u00e9,12/05/2026\nB,5 Dec 2026\nC,2026-12-31\n"));
+    expect(grid[1][0]).toBe("Caf\u00e9");
+    expect(grid.slice(1).map((r) => parseDateCell(r[1]))).toEqual(["2026-05-12", "2026-12-05", "2026-12-31"]);
   });
 });
 

@@ -2,11 +2,11 @@
 
 import { syncStaffingAccessForUser } from "@/lib/staffing-access";
 import { staffingPermissions } from "@/lib/rbac-core";
-import * as XLSX from "xlsx";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { rowsFromUpload } from "@/lib/upload-rows";
 import { requireUser, writeAudit, DEFAULT_CLIENT_PERMISSIONS, DEFAULT_LIMITED_PERMISSIONS } from "@/lib/rbac";
 import { normalizeEmail, isValidEmail, membershipRoleAfterGlobalChange } from "@/lib/user-rules";
 import { isCurrentlyActive } from "@/lib/overload";
@@ -72,11 +72,7 @@ const USER_IMPORT_HEADER_ALIASES: Record<string, keyof ImportUserRow> = {
 };
 
 function parseUserImportRows(buffer: ArrayBuffer): ImportUserRow[] {
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const raw: Record<string, unknown>[] = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-
-  return raw
+  return rowsFromUpload(buffer)
     .map((rawRow) => {
       const row: Partial<ImportUserRow> = {};
       for (const [key, value] of Object.entries(rawRow)) {
