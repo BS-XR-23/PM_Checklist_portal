@@ -330,6 +330,11 @@ is tuned for serverless. If you'd rather use the Transaction pooler (port 6543) 
 `DATABASE_URL`, add `?pgbouncer=true` to it and keep `DIRECT_URL` on a non-pgbouncer
 connection — `prisma migrate` needs that.
 
+Stop the dev server with Ctrl+C. If only `npm` or `next dev` is killed, the server
+they started notices within a few seconds and exits too
+(`lib/dev-leftover-guard.ts`); it used to run on unseen and hold its database
+connections until the pooler ran out (`EMAXCONNSESSION`).
+
 Log in at `http://localhost:3000/login` with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`
 from `.env`.
 
