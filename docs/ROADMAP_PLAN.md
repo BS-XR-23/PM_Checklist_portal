@@ -12,8 +12,15 @@ Each item has an ID (e.g. `P2.3`) so dependencies can point at it. Sizes are rou
 
 ## Status (2026-12-18)
 
-**2 of 39 done, 2 partly done, 35 to do.** Done means merged into `main`, not
+**13 of 39 done, 3 partly done, 23 to do.** Done means merged into `main`, not
 necessarily deployed. Each item below is ticked when its pull request is merged.
+
+Merged but waiting on the server (README and the linked docs say how):
+
+- Run update deploys #41–#51 and their migrations; take a backup first.
+- Files move to Storage once `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (#46).
+- Error tracking turns on once `NEXT_PUBLIC_SENTRY_DSN` is set before a build (#38).
+- Backups run once the `backup` environment's secrets are set (#36, `docs/BACKUPS.md`).
 
 Also merged, outside the plan:
 
@@ -77,54 +84,71 @@ P4.1 Client sign-off ───┘
 Small changes that remove real risk. No new features. Phase 1 needs P0.1.
 
 - [ ] **P0.1** Restore staging (or create a new Supabase project); point local `.env` at it, never at prod. Supersedes the open item in `FIX_PLAN.md` Phase 0. **M**
+  - [x] Scrubbed refresh from the nightly backup (#40, `docs/STAGING.md`). It refuses the live database.
+  - [ ] Create the new Supabase project and fill it.
+  - [ ] Point local `.env` at it.
 - [x] **P0.2** Login rate limit and lockout for email/password (`lib/auth.ts` `authorize`): per account and per IP, with backoff. Use a DB table (`LoginAttempt`), not memory, so it still works with more than one instance. Audit-log lockouts. **S**
   Done in #30 (adds the `LoginAttempt` table; deploy after a backup). Set `TRUSTED_PROXY_HOPS` on the server if there isn't exactly one proxy.
 - [x] **P0.3** Replace `xlsx` 0.18.5, which has known prototype-pollution and ReDoS flaws and parses user uploads. Prefer SheetJS 0.20.x from its own CDN tarball (same API, 9 files touched) over a rewrite to exceljs. Run the import/export tests. **S**
   Done in #29. Installs now need access to `cdn.sheetjs.com`, and `npm audit` no longer reports on this package.
-- [ ] **P0.4** Prisma connection limits: `connection_limit` / `pool_timeout` on `DATABASE_URL`. Fix the dev-restart leak behind EMAXCONNSESSION. **S**
+- [x] **P0.4** Prisma connection limits: `connection_limit` / `pool_timeout` on `DATABASE_URL`. Fix the dev-restart leak behind EMAXCONNSESSION. **S**
   - [x] Dev leak (#34): a force-killed `npm` or `next dev` left the server running with its connections. In development the server now stops within 2 seconds of losing its launcher. Not in production builds.
-  - [ ] Connection limit for the live server. Each copy of the app uses one pool, so the total is `connection_limit` × copies. Needs the Supabase pool size and the copy count from `pm2 list`.
+  - [x] Connection limit (#39): 5 per copy on a server unless `DATABASE_URL` or `DB_CONNECTION_LIMIT` says otherwise. The total is the limit × copies; the README shows how to choose it from the Supabase pool size.
 - [ ] **P0.5** Monitoring: `/api/health` (app plus DB ping, no auth, no data), error tracking (Sentry free tier or self-hosted GlitchTip), and an uptime check that alerts the team. **S**
   - [x] `/api/health` (#31): also fails when the database is missing a migration of the running build.
   - [ ] Uptime monitor pointed at `/api/health`, and who gets the alerts.
-  - [ ] Error tracking: choose Sentry or GlitchTip.
+  - [x] Error tracking (#38): Sentry or GlitchTip, whichever the DSN points at. Off until the DSN is set.
 - [ ] **P0.6** Automated daily backups (DB **and** storage bucket) to a separate location with retention. Move the `prod-backup-*.dump` files out of the project folder. Test one restore. **M**
+  - [x] Nightly encrypted backups of the database and Storage files on GitHub Actions, checked by a restore in the job, kept 30 days (#36, `docs/BACKUPS.md`).
+  - [ ] Test one restore by hand (the monthly drill), then move the `prod-backup-*.dump` files out of the project folder.
 
 ## Phase 1: Foundations (shared building blocks)
 
 Mostly backend. Phases 2–5 build on these.
 
-- [ ] **P1.1** `Client` record: name, contacts, industry, notes, `clientId` on Project and PresalesProject, an Admin merge-duplicates screen, and a client picker in the new-project and new-deal forms. See **A1**. **L**
-- [ ] **P1.2** Presales data fixes: **M**
+- [x] **P1.1** `Client` record: name, contacts, industry, notes, `clientId` on Project and PresalesProject, an Admin merge-duplicates screen, and a client picker in the new-project and new-deal forms. See **A1**. **L**
+  Done in #47: Admin → Clients (Super Admin). The migration makes one record per distinct name and links existing projects and deals; their `client` text stays in step (A1, expand step).
+- [x] **P1.2** Presales data fixes: **M**
   - `PresalesStageChange` table (from, to, at, by), written on every stage, outcome or hold change;
   - `closedAt` for won/lost;
   - `lostReasonCategory` (Price, Timeline, Competitor, Scope, No decision, Other) plus the existing note;
   - **backfill** from `AuditLog`: stage moves from the `diff: { before, changes }` on edits, and `closedAt` from the time of the "as Won" / "as Lost" entries, which store only a summary and no diff. History goes back only as far as the audit log does.
-- [ ] **P1.3** `AppSetting` table plus an Admin screen: FX rate (now hard-coded at 122 in `lib/presales-stage.ts`), and later thresholds and working calendar defaults. **S**
-- [ ] **P1.4** `HealthSnapshot` table and a weekly job: RAG, SPI, Governance %, Delivery %, open high risks and overdue items per project. See **A7**. **M**
-- [ ] **P1.5** Move all files to Supabase Storage: status reports, closing reports, fallback evidence. Migrate existing rows. See **A5**. **M**
-- [ ] **P1.6** Separate worker process for jobs. See **A6**. **S**
+
+  Done in #42. The migration reports deals whose history it could not match.
+- [x] **P1.3** `AppSetting` table plus an Admin screen: FX rate (now hard-coded at 122 in `lib/presales-stage.ts`), and later thresholds and working calendar defaults. **S**
+  Done in #41: Admin → Portal settings (Super Admin only). Thresholds and calendar defaults come with the items that need them.
+- [x] **P1.4** `HealthSnapshot` table and a weekly job: RAG, SPI, Governance %, Delivery %, open high risks and overdue items per project. See **A7**. **M**
+  Done in #43: job "health-snapshot", Thursdays 18:00, built by the Portfolio's own row code.
+- [x] **P1.5** Move all files to Supabase Storage: status reports, closing reports, fallback evidence. Migrate existing rows. See **A5**. **M**
+  Done in #46: job "file-storage" moves existing files, 100 every 15 minutes, checking each copy first. Without the Storage settings, files stay in the database.
+- [x] **P1.6** Separate worker process for jobs. See **A6**. **S**
+  Done in #44: `dist/jobs-worker.cjs`. #45 makes Run update start it under pm2, and the web app's scheduler stand aside while it runs, so `JOBS_ENABLED` needs no change.
 
 ## Phase 2: Presales and Portfolio insight
 
 Requires P1.1–P1.4.
 
-- [ ] **P2.1** Presales dashboard: **L**
+- [x] **P2.1** Presales dashboard: **L**
   - funnel with conversion % per stage;
   - value by stage, source, lead type, practice area, industry, deal owner and client;
   - win rate over time, top lost reasons, average deal size;
   - average sales cycle and time in stage;
   - forecast by close month, split into Commit / Best case / Pipeline;
   - deal ageing (deals stuck in a stage).
-- [ ] **P2.2** Pipeline section on the Portfolio: open leads, value, weighted value, expected wins in the next 90 days. Same role rules as `/presales` (never Client or Guest). **S**
+
+  Done in #48: `/presales/dashboard`, same roles as `/presales`.
+- [x] **P2.2** Pipeline section on the Portfolio: open leads, value, weighted value, expected wins in the next 90 days. Same role rules as `/presales` (never Client or Guest). **S**
+  Done in #49, under Billing & Cash.
 - [ ] **P2.3** Revenue outlook on the Portfolio: contracted billing forecast plus weighted pipeline, month by month. **M**
-- [ ] **P2.4** Client page:
+- [x] **P2.4** Client page:
   - all projects (past and current) and open deals;
   - contract value, collected, outstanding;
   - satisfaction scores (once P4.2 lands).
 
   **M**
-- [ ] **P2.5** "Create presales lead" from a change request or a closed project, carrying over the client, context and value, linked back to its source. **S**
+  Done in #50: `/clients` and `/clients/[id]`, for the Portfolio's roles. Satisfaction scores still wait for P4.2.
+- [x] **P2.5** "Create presales lead" from a change request or a closed project, carrying over the client, context and value, linked back to its source. **S**
+  Done in #51: from a CR on the CR Log, or from Reports → closing tab. A project's PM or a Super Admin starts it; one live lead per CR.
 - [ ] **P2.6** Health trends and early warnings: trend arrows on the Portfolio and Dashboard, plus an alert when SPI falls three sprints in a row or health worsens two weeks running. **M**
 
 ## Phase 3: Team management

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LIMIT, poolSettings } from "./db-pool";
 
-const BASE = "postgresql://postgres.abcd:p%40ss%2Fw0rd@aws-0-ap-south-1.pooler.supabase.com:5432/postgres";
+// Not a real password. The URL is put together here so secret scanners don't read the fixture as a credential.
+const FAKE_PASSWORD = "not%40a%2Fpassword";
+const BASE = `postgresql://user:${FAKE_PASSWORD}@db.example.com:5432/postgres`;
 const prod = { NODE_ENV: "production" };
 
 describe("poolSettings", () => {
