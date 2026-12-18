@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrationDecision } from "./build.mjs";
+import { migrationDecision, workerDecision } from "./build.mjs";
 
 const server = { env: {}, platform: "linux", branch: "main", hasDatabase: true };
 
@@ -31,5 +31,27 @@ describe("migrationDecision", () => {
 
   it("MIGRATE_ON_BUILD=0 turns it off on the server", () => {
     expect(migrationDecision({ ...server, env: { MIGRATE_ON_BUILD: "0" } }).migrate).toBe(false);
+  });
+});
+
+describe("workerDecision", () => {
+  const server = { env: {}, platform: "linux", branch: "main", hasPm2: true };
+
+  it("starts or restarts the worker on a server build of main with pm2", () => {
+    expect(workerDecision(server)).toEqual({ start: true, reason: "server build of main" });
+  });
+
+  it("skips CI, other branches, a developer's machine and no pm2", () => {
+    expect(workerDecision({ ...server, env: { CI: "true" } }).start).toBe(false);
+    expect(workerDecision({ ...server, env: { CI: "true", JOBS_WORKER_ON_BUILD: "1" } }).start).toBe(false);
+    expect(workerDecision({ ...server, branch: "feat/x" }).start).toBe(false);
+    expect(workerDecision({ ...server, branch: null }).start).toBe(false);
+    expect(workerDecision({ ...server, platform: "darwin" }).start).toBe(false);
+    expect(workerDecision({ ...server, hasPm2: false }).reason).toMatch(/pm2 isn't installed/);
+  });
+
+  it("can be turned off, or allowed on macOS/Windows", () => {
+    expect(workerDecision({ ...server, env: { JOBS_WORKER_ON_BUILD: "0" } }).start).toBe(false);
+    expect(workerDecision({ ...server, platform: "darwin", env: { JOBS_WORKER_ON_BUILD: "1" } }).start).toBe(true);
   });
 });

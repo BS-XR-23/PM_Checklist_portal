@@ -450,29 +450,28 @@ a job half way.
 - On `pm2 stop`/`restart` (SIGINT or SIGTERM) it lets the running job finish,
   up to 10 minutes, and leaves the rest for its next start. A job cut off
   anyway is retried after 30 minutes.
-- It records a heartbeat each minute. Admin → Jobs & Email shows whether it
-  runs, on which machine, and warns when it runs an older build than the web
-  app (restart it after each deploy).
+- It records a heartbeat every 30 seconds. Admin → Jobs & Email shows whether
+  it runs, on which machine, and warns when it runs an older build than the
+  web app.
+- While the heartbeat is recent, the web app's own scheduler
+  (`JOBS_ENABLED=true`) stands aside; if the worker stops, the web app takes
+  over within about 3 minutes. Either way each run is claimed once.
 - It refuses to start on macOS or Windows, where `.env` points at the shared
   database, unless `JOBS_WORKER_ALLOW_LOCAL=1`.
 
-**Setting it up on the pm2 server (once):**
+**On the pm2 server, Run update is enough.** When `npm run build` builds
+`main` on a Linux machine that has pm2, it starts or restarts the worker as
+`portal-jobs` (`scripts/pm2-jobs.config.cjs`, 10-minute kill timeout) and runs
+`pm2 save`. No `.env` change is needed. After the first update, Admin → Jobs &
+Email should say the jobs worker runs them.
 
-1. Deploy as usual (`npm run build` now also builds the worker).
-2. Start it next to the web app. The long kill timeout gives a running job
-   time to finish:
-   ```bash
-   pm2 start dist/jobs-worker.cjs --name portal-jobs --kill-timeout 600000 --time
-   pm2 save
-   ```
-3. Check Admin → Jobs & Email: it should say the jobs worker runs them.
-4. Set `JOBS_ENABLED=false` in the web app's `.env` and restart it
-   (`pm2 restart <app> --update-env`). Until then both run the jobs, which is
-   safe: each run is claimed once.
-
-After that, `pm2 restart` in the update script restarts both. If it names
-only the web app, add `pm2 restart portal-jobs`; Jobs & Email warns when the
-worker runs old code.
+- `JOBS_WORKER_ON_BUILD=0` turns this off; `JOBS_WORKER_ON_BUILD=1` turns it
+  on elsewhere (another branch, or a Mac with `JOBS_WORKER_ALLOW_LOCAL=1`).
+  CI builds never start it.
+- If pm2 fails, the build only warns. Start it by hand from the app folder:
+  ```bash
+  pm2 startOrRestart scripts/pm2-jobs.config.cjs && pm2 save
+  ```
 
 **Docker:** `docker compose up` starts the worker as the `jobs` service, with
 a 10-minute stop grace period. `JOBS_ENABLED` is off for the web app there.

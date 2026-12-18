@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHeartbeat, schedulerStatus, type WorkerHeartbeat } from "./worker-status";
+import { isWorkerAlive, parseHeartbeat, schedulerStatus, type WorkerHeartbeat } from "./worker-status";
 
 const now = new Date("2026-12-18T10:00:00Z");
 const ago = (d: Date) => `${Math.round((now.getTime() - d.getTime()) / 1000)} s ago`;
@@ -29,10 +29,10 @@ describe("schedulerStatus", () => {
     expect(s.notes.join(" ")).toMatch(/build abc123, the web app def456: restart the worker/);
   });
 
-  it("worker and JOBS_ENABLED both on: fine, with a note to finish the switch", () => {
+  it("worker and JOBS_ENABLED both on: the web app stands aside", () => {
     const s = status({ webJobsEnabled: true });
     expect(s.tone).toBe("ok");
-    expect(s.notes.join(" ")).toMatch(/JOBS_ENABLED=false/);
+    expect(s.notes.join(" ")).toMatch(/stands aside while the worker runs/);
   });
 
   it("worker silent for over 3 minutes", () => {
@@ -52,5 +52,15 @@ describe("schedulerStatus", () => {
   it("no worker ever: the web app's own setting decides", () => {
     expect(status({ heartbeat: null, heartbeatAt: null, webJobsEnabled: true })).toMatchObject({ tone: "ok", notes: [] });
     expect(status({ heartbeat: null, heartbeatAt: null })).toMatchObject({ tone: "warn", headline: expect.stringMatching(/^Off/) });
+  });
+});
+
+describe("isWorkerAlive", () => {
+  it("is alive with a heartbeat in the last 3 minutes and no stop", () => {
+    expect(isWorkerAlive(hb, new Date(now.getTime() - 179_000), now)).toBe(true);
+    expect(isWorkerAlive(hb, new Date(now.getTime() - 181_000), now)).toBe(false);
+    expect(isWorkerAlive({ ...hb, stoppedAt: "2026-12-18T09:59:59Z" }, now, now)).toBe(false);
+    expect(isWorkerAlive(null, now, now)).toBe(false);
+    expect(isWorkerAlive(hb, null, now)).toBe(false);
   });
 });
