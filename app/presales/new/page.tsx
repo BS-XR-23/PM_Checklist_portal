@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { NewPresalesForm } from "../new-presales-form";
+import { clientNames } from "@/lib/clients";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function NewPresalesPage() {
   if (!VIEW_ROLES.includes(user.role as (typeof VIEW_ROLES)[number])) redirect("/projects");
   if (user.role !== "ADMIN" && user.role !== "PM") redirect("/presales");
 
-  const people = await prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const [people, clients] = await Promise.all([prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }), clientNames()]);
 
   return (
     <AppShell user={user}>
@@ -25,7 +26,7 @@ export default async function NewPresalesPage() {
       </header>
 
       <main className="p-4 sm:p-6">
-        <NewPresalesForm people={people} />
+        <NewPresalesForm people={people} clientNames={clients} />
       </main>
     </AppShell>
   );

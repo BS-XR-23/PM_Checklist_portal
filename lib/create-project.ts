@@ -4,6 +4,7 @@ import { DEFAULT_STAKEHOLDER_ROWS, DEFAULT_COMMS_ROWS, DEFAULT_RACI_ROWS } from 
 import { computePlannedDate, effectiveOwner, isProjectType, profileNaNote, type KeyPeople } from "@/lib/schedule";
 import { syncStaffingAccess } from "@/lib/staffing-access";
 import { addRolesForProjectType } from "@/lib/staffing";
+import { linkClient } from "@/lib/clients";
 
 /**
  * Creates a new project and a fresh instance of all 8 modules: the two
@@ -24,6 +25,8 @@ import { addRolesForProjectType } from "@/lib/staffing";
 export async function createProject(input: {
   name: string;
   client?: string;
+  /** The deal's client record, on a Won hand-off: kept with the deal's own client text. Otherwise `client` is looked up (lib/clients.ts). */
+  clientId?: string | null;
   contractValue?: number;
   // Set-up wizard (lib/schedule.ts): with dates and key people, every
   // checklist item gets its planned date and owner at creation; the project
@@ -42,13 +45,16 @@ export async function createProject(input: {
   // Read-only reference data — fetched once, outside the transaction, so a
   // template edit can never hold up (or race inside) project creation.
   const templateItems = await prisma.checklistTemplateItem.findMany({ orderBy: [{ type: "asc" }, { order: "asc" }] });
+  // Found or added before the transaction, which is kept to a few round-trips (see above).
+  const client = input.clientId ? { clientId: input.clientId, client: input.client || null } : await linkClient(prisma, input.client);
 
   return prisma.$transaction(
     async (tx) => {
       const project = await tx.project.create({
         data: {
           name: input.name,
-          client: input.client || null,
+          client: client.client,
+          clientId: client.clientId,
           contractValue: input.contractValue ?? 0,
           startDate,
           endDate,
