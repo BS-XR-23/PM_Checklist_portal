@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeCountdownLabel, dealFlags, summarizePipeline, STAGE_WIN_PROBABILITY, type PipelineDeal } from "./presales-pipeline";
+import { canViewPresales, closeCountdownLabel, closingWithin, dealFlags, summarizePipeline, STAGE_WIN_PROBABILITY, type PipelineDeal } from "./presales-pipeline";
 
 // Not the default 122, so a test fails if the rate passed in is ignored.
 const RATE = 110;
@@ -109,5 +109,49 @@ describe("closeCountdownLabel", () => {
     expect(closeCountdownLabel(9)).toBe("in 9 days");
     expect(closeCountdownLabel(-1)).toBe("1 day overdue");
     expect(closeCountdownLabel(-5)).toBe("5 days overdue");
+  });
+});
+
+describe("closingWithin", () => {
+  const on = (iso: string) => new Date(`${iso}T00:00:00Z`);
+  it("counts open deals closing from today to 90 days ahead, weighted by stage", () => {
+    const w = closingWithin(
+      [
+        deal({ expectedCloseDate: on("2026-10-14"), stage: "NEGOTIATION" }), // today
+        deal({ expectedCloseDate: on("2027-01-12"), stage: "LEAD", estimatedValue: 20_000 }), // day 90
+        deal({ expectedCloseDate: on("2027-01-13") }), // day 91: outside
+        deal({ expectedCloseDate: on("2026-10-13"), estimatedValue: 5_000 }), // yesterday: past due
+        deal({ expectedCloseDate: null }),
+        deal({ expectedCloseDate: on("2026-11-01"), outcome: "WON" }),
+        deal({ expectedCloseDate: on("2026-11-01"), deletedAt: today }),
+      ],
+      RATE,
+      today
+    );
+    expect(w).toMatchObject({ count: 2, valueUsd: 30_000, weightedUsd: 10_000 * 0.75 + 20_000 * 0.1, pastDueCount: 1, pastDueValueUsd: 5_000, noDateCount: 1 });
+    expect(w.deals.map((d) => [d.closeInDays, d.weightedUsd])).toEqual([
+      [0, 7_500],
+      [90, 2_000],
+    ]);
+  });
+  it("converts BDT at the given rate, includes deals on hold, and sorts soonest then largest", () => {
+    const w = closingWithin(
+      [
+        deal({ expectedCloseDate: on("2026-11-01"), estimatedValue: 1_000 }),
+        deal({ expectedCloseDate: on("2026-11-01"), estimatedValue: 110_000 * 3, estimatedValueCurrency: "BDT", onHold: true }),
+        deal({ expectedCloseDate: on("2026-10-20"), estimatedValue: null }),
+      ],
+      RATE,
+      today
+    );
+    expect(w.deals.map((d) => d.valueUsd)).toEqual([0, 3_000, 1_000]);
+    expect(w.valueUsd).toBe(4_000);
+  });
+});
+
+describe("canViewPresales", () => {
+  it("lets the deal team and leadership in, never clients, guests or team members", () => {
+    expect((["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const).every(canViewPresales)).toBe(true);
+    expect((["CLIENT", "LIMITED", "TEAM_MEMBER"] as const).some(canViewPresales)).toBe(false);
   });
 });

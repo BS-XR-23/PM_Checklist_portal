@@ -4,17 +4,17 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { AuditLogTable } from "@/components/rbac/audit-log-table";
+import { canViewPresales } from "@/lib/presales-pipeline";
 
 export const dynamic = "force-dynamic";
 
 // Same view roles as the rest of Presales (app/presales/page.tsx,
 // app/presales/[id]/page.tsx) — PROGRAM_MANAGER already has read access to
 // everything presales-related, unlike the stricter Project activity log.
-const VIEW_ROLES = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const;
 
 export default async function PresalesActivityPage({ params }: { params: { id: string } }) {
   const user = await requireUser();
-  if (!VIEW_ROLES.includes(user.role as (typeof VIEW_ROLES)[number])) redirect("/projects");
+  if (!canViewPresales(user.role)) redirect("/projects");
 
   const presales = await prisma.presalesProject.findUnique({
     where: { id: params.id },

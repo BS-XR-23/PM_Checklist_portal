@@ -7,7 +7,7 @@ import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconTarget, IconDollar, IconCalendar, IconBadge, IconAlertTriangle } from "@/components/layout/icons";
-import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
+import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, canViewPresales, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
 import { PresalesPipeline } from "./presales-pipeline";
 import type { PresalesCardData } from "./presales-filters";
 
@@ -16,11 +16,10 @@ export const dynamic = "force-dynamic";
 // Internal pipeline data — the deal team (PM/Admin) plus leadership
 // (TPM/Program Manager) can see it, read-only for the latter; never
 // CLIENT/LIMITED.
-const VIEW_ROLES = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const;
 
 export default async function PresalesPage() {
   const user = await requireUser();
-  if (!VIEW_ROLES.includes(user.role as (typeof VIEW_ROLES)[number])) redirect("/projects");
+  if (!canViewPresales(user.role)) redirect("/projects");
 
   const canWrite = user.role === "ADMIN" || user.role === "PM";
 

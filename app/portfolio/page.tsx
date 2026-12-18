@@ -16,6 +16,9 @@ import { IconLayers, IconClock, IconDownload, IconAlertTriangle, IconDollar, Ico
 import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, type PortfolioRow, type PortfolioSummary } from "@/lib/portfolio-data";
 import { PortfolioClient } from "./portfolio-table";
 import { RefreshButton } from "@/components/ui/refresh-button";
+import { getUsdToBdtRate } from "@/lib/app-settings";
+import { canViewPresales, closingWithin, summarizePipeline } from "@/lib/presales-pipeline";
+import { PipelineSection, type PortfolioDeal } from "./pipeline-section";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +35,18 @@ export default async function PortfolioPage() {
 
   const generatedAt = new Date();
 
-  const projects = await prisma.project.findMany({
-    where: { deletedAt: null },
-    orderBy: { name: "asc" },
-    include: PORTFOLIO_PROJECT_INCLUDE,
-    relationLoadStrategy: "join",
-  });
+  // Presales roles are checked on their own, so the pipeline section can't
+  // outlive a change to who may see the Portfolio (roadmap P2.2).
+  const showPipeline = canViewPresales(user.role);
+  const [projects, pipeline] = await Promise.all([
+    prisma.project.findMany({
+      where: { deletedAt: null },
+      orderBy: { name: "asc" },
+      include: PORTFOLIO_PROJECT_INCLUDE,
+      relationLoadStrategy: "join",
+    }),
+    showPipeline ? loadPipeline(generatedAt) : Promise.resolve(null),
+  ]);
 
   const { rows, summary, upcomingMilestones, trendPoints } = buildPortfolioData(projects);
 
@@ -76,6 +85,8 @@ export default async function PortfolioPage() {
       )}
 
       <BillingSection summary={summary} />
+
+      {pipeline && <PipelineSection summary={pipeline.summary} closing={pipeline.closing} today={generatedAt} />}
     </>
   );
 
@@ -175,6 +186,32 @@ export default async function PortfolioPage() {
       </main>
     </AppShell>
   );
+}
+
+async function loadPipeline(today: Date) {
+  const [rows, rate] = await Promise.all([
+    prisma.presalesProject.findMany({
+      where: { deletedAt: null, outcome: "OPEN" },
+      select: {
+        id: true,
+        name: true,
+        client: true,
+        outcome: true,
+        stage: true,
+        estimatedValue: true,
+        estimatedValueCurrency: true,
+        expectedCloseDate: true,
+        updatedAt: true,
+        onHold: true,
+        deletedAt: true,
+        dealOwnerPerson: { select: { name: true } },
+        _count: { select: { actionItems: { where: { status: { not: "Done" } } } } },
+      },
+    }),
+    getUsdToBdtRate(),
+  ]);
+  const deals: PortfolioDeal[] = rows.map(({ _count, ...d }) => ({ ...d, openActionCount: _count.actionItems }));
+  return { summary: summarizePipeline(deals, rate, today), closing: closingWithin(deals, rate, today) };
 }
 
 /**

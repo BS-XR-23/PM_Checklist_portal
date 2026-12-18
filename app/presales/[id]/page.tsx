@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
-import { dealFlags } from "@/lib/presales-pipeline";
+import { canViewPresales, dealFlags } from "@/lib/presales-pipeline";
 import { PresalesHero, PresalesDetails } from "./presales-overview";
 import { clientNames } from "@/lib/clients";
 import { PresalesNextSteps } from "./presales-next-steps";
@@ -15,11 +15,9 @@ import { AddPresalesChecklistItemButton } from "./add-presales-checklist-item-bu
 
 export const dynamic = "force-dynamic";
 
-const VIEW_ROLES = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const;
-
 export default async function PresalesDetailPage({ params }: { params: { id: string } }) {
   const user = await requireUser();
-  if (!VIEW_ROLES.includes(user.role as (typeof VIEW_ROLES)[number])) redirect("/projects");
+  if (!canViewPresales(user.role)) redirect("/projects");
 
   const canWrite = user.role === "ADMIN" || user.role === "PM";
   const isAdmin = user.role === "ADMIN";

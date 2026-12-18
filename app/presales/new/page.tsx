@@ -5,14 +5,13 @@ import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { NewPresalesForm } from "../new-presales-form";
 import { clientNames } from "@/lib/clients";
+import { canViewPresales } from "@/lib/presales-pipeline";
 
 export const dynamic = "force-dynamic";
 
-const VIEW_ROLES = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const;
-
 export default async function NewPresalesPage() {
   const user = await requireUser();
-  if (!VIEW_ROLES.includes(user.role as (typeof VIEW_ROLES)[number])) redirect("/projects");
+  if (!canViewPresales(user.role)) redirect("/projects");
   if (user.role !== "ADMIN" && user.role !== "PM") redirect("/presales");
 
   const [people, clients] = await Promise.all([prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }), clientNames()]);
