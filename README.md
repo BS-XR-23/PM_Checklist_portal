@@ -14,7 +14,7 @@ Development, plus the QMS Audit view) · Milestones & Payments · Risk & CR ·
 Dependencies · Delivery (Tasks/WBS, Sprints, Retros, Releases, UAT) · PM Plan
 (editable form, exports back to `.docx`) · Decisions & Action Items · Reports ·
 Team & Resourcing · Setup · Activity. Portal-wide: Projects, Presales (pipeline
-plus a dashboard at `/presales/dashboard`), Portfolio, My
+plus a dashboard at `/presales/dashboard`), Portfolio, Clients, My
 Work, Alerts, Settings, My Engagement, and Admin (Users, People, Checklist
 Template, Audit Log, Jobs & Email). Budgets are tracked in a separate portal;
 the testing-only Budget Tracker was removed in the December 2026 cleanup.
@@ -27,7 +27,8 @@ goes through `linkClient` (one record per name, ignoring case and spacing), and
 a rename or merge in Admin → Clients (Super Admin) rewrites the copies. The
 migration made one record per distinct name; merging "Acme" and "ACME Ltd" is
 left to an Admin. A later release can switch readers to the record and drop the
-text column.
+text column. The client pages (`/clients`, roadmap P2.4) show each client's
+projects, money and deals to the Portfolio's roles (`lib/client-summary.ts`).
 
 Every new project gets a fresh copy of each checklist from the Admin-editable
 Checklist Template. Two concepts are kept deliberately separate (see

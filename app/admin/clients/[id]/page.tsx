@@ -35,9 +35,14 @@ export default async function ClientPage({ params }: { params: { id: string } })
     <AppShell user={user}>
       <HeaderBar title={client.name} subtitle={client.industry ?? "Client"} />
       <main className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-        <Link href="/admin/clients" className="text-xs text-slate-500 hover:text-slate-800">
-          ← All clients
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/admin/clients" className="text-xs text-slate-500 hover:text-slate-800">
+            ← All clients
+          </Link>
+          <Link href={`/clients/${client.id}`} className="text-xs font-medium text-blue-700 hover:underline">
+            View client page: projects, money and deals →
+          </Link>
+        </div>
 
         <section className={card}>
           <h2 className="mb-3 text-sm font-semibold text-slate-900">Details</h2>

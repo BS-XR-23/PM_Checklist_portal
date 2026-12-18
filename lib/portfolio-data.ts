@@ -44,6 +44,8 @@ export type PortfolioRow = {
   id: string;
   name: string;
   client: string | null;
+  /** The client record, for linking to its client page; null when no client is named. */
+  clientId: string | null;
   status: "ACTIVE" | "ARCHIVED";
   pmName: string | null;
   stage: string;
@@ -211,6 +213,7 @@ export function buildPortfolioRow(
     id: p.id,
     name: p.name,
     client: p.client,
+    clientId: p.clientId,
     status: p.status,
     pmName: p.memberships[0]?.user.name ?? null,
     stage,
