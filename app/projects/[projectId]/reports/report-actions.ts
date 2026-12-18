@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { removeObjects } from "@/lib/file-storage";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
@@ -34,9 +35,10 @@ export async function generateStatusReportAction(
 }
 
 export async function deleteStatusReport(reportId: string) {
-  const report = await prisma.statusReport.findUniqueOrThrow({ where: { id: reportId }, select: { id: true, projectId: true, periodEnd: true } });
+  const report = await prisma.statusReport.findUniqueOrThrow({ where: { id: reportId }, select: { id: true, projectId: true, periodEnd: true, storageKey: true } });
   const user = await requireGenerator(report.projectId);
   await prisma.statusReport.delete({ where: { id: reportId } });
+  await removeObjects([report.storageKey]);
   await writeAudit({
     actor: user,
     projectId: report.projectId,
@@ -75,10 +77,11 @@ export async function markClosingReportSentAction(reportId: string) {
 }
 
 export async function deleteClosingReport(reportId: string) {
-  const report = await prisma.closingReport.findUniqueOrThrow({ where: { id: reportId }, select: { projectId: true, sentAt: true } });
+  const report = await prisma.closingReport.findUniqueOrThrow({ where: { id: reportId }, select: { projectId: true, sentAt: true, storageKey: true } });
   const user = await requireGenerator(report.projectId);
   if (report.sentAt) throw new Error("A report that was sent is kept as the record.");
   await prisma.closingReport.delete({ where: { id: reportId } });
+  await removeObjects([report.storageKey]);
   await writeAudit({ actor: user, projectId: report.projectId, action: "delete", entityType: "ClosingReport", entityId: reportId, summary: "Deleted a draft closing report" });
   revalidatePath(`/projects/${report.projectId}/reports`);
 }

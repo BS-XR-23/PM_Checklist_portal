@@ -208,10 +208,7 @@ Phase 3 (faster data entry and the closing report):
 - **Evidence files** (`lib/evidence-files*.ts`, `EvidenceFile`): files up to
   10 MB (documents, images, mail, zip; no HTML or SVG) attached to a checklist
   item or a recurring log.
-  - Storage: with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, files go
-    to the private Storage bucket `SUPABASE_STORAGE_BUCKET` (default
-    `evidence`; create it once, private). Otherwise they're kept in the
-    database.
+  - Storage (`lib/file-storage*.ts`): see **File storage** below.
   - Downloads always go through `/api/projects/<id>/files/<fileId>`, which
     checks access to that checklist.
   - Server actions accept up to 12 MB (`next.config.mjs`).
@@ -436,6 +433,31 @@ pm2 environment and restart (`pm2 restart <app> --update-env`). Docker stays
 off unless the variable is passed in (see below). It shows only to Super Admin and each
 project's PM, and needs Chrome or Edge with WebGPU. Admin → Jobs & Email shows
 whether it's on.
+
+### File storage
+
+Evidence files, status reports and closing reports are kept in a private
+Supabase Storage bucket once it's set up (`lib/file-storage.ts`), so the
+database and its backups stay small. Until then they're kept in the database,
+which needs no setup.
+
+1. In the Supabase dashboard, create a **private** bucket (default name
+   `evidence`).
+2. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (and
+   `SUPABASE_STORAGE_BUCKET` if the bucket has another name) to the server's
+   `.env`, and the same two as secrets of the backup workflow
+   (`docs/BACKUPS.md`). Restart the app and the jobs worker.
+3. New files go straight to Storage. The job **Move files to Storage** moves
+   the ones already in the database, up to 100 every 15 minutes, oldest
+   first. It reads each copy back and compares it before clearing the
+   database's copy; a file that fails stays in the database for the next run.
+4. Admin → Jobs & Email → File storage shows how many files are in each
+   place. The database's space comes back as Postgres reuses it (or after a
+   `VACUUM FULL` of `EvidenceFile`, `StatusReport` and `ClosingReport`).
+
+Downloads always go through the portal's own routes, which check access
+first; the bucket is never public. Deleting a report, an evidence file or a
+project (permanently) also removes its files from Storage.
 
 ### Background jobs
 

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { readStoredFile } from "@/lib/file-storage";
+import { DOCX_TYPE } from "@/lib/file-storage-core";
 import { reportDownloader } from "@/lib/report-guard";
 import { closingReportFileName } from "@/lib/closing-report";
 
@@ -12,12 +14,19 @@ export async function GET(_req: Request, { params }: { params: { projectId: stri
   }
   const report = await prisma.closingReport.findFirst({
     where: { id: params.reportId, projectId: params.projectId },
-    select: { docx: true, createdAt: true, project: { select: { name: true } } },
+    select: { docx: true, storage: true, storageKey: true, createdAt: true, project: { select: { name: true } } },
   });
   if (!report) return new NextResponse("Not found", { status: 404 });
-  return new NextResponse(new Uint8Array(report.docx), {
+  let body: Buffer;
+  try {
+    body = await readStoredFile({ storage: report.storage, storageKey: report.storageKey, bytes: report.docx });
+  } catch (err) {
+    return new NextResponse(err instanceof Error ? err.message : "File unavailable", { status: 502 });
+  }
+  return new NextResponse(new Uint8Array(body), {
     headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Type": DOCX_TYPE,
+      "Content-Length": String(body.length),
       "Content-Disposition": `attachment; filename="${closingReportFileName(report.project.name, report.createdAt.toISOString())}"`,
       "Cache-Control": "private, no-store",
     },

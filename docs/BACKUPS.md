@@ -4,10 +4,12 @@ Every night at 03:00 Dhaka time, GitHub Actions backs up the portal
 (`.github/workflows/backup.yml`). Each run:
 
 1. Dumps the database: every table in the `public` schema. That covers all
-   portal data, the migration history, evidence files kept in the database,
-   and the status and closing reports.
-2. Copies every evidence file kept in Supabase Storage, if Storage is set up.
-   Supabase's own backups don't include Storage.
+   portal data, the migration history, and any evidence files and reports
+   still kept in the database.
+2. Copies every file kept in Supabase Storage (evidence, status reports and
+   closing reports), if Storage is set up. Supabase's own backups don't
+   include Storage, and once Storage is set up the job "Move files to Storage"
+   moves the files out of the database, so the dump no longer has them.
 3. Restores the dump into a throwaway Postgres 17 inside the job, never the
    live database. It then checks that every table came back with every row.
 4. Encrypts the dump, row counts and files into one file, using the backup
@@ -64,12 +66,12 @@ variables → Actions instead.
 | --- | --- |
 | `BACKUP_DATABASE_URL` | The live database's session pooler address (port **5432**), the same value as `DIRECT_URL` on the server. Options such as `?pgbouncer=true` are ignored. |
 | `BACKUP_GPG_PUBLIC_KEY` | The whole contents of `backup-public.asc`, including the `BEGIN`/`END` lines. |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Only if evidence files are in Supabase Storage: the same values as on the server. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Only if files are in Supabase Storage: the same values as on the server. |
 
 If the bucket isn't called `evidence`, also add a **variable**
 `SUPABASE_STORAGE_BUCKET`.
 
-If evidence files are in Storage but these two secrets are missing, the
+If files are in Storage but these two secrets are missing, the
 backup fails rather than skipping the files.
 
 ### 3. Run it once

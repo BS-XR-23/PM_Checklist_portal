@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createProject } from "@/lib/create-project";
 import { requireUser, writeAudit } from "@/lib/rbac";
+import { removeObjects } from "@/lib/file-storage";
 import { prisma } from "@/lib/prisma";
 import type { ProjectStatus } from "@prisma/client";
 import { parseDateInput } from "@/lib/format";
@@ -164,7 +165,15 @@ export async function permanentlyDeleteProject(projectId: string) {
     throw new Error("Only a soft-deleted project can be permanently deleted — delete it first.");
   }
 
+  // Its files in Storage go too, once the rows are gone (best effort).
+  const where = { projectId, storageKey: { not: null } };
+  const stored = await Promise.all([
+    prisma.evidenceFile.findMany({ where, select: { storageKey: true } }),
+    prisma.statusReport.findMany({ where, select: { storageKey: true } }),
+    prisma.closingReport.findMany({ where, select: { storageKey: true } }),
+  ]);
   await prisma.project.delete({ where: { id: projectId } });
+  await removeObjects(stored.flat().map((f) => f.storageKey));
 
   // No projectId on this entry — the project (and its cascade-deleted audit
   // rows) is gone, so this record of "it was permanently deleted" would be
