@@ -160,6 +160,17 @@ SET bytes = convert_to('This file was removed from the staging copy.', 'UTF8'),
     "fileName" = 'file-' || right(id, 6) || '.txt';
 UPDATE public."StatusReport" SET docx = convert_to('This report was removed from the staging copy.', 'UTF8');
 UPDATE public."ClosingReport" SET docx = convert_to('This report was removed from the staging copy.', 'UTF8');
+-- Reports kept in Storage (migration 20261223120000_report_file_storage):
+-- the placeholder above is now the copy, in the database. A backup taken
+-- before that migration has no such columns.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'StatusReport' AND column_name = 'storageKey') THEN
+    UPDATE public."StatusReport" SET storage = 'db', "storageKey" = NULL, size = NULL;
+    UPDATE public."ClosingReport" SET storage = 'db', "storageKey" = NULL, size = NULL;
+  END IF;
+END $$;
 
 -- Checks: fail (and roll everything back) if anything personal is left.
 DO $$

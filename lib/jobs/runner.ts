@@ -12,6 +12,7 @@ import { runHealthSnapshots } from "@/lib/health-snapshot";
 import { runJiraSyncs } from "@/lib/integrations/jira-sync";
 import { runMeetingSyncs } from "@/lib/integrations/outlook-meetings";
 import { pruneSyncLogs } from "@/lib/integrations/store";
+import { runFileStorageMove } from "@/lib/file-storage";
 import { reportError } from "@/lib/error-tracking";
 
 export type JobDefinition = {
@@ -97,6 +98,13 @@ export const JOBS: JobDefinition[] = [
     description: "Removes quiet scheduled sync lines after 7 days and all sync lines after 90 days.",
     schedule: { hour: 3, minute: 15 },
     run: async () => `Removed ${await pruneSyncLogs()} old sync log line(s).`,
+  },
+  {
+    name: "file-storage",
+    label: "Move files to Storage",
+    description: "Moves evidence files and generated reports still kept in the database to Supabase Storage, checking each copy before clearing the database's. Does nothing until Storage is set up.",
+    schedule: { everyMinutes: 15 },
+    run: () => runFileStorageMove(),
   },
 ];
 

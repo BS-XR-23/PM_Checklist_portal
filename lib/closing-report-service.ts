@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
+import { moveNewFileToStorage } from "@/lib/file-storage";
 import { prisma } from "@/lib/prisma";
 import { writeAudit, type CurrentUser } from "@/lib/rbac";
 import { getDashboardData } from "@/lib/dashboard-data";
@@ -145,6 +146,7 @@ export async function generateClosingReport(projectId: string, actor: CurrentUse
     data: { projectId, data: data as unknown as Prisma.InputJsonValue, docx: buildClosingReportDocx(data), createdBy: actor.name },
     select: { id: true },
   });
+  await moveNewFileToStorage("closing-report", row.id);
   const item = await closingItem(projectId, "Q41");
   if (item && item.status !== "COMPLETED") {
     await prisma.checklistItem.update({

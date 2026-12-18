@@ -1,4 +1,5 @@
 import "server-only";
+import { moveNewFileToStorage } from "@/lib/file-storage";
 import { prisma } from "@/lib/prisma";
 import { writeAudit, type CurrentUser } from "@/lib/rbac";
 import { getDashboardData } from "@/lib/dashboard-data";
@@ -128,6 +129,7 @@ export async function generateStatusReport(input: {
     },
     select: { id: true },
   });
+  await moveNewFileToStorage("status-report", row.id);
 
   await writeAudit({
     actor: input.actor,

@@ -1234,7 +1234,12 @@ model StatusReport {
   periodEnd   DateTime
   commentary  String?
   data        Json
-  docx        Bytes
+  // The .docx: in Storage (storage "supabase", storageKey, size) or, until
+  // the "file-storage" job moves it, in docx. See lib/file-storage.ts.
+  docx        Bytes?
+  storage     String   @default("db") // "db" | "supabase"
+  storageKey  String?
+  size        Int?
   trigger     String   @default("manual") // "manual" | "schedule"
   createdBy   String // display name; "PM Portal (automatic)" for the weekly job
   createdAt   DateTime @default(now())
@@ -1373,15 +1378,19 @@ model ProjectClosure {
 // A generated project closing report (.docx), filed on the PM checklist's
 // "Send the Project Closure Report" item (QMS Q41). See lib/closing-report*.ts.
 model ClosingReport {
-  id        String    @id @default(cuid())
-  projectId String
-  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  data      Json
-  docx      Bytes
-  createdBy String
-  createdAt DateTime  @default(now())
-  sentAt    DateTime?
-  sentBy    String?
+  id         String    @id @default(cuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  data       Json
+  // The .docx, kept like a status report's (lib/file-storage.ts).
+  docx       Bytes?
+  storage    String    @default("db") // "db" | "supabase"
+  storageKey String?
+  size       Int?
+  createdBy  String
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+  sentBy     String?
 
   @@index([projectId, createdAt])
 }

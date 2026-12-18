@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { poolSettings } from "@/lib/db-pool";
+import { fileStorageBucket, storedFileCounts } from "@/lib/file-storage";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { HeaderBar } from "@/components/ui/header-bar";
@@ -25,9 +26,10 @@ export default async function JobsPage() {
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/projects");
 
-  const [runs, workerRow] = await Promise.all([
+  const [runs, workerRow, files] = await Promise.all([
     prisma.jobRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 }),
     prisma.appSetting.findUnique({ where: { key: WORKER_HEARTBEAT_KEY } }),
+    storedFileCounts(),
   ]);
   const emailOn = isEmailConfigured();
   const aiOn = aiAssistantEnabled();
@@ -102,6 +104,7 @@ export default async function JobsPage() {
             </p>
           </div>
           <DatabasePoolCard />
+          <FileStorageCard inDb={files.inDb} inStorage={files.inStorage} />
         </section>
 
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -170,6 +173,25 @@ const POOL_SOURCE = {
   env: "set by DB_CONNECTION_LIMIT",
   default: "the default; set DB_CONNECTION_LIMIT in the server's .env to change it",
 } as const;
+
+function FileStorageCard({ inDb, inStorage }: { inDb: number; inStorage: number }) {
+  const bucket = fileStorageBucket();
+  const n = (count: number) => `${count.toLocaleString("en-GB")} file${count === 1 ? "" : "s"}`;
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <p className="text-sm font-medium text-slate-800">File storage</p>
+      <p className={`mt-1 text-sm ${bucket ? "text-emerald-700" : "text-amber-700"}`}>
+        {bucket
+          ? `On — evidence and reports go to the Supabase Storage bucket "${bucket}".`
+          : "Off — evidence and reports are kept in the database. To move them out, add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the server's .env (bucket: SUPABASE_STORAGE_BUCKET, private) and restart."}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        {n(inStorage)} in Storage, {n(inDb)} in the database.
+        {bucket && inDb > 0 ? " The job “Move files to Storage” moves the rest, a batch every 15 minutes." : ""}
+      </p>
+    </div>
+  );
+}
 
 function DatabasePoolCard() {
   const pool = poolSettings(process.env.DATABASE_URL);

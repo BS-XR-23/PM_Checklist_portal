@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the evidence files from an opened backup back into a Supabase Storage
+# Puts the Storage files (evidence and reports) from an opened backup back into a Supabase Storage
 # bucket, at the paths the database expects. Only for a real restore (see
 # docs/BACKUPS.md): it writes to the bucket you point it at. Existing objects
 # with the same path are overwritten with the backed-up copy.
@@ -38,4 +38,4 @@ while IFS=$'\t' read -r key size type; do
     die "couldn't upload $key"
   n=$((n + 1))
 done < "$list"
-echo "Uploaded $n of $total evidence files to bucket $bucket."
+echo "Uploaded $n of $total files to bucket $bucket."
