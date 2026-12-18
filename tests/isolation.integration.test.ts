@@ -684,6 +684,15 @@ describe("isolation boundary", () => {
     expect(enriched.onHold).toBe(true);
     expect(enriched.holdReason).toBe("[TEST] Waiting on client budget approval");
 
+    // History: the stage move and the hold each left one row; edits to other
+    // fields left none. A lost reason can only be set on a Lost deal.
+    const history = await prisma.presalesStageChange.findMany({ where: { presalesProjectId: opp.id }, orderBy: { at: "asc" } });
+    expect(history.map((h) => [h.fromStage, h.toStage, h.fromOnHold, h.toOnHold])).toEqual([
+      ["QUALIFYING", "PROPOSAL", false, false],
+      ["PROPOSAL", "PROPOSAL", false, true],
+    ]);
+    await expect(updatePresalesProject(opp.id, { lostReasonCategory: "PRICE" })).rejects.toThrow(/Lost/);
+
     await deletePresalesProject(opp.id);
     expect((await prisma.presalesProject.findUniqueOrThrow({ where: { id: opp.id } })).deletedAt).not.toBeNull();
 
@@ -719,18 +728,31 @@ describe("isolation boundary", () => {
 
     actAs(pmAUserId);
     try {
-      await markPresalesLost(lostOpp.id, "[TEST] budget cut");
+      // A reason category is required.
+      await expect(markPresalesLost(lostOpp.id, "no category", "" as never)).rejects.toThrow();
+      await markPresalesLost(lostOpp.id, "[TEST] budget cut", "PRICE");
       let refreshed = await prisma.presalesProject.findUniqueOrThrow({ where: { id: lostOpp.id } });
       expect(refreshed.outcome).toBe("LOST");
       expect(refreshed.lostReason).toBe("[TEST] budget cut");
+      expect(refreshed.lostReasonCategory).toBe("PRICE");
+      expect(refreshed.closedAt).not.toBeNull();
 
       // Can't mark an already-Lost opportunity Lost again — must reopen first.
-      await expect(markPresalesLost(lostOpp.id, "again")).rejects.toThrow();
+      await expect(markPresalesLost(lostOpp.id, "again", "OTHER")).rejects.toThrow();
 
       await reopenPresalesProject(lostOpp.id);
       refreshed = await prisma.presalesProject.findUniqueOrThrow({ where: { id: lostOpp.id } });
       expect(refreshed.outcome).toBe("OPEN");
       expect(refreshed.lostReason).toBeNull();
+      expect(refreshed.lostReasonCategory).toBeNull();
+      expect(refreshed.closedAt).toBeNull();
+
+      // Each outcome change left a history row, in order.
+      const lostHistory = await prisma.presalesStageChange.findMany({ where: { presalesProjectId: lostOpp.id }, orderBy: { at: "asc" } });
+      expect(lostHistory.map((h) => [h.fromOutcome, h.toOutcome, h.changedById, h.source])).toEqual([
+        ["OPEN", "LOST", pmAUserId, "APP"],
+        ["LOST", "OPEN", pmAUserId, "APP"],
+      ]);
 
       // winPresalesProject redirects on success; next/navigation is mocked
       // to throw (see the file-level vi.mock above) rather than actually
@@ -739,6 +761,8 @@ describe("isolation boundary", () => {
       const won = await prisma.presalesProject.findUniqueOrThrow({ where: { id: wonOpp.id } });
       expect(won.outcome).toBe("WON");
       expect(won.wonProjectId).not.toBeNull();
+      expect(won.closedAt).not.toBeNull();
+      expect(await prisma.presalesStageChange.count({ where: { presalesProjectId: wonOpp.id, fromOutcome: "OPEN", toOutcome: "WON" } })).toBe(1);
 
       const newProject = await prisma.project.findUniqueOrThrow({ where: { id: won.wonProjectId! } });
       expect(newProject.name).toBe("[TEST] presales to win");

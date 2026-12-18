@@ -770,7 +770,8 @@ Management; only Super Admin and PM edit.
   win %. Each card shows value, owner, close date (red when past), the next
   step, and badges for Past close date, Idle Nd, On hold, forecast and POC.
   Super Admin and PM drag a card to another column to change its stage.
-  Won and Lost deals are under **Closed deals**. **Table view** has the
+  Won and Lost deals are under **Closed deals**, with the lost reason and the
+  date each closed. **Table view** has the
   Open / Won / Lost / All / Deleted filters, stage and owner filters, and
   sorting. The view you pick is remembered in your browser.
 - **Deal page:** a header with value, win probability, close-date countdown,
@@ -779,7 +780,10 @@ Management; only Super Admin and PM edit.
   quick-add; the earliest due one appears on the board card), **Decision
   log** (a dated timeline with quick-add), the **Presales checklist**, and
   **Deal details** grouped into Basics, Commercial, Timeline, People,
-  Classification and Files.
+  Classification and Files (a Lost deal adds **Why it was lost** at the top).
+  **Stage history** lists every stage move, Won, Lost, Reopened and hold
+  change, with when and who. Entries marked * were rebuilt from the activity
+  log when this was added, so older changes may be missing.
 - **New opportunity** asks for six things (name, client, owner, value, close
   date, stage); everything else is under **More details** or can be added
   on the deal page.
@@ -791,8 +795,11 @@ Management; only Super Admin and PM edit.
   **practice area** and **technology** (and a project type guessed from them),
   the **presales folder** as the link on "Collect RFP, Proposal, Contract…"
   (evidence only; the item stays Not Started), and the **description** as the
-  PM Plan's in-scope text. A BDT value becomes USD at the Portal settings rate of that day; a later rate change doesn't alter it. **Mark as Lost** asks for a reason; **Reopen** reverses
-  it. Delete is soft; Permanent Delete is Super Admin only.
+  PM Plan's in-scope text. A BDT value becomes USD at the Portal settings rate of that day; a later rate change doesn't alter it. **Mark as Lost** asks why: a reason
+  (Price, Timeline, Competitor, Scope, No decision or Other, required) and
+  optional details. A deal lost before reasons existed shows **Not recorded**;
+  Super Admin and PM can pick one under Why it was lost. **Reopen** reverses
+  it and clears the reason. Delete is soft; Permanent Delete is Super Admin only.
 
 ## 19. My Engagement
 

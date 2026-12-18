@@ -1,4 +1,4 @@
-import type { PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType } from "@prisma/client";
+import type { PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 import { formatMoney, formatBDT } from "@/lib/format";
 
 export const STAGE_ORDER: PresalesStage[] = ["LEAD", "QUALIFYING", "PROPOSAL", "NEGOTIATION"];
@@ -52,3 +52,20 @@ export const LEAD_TYPE_LABELS: Record<PresalesLeadType, string> = {
   RESOURCE_AUGMENTATION: "Resource Augmentation",
   TIME_AND_MATERIAL: "Time & Material",
 };
+
+// Why a deal was lost, picked when it is marked Lost; the free-text reason
+// keeps the detail. Reported on the presales dashboard.
+export const LOST_REASON_ORDER: PresalesLostReason[] = ["PRICE", "TIMELINE", "COMPETITOR", "SCOPE", "NO_DECISION", "OTHER"];
+
+export const LOST_REASON_LABELS: Record<PresalesLostReason, string> = {
+  PRICE: "Price",
+  TIMELINE: "Timeline",
+  COMPETITOR: "Competitor",
+  SCOPE: "Scope",
+  NO_DECISION: "No decision",
+  OTHER: "Other",
+};
+
+export function isLostReason(value: unknown): value is PresalesLostReason {
+  return typeof value === "string" && (LOST_REASON_ORDER as string[]).includes(value);
+}

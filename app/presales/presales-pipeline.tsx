@@ -6,7 +6,7 @@ import clsx from "clsx";
 import type { PresalesStage } from "@prisma/client";
 import { formatDate, formatMoney, formatPct, formatShortDate, initials } from "@/lib/format";
 import { PRESALES_STAGE_COLORS, FORECAST_CATEGORY_COLORS, avatarColorFromString } from "@/lib/colors";
-import { STAGE_ORDER, STAGE_INFO, formatByCurrency } from "@/lib/presales-stage";
+import { STAGE_ORDER, STAGE_INFO, LOST_REASON_LABELS, formatByCurrency } from "@/lib/presales-stage";
 import { STAGE_WIN_PROBABILITY, closeCountdownLabel } from "@/lib/presales-pipeline";
 import { IconSearch, IconCalendar, IconGrid, IconClipboardList } from "@/components/layout/icons";
 import { updatePresalesProject } from "./actions";
@@ -403,9 +403,10 @@ function ClosedDeals({ cards }: { cards: PresalesCardData[] }) {
                   → {c.wonProject.name}
                 </Link>
               ) : (
-                c.lostReason
+                [c.lostReasonCategory && LOST_REASON_LABELS[c.lostReasonCategory], c.lostReason].filter(Boolean).join(": ")
               )}
             </span>
+            {c.closedAt && <span className="text-xs text-slate-400">{formatShortDate(c.closedAt)}</span>}
           </li>
         ))}
       </ul>

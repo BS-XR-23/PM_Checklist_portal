@@ -97,6 +97,7 @@ model User {
   auditLogs               AuditLog[]
   person                  Person?
   presalesProjectsCreated PresalesProject[]
+  presalesStageChanges    PresalesStageChange[]
   notifications           Notification[]
   snoozes                 ReminderSnooze[]
 }
@@ -780,6 +781,22 @@ enum PresalesOutcome {
   LOST
 }
 
+/// Why a deal was lost, for reporting; the free-text lostReason keeps the detail.
+enum PresalesLostReason {
+  PRICE
+  TIMELINE
+  COMPETITOR
+  SCOPE
+  NO_DECISION
+  OTHER
+}
+
+/// APP: written when the change happened. BACKFILL: rebuilt from the audit log.
+enum PresalesChangeSource {
+  APP
+  BACKFILL
+}
+
 /// Pipeline position while an opportunity is OPEN (irrelevant once
 /// WON/LOST, which are governed by `outcome` instead). Win probability is
 /// deliberately NOT stored — it's derived from stage via a fixed lookup
@@ -834,6 +851,8 @@ model PresalesProject {
   expectedCloseDate      DateTime?
   outcome                PresalesOutcome           @default(OPEN)
   lostReason             String? // set when outcome = LOST
+  lostReasonCategory     PresalesLostReason? // set when outcome = LOST; null on deals lost before it existed
+  closedAt               DateTime? // when it was marked Won or Lost; null while OPEN
   stage                  PresalesStage             @default(QUALIFYING)
   dealOwnerPersonId      String?
   dealOwnerPerson        Person?                   @relation(fields: [dealOwnerPersonId], references: [id], onDelete: SetNull)
@@ -862,9 +881,33 @@ model PresalesProject {
   decisions      PresalesDecisionItem[]
   actionItems    PresalesActionItem[]
   checklistItems PresalesChecklistItem[]
+  stateChanges   PresalesStageChange[]
 
   @@index([outcome])
   @@index([stage])
+}
+
+// One row each time a deal's stage, outcome or hold changes, and one when it
+// is created (from* null). Lets the presales dashboard show how deals move
+// through the pipeline and how long they sit in each stage. Rows from before
+// this table existed were rebuilt from the audit log (source BACKFILL).
+model PresalesStageChange {
+  id                String               @id @default(cuid())
+  presalesProjectId String
+  presalesProject   PresalesProject      @relation(fields: [presalesProjectId], references: [id], onDelete: Cascade)
+  at                DateTime             @default(now())
+  changedById       String?
+  changedBy         User?                @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  fromStage         PresalesStage?
+  toStage           PresalesStage
+  fromOutcome       PresalesOutcome?
+  toOutcome         PresalesOutcome
+  fromOnHold        Boolean?
+  toOnHold          Boolean
+  source            PresalesChangeSource @default(APP)
+
+  @@index([presalesProjectId, at])
+  @@index([at])
 }
 
 model PresalesDecisionItem {
