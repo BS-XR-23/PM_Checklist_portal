@@ -328,10 +328,11 @@ describe("isolation boundary", () => {
   });
 
   it("usdEquivalent/formatByCurrency convert and format BDT correctly, and pass USD through unchanged", async () => {
-    const { usdEquivalent, formatByCurrency, USD_TO_BDT_RATE } = await import("@/lib/presales-stage");
+    const { usdEquivalent, formatByCurrency } = await import("@/lib/presales-stage");
 
-    expect(usdEquivalent(1000, "USD")).toBe(1000);
-    expect(usdEquivalent(USD_TO_BDT_RATE * 2, "BDT")).toBeCloseTo(2, 5);
+    expect(usdEquivalent(1000, "USD", 122)).toBe(1000);
+    expect(usdEquivalent(122 * 2, "BDT", 122)).toBeCloseTo(2, 5);
+    expect(usdEquivalent(110 * 2, "BDT", 110)).toBeCloseTo(2, 5);
     expect(formatByCurrency(1000, "USD")).toContain("1,000");
     expect(formatByCurrency(2500000, "BDT")).toBe("৳2,500,000");
   });

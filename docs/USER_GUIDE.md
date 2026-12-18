@@ -757,7 +757,8 @@ Management; only Super Admin and PM edit.
 
 - **Tiles:** Open pipeline, **Weighted forecast** (each deal's value × its
   stage's win probability), Closing in 30 days, **Needs attention**, Win
-  rate (won ÷ won + lost). Values are converted to USD at a fixed 122 BDT/USD.
+  rate (won ÷ won + lost). Values are converted to USD at the rate a Super Admin sets in
+  **Portal settings** (122 BDT/USD until changed).
 - **Win probability comes from the stage** and is never typed in: Lead 10% ·
   Qualifying 25% · Proposal 50% · Negotiation 75% (`lib/presales-pipeline.ts`).
   **Owner's forecast** (Likely to Win / Possible / Long Shot) is the deal
@@ -790,7 +791,7 @@ Management; only Super Admin and PM edit.
   **practice area** and **technology** (and a project type guessed from them),
   the **presales folder** as the link on "Collect RFP, Proposal, Contract…"
   (evidence only; the item stays Not Started), and the **description** as the
-  PM Plan's in-scope text. A BDT value becomes USD at the fixed rate. **Mark as Lost** asks for a reason; **Reopen** reverses
+  PM Plan's in-scope text. A BDT value becomes USD at the Portal settings rate of that day; a later rate change doesn't alter it. **Mark as Lost** asks for a reason; **Reopen** reverses
   it. Delete is soft; Permanent Delete is Super Admin only.
 
 ## 19. My Engagement
@@ -920,6 +921,11 @@ People and portal accounts are two different lists:
   the last 100 runs, and **Send me a test email**.
 - **Audit Log** — every write across the portal, filterable by project,
   actor, and action.
+- **Portal settings** (Super Admin) — the **dollar to taka rate** used for
+  presales totals, each deal's "≈" figure and the contract value of a deal
+  marked Won. It is a fixed rate, not a live feed: 50 to 500, at most 2
+  decimals. The page shows who changed it last; each change is in the Audit
+  Log with the old and new rate.
 
 ## 23. Login & account
 

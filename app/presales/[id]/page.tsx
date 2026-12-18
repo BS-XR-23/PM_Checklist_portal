@@ -2,6 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
+import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { dealFlags } from "@/lib/presales-pipeline";
 import { PresalesHero, PresalesDetails } from "./presales-overview";
@@ -21,7 +22,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
   const canWrite = user.role === "ADMIN" || user.role === "PM";
   const isAdmin = user.role === "ADMIN";
 
-  const [presales, people] = await Promise.all([
+  const [presales, people, usdToBdtRate] = await Promise.all([
     prisma.presalesProject.findUnique({
       where: { id: params.id },
       include: {
@@ -33,6 +34,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
       },
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    getUsdToBdtRate(),
   ]);
 
   if (!presales || presales.deletedAt) notFound();
@@ -62,7 +64,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
       </header>
 
       <main className="p-4 sm:p-6 space-y-6">
-        <PresalesHero data={presales} flags={flags} canWrite={canWrite} />
+        <PresalesHero data={presales} flags={flags} canWrite={canWrite} usdToBdtRate={usdToBdtRate} />
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
           <div className="space-y-6 xl:col-span-3">
@@ -114,7 +116,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
           </div>
 
           <div className="xl:col-span-2">
-            <PresalesDetails data={presales} canWrite={canWrite} people={people} />
+            <PresalesDetails data={presales} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} />
           </div>
         </div>
       </main>
