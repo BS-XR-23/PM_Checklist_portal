@@ -7,6 +7,12 @@ export const CHART_SERIES = {
   aqua: "#1baf7a",
 };
 
+// A gray for "not set" stacked beside the series (the presales forecast). A
+// context gray, so it fails the validator's chroma floor by design; it clears
+// the separation floors next to aqua (CVD ΔE 9.2, normal vision 17.2). A
+// lighter gray doesn't.
+export const CHART_CONTEXT_GRAY = "#78766f";
+
 export const CHART_CHROME = {
   surface: "#fcfcfb",
   textPrimary: "#0b0b0b",

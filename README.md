@@ -13,7 +13,8 @@ Per project: Dashboard · Checklists (PM, QA & Testing, DevOps, Creative & XR,
 Development, plus the QMS Audit view) · Milestones & Payments · Risk & CR ·
 Dependencies · Delivery (Tasks/WBS, Sprints, Retros, Releases, UAT) · PM Plan
 (editable form, exports back to `.docx`) · Decisions & Action Items · Reports ·
-Team & Resourcing · Setup · Activity. Portal-wide: Projects, Presales, Portfolio, My
+Team & Resourcing · Setup · Activity. Portal-wide: Projects, Presales (pipeline
+plus a dashboard at `/presales/dashboard`), Portfolio, My
 Work, Alerts, Settings, My Engagement, and Admin (Users, People, Checklist
 Template, Audit Log, Jobs & Email). Budgets are tracked in a separate portal;
 the testing-only Budget Tracker was removed in the December 2026 cleanup.
@@ -135,6 +136,12 @@ No paid service is involved; everything runs in the app and its database.
   the start date, practice area, technology (and a guessed project type), the
   presales folder as initiation evidence, and the description as the PM Plan's
   in-scope text. A BDT value is converted to USD at the pipeline rate.
+- **Presales dashboard** (`/presales/dashboard`, `lib/presales-dashboard.ts`):
+  funnel, won and lost by month, forecast by close month, open value by stage,
+  source, lead type, practice area, industry, owner and client, lost reasons,
+  time in each stage and deal ageing. Built from the stage history
+  (`PresalesStateChange`); the period filter is a `?period=` link (6, 12 or 24
+  months, or all time). The pure calculations are unit-tested.
 - **PM Plan auto-fill**: fills only empty fields and tables from the team,
   dates, milestones and sprints plus BS23's standard text.
 
