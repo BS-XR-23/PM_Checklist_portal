@@ -801,6 +801,43 @@ Management; only Super Admin and PM edit.
   Super Admin and PM can pick one under Why it was lost. **Reopen** reverses
   it and clears the reason. Delete is soft; Permanent Delete is Super Admin only.
 
+### Presales dashboard
+
+**Dashboard** at the top of the pipeline opens it. The same people who see the
+pipeline can see it. Values are in USD at the Portal settings rate.
+
+- **Period:** 6 months, 12 months (default), 24 months or All time. It applies
+  to won, lost, the funnel and stage times. Open pipeline, the forecast and deal
+  ageing are always as of today.
+- **Tiles:** Open pipeline, Weighted forecast, Win rate (won ÷ won + lost in the
+  period), Average deal won (with the open-deal average), and **Sales cycle**
+  (average and median days from creation to Won).
+- **Funnel:** deals created in the period, how many reached each stage and Won,
+  and what share went on from the step before. A deal created at a later stage
+  counts as having passed the earlier ones. Each step also shows how many were
+  lost there.
+- **Won and lost over time:** by the month they closed (by quarter when the
+  period is longer than 12 months). Hover for the win rate, or open **Show as
+  table**.
+- **Forecast by expected close month:** open deals' value by close month (past
+  due, this month and the next five, later, no date), split by the owner's
+  forecast. The weighted value is in the tooltip and table.
+- **Open pipeline by…:** open value by stage, source, lead type, practice area,
+  industry, owner and client. The six largest are shown; the rest are summed as
+  **Other**. Spellings that differ only in capitals are counted together.
+- **Why deals were lost:** count and value for each lost reason.
+- **Time in each stage:** average and median days spent in a stage before
+  moving on. Days on hold don't count.
+- **Deal ageing:** the 15 open deals that have been in their stage longest.
+  More than 30 days, and not on hold, is marked **Stuck**.
+
+Closed deals without a close date (closed before close dates were recorded)
+are left out of the win rate, cycle and charts. A note says how many.
+
+The charts use the stage history. Deals from before it existed rely on the
+rebuilt entries (marked * on the deal page), so their stage times may be
+missing.
+
 ## 19. My Engagement
 
 Your own assignments only — project, role and dates, plus how many projects

@@ -74,14 +74,19 @@ export default async function PresalesPage() {
             <h1 className="text-xl font-bold text-slate-900">Presales Pipeline</h1>
             <p className="text-sm text-slate-500">Deals being pitched before a contract is signed — win one and it becomes a real project.</p>
           </div>
-          {canWrite && (
-            <Link
-              href="/presales/new"
-              className="inline-block shrink-0 rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800"
-            >
-              + New Opportunity
+          <div className="flex shrink-0 gap-2">
+            <Link href="/presales/dashboard" className="inline-block rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 px-4 py-2 hover:bg-slate-50">
+              Dashboard
             </Link>
-          )}
+            {canWrite && (
+              <Link
+                href="/presales/new"
+                className="inline-block rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800"
+              >
+                + New Opportunity
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
