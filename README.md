@@ -176,6 +176,18 @@ Phase 2:
     `STATUS_REPORT_TIME`, `HH:MM`). It emails the report to the PMs as an
     attachment;
   - a missed weekly run catches up for 2 days only.
+- **Health snapshots** (`lib/health-snapshot*.ts`, table `HealthSnapshot`):
+  - the job `health-snapshot` stores each active project's RAG and reasons,
+    stage, SPI, Effort Index, Governance %, Delivery %, open high risks and
+    overdue milestones, dependencies and checklist items, on Thursdays at
+    18:00, after the status reports;
+  - the figures come from the Portfolio's own code (`buildPortfolioRow` in
+    `lib/portfolio-data.ts`), so a snapshot always says what the Portfolio
+    said that day. Don't compute health anywhere else;
+  - one row per project per week (the week starts on Sunday in
+    `APP_TIME_ZONE`). **Run now** in the same week replaces that week's row;
+  - history starts with the first run: past weeks can't be rebuilt, because
+    risks and checklist items keep no history.
 - **Sprint retros** (Delivery → Retros):
   - the PM picks a format (Went well/To improve/Ideas, Start/Stop/Continue, 4Ls,
     Mad/Sad/Glad) and shares a private link, `/retro/<token>`. Middleware lets
