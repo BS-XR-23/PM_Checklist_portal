@@ -9,6 +9,7 @@ import { STAGE_WIN_PROBABILITY } from "@/lib/presales-pipeline";
 import { formatPct } from "@/lib/format";
 import { createPresalesProject } from "./actions";
 import type { PresalesStage } from "@prisma/client";
+import { ClientPicker } from "@/components/ui/client-picker";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -18,7 +19,7 @@ const labelClass = "block text-xs font-medium text-slate-600 mb-1";
  * folded under "More details", since it's usually only known later and can
  * be filled in on the deal page.
  */
-export function NewPresalesForm({ people }: { people: { id: string; name: string }[] }) {
+export function NewPresalesForm({ people, clientNames }: { people: { id: string; name: string }[]; clientNames: string[] }) {
   const [pending, startTransition] = useTransition();
   const [stage, setStage] = useState<PresalesStage>("QUALIFYING");
   const router = useRouter();
@@ -34,7 +35,7 @@ export function NewPresalesForm({ people }: { people: { id: string; name: string
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass}>Client</label>
-            <input name="client" className={inputClass} placeholder="Client company" />
+            <ClientPicker names={clientNames} className={inputClass} placeholder="Client company" />
           </div>
           <div>
             <label className={labelClass}>Deal owner</label>

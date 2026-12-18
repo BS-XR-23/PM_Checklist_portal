@@ -24,7 +24,7 @@ If any step fails, everything is rolled back and staging stays as it was.
 | Users | Named by role and number: `Super Admin 1`, `PM 2`, `Guest 1`… Their email is the same without spaces, such as `pm2@staging.invalid`. Every user gets the one staging password you choose, so you can sign in as any role. |
 | People records | Linked people take their user's new name; others become `Person 3`. Phone numbers are removed. |
 | Names and emails in text | Wherever a real name or email appears, it is replaced. This covers owners, audit log summaries and changes, retro cards, notes, report data and JSON. Other email addresses become `someone@staging.invalid`, and phone numbers become `[phone]`. `.invalid` addresses can never receive mail. |
-| Client and sales contacts | `Client contact` / `Sales contact`. |
+| Client and sales contacts | `Client contact` / `Sales contact`. Contacts on client records become `Client contact 1`, `client-contact-1@staging.invalid`, without phone numbers, and client notes are removed. |
 | Integrations (Jira and others) | Turned off, with their tokens removed, so staging can't change real Jira projects. |
 | Calendar feeds, Microsoft sign-in links, retro links, sign-in lockouts | Reset. |
 | Uploaded evidence files, status and closing reports | Replaced by a one-line text placeholder, because they can contain anything, including signatures. |

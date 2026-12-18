@@ -105,7 +105,11 @@ model User {
 model Project {
   id            String        @id @default(cuid())
   name          String
+  // The client's name as text, kept in step with clientId (lib/clients.ts):
+  // reports, exports and emails still read this. See ROADMAP_PLAN.md A1.
   client        String?
+  clientId      String?
+  clientRecord  Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
   contractValue Float         @default(0)
   // Project setup (Setup tab / New Project wizard): the dates every
   // checklist item's due rule is scheduled from, and the profile that marks
@@ -146,6 +150,8 @@ model Project {
   closure         ProjectClosure?
   closingReports  ClosingReport[]
   integrations    ProjectIntegration[]
+
+  @@index([clientId])
 }
 
 /// A user's access to one specific project. Only meaningful for PM/CLIENT/LIMITED
@@ -846,7 +852,9 @@ enum PresalesLeadType {
 model PresalesProject {
   id                     String                    @id @default(cuid())
   name                   String
-  client                 String?
+  client                 String? // kept in step with clientId, like Project.client
+  clientId               String?
+  clientRecord           Client?                   @relation(fields: [clientId], references: [id], onDelete: SetNull)
   description            String?
   estimatedValue         Float?
   expectedCloseDate      DateTime?
@@ -886,6 +894,39 @@ model PresalesProject {
 
   @@index([outcome])
   @@index([stage])
+  @@index([clientId])
+}
+
+/// A client company (roadmap P1.1). Projects and presales deals point at it;
+/// their own `client` text keeps a copy of the name. One record per name
+/// key (lib/client-core.ts clientNameKey); Admin → Clients merges records
+/// that are the same company under different names.
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  nameKey   String   @unique
+  industry  String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  contacts         ClientContact[]
+  projects         Project[]
+  presalesProjects PresalesProject[]
+}
+
+/// A person at a client company (not a portal user).
+model ClientContact {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name      String
+  role      String?
+  email     String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  @@index([clientId])
 }
 
 // One row each time a deal's stage, outcome or hold changes, and one when it

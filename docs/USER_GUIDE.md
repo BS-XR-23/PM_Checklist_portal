@@ -965,6 +965,20 @@ People and portal accounts are two different lists:
   the last 100 runs, and **Send me a test email**.
 - **Audit Log** — every write across the portal, filterable by project,
   actor, and action.
+- **Clients** (Super Admin) — every client company, with how many projects,
+  deals and contacts each has.
+  - **Possibly the same client** lists names that differ only in case,
+    punctuation or words like Ltd and Limited ("Acme", "ACME Ltd."). Pick the
+    name to keep and merge: the others' projects, deals and contacts move to
+    it, and they all show that name from then on, in reports too. Different
+    companies with similar names? Leave them.
+  - A client's page has its name, industry and notes, its **contacts** (people
+    at the client, not portal accounts), its projects and deals, and **Merge
+    another client into this one**. Renaming a client renames it on all its
+    projects and deals. A client with no projects or deals can be deleted.
+  - Clients are added by themselves: typing a client on a new project or
+    deal suggests the existing ones, says when the name is new, and offers
+    "Did you mean …?" when it looks like one that exists.
 - **Portal settings** (Super Admin) — the **dollar to taka rate** used for
   presales totals, each deal's "≈" figure and the contract value of a deal
   marked Won. It is a fixed rate, not a live feed: 50 to 500, at most 2

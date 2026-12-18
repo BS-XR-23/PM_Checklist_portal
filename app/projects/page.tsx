@@ -7,6 +7,7 @@ import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types
 import { AppShell } from "@/components/layout/app-shell";
 import { ProjectFilters, type ProjectCardData, type ProjectStats } from "./project-filters";
 import { NewProjectDialog } from "./new-project-form";
+import { clientNames } from "@/lib/clients";
 import { OWNER_ROLES } from "@/lib/schedule";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
 
@@ -23,7 +24,7 @@ export default async function ProjectsPage() {
   // Independent of each other — fetched concurrently instead of as
   // serialized round trips. The PM list and template counts only feed the
   // Super-Admin-only New Project dialog.
-  const [projects, reminderItems, pmUsers, templateCounts, people, wizardRoles] = await Promise.all([
+  const [projects, reminderItems, pmUsers, templateCounts, people, wizardRoles, clientList] = await Promise.all([
     prisma.project.findMany({
       where: canSeeAll
         ? {}
@@ -59,6 +60,8 @@ export default async function ProjectsPage() {
           select: { key: true, name: true },
         })
       : Promise.resolve([]),
+    // The wizard's client picker.
+    isAdmin ? clientNames() : Promise.resolve([]),
   ]);
   const overdueCounts = new Map<string, number>();
   for (const r of reminderItems) {
@@ -118,7 +121,7 @@ export default async function ProjectsPage() {
               {canSeeAll ? "Every signed project — worst health first, so what needs you is at the top." : "Your projects — worst health first, so what needs you is at the top."}
             </p>
           </div>
-          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} roles={wizardRoles} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />}
+          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} roles={wizardRoles} clientNames={clientList} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />}
         </div>
 
         {cards.length === 0 ? (
