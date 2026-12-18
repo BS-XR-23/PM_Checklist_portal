@@ -9,6 +9,7 @@ import { ChangePasswordModal } from "@/components/ui/change-password-modal";
 import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding } from "./icons";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
+import { canViewPresales } from "@/lib/presales-pipeline";
 import type { Role } from "@prisma/client";
 
 type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number };
@@ -53,10 +54,8 @@ export function Sidebar({
   }, [open]);
 
   const primaryItems: NavItem[] = [{ href: "/projects", label: "Projects", icon: IconGrid }];
-  // Internal pipeline data — the deal team (PM/Admin) plus leadership
-  // (TPM/Program Manager) can see it, read-only for the latter. Same role
-  // scope as app/presales/page.tsx's VIEW_ROLES.
-  if (user.role === "ADMIN" || user.role === "PM" || user.role === "TPM" || user.role === "PROGRAM_MANAGER") {
+  // Internal pipeline data: the deal team plus leadership (lib/presales-pipeline.ts).
+  if (canViewPresales(user.role)) {
     primaryItems.push({ href: "/presales", label: "Presales", icon: IconTarget });
   }
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER") {

@@ -837,6 +837,17 @@ only** (archived projects appear only under the table's "All" tab).
     invoiced), **Past due date**, and Later. Click a row to see its tranches.
   - **Can't be forecast yet:** projects whose milestone payment % doesn't
     reach 100% of the contract, and tranches with no date.
+- **Presales Pipeline** — open deals from the presales pipeline (§18), in USD
+  at the Portal settings rate. Shown only to roles that can see presales:
+  - **Open deals** with their value, and the **weighted value** (each deal's
+    value × its stage's win probability).
+  - **Expected wins** (next 90 days): the weighted value of open deals whose
+    expected close date is within 90 days, with how many deals and their
+    full value. Deals on hold are included.
+  - **Open value by stage**, and a list of the deals expected to close in the
+    90 days, soonest first (the first 8; each opens the deal).
+  - Deals past their expected close date, or with none, aren't in the 90-day
+    figure; an amber note counts them.
 - **Project table** — opens on Active; tabs for Needs attention, Critical,
   At Risk, No data yet, Healthy, Completed, and All (incl. archived). Stage,
   health (hover for reasons), Gov/Del progress, contract value, SPI, Effort,

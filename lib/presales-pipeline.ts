@@ -1,7 +1,14 @@
-import type { PresalesCurrency, PresalesOutcome, PresalesStage } from "@prisma/client";
+import type { PresalesCurrency, PresalesOutcome, PresalesStage, Role } from "@prisma/client";
 import { PRESALES_STALE_DAYS, STAGE_ORDER, usdEquivalent } from "@/lib/presales-stage";
 
 const DAY_MS = 86_400_000;
+
+// Who may see pipeline data anywhere (the presales pages, the sidebar link and
+// the Portfolio's pipeline section): the deal team (Super Admin, PM) plus
+// leadership (TPM, Program Manager), read-only for the latter. Never Client,
+// Guest or Team member.
+export const PRESALES_VIEW_ROLES: readonly Role[] = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"];
+export const canViewPresales = (role: Role) => PRESALES_VIEW_ROLES.includes(role);
 
 // Win probability is derived from stage, never stored (schema comment on
 // PresalesStage) — one fixed lookup so the board, table, detail page, and
@@ -137,6 +144,57 @@ export function summarizePipeline(deals: PipelineDeal[], usdToBdtRate: number, t
   const closed = s.wonCount + s.lostCount;
   s.winRate = closed > 0 ? s.wonCount / closed : null;
   return s;
+}
+
+// The Portfolio's "expected wins" window, the same 90 days as its billing tile.
+export const EXPECTED_WINS_DAYS = 90;
+
+export type ClosingDeal<T> = T & { closeInDays: number; valueUsd: number; weightedUsd: number };
+
+export type ClosingWindow<T> = {
+  count: number;
+  valueUsd: number;
+  /** Σ value × stage win probability: the value expected to be won in the window. */
+  weightedUsd: number;
+  /** Open deals in the window, soonest first, then the larger value. */
+  deals: ClosingDeal<T>[];
+  /** Open deals whose expected close date has passed: not in the window. */
+  pastDueCount: number;
+  pastDueValueUsd: number;
+  noDateCount: number;
+};
+
+/**
+ * Open deals expected to close from today to `days` ahead (both inclusive,
+ * by calendar day). Deals on hold are included: their owner still gives
+ * them a close date. Won, lost and deleted deals are ignored.
+ */
+export function closingWithin<T extends PipelineDeal>(
+  deals: T[],
+  usdToBdtRate: number,
+  today: Date = new Date(),
+  days: number = EXPECTED_WINS_DAYS
+): ClosingWindow<T> {
+  const w: ClosingWindow<T> = { count: 0, valueUsd: 0, weightedUsd: 0, deals: [], pastDueCount: 0, pastDueValueUsd: 0, noDateCount: 0 };
+  for (const d of deals) {
+    if (d.outcome !== "OPEN" || d.deletedAt !== null) continue;
+    const valueUsd = dealValueUsd(d, usdToBdtRate);
+    const { closeInDays } = dealFlags(d, today);
+    if (closeInDays === null) {
+      w.noDateCount++;
+    } else if (closeInDays < 0) {
+      w.pastDueCount++;
+      w.pastDueValueUsd += valueUsd;
+    } else if (closeInDays <= days) {
+      const weightedUsd = valueUsd * STAGE_WIN_PROBABILITY[d.stage];
+      w.count++;
+      w.valueUsd += valueUsd;
+      w.weightedUsd += weightedUsd;
+      w.deals.push({ ...d, closeInDays, valueUsd, weightedUsd });
+    }
+  }
+  w.deals.sort((a, b) => a.closeInDays - b.closeInDays || b.valueUsd - a.valueUsd);
+  return w;
 }
 
 /** "in 3 days" / "today" / "5 days overdue" — for close-date countdowns. */

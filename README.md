@@ -82,8 +82,10 @@ every module).
 `lib/rbac.ts` is the single authorization module every page and server action goes
 through — `Admin > Users` sets a user's global role; a project's `Team` tab assigns
 them to specific projects and (for Client/Limited) configures per-module access.
-Every write is recorded in `AuditLog`, visible per-project (`Activity` tab) and
-globally (`Admin > Audit Log`).
+Presales data (the `/presales` pages, its sidebar link and the Portfolio's
+pipeline section) is limited to Super Admin, PM, Admin and Management by
+`canViewPresales` in `lib/presales-pipeline.ts`. Every write is recorded in
+`AuditLog`, visible per-project (`Activity` tab) and globally (`Admin > Audit Log`).
 
 ```bash
 npm test               # DB-free unit tests only (lib/) — safe anywhere
