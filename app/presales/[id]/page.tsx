@@ -6,6 +6,7 @@ import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { dealFlags } from "@/lib/presales-pipeline";
 import { PresalesHero, PresalesDetails } from "./presales-overview";
+import { clientNames } from "@/lib/clients";
 import { PresalesNextSteps } from "./presales-next-steps";
 import { PresalesHistory } from "./presales-history";
 import { PresalesDecisionLog } from "./presales-decision-log";
@@ -23,7 +24,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
   const canWrite = user.role === "ADMIN" || user.role === "PM";
   const isAdmin = user.role === "ADMIN";
 
-  const [presales, people, usdToBdtRate] = await Promise.all([
+  const [presales, people, usdToBdtRate, clients] = await Promise.all([
     prisma.presalesProject.findUnique({
       where: { id: params.id },
       include: {
@@ -37,6 +38,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     getUsdToBdtRate(),
+    canWrite ? clientNames() : Promise.resolve([]),
   ]);
 
   if (!presales || presales.deletedAt) notFound();
@@ -119,7 +121,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
           </div>
 
           <div className="space-y-6 xl:col-span-2">
-            <PresalesDetails data={presales} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} />
+            <PresalesDetails data={presales} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} clientNames={clients} />
             <PresalesHistory rows={history} />
           </div>
         </div>

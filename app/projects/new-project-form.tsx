@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { createProjectAction } from "./actions";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
+import { ClientPicker } from "@/components/ui/client-picker";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -18,6 +19,7 @@ export function NewProjectDialog({
   people,
   roles,
   checklistSummary,
+  clientNames,
   offerWorkspace = false,
 }: {
   pmUsers: { id: string; name: string }[];
@@ -25,6 +27,8 @@ export function NewProjectDialog({
   /** Roles to fill up front (ProjectRole key and name); the rest go on the staffing plan later. */
   roles: { key: string; name: string }[];
   checklistSummary: string;
+  /** Existing clients, for the client picker. */
+  clientNames: string[];
   /** Microsoft 365 is set up (Phase 4): offer to create the Teams channel and SharePoint folder. */
   offerWorkspace?: boolean;
 }) {
@@ -84,7 +88,7 @@ export function NewProjectDialog({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Client</label>
-                <input name="client" className={inputClass} />
+                <ClientPicker names={clientNames} className={inputClass} />
               </div>
               <div>
                 <label className={labelClass}>Total contract value ($)</label>

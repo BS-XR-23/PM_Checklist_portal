@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { linkClient } from "@/lib/clients";
 import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireUser, writeAudit, type CurrentUser } from "@/lib/rbac";
@@ -71,10 +72,12 @@ export async function createPresalesProject(formData: FormData) {
   const leadType = leadTypeRaw ? (leadTypeRaw as PresalesLeadType) : null;
 
   const created = await prisma.$transaction(async (tx) => {
+    const link = await linkClient(tx, client);
     const deal = await tx.presalesProject.create({
       data: {
         name,
-        client: client || null,
+        client: link.client,
+        clientId: link.clientId,
         description,
         estimatedValue,
         estimatedValueCurrency,
@@ -160,7 +163,7 @@ export async function updatePresalesProject(
       where: { id },
       data: {
         ...(data.name !== undefined ? { name: data.name } : {}),
-        ...(data.client !== undefined ? { client: data.client || null } : {}),
+        ...(data.client !== undefined ? await linkClient(tx, data.client) : {}),
         ...(data.description !== undefined ? { description: data.description || null } : {}),
         ...(data.estimatedValue !== undefined ? { estimatedValue: data.estimatedValue } : {}),
         ...(data.expectedCloseDate !== undefined ? { expectedCloseDate: parseDateInput(data.expectedCloseDate) } : {}),
@@ -340,6 +343,7 @@ export async function winPresalesProject(id: string) {
   const project = await createProject({
     name: existing.name,
     client: existing.client ?? undefined,
+    clientId: existing.clientId,
     contractValue,
     startDate: existing.startDate,
     practiceArea: existing.practiceArea,

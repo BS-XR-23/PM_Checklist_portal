@@ -24,6 +24,7 @@ import {
 import { STAGE_WIN_PROBABILITY, closeCountdownLabel, type DealFlags } from "@/lib/presales-pipeline";
 import { updatePresalesProject, winPresalesProject, markPresalesLost, reopenPresalesProject } from "../actions";
 import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
+import { InlineClientPicker } from "@/components/ui/client-picker";
 
 export type PresalesOverviewData = {
   id: string;
@@ -388,10 +389,13 @@ export function PresalesDetails({
   canWrite,
   people,
   usdToBdtRate,
+  clientNames,
 }: {
   data: PresalesOverviewData;
   canWrite: boolean;
   people: { id: string; name: string }[];
+  /** Existing clients, for the client picker. */
+  clientNames: string[];
   /** Taka per dollar, from Admin → Portal settings. */
   usdToBdtRate: number;
 }) {
@@ -431,7 +435,13 @@ export function PresalesDetails({
         )}
         <Group title="Basics">
           <Field label="Opportunity name">{text(data.name, "name")}</Field>
-          <Field label="Client">{text(data.client, "client", "Client company")}</Field>
+          <Field label="Client">
+            {canWrite ? (
+              <InlineClientPicker value={data.client ?? ""} names={clientNames} onSave={(v) => save({ client: v })} placeholder="Client company" />
+            ) : (
+              <ReadValue>{data.client}</ReadValue>
+            )}
+          </Field>
           <Field label="Deal owner">
             {canWrite ? (
               <PersonPicker personId={data.dealOwnerPersonId} legacyText={null} people={people} onSave={(id) => save({ dealOwnerPersonId: id })} />

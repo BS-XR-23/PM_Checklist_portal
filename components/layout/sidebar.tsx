@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { SignOutLink } from "@/components/ui/sign-out-link";
 import { ChangePasswordModal } from "@/components/ui/change-password-modal";
-import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge } from "./icons";
+import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding } from "./icons";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@prisma/client";
@@ -91,6 +91,7 @@ export function Sidebar({
   }
   if (user.role === "ADMIN") {
     adminItems.push(
+      { href: "/admin/clients", label: "Clients", icon: IconBuilding },
       { href: "/admin/project-roles", label: "Project roles", icon: IconBadge },
       { href: "/admin/checklist-template", label: "Checklist Template", icon: IconLayers },
       { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList },

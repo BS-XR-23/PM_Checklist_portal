@@ -145,6 +145,20 @@ FROM scrub_person s WHERE s.id = p.id;
 UPDATE public."MilestonePayment" SET "clientSignoff" = 'Client contact' WHERE "clientSignoff" IS NOT NULL AND "clientSignoff" <> '';
 UPDATE public."ChangeRequest" SET "clientSignoff" = 'Client contact' WHERE "clientSignoff" IS NOT NULL AND "clientSignoff" <> '';
 UPDATE public."PresalesProject" SET "salesContact" = 'Sales contact' WHERE "salesContact" IS NOT NULL AND "salesContact" <> '';
+-- Client records (migration 20261224120000_client_record): contacts are
+-- people at the client, so they're renamed, and the notes (free text that
+-- can name anyone) are removed. A backup taken before that migration has no
+-- such tables.
+DO $$
+BEGIN
+  IF to_regclass('public."ClientContact"') IS NOT NULL THEN
+    UPDATE public."ClientContact" c
+    SET name = 'Client contact ' || n.rn, email = CASE WHEN c.email IS NULL THEN NULL ELSE 'client-contact-' || n.rn || '@staging.invalid' END, phone = NULL
+    FROM (SELECT id, row_number() OVER (ORDER BY "createdAt", id) AS rn FROM public."ClientContact") n
+    WHERE n.id = c.id;
+    UPDATE public."Client" SET notes = NULL;
+  END IF;
+END $$;
 
 -- Credentials.
 UPDATE public."ProjectIntegration" SET enabled = false, secret = NULL, "tokenHash" = NULL;
