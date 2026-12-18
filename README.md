@@ -105,12 +105,15 @@ No paid service is involved; everything runs in the app and its database.
   PMs when a client milestone or a High/Extreme dependency goes overdue, and a
   **daily digest** (08:00, skipping Fri/Sat) emails each person their overdue
   and due-soon items. Times are in `APP_TIME_ZONE` (default Asia/Dhaka).
-  `instrumentation.ts` starts a ticker only when `JOBS_ENABLED=true` (on in
-  `docker-compose.yml`, off for `npm run dev`); it calls `POST /api/jobs/tick`
-  with `JOB_SECRET` (default `NEXTAUTH_SECRET`), so a system cron can drive the
-  same endpoint instead. Each run is claimed in `JobRun`, so two instances never
-  double-send; failures retry up to 3 times. **Admin → Jobs & Email** shows runs,
-  runs a job by hand and sends a test email.
+  The **jobs worker** runs them in its own process (see "Background jobs"
+  under Deploying), so restarting the web app never stops a job half way.
+  `JOBS_ENABLED=true` also runs them inside the web app, the old way:
+  `instrumentation.ts` starts a ticker that calls `POST /api/jobs/tick` with
+  `JOB_SECRET` (default `NEXTAUTH_SECRET`), which a system cron can call
+  instead. Each run is claimed in `JobRun`, so two instances or the worker and
+  the web app never double-send; failures retry up to 3 times. **Admin → Jobs
+  & Email** shows who runs the jobs, the runs, runs a job by hand and sends a
+  test email.
 - **Email** (`lib/email.ts`): the company SMTP relay or a Microsoft 365 mailbox
   via `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`,
   `EMAIL_FROM`. Without `SMTP_HOST`, email is off and alerts still appear in the
@@ -433,6 +436,46 @@ pm2 environment and restart (`pm2 restart <app> --update-env`). Docker stays
 off unless the variable is passed in (see below). It shows only to Super Admin and each
 project's PM, and needs Chrome or Edge with WebGPU. Admin → Jobs & Email shows
 whether it's on.
+
+### Background jobs
+
+The scheduled jobs (alerts, digests, status reports, Jira sync and the rest)
+run in the **jobs worker**, a process of their own: `dist/jobs-worker.cjs`,
+built by `npm run build` from the same code (`scripts/jobs-worker.ts`,
+`lib/jobs/worker.ts`). Restarting or redeploying the web app no longer stops
+a job half way.
+
+- It reads the same `.env` files as `next start` and checks for due jobs once
+  a minute.
+- On `pm2 stop`/`restart` (SIGINT or SIGTERM) it lets the running job finish,
+  up to 10 minutes, and leaves the rest for its next start. A job cut off
+  anyway is retried after 30 minutes.
+- It records a heartbeat each minute. Admin → Jobs & Email shows whether it
+  runs, on which machine, and warns when it runs an older build than the web
+  app (restart it after each deploy).
+- It refuses to start on macOS or Windows, where `.env` points at the shared
+  database, unless `JOBS_WORKER_ALLOW_LOCAL=1`.
+
+**Setting it up on the pm2 server (once):**
+
+1. Deploy as usual (`npm run build` now also builds the worker).
+2. Start it next to the web app. The long kill timeout gives a running job
+   time to finish:
+   ```bash
+   pm2 start dist/jobs-worker.cjs --name portal-jobs --kill-timeout 600000 --time
+   pm2 save
+   ```
+3. Check Admin → Jobs & Email: it should say the jobs worker runs them.
+4. Set `JOBS_ENABLED=false` in the web app's `.env` and restart it
+   (`pm2 restart <app> --update-env`). Until then both run the jobs, which is
+   safe: each run is claimed once.
+
+After that, `pm2 restart` in the update script restarts both. If it names
+only the web app, add `pm2 restart portal-jobs`; Jobs & Email warns when the
+worker runs old code.
+
+**Docker:** `docker compose up` starts the worker as the `jobs` service, with
+a 10-minute stop grace period. `JOBS_ENABLED` is off for the web app there.
 
 ### Error tracking
 

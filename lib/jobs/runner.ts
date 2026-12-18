@@ -157,10 +157,15 @@ export async function runJob(job: JobDefinition, runKey: string, trigger: "sched
 // every minute's tick once today's run is done.
 const finishedSlots = new Set<string>();
 
-/** Runs every job whose slot (daily, weekly or interval) is due and not yet done. Called once a minute by the ticker. */
-export async function tick(now: Date = new Date()): Promise<RunOutcome[]> {
+/**
+ * Runs every job whose slot (daily, weekly or interval) is due and not yet
+ * done. Called once a minute by the ticker or the jobs worker. `shouldStop`
+ * lets the worker stop between jobs; the ones not reached run next time.
+ */
+export async function tick(now: Date = new Date(), options: { shouldStop?: () => boolean } = {}): Promise<RunOutcome[]> {
   const outcomes: RunOutcome[] = [];
   for (const job of JOBS) {
+    if (options.shouldStop?.()) break;
     const slot = slotFor(now, job.schedule, jobTimeZone());
     const key = `${job.name}|${slot.runKey}`;
     if (!slot.due || finishedSlots.has(key)) continue;
