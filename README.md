@@ -86,6 +86,8 @@ Integration tests run only with `RUN_DB_TESTS=1` (set by `test:db`) **and** a
 `DB_TEST_ALLOWED_REF` that matches `DATABASE_URL`, so they can't hit
 production by accident:
 
+Staging is set up and refreshed as described in [docs/STAGING.md](docs/STAGING.md).
+
 ```bash
 set -a; . ./.env.staging; set +a          # staging DATABASE_URL etc.
 DB_TEST_ALLOWED_REF=<staging project ref> npm run test:db
@@ -309,10 +311,10 @@ configured.
 
 ## Local development
 
-> **Warning:** if your `.env` points at the same Supabase project as the live site
-> (it currently does), local dev, `npm test`'s integration tests, migrations, and
-> scripts all act on production data and share its connection cap. Use a separate
-> Supabase project for development (Phase 0 of `docs/FIX_PLAN.md`).
+> **Warning:** point `.env` at **staging**, never at the live database. Local
+> dev, integration tests, migrations and scripts all act on whatever database
+> `.env` names. Staging holds a scrubbed copy of the live data; setting it up
+> and refreshing it is in [docs/STAGING.md](docs/STAGING.md).
 
 ```bash
 cp .env.example .env      # set DATABASE_URL/DIRECT_URL from Supabase, NEXTAUTH_SECRET, seed admin creds
