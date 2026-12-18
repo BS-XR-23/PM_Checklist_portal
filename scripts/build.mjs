@@ -33,6 +33,33 @@ export function migrationDecision({ env, platform, branch, hasDatabase }) {
   return { migrate: true, reason: "server build of main" };
 }
 
+/**
+ * Whether this build should start or restart the jobs worker under pm2
+ * (scripts/pm2-jobs.config.cjs), and why. Same idea as migrating: only the
+ * server's build of main does it, so the update script needs no new step.
+ * JOBS_WORKER_ON_BUILD=0 turns it off, =1 allows it on macOS/Windows.
+ */
+export function workerDecision({ env, platform, branch, hasPm2 }) {
+  const flag = env.JOBS_WORKER_ON_BUILD;
+  if (flag === "0") return { start: false, reason: "JOBS_WORKER_ON_BUILD=0" };
+  if (env.CI === "true" || env.CI === "1") return { start: false, reason: "running in CI" };
+  if (branch !== "main") return { start: false, reason: branch ? `on branch ${branch}, not main` : "not on a git branch" };
+  if (platform !== "linux" && flag !== "1") return { start: false, reason: `a ${platform} machine (a developer's); set JOBS_WORKER_ON_BUILD=1 to start it anyway` };
+  if (!hasPm2) return { start: false, reason: "pm2 isn't installed here (Docker uses the compose `jobs` service)" };
+  return { start: true, reason: "server build of main" };
+}
+
+function hasPm2() {
+  const r = spawnSync("pm2", ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
+  return r.status === 0;
+}
+
+/** Like run(), but a failure only warns: the web app's update must go on. */
+function tryRun(cmd, args) {
+  const r = spawnSync(cmd, args, { stdio: "inherit", shell: process.platform === "win32" });
+  return r.status === 0;
+}
+
 function hasDatabaseUrl(env) {
   if (env.DATABASE_URL || env.DIRECT_URL) return true;
   if (!existsSync(".env")) return false;
@@ -61,4 +88,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   run("npx", ["next", "build"]);
   // The jobs worker (README, "Background jobs"), from the same code.
   run("node", ["scripts/build-worker.mjs"]);
+
+  const worker = workerDecision({ env: process.env, platform: process.platform, branch: currentBranch(), hasPm2: hasPm2() });
+  if (worker.start) {
+    console.log(`> Starting or restarting the jobs worker under pm2 (${worker.reason}); a running job finishes first`);
+    const ok = tryRun("pm2", ["startOrRestart", "scripts/pm2-jobs.config.cjs"]) && tryRun("pm2", ["save"]);
+    if (!ok) console.warn("> The jobs worker didn't start; the web app's scheduler (JOBS_ENABLED=true) keeps running the jobs. See README, Background jobs.");
+  } else {
+    console.log(`> Not starting the jobs worker: ${worker.reason}`);
+  }
 }

@@ -3,7 +3,7 @@ import { hostname } from "node:os";
 import { prisma } from "@/lib/prisma";
 import { tick } from "@/lib/jobs/runner";
 import { buildInfo } from "@/lib/build-info";
-import { WORKER_HEARTBEAT_KEY, type WorkerHeartbeat } from "@/lib/jobs/worker-status";
+import { WORKER_HEARTBEAT_KEY, WORKER_HEARTBEAT_MS, type WorkerHeartbeat } from "@/lib/jobs/worker-status";
 
 // The jobs worker: runs the scheduled jobs in its own process, so restarting
 // or redeploying the web app never stops a job half way. Started by
@@ -30,13 +30,19 @@ export function startJobsWorker(options: { log?: Log; warn?: Log; tickMs?: numbe
 
   const heartbeat = (value: WorkerHeartbeat) =>
     prisma.appSetting.upsert({ where: { key: WORKER_HEARTBEAT_KEY }, create: { key: WORKER_HEARTBEAT_KEY, value }, update: { value } });
-
-  const once = async () => {
+  const beatNow = async () => {
     try {
       await heartbeat(beat);
     } catch (err) {
       warn(`heartbeat failed: ${err instanceof Error ? err.message : String(err)}`);
     }
+  };
+  // Its own timer, so a long job doesn't make the worker look stopped and
+  // hand the jobs back to the web app.
+  void beatNow();
+  const beatTimer = setInterval(() => void beatNow(), WORKER_HEARTBEAT_MS);
+
+  const once = async () => {
     try {
       for (const o of await tick(new Date(), { shouldStop: () => stopping })) {
         if (o.status !== "SKIPPED") log(`${o.job}: ${o.status} — ${o.message}`);
@@ -60,6 +66,7 @@ export function startJobsWorker(options: { log?: Log; warn?: Log; tickMs?: numbe
     if (stopping) return;
     stopping = true;
     if (timer) clearTimeout(timer);
+    clearInterval(beatTimer);
     if (running) {
       log(`${signal}: waiting for the running job to finish (up to ${SHUTDOWN_WAIT_MS / 60_000} minutes)`);
       const finished = await Promise.race([running.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), SHUTDOWN_WAIT_MS).unref())]);

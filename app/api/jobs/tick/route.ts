@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
+import { prisma } from "@/lib/prisma";
 import { tick } from "@/lib/jobs/runner";
+import { WORKER_HEARTBEAT_KEY, isWorkerAlive, parseHeartbeat } from "@/lib/jobs/worker-status";
 import { jobSecret } from "@/lib/jobs/ticker";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,14 @@ export async function POST(req: Request) {
   if (!secretMatches(req.headers.get("x-job-secret"))) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  const outcomes = await tick(new Date());
+  // The jobs worker runs them while it's up (README, "Background jobs"); this
+  // scheduler stands aside, and takes over again within a few minutes if the
+  // worker stops. Either way each run is claimed once in JobRun.
+  const now = new Date();
+  const worker = await prisma.appSetting.findUnique({ where: { key: WORKER_HEARTBEAT_KEY } });
+  if (isWorkerAlive(parseHeartbeat(worker?.value), worker?.updatedAt ?? null, now)) {
+    return NextResponse.json({ outcomes: [], standby: "The jobs worker runs the jobs." });
+  }
+  const outcomes = await tick(now);
   return NextResponse.json({ outcomes });
 }

@@ -5,7 +5,9 @@
 
 export const WORKER_HEARTBEAT_KEY = "jobs.worker";
 
-/** A heartbeat older than this means the worker has stopped or hangs. It beats once a minute. */
+/** How often the worker records its heartbeat, on its own timer (a long job doesn't delay it). */
+export const WORKER_HEARTBEAT_MS = 30_000;
+/** A heartbeat older than this means the worker has stopped or hangs. */
 export const WORKER_STALE_MS = 3 * 60_000;
 
 export type WorkerHeartbeat = {
@@ -24,6 +26,15 @@ export function parseHeartbeat(value: unknown): WorkerHeartbeat | null {
   return { host: v.host, pid: v.pid, commit: v.commit, startedAt: v.startedAt, stoppedAt: typeof v.stoppedAt === "string" ? v.stoppedAt : null };
 }
 
+/**
+ * The worker is running: its last heartbeat is recent and it didn't say it
+ * stopped. While it is, the web app's own scheduler stands aside
+ * (app/api/jobs/tick/route.ts) and takes over again if it goes quiet.
+ */
+export function isWorkerAlive(heartbeat: WorkerHeartbeat | null, heartbeatAt: Date | null, now: Date): boolean {
+  return !!heartbeat && !!heartbeatAt && !heartbeat.stoppedAt && now.getTime() - heartbeatAt.getTime() <= WORKER_STALE_MS;
+}
+
 export type SchedulerStatus = {
   tone: "ok" | "warn" | "bad";
   headline: string;
@@ -39,14 +50,14 @@ export function schedulerStatus(input: {
   ago: (d: Date) => string;
 }): SchedulerStatus {
   const { heartbeat: hb, heartbeatAt, now } = input;
-  const alive = !!hb && !!heartbeatAt && !hb.stoppedAt && now.getTime() - heartbeatAt.getTime() <= WORKER_STALE_MS;
+  const alive = isWorkerAlive(hb, heartbeatAt, now);
   const notes: string[] = [];
 
-  if (alive) {
+  if (alive && hb && heartbeatAt) {
     notes.push(`Worker on ${hb.host} (process ${hb.pid}), running since ${input.ago(new Date(hb.startedAt))}, last seen ${input.ago(heartbeatAt)}.`);
     const oldBuild = hb.commit !== "unknown" && input.webCommit !== "unknown" && hb.commit !== input.webCommit;
     if (oldBuild) notes.push(`The worker runs build ${hb.commit}, the web app ${input.webCommit}: restart the worker so jobs use the new code.`);
-    if (input.webJobsEnabled) notes.push("The web app also runs them (JOBS_ENABLED=true). Each run still happens once; set JOBS_ENABLED=false on the web app to finish the switch.");
+    if (input.webJobsEnabled) notes.push("The web app's own scheduler (JOBS_ENABLED=true) stands aside while the worker runs, and takes over if it stops.");
     return { tone: oldBuild ? "warn" : "ok", headline: "On: the jobs worker runs them on schedule.", notes };
   }
 
