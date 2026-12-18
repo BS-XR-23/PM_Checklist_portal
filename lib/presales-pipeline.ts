@@ -64,8 +64,8 @@ export function dealFlags(deal: PipelineDeal, today: Date = new Date()): DealFla
   return { closeInDays, closeOverdue, idleDays, stale, noNextStep, needsAttention: closeOverdue || stale || noNextStep };
 }
 
-export function dealValueUsd(deal: Pick<PipelineDeal, "estimatedValue" | "estimatedValueCurrency">): number {
-  return usdEquivalent(deal.estimatedValue ?? 0, deal.estimatedValueCurrency);
+export function dealValueUsd(deal: Pick<PipelineDeal, "estimatedValue" | "estimatedValueCurrency">, usdToBdtRate: number): number {
+  return usdEquivalent(deal.estimatedValue ?? 0, deal.estimatedValueCurrency, usdToBdtRate);
 }
 
 export type PipelineSummary = {
@@ -87,7 +87,7 @@ export type PipelineSummary = {
   byStage: Record<PresalesStage, { count: number; valueUsd: number }>;
 };
 
-export function summarizePipeline(deals: PipelineDeal[], today: Date = new Date()): PipelineSummary {
+export function summarizePipeline(deals: PipelineDeal[], usdToBdtRate: number, today: Date = new Date()): PipelineSummary {
   const byStage = Object.fromEntries(STAGE_ORDER.map((s) => [s, { count: 0, valueUsd: 0 }])) as PipelineSummary["byStage"];
   const s: PipelineSummary = {
     openCount: 0,
@@ -108,7 +108,7 @@ export function summarizePipeline(deals: PipelineDeal[], today: Date = new Date(
 
   for (const d of deals) {
     if (d.deletedAt !== null) continue;
-    const value = dealValueUsd(d);
+    const value = dealValueUsd(d, usdToBdtRate);
     if (d.outcome === "WON") {
       s.wonCount++;
       s.wonValueUsd += value;

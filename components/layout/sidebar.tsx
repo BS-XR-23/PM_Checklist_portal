@@ -95,7 +95,8 @@ export function Sidebar({
       { href: "/admin/checklist-template", label: "Checklist Template", icon: IconLayers },
       { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList },
       { href: "/admin/jobs", label: "Jobs & Email", icon: IconClock },
-      { href: "/admin/integrations", label: "Integrations", icon: IconRefresh }
+      { href: "/admin/integrations", label: "Integrations", icon: IconRefresh },
+      { href: "/admin/settings", label: "Portal settings", icon: IconSettings }
     );
   }
 

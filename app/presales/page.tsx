@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatMoney, formatPct } from "@/lib/format";
 import { requireUser } from "@/lib/rbac";
+import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconTarget, IconDollar, IconCalendar, IconBadge, IconAlertTriangle } from "@/components/layout/icons";
@@ -23,7 +24,7 @@ export default async function PresalesPage() {
 
   const canWrite = user.role === "ADMIN" || user.role === "PM";
 
-  const [opportunities, people] = await Promise.all([
+  const [opportunities, people, usdToBdtRate] = await Promise.all([
     prisma.presalesProject.findMany({
       orderBy: { createdAt: "desc" },
       include: {
@@ -40,6 +41,7 @@ export default async function PresalesPage() {
       },
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    getUsdToBdtRate(),
   ]);
 
   // Flags are computed here, once, against the server's clock — not in the
@@ -51,12 +53,12 @@ export default async function PresalesPage() {
     return {
       ...o,
       openActionCount: _count.actionItems,
-      valueUsd: dealValueUsd(o),
+      valueUsd: dealValueUsd(o, usdToBdtRate),
       winProbability: STAGE_WIN_PROBABILITY[o.stage],
       flags: dealFlags(deal, today),
     };
   });
-  const summary = summarizePipeline(cards, today);
+  const summary = summarizePipeline(cards, usdToBdtRate, today);
 
   const attentionParts = [
     summary.overdueCount && `${summary.overdueCount} past close date`,

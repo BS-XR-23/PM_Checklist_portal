@@ -17,13 +17,11 @@ export const STAGE_INFO: Record<PresalesStage, string> = {
 // the board's "Stale" badge and the Reminders system (lib/notifications.ts).
 export const PRESALES_STALE_DAYS = 10;
 
-// Fixed, approximate — not a live FX feed. Revisit if it drifts enough to
-// matter; until then this keeps pipeline totals comparable across deals
-// entered in either currency.
-export const USD_TO_BDT_RATE = 122;
-
-export function usdEquivalent(value: number, currency: PresalesCurrency): number {
-  return currency === "BDT" ? value / USD_TO_BDT_RATE : value;
+// The rate is a portal setting (Admin → Portal settings, read with
+// getUsdToBdtRate in lib/app-settings.ts), not a live FX feed: it keeps
+// pipeline totals comparable across deals entered in either currency.
+export function usdEquivalent(value: number, currency: PresalesCurrency, usdToBdtRate: number): number {
+  return currency === "BDT" ? value / usdToBdtRate : value;
 }
 
 // The card, detail page, and pipeline-value stat tile all need the same

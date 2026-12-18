@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { closeCountdownLabel, dealFlags, summarizePipeline, STAGE_WIN_PROBABILITY, type PipelineDeal } from "./presales-pipeline";
-import { USD_TO_BDT_RATE } from "./presales-stage";
+
+// Not the default 122, so a test fails if the rate passed in is ignored.
+const RATE = 110;
 
 const today = new Date("2026-10-14T09:00:00Z");
 const daysAgo = (n: number) => new Date(today.getTime() - n * 86_400_000);
@@ -54,12 +56,13 @@ describe("dealFlags", () => {
 });
 
 describe("summarizePipeline", () => {
-  it("weights open value by stage probability and normalizes BDT to USD", () => {
+  it("weights open value by stage probability and normalizes BDT to USD at the given rate", () => {
     const s = summarizePipeline(
       [
         deal({ stage: "LEAD", estimatedValue: 20_000 }),
-        deal({ stage: "NEGOTIATION", estimatedValue: 10_000 * USD_TO_BDT_RATE, estimatedValueCurrency: "BDT" }),
+        deal({ stage: "NEGOTIATION", estimatedValue: 10_000 * RATE, estimatedValueCurrency: "BDT" }),
       ],
+      RATE,
       today
     );
     expect(s.openCount).toBe(2);
@@ -80,6 +83,7 @@ describe("summarizePipeline", () => {
         deal({ outcome: "LOST" }),
         deal({ deletedAt: daysAgo(1) }),
       ],
+      RATE,
       today
     );
     expect(s.openCount).toBe(2);
@@ -93,7 +97,7 @@ describe("summarizePipeline", () => {
   });
 
   it("win rate is null until something has closed", () => {
-    expect(summarizePipeline([deal()], today).winRate).toBeNull();
+    expect(summarizePipeline([deal()], RATE, today).winRate).toBeNull();
   });
 });
 

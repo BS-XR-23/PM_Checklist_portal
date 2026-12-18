@@ -17,7 +17,6 @@ import {
   LEAD_TYPE_LABELS,
   usdEquivalent,
   formatByCurrency,
-  USD_TO_BDT_RATE,
   PRESALES_STALE_DAYS,
 } from "@/lib/presales-stage";
 import { STAGE_WIN_PROBABILITY, closeCountdownLabel, type DealFlags } from "@/lib/presales-pipeline";
@@ -60,7 +59,18 @@ const OUTCOME_ACCENT: Record<PresalesOutcome, string> = { OPEN: "", WON: "#10B98
 // where it sits in the pipeline, and what's wrong with it right now.
 // ---------------------------------------------------------------------------
 
-export function PresalesHero({ data, flags, canWrite }: { data: PresalesOverviewData; flags: DealFlags; canWrite: boolean }) {
+export function PresalesHero({
+  data,
+  flags,
+  canWrite,
+  usdToBdtRate,
+}: {
+  data: PresalesOverviewData;
+  flags: DealFlags;
+  canWrite: boolean;
+  /** Taka per dollar, from Admin → Portal settings. */
+  usdToBdtRate: number;
+}) {
   const isOpen = data.outcome === "OPEN";
   const accent = isOpen ? PRESALES_STAGE_COLORS[data.stage].text : OUTCOME_ACCENT[data.outcome];
   const subtitle = [data.client && data.client.trim().toLowerCase() !== data.name.trim().toLowerCase() ? data.client : null, data.industry, data.technology]
@@ -103,8 +113,8 @@ export function PresalesHero({ data, flags, canWrite }: { data: PresalesOverview
               <p className="text-xs text-slate-400">
                 ≈{" "}
                 {data.estimatedValueCurrency === "USD"
-                  ? formatByCurrency(data.estimatedValue * USD_TO_BDT_RATE, "BDT")
-                  : formatByCurrency(usdEquivalent(data.estimatedValue, data.estimatedValueCurrency), "USD")}
+                  ? formatByCurrency(data.estimatedValue * usdToBdtRate, "BDT")
+                  : formatByCurrency(usdEquivalent(data.estimatedValue, data.estimatedValueCurrency, usdToBdtRate), "USD")}
               </p>
             )}
           </Metric>
@@ -350,10 +360,13 @@ export function PresalesDetails({
   data,
   canWrite,
   people,
+  usdToBdtRate,
 }: {
   data: PresalesOverviewData;
   canWrite: boolean;
   people: { id: string; name: string }[];
+  /** Taka per dollar, from Admin → Portal settings. */
+  usdToBdtRate: number;
 }) {
   const save = (changes: Parameters<typeof updatePresalesProject>[1]) => updatePresalesProject(data.id, changes);
   const text = (value: string | null, field: "name" | "client" | "salesContact" | "estimatedBy" | "practiceArea" | "industry" | "technology", placeholder?: string) =>
@@ -399,7 +412,7 @@ export function PresalesDetails({
             ) : (
               <ReadValue>{data.estimatedValue ? formatByCurrency(data.estimatedValue, data.estimatedValueCurrency) : null}</ReadValue>
             )}
-            <p className="mt-0.5 text-[11px] text-slate-400">1 USD = {USD_TO_BDT_RATE} BDT</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">1 USD = {usdToBdtRate} BDT</p>
           </Field>
           <Field label="Lead type">
             {canWrite ? (
