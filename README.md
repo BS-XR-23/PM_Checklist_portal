@@ -330,6 +330,29 @@ is tuned for serverless. If you'd rather use the Transaction pooler (port 6543) 
 `DATABASE_URL`, add `?pgbouncer=true` to it and keep `DIRECT_URL` on a non-pgbouncer
 connection — `prisma migrate` needs that.
 
+**Database connections.** Each copy of the app (every pm2 instance, every
+`npm run dev`) keeps its own pool. All copies share Supabase's session
+pooler, which refuses new sessions once its pool size is reached
+(`EMAXCONNSESSION`). The app always caps its pool (`lib/db-pool.ts`):
+
+1. `connection_limit` in `DATABASE_URL`, if it's there;
+2. otherwise `DB_CONNECTION_LIMIT`;
+3. otherwise 5 per copy on a server, and 2 in development.
+
+Without a cap, Prisma would open up to 2 × CPU cores + 1 per copy (17 on an
+8-core machine). To choose the number:
+
+- **Limit per copy** = (Supabase pool size − 5) ÷ the number of copies in
+  `pm2 list`. Find the pool size under Supabase → Database → Settings →
+  Connection pooling.
+- The 5 kept free cover the dashboard, migrations, the nightly backup and
+  dev servers.
+- For example: with a pool of 20 and 2 copies, the limit is 7.
+
+Set `DB_CONNECTION_LIMIT` in the server's `.env` and restart the app. Admin →
+Jobs & Email shows the limit in force. In tests, 5 connections handled 48
+page loads at once as fast as 17 did.
+
 Stop the dev server with Ctrl+C. If only `npm` or `next dev` is killed, the server
 they started notices within a few seconds and exits too
 (`lib/dev-leftover-guard.ts`); it used to run on unseen and hold its database

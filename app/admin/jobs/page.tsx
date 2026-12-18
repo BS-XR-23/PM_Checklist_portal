@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { poolSettings } from "@/lib/db-pool";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { HeaderBar } from "@/components/ui/header-bar";
@@ -69,6 +70,7 @@ export default async function JobsPage() {
               {build.builtAt ? ` · built ${fmt(build.builtAt)}` : ""}. If a merged change isn&apos;t here, the server hasn&apos;t been updated since.
             </p>
           </div>
+          <DatabasePoolCard />
         </section>
 
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -129,5 +131,26 @@ export default async function JobsPage() {
         </section>
       </main>
     </AppShell>
+  );
+}
+
+const POOL_SOURCE = {
+  url: "set by connection_limit in DATABASE_URL",
+  env: "set by DB_CONNECTION_LIMIT",
+  default: "the default; set DB_CONNECTION_LIMIT in the server's .env to change it",
+} as const;
+
+function DatabasePoolCard() {
+  const pool = poolSettings(process.env.DATABASE_URL);
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <p className="text-sm font-medium text-slate-800">Database connections</p>
+      <p className="mt-1 text-sm text-slate-700">
+        {pool ? `Up to ${pool.limit} per copy of the app (${POOL_SOURCE[pool.source]}).` : "DATABASE_URL isn't set."}
+      </p>
+      <p className="mt-1 text-xs text-slate-400">
+        All copies (pm2 instances) together must stay below Supabase&apos;s pool size, with a few left for the dashboard, backups and migrations.
+      </p>
+    </div>
   );
 }
