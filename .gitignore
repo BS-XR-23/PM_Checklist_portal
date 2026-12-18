@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# jobs worker bundle (scripts/build-worker.mjs)
+/dist/

@@ -1,24 +1,10 @@
-import { execSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { buildValues } from "./scripts/build-values.mjs";
 
-// Which code this build is: shown on Admin → Jobs & Email, so an admin can
-// tell whether the server has a release without logging in to it. Read from
-// git when the server builds; "unknown" where there's no git (the Docker
-// image), unless BUILD_COMMIT etc. are set for the build.
-function git(args) {
-  try {
-    return execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
-  } catch {
-    return "";
-  }
-}
 const build = {
-  BUILD_COMMIT: process.env.BUILD_COMMIT || git("rev-parse --short HEAD") || "unknown",
-  BUILD_BRANCH: process.env.BUILD_BRANCH || git("rev-parse --abbrev-ref HEAD"),
-  BUILD_SUBJECT: process.env.BUILD_SUBJECT || git("log -1 --format=%s"),
-  BUILD_COMMIT_DATE: process.env.BUILD_COMMIT_DATE || git("log -1 --format=%cI"),
-  BUILD_TIME: new Date().toISOString(),
+  // Which code this build is (commit, branch, …), for Admin → Jobs & Email.
+  ...buildValues(),
   // What /api/health compares the database with: this code's migrations.
   BUILD_MIGRATIONS: readdirSync("prisma/migrations", { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

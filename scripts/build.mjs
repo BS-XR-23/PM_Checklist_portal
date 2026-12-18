@@ -59,4 +59,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`> Skipping database migrations: ${decision.reason}`);
   }
   run("npx", ["next", "build"]);
+  // The jobs worker (README, "Background jobs"), from the same code.
+  run("node", ["scripts/build-worker.mjs"]);
 }

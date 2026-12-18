@@ -1,5 +1,53 @@
+# Settings both the web app and the jobs worker read.
+x-app-env: &app-env
+  DATABASE_URL: ${DATABASE_URL:?set your Supabase pooled connection string in .env}
+  DIRECT_URL: ${DIRECT_URL:?set your Supabase direct connection string in .env}
+  NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+  NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set a long random string in .env}
+  # Database connections per copy of the app; empty = 5 (see README).
+  DB_CONNECTION_LIMIT: ${DB_CONNECTION_LIMIT:-}
+  # Proxies in front of the app, for the sign-in limit per address (0 = none).
+  TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+  # Background jobs: run by the `jobs` service below. JOB_SECRET is only
+  # for an external cron calling POST /api/jobs/tick.
+  JOB_SECRET: ${JOB_SECRET:-}
+  APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Dhaka}
+  DIGEST_SKIP_WEEKDAYS: ${DIGEST_SKIP_WEEKDAYS:-5,6}
+  APP_BASE_URL: ${APP_BASE_URL:-}
+  # Email over the company SMTP relay or a Microsoft 365 mailbox. Leave
+  # SMTP_HOST empty to keep email off (alerts still show in the portal).
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
+  # Weekly status report: day (0 = Sunday) and time. Default Thursday 17:00.
+  STATUS_REPORT_WEEKDAY: ${STATUS_REPORT_WEEKDAY:-4}
+  STATUS_REPORT_TIME: ${STATUS_REPORT_TIME:-17:00}
+  # Evidence files: empty keeps them in the database; set both to use a
+  # private Supabase Storage bucket.
+  SUPABASE_URL: ${SUPABASE_URL:-}
+  SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+  SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-evidence}
+  # Integrations (Phase 4): all optional; empty keeps them off.
+  INTEGRATION_SECRET_KEY: ${INTEGRATION_SECRET_KEY:-}
+  AZURE_AD_TENANT_ID: ${AZURE_AD_TENANT_ID:-}
+  AZURE_AD_CLIENT_ID: ${AZURE_AD_CLIENT_ID:-}
+  AZURE_AD_CLIENT_SECRET: ${AZURE_AD_CLIENT_SECRET:-}
+  MICROSOFT_ALLOWED_DOMAINS: ${MICROSOFT_ALLOWED_DOMAINS:-}
+  MICROSOFT_DEFAULT_ROLE: ${MICROSOFT_DEFAULT_ROLE:-LIMITED}
+  MS_TEAMS_TEAM_ID: ${MS_TEAMS_TEAM_ID:-}
+  MS_SHAREPOINT_SITE_ID: ${MS_SHAREPOINT_SITE_ID:-}
+  MS_SHAREPOINT_FOLDER: ${MS_SHAREPOINT_FOLDER:-Projects}
+  # Experimental AI assistant (runs in the PM's browser). "true" shows it
+  # to Super Admin and each project's PM; anything else hides it.
+  AI_ASSISTANT_ENABLED: ${AI_ASSISTANT_ENABLED:-false}
+
+
 services:
   portal:
+    image: pm-portal
     build:
       context: .
       args:
@@ -9,51 +57,25 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: ${DATABASE_URL:?set your Supabase pooled connection string in .env}
-      DIRECT_URL: ${DIRECT_URL:?set your Supabase direct connection string in .env}
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set a long random string in .env}
-      # Database connections per copy of the app; empty = 5 (see README).
-      DB_CONNECTION_LIMIT: ${DB_CONNECTION_LIMIT:-}
-      # Proxies in front of the app, for the sign-in limit per address (0 = none).
-      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      <<: *app-env
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
-      # Background jobs (daily digest, overdue alerts). On by default in the
-      # container; local `npm run dev` leaves them off.
-      JOBS_ENABLED: ${JOBS_ENABLED:-true}
-      JOB_SECRET: ${JOB_SECRET:-}
-      APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Dhaka}
-      DIGEST_SKIP_WEEKDAYS: ${DIGEST_SKIP_WEEKDAYS:-5,6}
-      APP_BASE_URL: ${APP_BASE_URL:-}
-      # Email over the company SMTP relay or a Microsoft 365 mailbox. Leave
-      # SMTP_HOST empty to keep email off (alerts still show in the portal).
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
-      # Weekly status report: day (0 = Sunday) and time. Default Thursday 17:00.
-      STATUS_REPORT_WEEKDAY: ${STATUS_REPORT_WEEKDAY:-4}
-      STATUS_REPORT_TIME: ${STATUS_REPORT_TIME:-17:00}
-      # Evidence files: empty keeps them in the database; set both to use a
-      # private Supabase Storage bucket.
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
-      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-evidence}
-      # Integrations (Phase 4): all optional; empty keeps them off.
-      INTEGRATION_SECRET_KEY: ${INTEGRATION_SECRET_KEY:-}
-      AZURE_AD_TENANT_ID: ${AZURE_AD_TENANT_ID:-}
-      AZURE_AD_CLIENT_ID: ${AZURE_AD_CLIENT_ID:-}
-      AZURE_AD_CLIENT_SECRET: ${AZURE_AD_CLIENT_SECRET:-}
-      MICROSOFT_ALLOWED_DOMAINS: ${MICROSOFT_ALLOWED_DOMAINS:-}
-      MICROSOFT_DEFAULT_ROLE: ${MICROSOFT_DEFAULT_ROLE:-LIMITED}
-      MS_TEAMS_TEAM_ID: ${MS_TEAMS_TEAM_ID:-}
-      MS_SHAREPOINT_SITE_ID: ${MS_SHAREPOINT_SITE_ID:-}
-      MS_SHAREPOINT_FOLDER: ${MS_SHAREPOINT_FOLDER:-Projects}
-      # Experimental AI assistant (runs in the PM's browser). "true" shows it
-      # to Super Admin and each project's PM; anything else hides it.
-      AI_ASSISTANT_ENABLED: ${AI_ASSISTANT_ENABLED:-false}
+      # The jobs service runs the scheduled jobs; "true" also runs them here
+      # (harmless: each run is claimed once), e.g. without the jobs service.
+      JOBS_ENABLED: ${JOBS_ENABLED:-false}
+    restart: unless-stopped
+
+  # The jobs worker (README, "Background jobs"): runs the scheduled jobs in
+  # its own container, so restarting the web app never stops one half way.
+  jobs:
+    image: pm-portal
+    pull_policy: never
+    depends_on:
+      - portal
+    command: ["node", "dist/jobs-worker.cjs"]
+    environment:
+      <<: *app-env
+    # A stop waits for the running job to finish (up to 10 minutes).
+    stop_grace_period: 10m
     restart: unless-stopped

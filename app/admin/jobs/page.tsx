@@ -10,6 +10,7 @@ import { emailFrom, isEmailConfigured } from "@/lib/email";
 import { aiAssistantEnabled } from "@/lib/ai-access";
 import { buildInfo } from "@/lib/build-info";
 import { errorTrackingHost } from "@/lib/error-tracking-core";
+import { WORKER_HEARTBEAT_KEY, parseHeartbeat, schedulerStatus } from "@/lib/jobs/worker-status";
 import { RunJobButton, TestEmailButton, TestErrorButton } from "./job-buttons";
 
 export const dynamic = "force-dynamic";
@@ -24,13 +25,29 @@ export default async function JobsPage() {
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/projects");
 
-  const runs = await prisma.jobRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 });
-  const schedulerOn = process.env.JOBS_ENABLED === "true";
+  const [runs, workerRow] = await Promise.all([
+    prisma.jobRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 }),
+    prisma.appSetting.findUnique({ where: { key: WORKER_HEARTBEAT_KEY } }),
+  ]);
   const emailOn = isEmailConfigured();
   const aiOn = aiAssistantEnabled();
   const errorHost = errorTrackingHost();
   const build = buildInfo();
   const fmt = (d: Date) => d.toLocaleString("en-GB", { timeZone: jobTimeZone(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const now = new Date();
+  const ago = (d: Date) => {
+    const s = Math.max(0, Math.round((now.getTime() - d.getTime()) / 1000));
+    return s < 90 ? `${s} s ago` : s < 90 * 60 ? `${Math.round(s / 60)} min ago` : `on ${fmt(d)}`;
+  };
+  const scheduler = schedulerStatus({
+    webJobsEnabled: process.env.JOBS_ENABLED === "true",
+    webCommit: build.commit,
+    heartbeat: parseHeartbeat(workerRow?.value),
+    heartbeatAt: workerRow?.updatedAt ?? null,
+    now,
+    ago,
+  });
+  const toneClass = { ok: "text-emerald-700", warn: "text-amber-700", bad: "text-red-700" }[scheduler.tone];
 
   return (
     <AppShell user={user}>
@@ -39,9 +56,12 @@ export default async function JobsPage() {
         <section className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm font-medium text-slate-800">Scheduler</p>
-            <p className={`mt-1 text-sm ${schedulerOn ? "text-emerald-700" : "text-amber-700"}`}>
-              {schedulerOn ? "On — jobs run on schedule." : "Off — set JOBS_ENABLED=true on the server to run jobs on schedule. You can still run them by hand below."}
-            </p>
+            <p className={`mt-1 text-sm ${toneClass}`}>{scheduler.headline}</p>
+            {scheduler.notes.map((n) => (
+              <p key={n} className="mt-1 text-xs text-slate-500">
+                {n}
+              </p>
+            ))}
             <p className="mt-1 text-xs text-slate-400">Times are in {jobTimeZone()}.</p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
