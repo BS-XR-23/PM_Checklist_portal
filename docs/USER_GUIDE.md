@@ -912,8 +912,9 @@ People and portal accounts are two different lists:
   - **Retire** stops a role being offered on staffing plans and as an owner
     role; projects that already have it keep it. Project Manager can't be
     retired: it's the fallback owner for every role nobody fills.
-- **Jobs & Email** (Super Admin) — whether the scheduler, email and the AI
-  assistant are on, which version the server runs (commit, branch, when it
+- **Jobs & Email** (Super Admin) — whether the scheduler, email, error
+  tracking and the AI assistant are on (with error tracking on, **Send a test
+  error** checks that errors reach the error tracker), which version the server runs (commit, branch, when it
   was committed and built: if a merged change isn't there, the server hasn't
   been updated), each background job's schedule and last result, **Run now**,
   the last 100 runs, and **Send me a test email**.
