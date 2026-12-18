@@ -10,11 +10,13 @@ import { IconSearch, IconDotsVertical, IconChevronDown, IconX } from "@/componen
 import type { PortfolioRow, PortfolioSummary, FinancialStatus } from "@/lib/portfolio-data";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconTarget, IconCheckCircle, IconAlertTriangle, IconDollar } from "@/components/layout/icons";
+import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
 
-type Tab = "ALL" | "ACTIVE" | "ATTENTION" | "CRITICAL" | "AT_RISK" | "NO_DATA" | "HEALTHY" | "COMPLETED";
+type Tab = "ALL" | "ACTIVE" | "ATTENTION" | "WORSE" | "CRITICAL" | "AT_RISK" | "NO_DATA" | "HEALTHY" | "COMPLETED";
 const TAB_LABEL: Record<Tab, string> = {
   ACTIVE: "Active",
   ATTENTION: "Needs attention",
+  WORSE: "Worse than last week",
   CRITICAL: "Critical",
   AT_RISK: "At Risk",
   NO_DATA: "No data yet",
@@ -35,6 +37,8 @@ function matchesTab(r: PortfolioRow, tab: Tab): boolean {
       return r.status === "ACTIVE" && (r.rag === "RED" || r.rag === "AMBER");
     case "NO_DATA":
       return r.status === "ACTIVE" && r.rag === "NONE";
+    case "WORSE":
+      return r.status === "ACTIVE" && r.trend?.direction === "worse";
     // Same ACTIVE-only scope as the summary counts in buildPortfolioData —
     // an archived project has no live health to be at risk/critical with.
     case "AT_RISK":
@@ -409,12 +413,15 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
         {r.status === "ARCHIVED" ? (
           <span className="text-slate-400">—</span>
         ) : (
-          <span
-            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-            style={{ backgroundColor: ragColor.bg, color: ragColor.text }}
-            title={r.healthReasons.join(" · ") || "No issues found"}
-          >
-            {RAG_LABELS[r.rag]}
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              style={{ backgroundColor: ragColor.bg, color: ragColor.text }}
+              title={r.healthReasons.join(" · ") || "No issues found"}
+            >
+              {RAG_LABELS[r.rag]}
+            </span>
+            <HealthTrendArrow trend={r.trend} />
           </span>
         )}
       </td>

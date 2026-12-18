@@ -16,6 +16,8 @@ import { SpiSparkline } from "@/components/charts/spi-sparkline";
 import { DeliveryProgressGauge } from "@/components/charts/delivery-progress-gauge";
 import { MoneyBar } from "@/components/ui/money-bar";
 import { DetailedReporting } from "./detailed-reporting";
+import { loadHealthTrend } from "@/lib/health-trend";
+import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
 
 // Order is by question, most urgent first: Where are we? (status strip) ·
 // What needs me? (attention) · How far along? (progress) · Money ·
@@ -49,6 +51,8 @@ export default async function DashboardPage({ params }: { params: { projectId: s
   const hasAttention = financialsVisible && (data.reminders.length > 0 || warnings.length > 0);
   const showDecisions = decisionLogAccess !== "NONE" && data.recentDecisions.length > 0;
   const sprint = data.currentSprint;
+  // Against last week's snapshot (roadmap P2.6). Not for a READ_LIMITED Client: the comparison names the issue count.
+  const trend = financialsVisible ? await loadHealthTrend(data.project.id, { rag: data.rag, reasons: data.healthReasons }) : null;
 
   // Roles on the staffing plan nobody fills — for the people who can see the plan.
   const user = await requireUser();
@@ -83,7 +87,12 @@ export default async function DashboardPage({ params }: { params: { projectId: s
             data.rag === "NONE"
               ? "Add a client milestone, start a sprint, or log risks to rate health"
               : financialsVisible
-                ? data.healthReasons.join(" · ") || "No issues found"
+                ? (
+                    <>
+                      {data.healthReasons.join(" · ") || "No issues found"}
+                      {trend && <HealthTrendArrow trend={trend} label="full" className="mt-1" />}
+                    </>
+                  )
                 : undefined
           }
         />

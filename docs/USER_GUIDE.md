@@ -189,7 +189,9 @@ status strip (health without reasons), Governance and Delivery % only.
 - **Status strip:**
   - **Health** — Critical / At Risk / Healthy / No data yet, with its
     **reasons** (e.g. "3 open high risks"). Reasons only for viewers who
-    can see risks and money. See §24 for the rule.
+    can see risks and money. See §24 for the rule. Underneath, how it
+    compares with **last week's health snapshot**: ↓ worse, ↑ better or
+    → the same, and what it was (same viewers as the reasons).
   - **Stage** — the current PM checklist stage, e.g. "Planning · Stage 2
     of 6".
   - **Current sprint** — the running sprint's points earned of committed
@@ -882,7 +884,8 @@ only** (archived projects appear only under the table's "All" tab).
   SPI (closed sprints). Click a tile to filter the table or jump to billing.
 - **Needs Management Attention** — first on the page: every active
   Critical or At Risk project with its reasons (high risks, overdue
-  milestone, SPI, blocked or overdue dependencies, missing PM/contract value). A green
+  milestone, SPI, blocked or overdue dependencies, missing PM/contract value),
+  and "Worse than last week" or "Better than last week" when it changed. A green
   line says so when there are none.
 - **Billing & Cash** — built from each project's Milestones & Payments
   (tranche = contract value × payment %):
@@ -904,10 +907,16 @@ only** (archived projects appear only under the table's "All" tab).
     90 days, soonest first (the first 8; each opens the deal).
   - Deals past their expected close date, or with none, aren't in the 90-day
     figure; an amber note counts them.
-- **Project table** — opens on Active; tabs for Needs attention, Critical,
-  At Risk, No data yet, Healthy, Completed, and All (incl. archived). Stage,
-  health (hover for reasons), Gov/Del progress, contract value, SPI, Effort,
-  risks, next milestone. Export to Excel.
+- **Project table** — opens on Active; tabs for Needs attention, **Worse than
+  last week**, Critical, At Risk, No data yet, Healthy, Completed, and All
+  (incl. archived). Stage, health (hover for reasons) with its **trend arrow**,
+  Gov/Del progress, contract value, SPI, Effort, risks, next milestone. Export
+  to Excel.
+- **Trend arrows** compare today's health with last week's snapshot (taken
+  every Thursday evening): ↓ worse, ↑ better, → the same; hover for what it
+  was. A worse colour counts as worse; with the same colour, more reasons
+  count as worse and fewer as better. No arrow until a project has last
+  week's snapshot, or while it has no data yet.
 - **Upcoming Milestones** — not-done dated milestones across active
   projects, overdue ones badged.
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
@@ -1153,6 +1162,14 @@ proportion (never below a quarter) so the order of stages still fits.
   a **High/Extreme dependency passes its expected date** (both alert the
   project's PMs, once per due date), or a risk or action item is **escalated**
   (alerts the PMs and its owner). Mark one or all as read.
+- **Early warnings** (each working morning) alert the project's PMs and every
+  Super Admin, Admin and Management user when:
+  - **SPI has fallen three sprints in a row**: the cumulative SPI after each of
+    the last three closed sprints is lower than after the one before. Once per
+    closed sprint while it keeps falling;
+  - **health got worse two weeks running** in the weekly snapshots, for
+    example Healthy → At Risk → Critical, or At Risk with more reasons each
+    week. Once per week.
 - **Daily digest** — one email each working morning (not Friday or Saturday)
   with your overdue items and what's due in the next 7 days; nothing on a day
   with nothing due. On by default for PMs and for anyone who owns items; off by
@@ -1392,6 +1409,11 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
 
   Each is raised once. The action items mark themselves Done when the
   dependency arrives or the payment is marked Invoiced.
+- **Weekly health snapshot and early warnings**: every Thursday evening the
+  portal saves each active project's health, for the trend arrows on the
+  Portfolio and Dashboard (§20, §6). Each working morning it alerts when SPI
+  has fallen three sprints in a row or health got worse two weeks running
+  (§27).
 - **Access from staffing plans** (every night): portal access given by a
   staffing plan whose end date has passed is removed, and Team member and PM
   accounts newly on a plan get theirs. Access already stops on the day after
