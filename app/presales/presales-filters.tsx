@@ -14,7 +14,7 @@ import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { IconSearch, IconCalendar } from "@/components/layout/icons";
 import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions-menu";
 import { updatePresalesProject, deletePresalesProject, restorePresalesProject, permanentlyDeletePresalesProject } from "./actions";
-import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency } from "@prisma/client";
+import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesLostReason } from "@prisma/client";
 
 export type PresalesCardData = {
   id: string;
@@ -34,6 +34,8 @@ export type PresalesCardData = {
   industry: string | null;
   technology: string | null;
   lostReason: string | null;
+  lostReasonCategory: PresalesLostReason | null;
+  closedAt: Date | null;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

@@ -7,10 +7,12 @@ import { parseDateInput } from "@/lib/format";
 import { requireUser, writeAudit, type CurrentUser } from "@/lib/rbac";
 import { createProject } from "@/lib/create-project";
 import { getUsdToBdtRate } from "@/lib/app-settings";
+import { isLostReason, LOST_REASON_LABELS } from "@/lib/presales-stage";
+import { stateChange, type DealState } from "@/lib/presales-history";
 import { guessProjectType, type KeyPeople } from "@/lib/schedule";
 import { normalizeLink } from "@/lib/checklist";
 import { escapeHtml } from "@/lib/email-templates";
-import type { PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType } from "@prisma/client";
+import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 
 // Presales isn't a module of a project — it's its own entity — so
 // authorization here is a plain role check, the same shape the top-level
@@ -22,6 +24,16 @@ async function requirePresalesWrite(): Promise<CurrentUser> {
     throw new Error("Only a PM or Admin can manage presales opportunities.");
   }
   return user;
+}
+
+/**
+ * Writes the history row (PresalesStageChange) for a stage, outcome or hold
+ * change, inside the same transaction as the change itself. Does nothing
+ * when none of the three changed.
+ */
+async function recordStateChange(tx: Prisma.TransactionClient, presalesProjectId: string, before: DealState | null, after: DealState, userId: string) {
+  const row = stateChange(before, after);
+  if (row) await tx.presalesStageChange.create({ data: { presalesProjectId, changedById: userId, ...row } });
 }
 
 function revalidatePresales(id?: string) {
@@ -58,29 +70,33 @@ export async function createPresalesProject(formData: FormData) {
   const leadTypeRaw = String(formData.get("leadType") ?? "");
   const leadType = leadTypeRaw ? (leadTypeRaw as PresalesLeadType) : null;
 
-  const created = await prisma.presalesProject.create({
-    data: {
-      name,
-      client: client || null,
-      description,
-      estimatedValue,
-      estimatedValueCurrency,
-      expectedCloseDate,
-      ...(stage ? { stage } : {}),
-      dealOwnerPersonId,
-      createdById: user.id,
-      pocDone,
-      forecastCategory,
-      practiceArea,
-      industry,
-      technology,
-      presaleFolderLink,
-      source,
-      startDate,
-      salesContact,
-      estimatedBy,
-      leadType,
-    },
+  const created = await prisma.$transaction(async (tx) => {
+    const deal = await tx.presalesProject.create({
+      data: {
+        name,
+        client: client || null,
+        description,
+        estimatedValue,
+        estimatedValueCurrency,
+        expectedCloseDate,
+        ...(stage ? { stage } : {}),
+        dealOwnerPersonId,
+        createdById: user.id,
+        pocDone,
+        forecastCategory,
+        practiceArea,
+        industry,
+        technology,
+        presaleFolderLink,
+        source,
+        startDate,
+        salesContact,
+        estimatedBy,
+        leadType,
+      },
+    });
+    await recordStateChange(tx, deal.id, null, deal, user.id);
+    return deal;
   });
 
   // Seed the standard presales playbook (Admin-managed, app/admin/checklist-
@@ -129,36 +145,45 @@ export async function updatePresalesProject(
     leadType: PresalesLeadType | null;
     onHold: boolean;
     holdReason: string;
+    lostReasonCategory: PresalesLostReason;
   }>
 ) {
   const user = await requirePresalesWrite();
   const existing = await prisma.presalesProject.findUniqueOrThrow({ where: { id } });
+  if (data.lostReasonCategory !== undefined) {
+    if (existing.outcome !== "LOST") throw new Error("Only a Lost opportunity has a lost reason.");
+    if (!isLostReason(data.lostReasonCategory)) throw new Error("Pick one of the listed reasons.");
+  }
 
-  await prisma.presalesProject.update({
-    where: { id },
-    data: {
-      ...(data.name !== undefined ? { name: data.name } : {}),
-      ...(data.client !== undefined ? { client: data.client || null } : {}),
-      ...(data.description !== undefined ? { description: data.description || null } : {}),
-      ...(data.estimatedValue !== undefined ? { estimatedValue: data.estimatedValue } : {}),
-      ...(data.expectedCloseDate !== undefined ? { expectedCloseDate: parseDateInput(data.expectedCloseDate) } : {}),
-      ...(data.stage !== undefined ? { stage: data.stage } : {}),
-      ...(data.dealOwnerPersonId !== undefined ? { dealOwnerPersonId: data.dealOwnerPersonId } : {}),
-      ...(data.pocDone !== undefined ? { pocDone: data.pocDone } : {}),
-      ...(data.forecastCategory !== undefined ? { forecastCategory: data.forecastCategory } : {}),
-      ...(data.practiceArea !== undefined ? { practiceArea: data.practiceArea || null } : {}),
-      ...(data.industry !== undefined ? { industry: data.industry || null } : {}),
-      ...(data.technology !== undefined ? { technology: data.technology || null } : {}),
-      ...(data.estimatedValueCurrency !== undefined ? { estimatedValueCurrency: data.estimatedValueCurrency } : {}),
-      ...(data.presaleFolderLink !== undefined ? { presaleFolderLink: data.presaleFolderLink || null } : {}),
-      ...(data.source !== undefined ? { source: data.source } : {}),
-      ...(data.startDate !== undefined ? { startDate: parseDateInput(data.startDate) } : {}),
-      ...(data.salesContact !== undefined ? { salesContact: data.salesContact || null } : {}),
-      ...(data.estimatedBy !== undefined ? { estimatedBy: data.estimatedBy || null } : {}),
-      ...(data.leadType !== undefined ? { leadType: data.leadType } : {}),
-      ...(data.onHold !== undefined ? { onHold: data.onHold } : {}),
-      ...(data.holdReason !== undefined ? { holdReason: data.holdReason || null } : {}),
-    },
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.presalesProject.update({
+      where: { id },
+      data: {
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.client !== undefined ? { client: data.client || null } : {}),
+        ...(data.description !== undefined ? { description: data.description || null } : {}),
+        ...(data.estimatedValue !== undefined ? { estimatedValue: data.estimatedValue } : {}),
+        ...(data.expectedCloseDate !== undefined ? { expectedCloseDate: parseDateInput(data.expectedCloseDate) } : {}),
+        ...(data.stage !== undefined ? { stage: data.stage } : {}),
+        ...(data.dealOwnerPersonId !== undefined ? { dealOwnerPersonId: data.dealOwnerPersonId } : {}),
+        ...(data.pocDone !== undefined ? { pocDone: data.pocDone } : {}),
+        ...(data.forecastCategory !== undefined ? { forecastCategory: data.forecastCategory } : {}),
+        ...(data.practiceArea !== undefined ? { practiceArea: data.practiceArea || null } : {}),
+        ...(data.industry !== undefined ? { industry: data.industry || null } : {}),
+        ...(data.technology !== undefined ? { technology: data.technology || null } : {}),
+        ...(data.estimatedValueCurrency !== undefined ? { estimatedValueCurrency: data.estimatedValueCurrency } : {}),
+        ...(data.presaleFolderLink !== undefined ? { presaleFolderLink: data.presaleFolderLink || null } : {}),
+        ...(data.source !== undefined ? { source: data.source } : {}),
+        ...(data.startDate !== undefined ? { startDate: parseDateInput(data.startDate) } : {}),
+        ...(data.salesContact !== undefined ? { salesContact: data.salesContact || null } : {}),
+        ...(data.estimatedBy !== undefined ? { estimatedBy: data.estimatedBy || null } : {}),
+        ...(data.leadType !== undefined ? { leadType: data.leadType } : {}),
+        ...(data.onHold !== undefined ? { onHold: data.onHold } : {}),
+        ...(data.holdReason !== undefined ? { holdReason: data.holdReason || null } : {}),
+        ...(data.lostReasonCategory !== undefined ? { lostReasonCategory: data.lostReasonCategory } : {}),
+      },
+    });
+    await recordStateChange(tx, id, existing, updated, user.id);
   });
 
   await writeAudit({
@@ -231,24 +256,31 @@ export async function permanentlyDeletePresalesProject(id: string) {
   revalidatePresales();
 }
 
-export async function markPresalesLost(id: string, lostReason: string) {
+export async function markPresalesLost(id: string, lostReason: string, category: PresalesLostReason) {
   const user = await requirePresalesWrite();
+  if (!isLostReason(category)) throw new Error("Pick why it was lost.");
   const existing = await prisma.presalesProject.findUniqueOrThrow({ where: { id } });
   if (existing.outcome !== "OPEN") {
     throw new Error("Only an open opportunity can be marked Lost.");
   }
 
-  await prisma.presalesProject.update({
-    where: { id },
-    data: { outcome: "LOST", lostReason: lostReason.trim() || null },
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.presalesProject.update({
+      where: { id },
+      data: { outcome: "LOST", lostReason: lostReason.trim() || null, lostReasonCategory: category, closedAt: new Date() },
+    });
+    await recordStateChange(tx, id, existing, updated, user.id);
   });
 
+  // The history backfill (migration 20261221120000) matches this summary's
+  // wording, as it does the Won and Reopened ones below; keep them.
   await writeAudit({
     actor: user,
     action: "update",
     entityType: "PresalesProject",
     entityId: id,
     summary: `Marked presales opportunity "${existing.name}" as Lost`,
+    diff: { lostReasonCategory: LOST_REASON_LABELS[category], lostReason: lostReason.trim() || null },
   });
 
   revalidatePresales(id);
@@ -261,7 +293,10 @@ export async function reopenPresalesProject(id: string) {
     throw new Error("Only a Lost opportunity can be reopened.");
   }
 
-  await prisma.presalesProject.update({ where: { id }, data: { outcome: "OPEN", lostReason: null } });
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.presalesProject.update({ where: { id }, data: { outcome: "OPEN", lostReason: null, lostReasonCategory: null, closedAt: null } });
+    await recordStateChange(tx, id, existing, updated, user.id);
+  });
 
   await writeAudit({
     actor: user,
@@ -395,7 +430,10 @@ export async function winPresalesProject(id: string) {
     });
   }
 
-  await prisma.presalesProject.update({ where: { id }, data: { outcome: "WON", wonProjectId: project.id } });
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.presalesProject.update({ where: { id }, data: { outcome: "WON", wonProjectId: project.id, closedAt: new Date() } });
+    await recordStateChange(tx, id, existing, updated, user.id);
+  });
 
   await writeAudit({
     actor: user,

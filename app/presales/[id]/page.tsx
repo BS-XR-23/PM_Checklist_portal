@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { dealFlags } from "@/lib/presales-pipeline";
 import { PresalesHero, PresalesDetails } from "./presales-overview";
 import { PresalesNextSteps } from "./presales-next-steps";
+import { PresalesHistory } from "./presales-history";
 import { PresalesDecisionLog } from "./presales-decision-log";
 import { PresalesChecklistRow } from "./presales-checklist-row";
 import { AddPresalesChecklistItemButton } from "./add-presales-checklist-item-button";
@@ -31,6 +32,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
         checklistItems: { orderBy: { order: "asc" }, include: { ownerPerson: { select: { id: true, name: true } } } },
         decisions: { orderBy: { order: "asc" }, include: { decidedByPerson: { select: { id: true, name: true } } } },
         actionItems: { orderBy: { order: "asc" }, include: { ownerPerson: { select: { id: true, name: true } } } },
+        stateChanges: { orderBy: [{ at: "desc" }, { id: "desc" }], include: { changedBy: { select: { name: true } } } },
       },
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
@@ -42,6 +44,7 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
   const checklistItems = presales.checklistItems.map((c) => ({ ...c, ownerPersonName: c.ownerPerson?.name ?? null }));
   const decisions = presales.decisions.map((d) => ({ ...d, decidedByPersonName: d.decidedByPerson?.name ?? null }));
   const actionItems = presales.actionItems.map((a) => ({ ...a, ownerPersonName: a.ownerPerson?.name ?? null }));
+  const history = presales.stateChanges.map(({ changedBy, source, ...r }) => ({ ...r, changedByName: changedBy?.name ?? null, backfilled: source === "BACKFILL" }));
   const flags = dealFlags({ ...presales, openActionCount: actionItems.filter((a) => a.status !== "Done").length });
 
   const checklistDone = checklistItems.filter((c) => c.status === "COMPLETED" || c.status === "NOT_APPLICABLE").length;
@@ -115,8 +118,9 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
             </section>
           </div>
 
-          <div className="xl:col-span-2">
+          <div className="space-y-6 xl:col-span-2">
             <PresalesDetails data={presales} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} />
+            <PresalesHistory rows={history} />
           </div>
         </div>
       </main>

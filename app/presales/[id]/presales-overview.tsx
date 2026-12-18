@@ -15,13 +15,15 @@ import {
   SOURCE_LABELS,
   LEAD_TYPE_ORDER,
   LEAD_TYPE_LABELS,
+  LOST_REASON_ORDER,
+  LOST_REASON_LABELS,
   usdEquivalent,
   formatByCurrency,
   PRESALES_STALE_DAYS,
 } from "@/lib/presales-stage";
 import { STAGE_WIN_PROBABILITY, closeCountdownLabel, type DealFlags } from "@/lib/presales-pipeline";
 import { updatePresalesProject, winPresalesProject, markPresalesLost, reopenPresalesProject } from "../actions";
-import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesSource, PresalesLeadType } from "@prisma/client";
+import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 
 export type PresalesOverviewData = {
   id: string;
@@ -49,6 +51,8 @@ export type PresalesOverviewData = {
   onHold: boolean;
   holdReason: string | null;
   lostReason: string | null;
+  lostReasonCategory: PresalesLostReason | null;
+  closedAt: Date | null;
   wonProject: { id: string; name: string } | null;
 };
 
@@ -134,7 +138,14 @@ export function PresalesHero({
                     → {data.wonProject.name}
                   </Link>
                 )}
-                {data.outcome === "LOST" && data.lostReason && <p className="text-xs text-slate-500 line-clamp-2">{data.lostReason}</p>}
+                {data.outcome === "LOST" && (data.lostReasonCategory || data.lostReason) && (
+                  <p className="text-xs text-slate-500 line-clamp-2">
+                    {data.lostReasonCategory && <span className="font-medium text-slate-700">{LOST_REASON_LABELS[data.lostReasonCategory]}</span>}
+                    {data.lostReasonCategory && data.lostReason && ": "}
+                    {data.lostReason}
+                  </p>
+                )}
+                {data.closedAt && <p className="text-xs text-slate-400">on {formatDate(data.closedAt)}</p>}
               </>
             )}
           </Metric>
@@ -286,6 +297,7 @@ function OutcomeActions({ data }: { data: PresalesOverviewData }) {
   const [pending, startTransition] = useTransition();
   const [showLostForm, setShowLostForm] = useState(false);
   const [lostReason, setLostReason] = useState("");
+  const [lostCategory, setLostCategory] = useState<PresalesLostReason | "">("");
 
   if (data.outcome === "WON") return null;
 
@@ -304,19 +316,34 @@ function OutcomeActions({ data }: { data: PresalesOverviewData }) {
   if (showLostForm) {
     return (
       <div className="w-full max-w-sm space-y-2 rounded-lg border border-red-200 bg-red-50/50 p-3">
-        <label className="block text-xs font-medium text-slate-700">Why was this lost?</label>
+        <label className="block text-xs font-medium text-slate-700" htmlFor="lost-category">
+          Why was this lost?
+        </label>
+        <select
+          id="lost-category"
+          value={lostCategory}
+          onChange={(e) => setLostCategory(e.target.value as PresalesLostReason | "")}
+          className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+        >
+          <option value="">Pick a reason…</option>
+          {LOST_REASON_ORDER.map((r) => (
+            <option key={r} value={r}>
+              {LOST_REASON_LABELS[r]}
+            </option>
+          ))}
+        </select>
         <textarea
           value={lostReason}
           onChange={(e) => setLostReason(e.target.value)}
           rows={2}
           autoFocus
           className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-          placeholder="Budget cut, went with a competitor, timing..."
+          placeholder="Details (optional): who it went to, what the budget was..."
         />
         <div className="flex gap-2">
           <button
-            onClick={() => startTransition(() => markPresalesLost(data.id, lostReason))}
-            disabled={pending}
+            onClick={() => lostCategory && startTransition(() => markPresalesLost(data.id, lostReason, lostCategory))}
+            disabled={pending || !lostCategory}
             className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
             {pending ? "..." : "Confirm lost"}
@@ -378,6 +405,30 @@ export function PresalesDetails({
         <h2 className="text-base font-semibold text-slate-900">Deal details</h2>
       </header>
       <div className="divide-y divide-slate-100">
+        {data.outcome === "LOST" && (
+          <Group title="Why it was lost">
+            <Field label="Reason">
+              {canWrite ? (
+                <InlineSelect
+                  value={data.lostReasonCategory ?? ""}
+                  options={data.lostReasonCategory ? LOST_REASON_ORDER : ["", ...LOST_REASON_ORDER]}
+                  renderOption={(v) => (v ? LOST_REASON_LABELS[v as PresalesLostReason] : "Not recorded: pick one")}
+                  onSave={async (v) => {
+                    if (v) await save({ lostReasonCategory: v as PresalesLostReason });
+                  }}
+                />
+              ) : (
+                <ReadValue>{data.lostReasonCategory ? LOST_REASON_LABELS[data.lostReasonCategory] : null}</ReadValue>
+              )}
+            </Field>
+            <Field label="Closed">
+              <ReadValue>{data.closedAt ? formatDate(data.closedAt) : null}</ReadValue>
+            </Field>
+            <Field label="Details" wide>
+              <ReadValue>{data.lostReason}</ReadValue>
+            </Field>
+          </Group>
+        )}
         <Group title="Basics">
           <Field label="Opportunity name">{text(data.name, "name")}</Field>
           <Field label="Client">{text(data.client, "client", "Client company")}</Field>
