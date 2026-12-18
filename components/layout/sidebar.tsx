@@ -10,8 +10,10 @@ import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@prisma/client";
+import { canViewClientPages } from "@/lib/client-summary";
 
-type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number };
+// alsoActiveUnder: other paths that keep this item highlighted (e.g. the Admin client screens under Clients).
+type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number; alsoActiveUnder?: string[] };
 
 export function Sidebar({
   user,
@@ -62,6 +64,11 @@ export function Sidebar({
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER") {
     primaryItems.push({ href: "/portfolio", label: "Portfolio", icon: IconChart });
   }
+  // Client pages: same audience as the Portfolio (lib/client-summary.ts). Super
+  // Admin reaches the merge/edit screens (/admin/clients) from there.
+  if (canViewClientPages(user.role)) {
+    primaryItems.push({ href: "/clients", label: "Clients", icon: IconBuilding, alsoActiveUnder: ["/admin/clients"] });
+  }
   // Item-level reminders — same role scope as lib/notifications.ts
   // (PROGRAM_MANAGER stays aggregate-only, CLIENT/LIMITED never see it).
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
@@ -91,7 +98,6 @@ export function Sidebar({
   }
   if (user.role === "ADMIN") {
     adminItems.push(
-      { href: "/admin/clients", label: "Clients", icon: IconBuilding },
       { href: "/admin/project-roles", label: "Project roles", icon: IconBadge },
       { href: "/admin/checklist-template", label: "Checklist Template", icon: IconLayers },
       { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList },
@@ -225,7 +231,7 @@ function NavGroup({ items, pathname }: { items: NavItem[]; pathname: string }) {
   return (
     <ul className="space-y-0.5">
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = [item.href, ...(item.alsoActiveUnder ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
         const Icon = item.icon;
         return (
           <li key={item.href}>

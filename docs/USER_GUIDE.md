@@ -883,6 +883,33 @@ only** (archived projects appear only under the table's "All" tab).
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
   sprint (shown once there are at least two), and active projects by stage.
 
+### Clients
+
+**Clients** in the sidebar. The same people who see the Portfolio can see it:
+Super Admin, Admin and Management. A client's name in the Portfolio table
+opens its page.
+
+- **The list** shows every client with its industry, its projects (and how
+  many are active), contract value, collected, outstanding (invoiced, not
+  paid yet) and open deals. Search by name or industry.
+- **A client's page:**
+  - **Tiles:** contract value of all its projects, past and current;
+    collected; outstanding; not invoiced yet; and the open pipeline with its
+    weighted value.
+  - **Projects:** current ones first, then archived. Each shows stage,
+    health (current projects only), PM, dates, and its contract value,
+    collected, outstanding and not invoiced. The money comes from each
+    project's Milestones & Payments, worked out the same way as on the
+    Portfolio.
+  - **Open deals:** stage and win %, owner, expected close date (red when
+    past), value and weighted value. Won and lost totals and the win rate
+    sit above them, and **Closed deals** lists each one, with the project a
+    won deal became or the reason one was lost.
+  - **Contacts** and **notes**.
+- Deleted projects and deals aren't counted. Super Admin edits, merges and
+  deletes clients through **Manage clients** (the list) or **Edit client** (a
+  client's page). Both open the Admin screens described in §22.
+
 ## 21. My Work
 
 Super Admin, Admin, and PM only (a PM sees their own projects). Formerly
@@ -965,8 +992,9 @@ People and portal accounts are two different lists:
   the last 100 runs, and **Send me a test email**.
 - **Audit Log** — every write across the portal, filterable by project,
   actor, and action.
-- **Clients** (Super Admin) — every client company, with how many projects,
-  deals and contacts each has.
+- **Clients** (Super Admin, through **Manage clients** on the Clients list,
+  §20) — every client company, with how many projects, deals and contacts
+  each has.
   - **Possibly the same client** lists names that differ only in case,
     punctuation or words like Ltd and Limited ("Acme", "ACME Ltd."). Pick the
     name to keep and merge: the others' projects, deals and contacts move to

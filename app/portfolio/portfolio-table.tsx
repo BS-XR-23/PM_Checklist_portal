@@ -380,7 +380,15 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
           <span className="ml-1.5 inline-flex items-center rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Archived</span>
         )}
       </td>
-      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">{r.client || "—"}</td>
+      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
+        {r.client && r.clientId ? (
+          <Link href={`/clients/${r.clientId}`} prefetch={false} className="hover:text-blue-600 hover:underline">
+            {r.client}
+          </Link>
+        ) : (
+          r.client || "—"
+        )}
+      </td>
       <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
         {r.pmName ? (
           <span className="inline-flex items-center gap-1.5">
