@@ -8,7 +8,8 @@ import { describeSchedule } from "@/lib/jobs/clock";
 import { emailFrom, isEmailConfigured } from "@/lib/email";
 import { aiAssistantEnabled } from "@/lib/ai-access";
 import { buildInfo } from "@/lib/build-info";
-import { RunJobButton, TestEmailButton } from "./job-buttons";
+import { errorTrackingHost } from "@/lib/error-tracking-core";
+import { RunJobButton, TestEmailButton, TestErrorButton } from "./job-buttons";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export default async function JobsPage() {
   const schedulerOn = process.env.JOBS_ENABLED === "true";
   const emailOn = isEmailConfigured();
   const aiOn = aiAssistantEnabled();
+  const errorHost = errorTrackingHost();
   const build = buildInfo();
   const fmt = (d: Date) => d.toLocaleString("en-GB", { timeZone: jobTimeZone(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -56,6 +58,15 @@ export default async function JobsPage() {
                 : "Off — nobody sees the AI tools. To turn it on, add AI_ASSISTANT_ENABLED=true to the server's .env and restart the app (pm2 restart <app> --update-env)."}
             </p>
             <p className="mt-1 text-xs text-slate-400">The model runs in each PM&apos;s browser (Chrome or Edge with WebGPU); the server only serves the pages.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+            <p className="text-sm font-medium text-slate-800">Error tracking</p>
+            <p className={`text-sm ${errorHost ? "text-emerald-700" : "text-amber-700"}`}>
+              {errorHost
+                ? `On — server and browser errors go to ${errorHost}.`
+                : "Off — errors only reach the server log. To turn it on, add NEXT_PUBLIC_SENTRY_DSN (from Sentry or GlitchTip) to the server's .env, then rebuild and restart."}
+            </p>
+            {errorHost && <TestErrorButton />}
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm font-medium text-slate-800">Version running</p>

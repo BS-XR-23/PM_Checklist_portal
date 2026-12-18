@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { findJob, runJob, type RunOutcome } from "@/lib/jobs/runner";
 import { sendEmail, appBaseUrl, isEmailConfigured } from "@/lib/email";
+import { sendTestError as sendTestErrorEvent } from "@/lib/error-tracking";
 
 async function requireSuperAdmin() {
   const user = await requireUser();
@@ -32,4 +33,9 @@ export async function sendTestEmail(): Promise<{ ok: boolean; message: string }>
     html: `<p>This is a test from <a href="${appBaseUrl()}">${appBaseUrl()}</a>. If you can read it, digests and alert emails will reach people.</p>`,
   });
   return result.sent ? { ok: true, message: `Sent to ${user.email}.` } : { ok: false, message: result.error ?? "Sending failed." };
+}
+
+export async function sendTestError(): Promise<{ ok: boolean; message: string }> {
+  const user = await requireSuperAdmin();
+  return sendTestErrorEvent(user.id);
 }

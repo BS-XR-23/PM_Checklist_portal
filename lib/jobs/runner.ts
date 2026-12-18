@@ -11,6 +11,7 @@ import { runWeeklyStatusReports } from "@/lib/status-report-service";
 import { runJiraSyncs } from "@/lib/integrations/jira-sync";
 import { runMeetingSyncs } from "@/lib/integrations/outlook-meetings";
 import { pruneSyncLogs } from "@/lib/integrations/store";
+import { reportError } from "@/lib/error-tracking";
 
 export type JobDefinition = {
   name: string;
@@ -138,6 +139,7 @@ export async function runJob(job: JobDefinition, runKey: string, trigger: "sched
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await prisma.jobRun.update({ where: { id: runId }, data: { status: "FAILED", message: message.slice(0, 2000), finishedAt: new Date() } });
+    await reportError(err, { tags: { job: job.name, trigger }, extra: { runKey } });
     return { job: job.name, runKey, status: "FAILED", message };
   }
 }

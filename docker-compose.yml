@@ -1,6 +1,11 @@
 services:
   portal:
-    build: .
+    build:
+      context: .
+      args:
+        # Error tracking (Sentry or GlitchTip), baked in at build time; empty = off.
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
     ports:
       - "3000:3000"
     environment:

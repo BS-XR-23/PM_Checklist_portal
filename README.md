@@ -397,6 +397,61 @@ off unless the variable is passed in (see below). It shows only to Super Admin a
 project's PM, and needs Chrome or Edge with WebGPU. Admin → Jobs & Email shows
 whether it's on.
 
+### Error tracking
+
+Server and browser errors can be sent to Sentry (sentry.io) or a
+self-hosted GlitchTip. Both use the Sentry SDK, so the portal works with
+either; the DSN decides where errors go. It is off until you set a DSN.
+
+**What gets reported:**
+
+- Errors in pages, server actions and API routes.
+- Errors in people's browsers.
+- Failed background jobs.
+- Anything the server logs with `console.error`, such as a failed alert email.
+
+**Privacy:**
+
+- Only the method and the path of the page are sent. Cookies, headers,
+  request bodies, query strings and IP addresses are not.
+- Email addresses, database passwords and bearer tokens in error messages
+  are masked.
+- No performance tracing and no session replay.
+- The rules are in `lib/error-tracking-core.ts`, with tests.
+
+**Choosing where errors go:** error messages and stack traces leave the
+company network.
+
+- **GlitchTip, self-hosted**, keeps them in-house but needs a small server.
+- **Sentry's free plan** needs no server. Pick the EU region if data should
+  stay in the EU.
+
+**Turning it on:**
+
+1. Create a project (platform: Next.js) and copy its DSN.
+2. Put the DSN in the server's `.env` as `NEXT_PUBLIC_SENTRY_DSN`. Optionally
+   set `NEXT_PUBLIC_SENTRY_ENVIRONMENT` too, for example `production`.
+3. Run the usual update: `npm run build`, then `pm2 restart`. The DSN is
+   read when the app is built, so changing it means a rebuild. With Docker,
+   `docker compose up --build` passes it into the build.
+4. Open Admin → Jobs & Email. It should say error tracking is on. Click
+   **Send a test error**: it says whether the error tracker accepted the
+   test.
+
+**Without a DSN**, the build leaves the error-tracking code out entirely.
+With a DSN, each page loads about 66 kB more JavaScript, gzipped. Browsers
+cache it after the first visit.
+
+**Readable stack traces (optional):** set `SENTRY_AUTH_TOKEN`,
+`SENTRY_ORG` and `SENTRY_PROJECT` before building. For GlitchTip or a
+self-hosted Sentry, also set `SENTRY_URL`. The build then uploads source
+maps, so stack traces show the real code. Without these settings, browser
+stack traces point into minified code, and no source maps are made.
+
+Each error is tagged with the commit the server runs, so you can tell which
+release it started in. Ad blockers can stop some browser errors from being
+sent; server errors are always sent.
+
 ## Docker
 
 ```bash

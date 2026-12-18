@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import { readdirSync } from "node:fs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Which code this build is: shown on Admin → Jobs & Email, so an admin can
 // tell whether the server has a release without logging in to it. Read from
@@ -23,6 +24,9 @@ const build = {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .join(","),
+  // Error tracking's DSN, always defined (empty when unset) so the build can
+  // drop the error-tracking code entirely when it's off.
+  NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || "",
 };
 
 /** @type {import('next').NextConfig} */
@@ -49,4 +53,22 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Error tracking (Sentry or GlitchTip) is built in only when
+// NEXT_PUBLIC_SENTRY_DSN is set at build time; without it the build and the
+// pages are exactly as before. Source maps are uploaded only when
+// SENTRY_AUTH_TOKEN (plus SENTRY_ORG, SENTRY_PROJECT, and SENTRY_URL for
+// GlitchTip or a self-hosted Sentry) is set too. See README, "Error tracking".
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      sentryUrl: process.env.SENTRY_URL,
+      sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+      widenClientFileUpload: true,
+      silent: !process.env.CI,
+      telemetry: false,
+      // Errors only (lib/error-tracking-core.ts), so the tracing code is left out.
+      bundleSizeOptimizations: { excludeDebugStatements: true, excludeTracing: true },
+    })
+  : nextConfig;
