@@ -27,6 +27,8 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
       where: { id: params.id },
       include: {
         wonProject: { select: { id: true, name: true } },
+        sourceProject: { select: { id: true, name: true, deletedAt: true } },
+        sourceChangeRequest: { select: { crCode: true, title: true } },
         dealOwnerPerson: { select: { id: true, name: true } },
         checklistItems: { orderBy: { order: "asc" }, include: { ownerPerson: { select: { id: true, name: true } } } },
         decisions: { orderBy: { order: "asc" }, include: { decidedByPerson: { select: { id: true, name: true } } } },

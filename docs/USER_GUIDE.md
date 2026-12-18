@@ -418,6 +418,10 @@ In Progress) first, then Completed; Rejected folded away.
 - **Add** from the one-line box (title, type, estimated man-days); it starts
   Proposed and is dated today. **Edit** opens every field; **Delete** asks
   first — set Rejected instead to keep a record.
+- **+ Create presales lead** (Super Admin and the project's PM) puts the CR
+  on the presales pipeline as a new deal, filled in from the CR (§18). Once
+  it's there, the CR shows **Presales lead: name (stage)** to everyone who can
+  see presales; clients and guests don't see it.
 - **Edit** also holds the **CR document link** (with the customer's approval,
   which QMS needs) and the **Timeline effect**.
 - **Read Limited** viewers don't see rate, amount, Paid CR value, Notes or the
@@ -787,6 +791,21 @@ Management; only Super Admin and PM edit.
 - **New opportunity** asks for six things (name, client, owner, value, close
   date, stage); everything else is under **More details** or can be added
   on the deal page.
+- **A lead from a change request or a closed project:** **+ Create presales
+  lead** on a CR (CR Log), or **+ Create follow-on presales lead** under the
+  closing report (Reports), opens the new-opportunity form already filled in.
+  Only a Super Admin or the project's PM sees these.
+  - It brings the project's client, practice area, technology, the client's
+    industry, the project's PM as deal owner (when their account is linked to
+    a person), and Source = Existing client.
+  - From a CR: the name is "Project: CR title", the value is billable man-days
+    × rate (planned man-days while nothing is billable), and the description
+    is the CR's, plus its code, estimate and timeline effect.
+  - From a project: the name is "Project: follow-on", with no value, and the
+    closing summary as the description.
+  - Check and change anything before **Create opportunity**. The deal page
+    then says "From CR-003 … on Project" or "Follow-on from Project", linking
+    back. A CR keeps one live lead: clicking again opens it.
 - **Mark as Won** creates a real project (same seeding as Create Project) and
   copies the deal's decisions and action items into it, and its checklist
   items into the PM checklist's **Presales** stage. The new project links
@@ -1459,6 +1478,12 @@ Admin and Management can read it.
    the report as its link). When it has gone to the client, **Mark sent**: the
    item completes and the sent report is kept as the record. Drafts can be
    deleted.
+
+**Follow-on work**, under the closing report, lists the presales leads
+started from this project or its change requests. A Super Admin or the
+project's PM can **+ Create follow-on presales lead**: the new-deal form
+starts with the client, practice area, PM as owner and the closing summary
+(§18).
 
 ## 33. Integrations: Jira, Microsoft 365 and the pipeline
 

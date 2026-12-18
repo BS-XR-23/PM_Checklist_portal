@@ -148,6 +148,11 @@ No paid service is involved; everything runs in the app and its database.
   the start date, practice area, technology (and a guessed project type), the
   presales folder as initiation evidence, and the description as the PM Plan's
   in-scope text. A BDT value is converted to USD at the pipeline rate.
+- **Presales lead from a source** (`lib/presales-lead-source*.ts`, roadmap
+  P2.5): a change request (CR Log) or a closed project (Reports → closing)
+  opens the new-deal form prefilled from it; the deal keeps
+  `sourceProjectId` and `sourceChangeRequestId` and links back. Super Admin or
+  the project's PM only; the create action re-checks the source.
 - **Presales dashboard** (`/presales/dashboard`, `lib/presales-dashboard.ts`):
   funnel, won and lost by month, forecast by close month, open value by stage,
   source, lead type, practice area, industry, owner and client, lost reasons,

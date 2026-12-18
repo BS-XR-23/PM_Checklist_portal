@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineSelect, InlineDate, InlineNumber } from "@/components/ui/inline-edit";
 import { CR_TYPES, CR_SIGNOFF_STATUSES, CR_WBS_UPDATED, CR_STATUSES } from "@/lib/constants";
@@ -27,6 +28,8 @@ export type CrRow = {
   notes: string | null; // null when stripped for Read Limited
   documentLink: string | null; // null when stripped for Read Limited
   timelineImpact: string | null;
+  /** Presales leads started from this CR (roadmap P2.5). Only set for viewers who may see presales. */
+  leads?: { id: string; name: string; state: string }[];
 };
 
 const TYPE_STYLE: Record<string, { bg: string; text: string }> = {
@@ -60,6 +63,7 @@ export function CrList({
   canWrite,
   financialsHidden,
   aiImpact = false,
+  canStartLead = false,
 }: {
   projectId: string;
   rows: CrRow[];
@@ -67,12 +71,14 @@ export function CrList({
   financialsHidden: boolean;
   /** The project's PM or a Super Admin, AI assistant on: open CRs offer "Check WBS impact". */
   aiImpact?: boolean;
+  /** Super Admin or the project's PM: each CR offers "Create presales lead" (roadmap P2.5). */
+  canStartLead?: boolean;
 }) {
   const [showRejected, setShowRejected] = useState(false);
   const open = rows.filter((r) => r.status !== "Completed" && r.status !== "Rejected");
   const completed = rows.filter((r) => r.status === "Completed");
   const rejected = rows.filter((r) => r.status === "Rejected");
-  const item = (r: CrRow) => <CrItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} financialsHidden={financialsHidden} aiImpact={aiImpact} />;
+  const item = (r: CrRow) => <CrItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} financialsHidden={financialsHidden} aiImpact={aiImpact} canStartLead={canStartLead} />;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
@@ -136,7 +142,21 @@ function moneyLine(r: CrRow, financialsHidden: boolean): string {
   return parts.join(" · ");
 }
 
-function CrItem({ projectId, row, canWrite, financialsHidden, aiImpact }: { projectId: string; row: CrRow; canWrite: boolean; financialsHidden: boolean; aiImpact: boolean }) {
+function CrItem({
+  projectId,
+  row,
+  canWrite,
+  financialsHidden,
+  aiImpact,
+  canStartLead,
+}: {
+  projectId: string;
+  row: CrRow;
+  canWrite: boolean;
+  financialsHidden: boolean;
+  aiImpact: boolean;
+  canStartLead: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const save = (data: Parameters<typeof updateChangeRequest>[2]) => updateChangeRequest(row.id, projectId, data);
@@ -174,6 +194,20 @@ function CrItem({ projectId, row, canWrite, financialsHidden, aiImpact }: { proj
           {row.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{row.description}</p>}
           {row.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{row.notes}</p>}
           {warnings.length > 0 && <p className="mt-1 text-xs text-amber-700">{warnings.join(" · ")}</p>}
+          {(row.leads?.length || canStartLead) && (
+            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+              {row.leads?.map((l) => (
+                <Link key={l.id} href={`/presales/${l.id}`} prefetch={false} className="font-medium text-indigo-600 hover:underline">
+                  Presales lead: {l.name} ({l.state})
+                </Link>
+              ))}
+              {canStartLead && !row.leads?.length && (
+                <Link href={`/presales/new?fromCr=${row.id}`} prefetch={false} className="font-medium text-indigo-600 hover:underline">
+                  + Create presales lead
+                </Link>
+              )}
+            </p>
+          )}
           {aiImpact && row.status !== "Completed" && row.status !== "Rejected" && <CrImpactDraft projectId={projectId} cr={row} />}
         </div>
         {canWrite && (

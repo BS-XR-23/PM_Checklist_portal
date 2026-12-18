@@ -55,6 +55,9 @@ export type PresalesOverviewData = {
   lostReasonCategory: PresalesLostReason | null;
   closedAt: Date | null;
   wonProject: { id: string; name: string } | null;
+  /** Where the lead came from (roadmap P2.5): a project, and the change request when it started from one. */
+  sourceProject?: { id: string; name: string; deletedAt: Date | null } | null;
+  sourceChangeRequest?: { crCode: string; title: string } | null;
 };
 
 const OUTCOME_ACCENT: Record<PresalesOutcome, string> = { OPEN: "", WON: "#10B981", LOST: "#EF4444" };
@@ -107,6 +110,7 @@ export function PresalesHero({
             </div>
             <h1 className="text-2xl font-bold leading-tight text-slate-900">{data.name}</h1>
             {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+            {data.sourceProject && <LeadOrigin project={data.sourceProject} cr={data.sourceChangeRequest ?? null} />}
           </div>
           {canWrite && <OutcomeActions data={data} />}
         </div>
@@ -650,5 +654,28 @@ function PresaleFolderLink({ value, canWrite, onSave }: { value: string | null; 
         </a>
       )}
     </div>
+  );
+}
+
+/** "From CR-003 … on Project" or "Follow-on from Project", linking back to the source (roadmap P2.5). */
+function LeadOrigin({ project, cr }: { project: { id: string; name: string; deletedAt: Date | null }; cr: { crCode: string; title: string } | null }) {
+  const href = project.deletedAt ? null : cr ? `/projects/${project.id}/change-requests` : `/projects/${project.id}/dashboard`;
+  const target = href ? (
+    <Link href={href} prefetch={false} className="font-medium text-blue-700 hover:underline">
+      {project.name}
+    </Link>
+  ) : (
+    <span className="font-medium">{project.name} (deleted)</span>
+  );
+  return (
+    <p className="mt-1 text-xs text-slate-500">
+      {cr ? (
+        <>
+          From {cr.crCode} &ldquo;{cr.title}&rdquo; on {target}
+        </>
+      ) : (
+        <>Follow-on from {target}</>
+      )}
+    </p>
   );
 }
