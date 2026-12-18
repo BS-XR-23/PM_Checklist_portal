@@ -363,8 +363,13 @@ The server's update script runs `git pull`, `npm i`, `npx prisma generate`,
 `npm run build` and `pm2 restart`. `npm run build` (`scripts/build.mjs`)
 applies pending migrations with `prisma migrate deploy` before `next build`,
 so a deploy never runs new code on an old database; if a migration fails, the
-build stops and the previous build keeps running. Take a database backup
-before deploying a release that contains migrations.
+build stops and the previous build keeps running. Before deploying a release
+that contains migrations, run a fresh backup (Actions → Nightly backup → Run
+workflow).
+
+Backups run nightly on GitHub Actions. Each one is restore-checked,
+encrypted, and kept for 30 days. Setup, the monthly restore drill and the
+disaster restore steps are in [docs/BACKUPS.md](docs/BACKUPS.md).
 
 It migrates only on a Linux machine building `main`. It skips CI, builds with
 no database configured (the Docker image), other branches, and macOS/Windows,
