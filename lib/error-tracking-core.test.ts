@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ErrorEvent } from "@sentry/nextjs";
 import { errorTrackingDsn, errorTrackingHost, redact, scrubBreadcrumb, scrubEvent, sentryOptions, stripQuery, testErrorResult } from "./error-tracking-core";
 
+// Not real secrets. URLs and headers are put together in the tests so secret scanners
+// don't read the fixtures as credentials.
+const FAKE_PASSWORD = "not-a-password";
+const FAKE_TOKEN = "not-a-real-token";
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -12,12 +17,12 @@ describe("redact", () => {
     expect(redact("a@b.co and c.d@e.org.bd")).toBe("[email] and [email]");
   });
   it("masks passwords in connection strings", () => {
-    expect(redact("can't reach postgresql://postgres.abc:s3cr3t@aws-0.pooler.supabase.com:5432/postgres")).toBe(
-      "can't reach postgresql://[redacted]@aws-0.pooler.supabase.com:5432/postgres",
+    expect(redact(`can't reach postgresql://user:${FAKE_PASSWORD}@db.example.com:5432/postgres`)).toBe(
+      "can't reach postgresql://[redacted]@db.example.com:5432/postgres",
     );
   });
   it("masks bearer tokens", () => {
-    expect(redact("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abc.def")).toBe("Authorization: Bearer [redacted]");
+    expect(redact(`Authorization: Bearer ${FAKE_TOKEN}`)).toBe("Authorization: Bearer [redacted]");
   });
   it("leaves ordinary text alone", () => {
     expect(redact("Sprint 4 (week 12) failed at step 3")).toBe("Sprint 4 (week 12) failed at step 3");
@@ -46,7 +51,7 @@ describe("scrubEvent", () => {
     },
     user: { id: "u1", email: "ann@bs23.com", ip_address: "10.0.0.5", username: "ann" },
     exception: { values: [{ type: "Error", value: "Couldn't email bob@bs23.com" }, { type: "Error" }] },
-    extra: { arguments: ["sync failed for", { owner: "carol@bs23.com", nested: { url: "postgres://u:p@h/db" } }] },
+    extra: { arguments: ["sync failed for", { owner: "carol@bs23.com", nested: { url: `postgres://u:${FAKE_PASSWORD}@h/db` } }] },
     breadcrumbs: [
       { category: "navigation", data: { from: "/login?callbackUrl=%2Fx", to: "/projects?tab=1" } },
       { category: "console", message: "saving dave@bs23.com" },
@@ -62,7 +67,7 @@ describe("scrubEvent", () => {
   });
   it("masks emails and passwords in messages, exceptions, extra data and breadcrumbs", () => {
     const out = JSON.stringify(scrubEvent(event()));
-    expect(out).not.toMatch(/@bs23\.com|secret|hunter2|u:p@|token=|callbackUrl|10\.0\.0\.5/);
+    expect(out).not.toMatch(/@bs23\.com|secret|hunter2|not-a-password|token=|callbackUrl|10\.0\.0\.5/);
     const e = scrubEvent(event());
     expect(e.message).toBe("Login failed for [email]");
     expect(e.exception?.values?.[0].value).toBe("Couldn't email [email]");
