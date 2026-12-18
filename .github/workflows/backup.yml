@@ -1,0 +1,115 @@
+name: Nightly backup
+
+# Every night: dumps the live database and copies the evidence files kept in
+# Supabase Storage, proves the dump restores (into a throwaway Postgres in
+# this job, never the live one), encrypts everything to the backup public
+# key and keeps it as a workflow artifact for 30 days. A failed run emails
+# whoever last changed the schedule line below (GitHub's rule), and anyone
+# watching the repo's Actions. Setup and restore: docs/BACKUPS.md.
+#
+# Secrets, in the "backup" environment (Settings → Environments → backup,
+# deployment branches: main only) or as repository secrets:
+#   BACKUP_DATABASE_URL        the live database, session pooler (port 5432)
+#   BACKUP_GPG_PUBLIC_KEY      the backup PUBLIC key (armored); the private
+#                              key never goes to GitHub
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   only if evidence files are in
+#                              Supabase Storage
+# Variable (optional): SUPABASE_STORAGE_BUCKET, default "evidence".
+
+on:
+  schedule:
+    - cron: "0 21 * * *" # 21:00 UTC = 03:00 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Secrets are only handed to runs of main, so a branch can't read them.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: backup
+    timeout-minutes: 30
+    services:
+      restore:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_GPG_PUBLIC_KEY: ${{ secrets.BACKUP_GPG_PUBLIC_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+      RESTORE_DATABASE_URL: postgresql://postgres:restore-test@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets are set
+        run: |
+          missing=
+          [ -n "$BACKUP_DATABASE_URL" ] || missing="$missing BACKUP_DATABASE_URL"
+          [ -n "$BACKUP_GPG_PUBLIC_KEY" ] || missing="$missing BACKUP_GPG_PUBLIC_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing. See docs/BACKUPS.md."
+            exit 1
+          fi
+
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+
+      - name: Name today's backup
+        id: name
+        run: echo "name=portal-backup-$(date -u +%Y-%m-%d)-run${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Dump the database
+        run: scripts/backup/dump.sh "$RUNNER_TEMP/backup"
+
+      - name: Copy evidence files from Supabase Storage
+        run: scripts/backup/fetch-storage.sh "$RUNNER_TEMP/backup"
+
+      - name: Restore into a throwaway database and check every row
+        run: scripts/backup/restore-check.sh "$RUNNER_TEMP/backup"
+
+      - name: Encrypt
+        run: |
+          mkdir -p "$RUNNER_TEMP/upload"
+          scripts/backup/encrypt.sh "$RUNNER_TEMP/backup" "$RUNNER_TEMP/upload/${{ steps.name.outputs.name }}.tar.gpg"
+          # Counts only, no data: kept for the run summary.
+          grep -E '^(tables|storage_files|restored_rows|latest_migration)=' "$RUNNER_TEMP/backup/manifest.txt" > "$RUNNER_TEMP/summary.txt"
+          rm -rf "$RUNNER_TEMP/backup"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: ${{ runner.temp }}/upload/${{ steps.name.outputs.name }}.tar.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          f="$RUNNER_TEMP/upload/${{ steps.name.outputs.name }}.tar.gpg"
+          {
+            echo "### Backup ${{ steps.name.outputs.name }}"
+            echo "Restore check passed. Encrypted file: $(wc -c < "$f" | tr -d ' ') bytes, sha256 \`$(sha256sum "$f" | cut -d' ' -f1)\`."
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/summary.txt"
+            echo
+            echo "Kept 30 days. To restore, see docs/BACKUPS.md."
+          } >> "$GITHUB_STEP_SUMMARY"
