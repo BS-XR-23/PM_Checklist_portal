@@ -82,7 +82,7 @@ Small changes that remove real risk. No new features. Phase 1 needs P0.1.
 - [x] **P0.3** Replace `xlsx` 0.18.5, which has known prototype-pollution and ReDoS flaws and parses user uploads. Prefer SheetJS 0.20.x from its own CDN tarball (same API, 9 files touched) over a rewrite to exceljs. Run the import/export tests. **S**
   Done in #29. Installs now need access to `cdn.sheetjs.com`, and `npm audit` no longer reports on this package.
 - [ ] **P0.4** Prisma connection limits: `connection_limit` / `pool_timeout` on `DATABASE_URL`. Fix the dev-restart leak behind EMAXCONNSESSION. **S**
-  - [ ] Dev leak: a force-killed `npm` or `next dev` left the server running with its connections. Fixed on branch `fix/dev-server-leftovers`; tick when its pull request is merged.
+  - [x] Dev leak (#34): a force-killed `npm` or `next dev` left the server running with its connections. In development the server now stops within 2 seconds of losing its launcher. Not in production builds.
   - [ ] Connection limit for the live server. Each copy of the app uses one pool, so the total is `connection_limit` × copies. Needs the Supabase pool size and the copy count from `pm2 list`.
 - [ ] **P0.5** Monitoring: `/api/health` (app plus DB ping, no auth, no data), error tracking (Sentry free tier or self-hosted GlitchTip), and an uptime check that alerts the team. **S**
   - [x] `/api/health` (#31): also fails when the database is missing a migration of the running build.
