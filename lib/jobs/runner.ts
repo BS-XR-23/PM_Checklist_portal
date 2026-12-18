@@ -8,6 +8,7 @@ import { runOverdueAlerts } from "@/lib/jobs/overdue-alerts";
 import { runAutoFlags } from "@/lib/jobs/auto-flags";
 import { runChecklistRules } from "@/lib/checklist-rules";
 import { runWeeklyStatusReports } from "@/lib/status-report-service";
+import { runHealthSnapshots } from "@/lib/health-snapshot";
 import { runJiraSyncs } from "@/lib/integrations/jira-sync";
 import { runMeetingSyncs } from "@/lib/integrations/outlook-meetings";
 import { pruneSyncLogs } from "@/lib/integrations/store";
@@ -60,6 +61,14 @@ export const JOBS: JobDefinition[] = [
     // Thursday 17:00 by default: the last working day of the Bangladesh week.
     schedule: { weekly: true, weekday: weekdayFromEnv(process.env.STATUS_REPORT_WEEKDAY, 4), ...parseTime(process.env.STATUS_REPORT_TIME, { hour: 17, minute: 0 }) },
     run: () => runWeeklyStatusReports(),
+  },
+  {
+    name: "health-snapshot",
+    label: "Weekly health snapshot",
+    description: "Saves each active project's health (RAG, SPI, Governance %, Delivery %, open high risks, overdue items) for the week, for health trends.",
+    // Thursday 18:00: end of the Bangladesh working week, after the status reports.
+    schedule: { weekly: true, weekday: 4, hour: 18, minute: 0 },
+    run: () => runHealthSnapshots(new Date(), jobTimeZone()),
   },
   {
     name: "jira-sync",

@@ -140,6 +140,7 @@ model Project {
   notifications   Notification[]
   projectReports  ProjectReport[]
   statusReports   StatusReport[]
+  healthSnapshots HealthSnapshot[]
   retros          Retro[]
   evidenceFiles   EvidenceFile[]
   closure         ProjectClosure?
@@ -1451,4 +1452,38 @@ model AppSetting {
   value       Json
   updatedAt   DateTime @updatedAt
   updatedById String?
+}
+
+/// Same four values as lib/rag.ts (NONE = "No data yet").
+enum HealthRag {
+  RED
+  AMBER
+  GREEN
+  NONE
+}
+
+// One row per active project per week (lib/health-snapshot.ts, weekly job),
+// so health can be shown as a trend. The figures come from the same code as
+// the Portfolio (lib/portfolio-data.ts buildPortfolioRow), never a copy of
+// the formula. Running the job again in the same week replaces that week's row.
+model HealthSnapshot {
+  id                    String    @id @default(cuid())
+  projectId             String
+  project               Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  weekOf                DateTime  @db.Date // the Sunday that starts the week, in APP_TIME_ZONE
+  takenAt               DateTime  @default(now())
+  rag                   HealthRag
+  reasons               String[] // why RED / AMBER, most severe first
+  stage                 String // current PM checklist stage, or "Completed"
+  spi                   Float?
+  effortIndex           Float?
+  governancePct         Float // 0-1, checklist items completed
+  deliveryPct           Float? // 0-1, WBS story points done; null with no WBS points
+  openHighRisks         Int
+  overdueMilestones     Int
+  overdueDependencies   Int
+  overdueChecklistItems Int
+
+  @@unique([projectId, weekOf])
+  @@index([weekOf])
 }

@@ -26,7 +26,7 @@ export const PORTFOLIO_PROJECT_INCLUDE = {
   engagements: { select: { personId: true, endDate: true, createdAt: true, role: { select: { key: true, name: true, order: true } } } },
 } satisfies Prisma.ProjectInclude;
 
-type ProjectWithPortfolioData = Prisma.ProjectGetPayload<{ include: typeof PORTFOLIO_PROJECT_INCLUDE }>;
+export type ProjectWithPortfolioData = Prisma.ProjectGetPayload<{ include: typeof PORTFOLIO_PROJECT_INCLUDE }>;
 
 export type AttentionSeverity = "Critical" | "High" | "Medium" | "Low";
 export type AttentionIssue = { severity: AttentionSeverity; label: string };
@@ -121,10 +121,21 @@ function buildAttentionIssues(input: {
   return issues.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]);
 }
 
-function buildPortfolioRow(
+/**
+ * One project's Portfolio figures. Also the source of the weekly health
+ * snapshot (lib/health-snapshot.ts), so the two can never disagree.
+ */
+export function buildPortfolioRow(
   p: ProjectWithPortfolioData,
   today: Date
-): { row: PortfolioRow; milestoneEvents: MilestoneEvent[]; incompleteCount: number; overdueCount: number } {
+): {
+  row: PortfolioRow;
+  milestoneEvents: MilestoneEvent[];
+  incompleteCount: number;
+  overdueCount: number;
+  overdueMilestones: number;
+  overdueDependencies: number;
+} {
   // Same health definition as Dashboard/Delivery (lib/project-health.ts),
   // fed the project's client-facing milestones (never checklist gates).
   const health = computeProjectHealth({
@@ -224,7 +235,14 @@ function buildPortfolioRow(
     issues,
   };
 
-  return { row, milestoneEvents, incompleteCount: incomplete.length, overdueCount: overdue.length };
+  return {
+    row,
+    milestoneEvents,
+    incompleteCount: incomplete.length,
+    overdueCount: overdue.length,
+    overdueMilestones: health.overdueMilestones,
+    overdueDependencies,
+  };
 }
 
 // `cpi` carries the portfolio-average Effort Index (SpiCpiChart's second
