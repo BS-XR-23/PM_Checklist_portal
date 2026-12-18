@@ -10,6 +10,9 @@ import { PageGuide } from "@/components/ui/page-guide";
 import { RAG_COLORS } from "@/lib/rag";
 import { GenerateReportForm, DeleteReportButton } from "./reports-client";
 import { ClosingPanel } from "./closing-panel";
+import { FollowOnLeads } from "./follow-on-leads";
+import { canViewPresales } from "@/lib/presales-pipeline";
+import { canStartLeadFrom } from "@/lib/presales-lead-source-server";
 import { closingGaps } from "@/lib/closing-report";
 import { buildClosingReportData } from "@/lib/closing-report-service";
 import { CpiReportButton, DeleteProjectReportButton, SprintReportForm, UatReportForm, type SprintOption } from "./project-reports-client";
@@ -48,6 +51,17 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     prisma.sprint.findMany({ where: { projectId }, orderBy: [{ startDate: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, startedAt: true, closedAt: true } }),
     prisma.release.findMany({ where: { projectId }, orderBy: [{ releaseDate: "desc" }, { createdAt: "desc" }], select: { id: true, version: true, name: true } }),
     prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true, client: true } }),
+  ]);
+  // Presales leads from this project or its CRs (roadmap P2.5). Everyone who sees Reports may see presales; checked anyway.
+  const [followOnLeads, canStartLead] = await Promise.all([
+    canViewPresales(user.role)
+      ? prisma.presalesProject.findMany({
+          where: { sourceProjectId: projectId, deletedAt: null },
+          orderBy: { createdAt: "asc" },
+          select: { id: true, name: true, stage: true, outcome: true, sourceChangeRequest: { select: { crCode: true } } },
+        })
+      : Promise.resolve([]),
+    canStartLeadFrom(user, projectId),
   ]);
   // Who the AI-drafted client emails are from and to (only for those who see the drafts).
   const emailCtx = aiDraft || aiUatDraft ? { projectName: project.name, client: project.client, sender: user.name } : null;
@@ -186,18 +200,25 @@ export default async function ReportsPage({ params }: { params: { projectId: str
             />
           ),
           closing: (
-            <ClosingPanel
-              projectId={projectId}
-              canWrite={canGenerate}
-              closure={{
-                summary: closure?.summary ?? "",
-                lessonsLearned: closure?.lessonsLearned ?? "",
-                satisfaction: closure?.satisfaction ?? "",
-                certificateLink: closure?.certificateLink ?? "",
-              }}
-              reports={closingReports.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy, sentAt: r.sentAt?.toISOString() ?? null, sentBy: r.sentBy }))}
-              gaps={closingData ? closingGaps(closingData) : []}
-            />
+            <div className="space-y-4">
+              <ClosingPanel
+                projectId={projectId}
+                canWrite={canGenerate}
+                closure={{
+                  summary: closure?.summary ?? "",
+                  lessonsLearned: closure?.lessonsLearned ?? "",
+                  satisfaction: closure?.satisfaction ?? "",
+                  certificateLink: closure?.certificateLink ?? "",
+                }}
+                reports={closingReports.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy, sentAt: r.sentAt?.toISOString() ?? null, sentBy: r.sentBy }))}
+                gaps={closingData ? closingGaps(closingData) : []}
+              />
+              <FollowOnLeads
+                projectId={projectId}
+                canStartLead={canStartLead}
+                leads={followOnLeads.map((d) => ({ id: d.id, name: d.name, stage: d.stage, outcome: d.outcome, crCode: d.sourceChangeRequest?.crCode ?? null }))}
+              />
+            </div>
           ),
         }}
       />

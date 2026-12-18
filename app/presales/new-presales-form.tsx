@@ -10,6 +10,8 @@ import { formatPct } from "@/lib/format";
 import { createPresalesProject } from "./actions";
 import type { PresalesStage } from "@prisma/client";
 import { ClientPicker } from "@/components/ui/client-picker";
+import type { LeadPrefill } from "@/lib/presales-lead-source";
+import type { LeadSource } from "@/lib/presales-lead-source-server";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -19,27 +21,54 @@ const labelClass = "block text-xs font-medium text-slate-600 mb-1";
  * folded under "More details", since it's usually only known later and can
  * be filled in on the deal page.
  */
-export function NewPresalesForm({ people, clientNames }: { people: { id: string; name: string }[]; clientNames: string[] }) {
+export function NewPresalesForm({
+  people,
+  clientNames,
+  prefill,
+  source,
+}: {
+  people: { id: string; name: string }[];
+  clientNames: string[];
+  /** Starting values when the lead comes from a change request or a closed project (roadmap P2.5). */
+  prefill?: LeadPrefill;
+  source?: LeadSource;
+}) {
   const [pending, startTransition] = useTransition();
   const [stage, setStage] = useState<PresalesStage>("QUALIFYING");
   const router = useRouter();
 
   return (
     <form action={(formData) => startTransition(() => createPresalesProject(formData))} className="max-w-3xl space-y-5">
+      {source && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          {source.crCode ? (
+            <>
+              Starting from <strong>{source.crCode}</strong> &ldquo;{source.crTitle}&rdquo; on <strong>{source.projectName}</strong>.
+            </>
+          ) : (
+            <>
+              A follow-on from <strong>{source.projectName}</strong>.
+            </>
+          )}{" "}
+          The client, practice area, owner{source.crCode ? ", value" : ""} and context are filled in from it: check them before creating. The deal links back to it.
+          <input type="hidden" name="sourceProjectId" value={source.projectId} />
+          {source.changeRequestId && <input type="hidden" name="sourceChangeRequestId" value={source.changeRequestId} />}
+        </div>
+      )}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div>
           <label className={labelClass}>Opportunity name *</label>
-          <input name="name" required autoFocus className={clsx(inputClass, "text-base")} placeholder="e.g. Glenrich International School — VR campus tour" />
+          <input name="name" required autoFocus defaultValue={prefill?.name} className={clsx(inputClass, "text-base")} placeholder="e.g. Glenrich International School — VR campus tour" />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass}>Client</label>
-            <ClientPicker names={clientNames} className={inputClass} placeholder="Client company" />
+            <ClientPicker names={clientNames} defaultValue={prefill?.client} className={inputClass} placeholder="Client company" />
           </div>
           <div>
             <label className={labelClass}>Deal owner</label>
-            <select name="dealOwnerPersonId" defaultValue="" className={inputClass}>
+            <select name="dealOwnerPersonId" defaultValue={prefill?.dealOwnerPersonId ?? ""} className={inputClass}>
               <option value="">—</option>
               {people.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -51,7 +80,7 @@ export function NewPresalesForm({ people, clientNames }: { people: { id: string;
           <div>
             <label className={labelClass}>Estimated value</label>
             <div className="flex gap-1.5">
-              <input name="estimatedValue" type="number" step="0.01" min="0" className={inputClass} placeholder="0" />
+              <input name="estimatedValue" type="number" step="0.01" min="0" defaultValue={prefill?.estimatedValue ?? undefined} className={inputClass} placeholder="0" />
               <select name="estimatedValueCurrency" defaultValue="USD" className="rounded-md border border-slate-300 px-2 py-2 text-sm">
                 <option value="USD">USD</option>
                 <option value="BDT">BDT</option>
@@ -90,7 +119,7 @@ export function NewPresalesForm({ people, clientNames }: { people: { id: string;
         </fieldset>
       </section>
 
-      <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <details open={Boolean(prefill)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-sm font-semibold text-slate-700 sm:px-6">
           <span>
             More details <span className="font-normal text-slate-400">— optional, can be filled in later</span>
@@ -112,7 +141,7 @@ export function NewPresalesForm({ people, clientNames }: { people: { id: string;
             </div>
             <div>
               <label className={labelClass}>Source</label>
-              <select name="source" defaultValue="" className={inputClass}>
+              <select name="source" defaultValue={prefill?.source ?? ""} className={inputClass}>
                 <option value="">—</option>
                 {SOURCE_ORDER.map((s) => (
                   <option key={s} value={s}>
@@ -146,15 +175,15 @@ export function NewPresalesForm({ people, clientNames }: { people: { id: string;
             </div>
             <div>
               <label className={labelClass}>Practice area</label>
-              <input name="practiceArea" className={inputClass} placeholder="e.g. XR, InsurTech" />
+              <input name="practiceArea" defaultValue={prefill?.practiceArea} className={inputClass} placeholder="e.g. XR, InsurTech" />
             </div>
             <div>
               <label className={labelClass}>Industry</label>
-              <input name="industry" className={inputClass} placeholder="e.g. Education, Healthcare" />
+              <input name="industry" defaultValue={prefill?.industry} className={inputClass} placeholder="e.g. Education, Healthcare" />
             </div>
             <div>
               <label className={labelClass}>Technology</label>
-              <input name="technology" className={inputClass} placeholder="e.g. AI/RAG, Mobile" />
+              <input name="technology" defaultValue={prefill?.technology} className={inputClass} placeholder="e.g. AI/RAG, Mobile" />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -167,7 +196,7 @@ export function NewPresalesForm({ people, clientNames }: { people: { id: string;
           </div>
           <div>
             <label className={labelClass}>Description</label>
-            <textarea name="description" rows={3} className={inputClass} placeholder="What is this opportunity, and why might it happen?" />
+            <textarea name="description" rows={prefill?.description ? 5 : 3} defaultValue={prefill?.description} className={inputClass} placeholder="What is this opportunity, and why might it happen?" />
           </div>
         </div>
       </details>

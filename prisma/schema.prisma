@@ -133,7 +133,9 @@ model Project {
   engagements     ProjectEngagement[]
   decisions       DecisionLogItem[]
   actionItems     ActionItem[]
-  wonFromPresales PresalesProject?
+  wonFromPresales PresalesProject?     @relation("PresalesWonProject")
+  // Presales leads started from this project: a follow-on after it closed, or one of its change requests (roadmap P2.5).
+  presalesLeads   PresalesProject[]    @relation("PresalesSourceProject")
   wbsTasks        WbsTask[]
   sprints         Sprint[]
   dependencies    DependencyItem[]
@@ -431,6 +433,9 @@ model ChangeRequest {
   documentLink    String?
   // How this CR moves the timeline, as communicated to the client.
   timelineImpact  String?
+
+  // Presales leads started from this CR (roadmap P2.5).
+  presalesLeads PresalesProject[]
 
   @@unique([projectId, crCode])
 }
@@ -880,7 +885,14 @@ model PresalesProject {
   onHold                 Boolean                   @default(false)
   holdReason             String?
   wonProjectId           String?                   @unique
-  wonProject             Project?                  @relation(fields: [wonProjectId], references: [id], onDelete: SetNull)
+  wonProject             Project?                  @relation("PresalesWonProject", fields: [wonProjectId], references: [id], onDelete: SetNull)
+  // Where the lead came from (roadmap P2.5): the project, and the change
+  // request when it started from one. Kept when the source goes away
+  // (SetNull), so the deal survives a deleted CR or project.
+  sourceProjectId        String?
+  sourceProject          Project?                  @relation("PresalesSourceProject", fields: [sourceProjectId], references: [id], onDelete: SetNull)
+  sourceChangeRequestId  String?
+  sourceChangeRequest    ChangeRequest?            @relation(fields: [sourceChangeRequestId], references: [id], onDelete: SetNull)
   createdById            String
   createdBy              User                      @relation(fields: [createdById], references: [id])
   deletedAt              DateTime?
@@ -895,6 +907,8 @@ model PresalesProject {
   @@index([outcome])
   @@index([stage])
   @@index([clientId])
+  @@index([sourceProjectId])
+  @@index([sourceChangeRequestId])
 }
 
 /// A client company (roadmap P1.1). Projects and presales deals point at it;

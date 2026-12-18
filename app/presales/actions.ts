@@ -13,6 +13,7 @@ import { stateChange, type DealState } from "@/lib/presales-history";
 import { guessProjectType, type KeyPeople } from "@/lib/schedule";
 import { normalizeLink } from "@/lib/checklist";
 import { escapeHtml } from "@/lib/email-templates";
+import { loadLeadSource } from "@/lib/presales-lead-source-server";
 import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 
 // Presales isn't a module of a project — it's its own entity — so
@@ -71,6 +72,21 @@ export async function createPresalesProject(formData: FormData) {
   const leadTypeRaw = String(formData.get("leadType") ?? "");
   const leadType = leadTypeRaw ? (leadTypeRaw as PresalesLeadType) : null;
 
+  // A lead started from a change request or a project (roadmap P2.5): the
+  // source is checked again here, so a crafted form can't link a deal to a
+  // CR or project this user doesn't run.
+  const sourceChangeRequestId = String(formData.get("sourceChangeRequestId") ?? "").trim() || null;
+  const sourceProjectIdRaw = String(formData.get("sourceProjectId") ?? "").trim() || null;
+  let leadOrigin: { projectId: string; changeRequestId: string | null; label: string } | null = null;
+  if (sourceChangeRequestId || sourceProjectIdRaw) {
+    const loaded = await loadLeadSource(user, sourceChangeRequestId ? { changeRequestId: sourceChangeRequestId } : { projectId: sourceProjectIdRaw });
+    // Created twice (a double click, two tabs): open the deal that exists.
+    if (!loaded.ok && loaded.reason === "exists") redirect(`/presales/${loaded.dealId}`);
+    if (!loaded.ok) throw new Error("You can't start a presales lead from that change request or project.");
+    const s = loaded.source;
+    leadOrigin = { projectId: s.projectId, changeRequestId: s.changeRequestId, label: s.crCode ? `${s.crCode} on ${s.projectName}` : `project ${s.projectName}` };
+  }
+
   const created = await prisma.$transaction(async (tx) => {
     const link = await linkClient(tx, client);
     const deal = await tx.presalesProject.create({
@@ -96,6 +112,8 @@ export async function createPresalesProject(formData: FormData) {
         salesContact,
         estimatedBy,
         leadType,
+        sourceProjectId: leadOrigin?.projectId ?? null,
+        sourceChangeRequestId: leadOrigin?.changeRequestId ?? null,
       },
     });
     await recordStateChange(tx, deal.id, null, deal, user.id);
@@ -117,10 +135,14 @@ export async function createPresalesProject(formData: FormData) {
     action: "create",
     entityType: "PresalesProject",
     entityId: created.id,
-    summary: `Created presales opportunity "${created.name}"`,
+    summary: `Created presales opportunity "${created.name}"${leadOrigin ? ` from ${leadOrigin.label}` : ""}`,
   });
 
   revalidatePresales();
+  if (leadOrigin) {
+    revalidatePath(`/projects/${leadOrigin.projectId}/change-requests`);
+    revalidatePath(`/projects/${leadOrigin.projectId}/reports`);
+  }
   redirect(`/presales/${created.id}`);
 }
 

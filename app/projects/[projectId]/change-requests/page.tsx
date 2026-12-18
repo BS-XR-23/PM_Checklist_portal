@@ -8,6 +8,12 @@ import { IconTarget, IconClock, IconCheckCircle, IconDollar, IconAlertCircle } f
 import { formatMoney } from "@/lib/format";
 import { summarizeCrs, crWarnings } from "@/lib/risks";
 import { CrList } from "./cr-list";
+import { PRESALES_STAGE_COLORS } from "@/lib/colors";
+import { canViewPresales } from "@/lib/presales-pipeline";
+import { canStartLeadFrom } from "@/lib/presales-lead-source-server";
+import type { PresalesOutcome, PresalesStage } from "@prisma/client";
+
+const dealState = (d: { outcome: PresalesOutcome; stage: PresalesStage }) => (d.outcome === "OPEN" ? PRESALES_STAGE_COLORS[d.stage].label : d.outcome === "WON" ? "Won" : "Lost");
 
 export default async function CrLogPage({ params }: { params: { projectId: string } }) {
   const [access, riskAccess, deliveryAccess, user] = await Promise.all([
@@ -26,14 +32,22 @@ export default async function CrLogPage({ params }: { params: { projectId: strin
     { href: "/change-requests", label: "CR Log" },
   ];
 
+  // Presales leads from each CR (roadmap P2.5): only for roles that may see presales, never Clients or Guests.
+  const showLeads = canViewPresales(user.role);
+  const canStartLead = await canStartLeadFrom(user, params.projectId);
   const [crs, project] = await Promise.all([
-    prisma.changeRequest.findMany({ where: { projectId: params.projectId }, orderBy: { crCode: "asc" } }),
+    prisma.changeRequest.findMany({
+      where: { projectId: params.projectId },
+      orderBy: { crCode: "asc" },
+      include: { presalesLeads: { where: { deletedAt: null }, take: showLeads ? undefined : 0, orderBy: { createdAt: "asc" }, select: { id: true, name: true, stage: true, outcome: true } } },
+    }),
     prisma.project.findUnique({ where: { id: params.projectId }, select: { contractValue: true } }),
   ]);
 
   const s = summarizeCrs(crs);
   const needFixing = crs.filter((cr) => crWarnings(cr, financialsHidden).length > 0).length;
-  const rows = financialsHidden ? crs.map((cr) => ({ ...cr, rate: null, notes: null, documentLink: null })) : crs;
+  const withLeads = crs.map(({ presalesLeads, ...cr }) => ({ ...cr, leads: showLeads ? presalesLeads.map((d) => ({ id: d.id, name: d.name, state: dealState(d) })) : undefined }));
+  const rows = financialsHidden ? withLeads.map((cr) => ({ ...cr, rate: null, notes: null, documentLink: null })) : withLeads;
 
   return (
     <div className="space-y-4">
@@ -99,7 +113,7 @@ export default async function CrLogPage({ params }: { params: { projectId: strin
         />
       </div>
 
-      <CrList projectId={params.projectId} rows={rows} canWrite={canWrite} financialsHidden={financialsHidden} aiImpact={aiImpact} />
+      <CrList projectId={params.projectId} rows={rows} canWrite={canWrite} financialsHidden={financialsHidden} aiImpact={aiImpact} canStartLead={canStartLead} />
     </div>
   );
 }
