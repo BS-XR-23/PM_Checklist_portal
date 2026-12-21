@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineSelect, InlineDate, InlineNumber } from "@/components/ui/inline-edit";
@@ -9,6 +9,7 @@ import { crAmount } from "@/lib/calculations";
 import { crWarnings } from "@/lib/risks";
 import { formatMoney, formatDate, toDateInputValue } from "@/lib/format";
 import { safeHref } from "@/lib/checklist";
+import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/components/ui/use-focused-item";
 import { createChangeRequest, updateChangeRequest, deleteChangeRequest } from "./cr-actions";
 import { CrImpactDraft } from "./cr-impact-draft";
 
@@ -75,6 +76,12 @@ export function CrList({
   canStartLead?: boolean;
 }) {
   const [showRejected, setShowRejected] = useState(false);
+  // Opened from a search result: rejected CRs are folded away, so unfold them for one.
+  const focusId = useFocusedItemId();
+  const focusRejected = rows.some((r) => r.id === focusId && r.status === "Rejected");
+  useEffect(() => {
+    if (focusRejected) setShowRejected(true);
+  }, [focusId, focusRejected]);
   const open = rows.filter((r) => r.status !== "Completed" && r.status !== "Rejected");
   const completed = rows.filter((r) => r.status === "Completed");
   const rejected = rows.filter((r) => r.status === "Rejected");
@@ -158,6 +165,7 @@ function CrItem({
   canStartLead: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const { ref, focused } = useFocusedRow<HTMLLIElement>(row.id);
   const [pending, startTransition] = useTransition();
   const save = (data: Parameters<typeof updateChangeRequest>[2]) => updateChangeRequest(row.id, projectId, data);
   const warnings = crWarnings(row, financialsHidden);
@@ -165,7 +173,7 @@ function CrItem({
   const documentHref = safeHref(row.documentLink);
 
   return (
-    <li className={clsx("px-4 py-3.5", pending && "opacity-60", row.status === "Rejected" && !editing && "opacity-75")}>
+    <li ref={ref} className={clsx("px-4 py-3.5", focused && FOCUSED_ITEM_CLASS, pending && "opacity-60", row.status === "Rejected" && !editing && "opacity-75")}>
       <div className="flex items-start gap-3">
         <span className="mt-0.5 shrink-0 rounded-md bg-slate-100 px-1.5 py-1 font-mono text-[11px] font-semibold text-slate-600">{row.crCode}</span>
         <div className="min-w-0 flex-1">

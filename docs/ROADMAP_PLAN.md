@@ -44,7 +44,7 @@ contract. Each one needs a short agreement before coding.
 | A5 | **Files leave Postgres** (P1.5) | `StatusReport.docx` and `ClosingReport.docx` are required `Bytes` columns, and `EvidenceFile.bytes` is the fallback. pg_dump no longer contains the files. | Make the columns nullable and add `storageKey`. A one-off job moves existing rows. Download routes read from either place. **Backups must now include the storage bucket** (P0.6). |
 | A6 | **Jobs leave the web process** (P1.6) | `instrumentation.ts` starts the ticker inside Next.js, so `pm2 restart` stops jobs mid-run. | A separate `worker` entry (pm2 app / compose service) calls the same `lib/jobs/runner.ts`. `JobRun` claims already prevent double runs, so both can run during the switch-over. Then set `JOBS_ENABLED=false` on the web app. |
 | A7 | **Health is stored, not only computed** (P1.4) | README rule: health has *one* definition (`lib/project-health.ts`). | The snapshot job must call the same functions as the dashboard and portfolio. Never copy the formula. |
-| A8 | **Search crosses modules** (P5.1) | A single search box could leak risks or CRs to clients and guests. | Every result type is filtered through `lib/rbac.ts` module access. Needs `pg_trgm` (or `tsvector`) enabled on Supabase, which is a migration with an extension. |
+| A8 | **Search crosses modules** (P5.1) | A single search box could leak risks or CRs to clients and guests. | Every result type is filtered through `lib/rbac.ts` module access. Measured with P5.1: plain `ILIKE` is fast enough, so no `pg_trgm` extension or migration. |
 | A9 | **Teams messages need a different route** (P4.4) | Graph app-only permissions (used by `ms-workspace.ts`) **cannot post** channel messages. Classic O365 incoming-webhook connectors are being retired. | Use a Teams **Workflows** webhook URL per channel, stored encrypted like the Jira token (`lib/integrations/secrets.ts`), and add it as another delivery channel in `lib/notify.ts`. A Teams bot is the heavier alternative. |
 | A10 | **Next.js 15 / Prisma 6** (P6.x) | Next 15: `params`, `cookies()` and `headers()` become async (~45 pages) and React 19 is required (check tiptap, recharts, next-auth v4). Prisma 6: `Bytes` becomes `Uint8Array` instead of `Buffer`. | Do it last, on its own branch. Do Prisma 6 **after** P1.5 so fewer `Bytes` paths remain. |
 
@@ -184,7 +184,7 @@ can start early too, but each has a part that waits:
 
 - [ ] **P5.1** Global search plus a Ctrl+K quick jump across projects, deals, clients, people, risks, CRs and tasks. See **A8**. **L**
   - [ ] Ctrl+K search over projects, deals, clients and people, by role. Plain `ILIKE`: names are few enough not to need `pg_trgm`.
-  - [ ] Risks, CRs and tasks, filtered by each project's module access.
+  - [ ] Risks, CRs and tasks, filtered by each project's module access. `ILIKE` again: about 20 ms with 20,000 tasks and 5,000 risks, so no `pg_trgm`.
 - [ ] **P5.2** My Work as a daily home page: today / this week / waiting on me / waiting on others, plus pending approvals and sign-offs. **M**
 - [ ] **P5.3** Saved filters and views on large tables (tasks, risks, presales, people), per user. **M**
 - [ ] **P5.4** Guided first-week wizard for a new project: setup → team → milestones → PM Plan, with a progress bar. **M**

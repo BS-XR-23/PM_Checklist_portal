@@ -136,15 +136,23 @@ No paid service is involved; everything runs in the app and its database.
   bell, also emailed to people who keep alert emails on. A risk or issue that
   becomes an open high alerts the project's PMs and its owner at once.
 - **Global search** (Ctrl+K / ⌘K, `components/layout/global-search.tsx`,
-  `/api/search`): projects, deals, clients and people, by name and a few related
-  fields.
+  `/api/search`): projects, deals, clients, people, risks, change requests and
+  tasks, by name and a few related fields.
   - `searchableTypes` in `lib/search-core.ts` decides which types a role can
     search, with the same checks as the pages they open; other types aren't
     queried. A new type needs its check there and a loader in `lib/search.ts`;
   - PMs, Team members, Clients and Guests only find projects they can open:
     `memberProjectWhere` in `lib/project-visibility.ts`, shared with the Projects
     list. Keep it in step with `getMembership` in `lib/rbac.ts`;
-  - it uses `ILIKE`, with no index or Postgres extension. Escape words with
+  - risks, change requests and tasks come only from projects where the person can
+    open that module (`computeModuleAccess`). Search only text that every access
+    level can see: never notes, CR rates or document links, which Read Limited
+    hides;
+  - their links carry `?item=<id>`: the list page unfolds, unfilters and turns to
+    that row, and highlights it (`components/ui/use-focused-item.ts`);
+  - it uses `ILIKE`, with no index or Postgres extension: about 20 ms with 20,000
+    tasks and 5,000 risks. Match project names in memory, not with a join per
+    word, which was several times slower. Escape words with
     `escapeLike`: Prisma's `contains` treats `%` and `_` as wildcards.
 - **Settings** (`/settings`): each person turns the digest and alert emails on
   or off and creates a private **calendar link** (`/api/calendar/<token>.ics`)

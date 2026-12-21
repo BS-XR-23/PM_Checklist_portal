@@ -11,6 +11,7 @@ import { STATUS_COLORS } from "@/lib/colors";
 import { avatarColorFromString } from "@/lib/colors";
 import { initials, compareWbsNumbers } from "@/lib/format";
 import { computeDuplicateRefs, DuplicateBadge } from "./duplicate-badge";
+import { FOCUSED_ITEM_CLASS, useFocusedItemId } from "@/components/ui/use-focused-item";
 import { createWbsTask, updateWbsTask, deleteWbsTask, assignTaskToSprint } from "./delivery-actions";
 
 export type WbsTaskData = {
@@ -367,6 +368,22 @@ export function WbsTasksTable({
     setPendingFocusId(null);
   }, [sortedTasks, pendingFocusId, pageSize]);
 
+  // Opened from a search result (?item=): clear the filters and go to the
+  // task's page, then scroll to it. Only the table that holds the task reacts.
+  const focusId = useFocusedItemId();
+  const holdsFocus = focusId !== null && tasks.some((t) => t.id === focusId);
+  useEffect(() => {
+    if (!holdsFocus) return;
+    setSearch("");
+    setSprintFilter("all");
+    setAssigneeFilter("all");
+    setPendingFocusId(focusId);
+  }, [focusId, holdsFocus]);
+  const focusOnPage = holdsFocus && pageTasks.some((t) => t.id === focusId);
+  useEffect(() => {
+    if (focusOnPage) document.getElementById(`task-${focusId}`)?.scrollIntoView({ block: "center" });
+  }, [focusId, focusOnPage]);
+
   if (tasks.length === 0 && !(canWrite && showAddRow)) {
     return <p className="text-sm text-slate-400 p-4">{emptyMessage}</p>;
   }
@@ -583,7 +600,7 @@ export function WbsTasksTable({
               const status = STATUS_COLORS[taskStatusKey(t)];
               const assigneeRoster = roster.find((p) => p.personId === t.personId);
               return (
-              <tr key={t.id} className="border-b border-slate-100 last:border-0">
+              <tr key={t.id} id={`task-${t.id}`} className={clsx("border-b border-slate-100 last:border-0", t.id === focusId && FOCUSED_ITEM_CLASS)}>
                 {canWrite && (
                   <td className="px-4 py-2">
                     <input

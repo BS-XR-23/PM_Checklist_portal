@@ -6,13 +6,16 @@ import Link from "next/link";
 import clsx from "clsx";
 import type { Role } from "@prisma/client";
 import { SEARCH_TYPE_LABELS, cleanQuery, queryWords, searchPlaceholder, type SearchHit, type SearchResponse, type SearchType } from "@/lib/search-core";
-import { IconBuilding, IconGrid, IconIdCard, IconSearch, IconTarget } from "./icons";
+import { IconAlertTriangle, IconBuilding, IconClipboardList, IconGrid, IconIdCard, IconRefresh, IconSearch, IconTarget } from "./icons";
 
 const TYPE_ICON: Record<SearchType, (props: React.SVGProps<SVGSVGElement>) => React.ReactElement> = {
   project: IconGrid,
   deal: IconTarget,
   client: IconBuilding,
   person: IconIdCard,
+  risk: IconAlertTriangle,
+  cr: IconRefresh,
+  task: IconClipboardList,
 };
 
 const DEBOUNCE_MS = 180;
@@ -189,7 +192,8 @@ export function GlobalSearch({ role, onClose }: { role: Role; onClose: () => voi
                     </Link>
                   );
                 })}
-                {g.more > 0 && <p className="px-2 pt-1 text-xs text-slate-500">{g.more} more. Type more to narrow it down.</p>}
+                {g.more > 0 && <p className="px-2 pt-1 text-xs text-slate-500">{g.more}
+                    {g.moreAtLeast ? "+" : ""} more. Type more to narrow it down.</p>}
               </div>
             );
           })}
