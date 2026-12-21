@@ -9,4 +9,6 @@ const pool = poolSettings(process.env.DATABASE_URL);
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient(pool ? { datasourceUrl: pool.url } : undefined);
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+// In production too: Next.js 16 loads this file once for pages and again for API
+// routes, and without this each copy would open its own pool.
+globalForPrisma.prisma = prisma;
