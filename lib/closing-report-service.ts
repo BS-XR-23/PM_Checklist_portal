@@ -146,7 +146,7 @@ function closingItem(projectId: string, qmsRef: string) {
 export async function generateClosingReport(projectId: string, actor: CurrentUser): Promise<{ id: string }> {
   const data = await buildClosingReportData(projectId);
   const row = await prisma.closingReport.create({
-    data: { projectId, data: data as unknown as Prisma.InputJsonValue, docx: buildClosingReportDocx(data), createdBy: actor.name },
+    data: { projectId, data: data as unknown as Prisma.InputJsonValue, docx: new Uint8Array(buildClosingReportDocx(data)), createdBy: actor.name },
     select: { id: true },
   });
   await moveNewFileToStorage("closing-report", row.id);
