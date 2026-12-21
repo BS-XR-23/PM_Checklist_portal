@@ -6,6 +6,7 @@ import { PageGuide } from "@/components/ui/page-guide";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconAlertTriangle, IconAlertCircle, IconCheckCircle, IconTarget, IconShield } from "@/components/layout/icons";
 import { summarizeRisks, sortRisks } from "@/lib/risks";
+import { loadSavedViews } from "@/lib/saved-views";
 import { RiskList } from "./risk-list";
 
 export default async function RiskRegisterPage({ params }: { params: { projectId: string } }) {
@@ -25,13 +26,14 @@ export default async function RiskRegisterPage({ params }: { params: { projectId
     ...(crAccess !== "NONE" ? [{ href: "/change-requests", label: "CR Log" }] : []),
   ];
 
-  const [rawRisks, people] = await Promise.all([
+  const [rawRisks, people, views] = await Promise.all([
     prisma.riskItem.findMany({
       where: { projectId: params.projectId },
       orderBy: { order: "asc" },
       include: { ownerPerson: { select: { id: true, name: true } } },
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    loadSavedViews(user.id, "risks", params.projectId),
   ]);
   const risks = sortRisks(
     rawRisks.map(({ ownerPerson, escalatedAt, escalatedBy, escalationNote, ...r }) => ({
@@ -92,7 +94,7 @@ export default async function RiskRegisterPage({ params }: { params: { projectId
         <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-slate-100 text-slate-500" label="Closed" value={String(s.closed)} subtitle="mitigated, closed, not pursued" />
       </div>
 
-      <RiskList projectId={params.projectId} rows={risks} canWrite={canWrite} canEscalate={canEscalate} people={people} />
+      <RiskList projectId={params.projectId} rows={risks} canWrite={canWrite} canEscalate={canEscalate} people={people} views={views} />
     </div>
   );
 }

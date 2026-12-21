@@ -9,6 +9,7 @@ import { PRESALES_STAGE_COLORS, FORECAST_CATEGORY_COLORS, avatarColorFromString 
 import { STAGE_ORDER, STAGE_INFO, LOST_REASON_LABELS, formatByCurrency } from "@/lib/presales-stage";
 import { STAGE_WIN_PROBABILITY, closeCountdownLabel } from "@/lib/presales-pipeline";
 import { IconSearch, IconCalendar, IconGrid, IconClipboardList } from "@/components/layout/icons";
+import type { SavedViewItem } from "@/lib/saved-views-core";
 import { updatePresalesProject } from "./actions";
 import { PresalesFilters, type PresalesCardData } from "./presales-filters";
 
@@ -27,12 +28,15 @@ export function PresalesPipeline({
   canWrite,
   isAdmin,
   people,
+  views,
 }: {
   cards: PresalesCardData[];
   byStage: Record<PresalesStage, { count: number; valueUsd: number }>;
   canWrite: boolean;
   isAdmin: boolean;
   people: { id: string; name: string }[];
+  /** Saved views of the table. */
+  views: SavedViewItem<"presales">[];
 }) {
   const [view, setView] = useState<View>("board");
   useEffect(() => {
@@ -60,7 +64,7 @@ export function PresalesPipeline({
       {view === "board" ? (
         <PresalesBoard cards={cards} byStage={byStage} canWrite={canWrite} />
       ) : (
-        <PresalesFilters cards={cards} canWrite={canWrite} isAdmin={isAdmin} people={people} />
+        <PresalesFilters cards={cards} canWrite={canWrite} isAdmin={isAdmin} people={people} views={views} />
       )}
     </div>
   );

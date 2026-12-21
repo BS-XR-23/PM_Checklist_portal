@@ -402,7 +402,8 @@ list.
 ### Risk Register
 Risks (what could go wrong), issues (what already has) and opportunities
 (what could go better), listed **worst first**: open items by score, closed
-ones folded away. Filter chips by type appear once there's more than one type.
+ones folded away. Search the description, mitigation and category, or filter
+by type, level (High, Medium, Low) and owner. **Views** keeps your filters (§31).
 
 - **Score** = probability × impact, each Low 1 · Medium 2 · High 3 (1–9):
   1–2 Low, 3–4 Medium, **6–9 High**. Opportunities get a blue badge — a high
@@ -525,6 +526,7 @@ The project-wide WBS, defined once: WBS #, title, **story points** (the
 estimate unit), default assignee, sprint. Import from Excel, export to
 Excel, bulk select, duplicate-title warnings. **Done points** = story points
 × % complete. The sum of all story points is the project's **baseline**.
+**Views** above the active tasks keeps your filters and sorting (§31).
 
 **Draft from SRS (AI, experimental):** the project's PM and Super Admin see a
 **Draft from SRS** button here when the server has the AI assistant switched
@@ -1485,6 +1487,16 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
   The **Log** form on ongoing cadence items takes a file the same way. Files
   open from the item's link. Only people who can see that checklist can open
   them, and removing a log removes its file.
+- **Saved views.** **Views** next to the filters on Delivery → Tasks (active
+  tasks), the Risk Register, the Presales table and People saves your filters,
+  sorting and rows per page under a name.
+  - Pick a view to show it, or **Standard view** to go back.
+  - **☆** makes the list open with that view; click **★** to stop.
+  - Change a filter while a view is showing, and Views offers to update it.
+  - Task and risk views work on all your projects. One that picks a sprint or a
+    person is kept on its project only, and can open just that project's list.
+  - Only you see your views. A search result or a risk alert still shows its item,
+    whichever view the list opens with. You can keep 30 per list.
 - **My Work quick actions:**
   - **Complete** (checklist items, with evidence);
   - **Done** (action items, dependencies, presales actions);

@@ -13,6 +13,8 @@ import { PersonPicker } from "@/components/resourcing/person-picker";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { IconSearch, IconCalendar } from "@/components/layout/icons";
 import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions-menu";
+import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
+import { ALL, NONE, PAGE_SIZES, STANDARD_VIEWS, openingView, type PageSize, type SavedViewItem, type ViewStates } from "@/lib/saved-views-core";
 import { updatePresalesProject, deletePresalesProject, restorePresalesProject, permanentlyDeletePresalesProject } from "./actions";
 import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesLostReason } from "@prisma/client";
 
@@ -61,10 +63,7 @@ const OUTCOME_BADGE: Record<PresalesOutcome, { bg: string; text: string; label: 
 // what "Proposal" vs "Negotiation" means.
 const STAGE_LEGEND = STAGE_ORDER.map((s) => `${PRESALES_STAGE_COLORS[s].label}: ${STAGE_INFO[s]}`).join("\n\n");
 
-type Filter = "ALL" | "OPEN" | "WON" | "LOST" | "DELETED";
-type SortKey = "updatedAt" | "value" | "closeDate" | "name";
-const PAGE_SIZES = [10, 25, 50] as const;
-const UNASSIGNED = "__unassigned__";
+type SortKey = ViewStates["presales"]["sort"];
 
 function matchesSearch(p: PresalesCardData, q: string): boolean {
   if (!q) return true;
@@ -92,19 +91,23 @@ export function PresalesFilters({
   canWrite,
   isAdmin,
   people,
+  views,
 }: {
   cards: PresalesCardData[];
   canWrite: boolean;
   isAdmin: boolean;
   people: { id: string; name: string }[];
+  views: SavedViewItem<"presales">[];
 }) {
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [dealOwnerFilter, setDealOwnerFilter] = useState<string>("");
-  const [stageFilter, setStageFilter] = useState<string>("");
-  const [sort, setSort] = useState<SortKey>("updatedAt");
+  // Deleted deals are for the Super Admin: a view from when this person was one shows the rest.
+  const allowed = (v: ViewStates["presales"]) => (v.outcome === "DELETED" && !isAdmin ? { ...v, outcome: "ALL" as const } : v);
+  const [view, setView] = useState(() => allowed(openingView(views)?.state ?? STANDARD_VIEWS.presales));
+  const { search, outcome: filter, owner: dealOwnerFilter, stage: stageFilter, sort, pageSize } = view;
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZES)[number]>(10);
+  const change = (part: Partial<ViewStates["presales"]>) => {
+    setView((v) => ({ ...v, ...part }));
+    setPage(1);
+  };
 
   const nonDeleted = useMemo(() => cards.filter((c) => c.deletedAt === null), [cards]);
   const counts = useMemo(
@@ -134,11 +137,11 @@ export function PresalesFilters({
       .filter((c) => filter === "ALL" || filter === "DELETED" || c.outcome === filter)
       .filter((c) => matchesSearch(c, search))
       .filter((c) => {
-        if (!dealOwnerFilter) return true;
-        if (dealOwnerFilter === UNASSIGNED) return c.dealOwnerPersonId === null;
+        if (dealOwnerFilter === ALL) return true;
+        if (dealOwnerFilter === NONE) return c.dealOwnerPersonId === null;
         return c.dealOwnerPersonId === dealOwnerFilter;
       })
-      .filter((c) => !stageFilter || c.stage === stageFilter);
+      .filter((c) => stageFilter === ALL || c.stage === stageFilter);
     return [...scoped].sort((a, b) => compareRows(a, b, sort));
   }, [cards, filter, search, dealOwnerFilter, stageFilter, sort]);
 
@@ -150,12 +153,12 @@ export function PresalesFilters({
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-100">
         <div className="flex flex-wrap gap-1.5">
-          <FilterPill label="All" count={counts.ALL} active={filter === "ALL"} onClick={() => { setFilter("ALL"); setPage(1); }} />
-          <FilterPill label="Open" count={counts.OPEN} active={filter === "OPEN"} onClick={() => { setFilter("OPEN"); setPage(1); }} />
-          <FilterPill label="Won" count={counts.WON} active={filter === "WON"} onClick={() => { setFilter("WON"); setPage(1); }} />
-          <FilterPill label="Lost" count={counts.LOST} active={filter === "LOST"} onClick={() => { setFilter("LOST"); setPage(1); }} />
+          <FilterPill label="All" count={counts.ALL} active={filter === "ALL"} onClick={() => change({ outcome: "ALL" })} />
+          <FilterPill label="Open" count={counts.OPEN} active={filter === "OPEN"} onClick={() => change({ outcome: "OPEN" })} />
+          <FilterPill label="Won" count={counts.WON} active={filter === "WON"} onClick={() => change({ outcome: "WON" })} />
+          <FilterPill label="Lost" count={counts.LOST} active={filter === "LOST"} onClick={() => change({ outcome: "LOST" })} />
           {isAdmin && (
-            <FilterPill label="Deleted" count={counts.DELETED} active={filter === "DELETED"} onClick={() => { setFilter("DELETED"); setPage(1); }} />
+            <FilterPill label="Deleted" count={counts.DELETED} active={filter === "DELETED"} onClick={() => change({ outcome: "DELETED" })} />
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
@@ -164,30 +167,31 @@ export function PresalesFilters({
             <input
               type="text"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              onChange={(e) => change({ search: e.target.value })}
               placeholder="Search by opportunity, client, or owner…"
               className="w-full sm:w-72 rounded-md border border-slate-300 pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
             />
           </div>
           <select
             value={dealOwnerFilter}
-            onChange={(e) => { setDealOwnerFilter(e.target.value); setPage(1); }}
+            onChange={(e) => change({ owner: e.target.value })}
             className="rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-600"
           >
-            <option value="">All Deal Owners</option>
+            <option value={ALL}>All Deal Owners</option>
+            {dealOwnerFilter !== ALL && dealOwnerFilter !== NONE && !dealOwners.some((o) => o.id === dealOwnerFilter) && <option value={dealOwnerFilter}>Someone with no deals</option>}
             {dealOwners.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
               </option>
             ))}
-            {hasUnassigned && <option value={UNASSIGNED}>No owner</option>}
+            {(hasUnassigned || dealOwnerFilter === NONE) && <option value={NONE}>No owner</option>}
           </select>
           <select
             value={stageFilter}
-            onChange={(e) => { setStageFilter(e.target.value); setPage(1); }}
+            onChange={(e) => change({ stage: e.target.value as ViewStates["presales"]["stage"] })}
             className="rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-600"
           >
-            <option value="">All Stages</option>
+            <option value={ALL}>All Stages</option>
             {STAGE_ORDER.map((s) => (
               <option key={s} value={s}>
                 {PRESALES_STAGE_COLORS[s].label}
@@ -196,7 +200,7 @@ export function PresalesFilters({
           </select>
           <select
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
+            onChange={(e) => change({ sort: e.target.value as SortKey })}
             className="rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-600"
           >
             <option value="updatedAt">Sort by: Last Updated</option>
@@ -204,6 +208,16 @@ export function PresalesFilters({
             <option value="closeDate">Sort by: Close Date</option>
             <option value="name">Sort by: Name</option>
           </select>
+          <SavedViewsMenu
+            list="presales"
+            projectId={null}
+            views={views}
+            state={view}
+            onShow={(v) => {
+              setView(allowed(v));
+              setPage(1);
+            }}
+          />
         </div>
       </div>
 
@@ -277,7 +291,7 @@ export function PresalesFilters({
             </div>
             <select
               value={pageSize}
-              onChange={(e) => { setPageSize(Number(e.target.value) as (typeof PAGE_SIZES)[number]); setPage(1); }}
+              onChange={(e) => change({ pageSize: Number(e.target.value) as PageSize })}
               className="rounded-md border border-slate-200 px-2 py-1 text-xs"
             >
               {PAGE_SIZES.map((n) => (

@@ -29,7 +29,7 @@ async function alertIfBecameHigh(
       type: "HIGH_RISK",
       title: `High ${after.type.toLowerCase()} opened: ${after.description.slice(0, 80)}`,
       body: `Probability ${after.probability}, impact ${after.impact} (score ${riskScore(after.probability, after.impact)}). Open high risks make the project Critical until they're mitigated.`,
-      href: `/projects/${after.projectId}/risks`,
+      href: `/projects/${after.projectId}/risks?item=${after.id}`,
       dedupeKey: `high-risk:${after.id}:${dayKey(new Date())}`,
     });
   } catch (err) {

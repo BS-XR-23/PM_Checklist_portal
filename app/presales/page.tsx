@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconTarget, IconDollar, IconCalendar, IconBadge, IconAlertTriangle } from "@/components/layout/icons";
 import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, canViewPresales, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
+import { loadSavedViews } from "@/lib/saved-views";
 import { PresalesPipeline } from "./presales-pipeline";
 import type { PresalesCardData } from "./presales-filters";
 
@@ -23,7 +24,7 @@ export default async function PresalesPage() {
 
   const canWrite = user.role === "ADMIN" || user.role === "PM";
 
-  const [opportunities, people, usdToBdtRate] = await Promise.all([
+  const [opportunities, people, usdToBdtRate, views] = await Promise.all([
     prisma.presalesProject.findMany({
       orderBy: { createdAt: "desc" },
       include: {
@@ -41,6 +42,7 @@ export default async function PresalesPage() {
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     getUsdToBdtRate(),
+    loadSavedViews(user.id, "presales"),
   ]);
 
   // Flags are computed here, once, against the server's clock — not in the
@@ -143,7 +145,7 @@ export default async function PresalesPage() {
             </p>
           </div>
         ) : (
-          <PresalesPipeline cards={cards} byStage={summary.byStage} canWrite={canWrite} isAdmin={user.role === "ADMIN"} people={people} />
+          <PresalesPipeline cards={cards} byStage={summary.byStage} canWrite={canWrite} isAdmin={user.role === "ADMIN"} people={people} views={views} />
         )}
       </main>
     </AppShell>
