@@ -39,6 +39,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "docxtemplater": "^3.69.2",
+    "marked": "^15.0.12",
     "next": "14.2.35",
     "next-auth": "^4.24.15",
     "nodemailer": "^7.0.13",

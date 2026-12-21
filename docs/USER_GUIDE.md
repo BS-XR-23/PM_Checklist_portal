@@ -5,14 +5,12 @@ explains **every feature**, **who can see and do what**, and **how the
 numbers on screen are calculated** — written so a PM can onboard a new
 teammate without reading code.
 
-_Last updated: 2026-12-08 (zero-cost plan Phases 0-1: alerts, digest, calendar feed, Setup tab, template due rules, presales hand-off, PM Plan auto-fill)._
-
 ---
 
 ## Table of Contents
 
 1. [What this portal is for](#1-what-this-portal-is-for)
-2. [Three concepts to get right](#2-three-concepts-to-get-right)
+2. [Two concepts to get right](#2-two-concepts-to-get-right)
 3. [Roles & Permissions](#3-roles--permissions)
 4. [Getting started](#4-getting-started)
 5. [Projects list](#5-projects-list)
@@ -144,6 +142,10 @@ Decisions, Action Items, Delivery, Dependencies hidden.
     Management; deals and people also for PMs; everyone else finds just their
     own projects. Risks, change requests and tasks follow your access to each
     project's tabs.
+- **Help:** the **?** next to Search opens the part of this guide about the page
+  you're on. It stays open while you work, and closes when you go to another
+  page. **Open the full guide** shows all of it. Clients and guests don't have
+  it.
 - **Change password** from the sidebar (needs your current password; new
   password at least 8 characters).
 - **My Work** badge — your count of overdue/due-soon items (§21). The **bell** at the top is for urgent alerts (§27).
@@ -986,87 +988,120 @@ People and portal accounts are two different lists:
   works on projects and signs in is in both lists, linked. Clients, guests
   and most management only need an account.
 
-- **Portal accounts** — Super Admin edits; Admin and PM view read-only.
-  - Name and email change behind **Edit name & email**; emails must be
-    valid and unique. **Reset password** asks first, then shows a temporary
-    password once.
-  - **Role** asks first and lists what follows: lowering someone's role
-    lowers their project role too (a PM made Guest becomes Guest on every
-    project, with the default Guest access). A project role can never be
-    higher than the person's global role. Making someone a Team member or PM
-    gives them the projects they're on the staffing plan of; making them a
-    Guest or Client ends that.
-  - You can't change your own role or deactivate yourself, and the last
-    active Super Admin can't be demoted.
-  - **In People** shows **Linked to …** or **Not in People**. **Add to
-    People** (Super Admin) adds the account's owner to People, or links the
-    People record that already has the same email.
-  - **Staff not in People** counts staff accounts (Super Admin, Admin,
-    Management, PM) with no People record — clients and guests only need one
-    if they work on projects.
-- **People** — the registry every owner field picks from: name and title,
-  email and phone, linked portal account and **competency**
-  (figures visible to Super Admin only — the numbers never leave the server
-  for anyone else). Also manages the competency multipliers. Super Admin
-  edits; Admin, Management, PM read.
-  - **Portal account** shows **Has account** or **No account**. An unlinked
-    person with a matching account (same email, else the only same-name
-    account) shows **Link to …?** — one click links them; otherwise
-    **Create account** (Super Admin) makes a Team member, PM or Guest account already
-    linked and shows its temporary password once.
-  - Someone with **No account** who owns open checklist or action items on
-    an active project is flagged: they get no reminder emails. The **Own
-    work, no account** tile counts them, and the account filter lists them.
-  - **Delete** asks first and says what goes with it (their staffing-plan
-    rows, owned items lose their owner). Someone with logged sprint hours can't be
-    deleted — those hours feed sprint actuals.
-  - Deleting a competency asks first and says how many people use it.
-- **Checklist Template** — the master items new projects (and presales
-  opportunities) are seeded from; editing affects **future** projects only.
-  Per item: text, the **↻ recurring** toggle, and under
-  the text its **due rule** (N days after/before the project start or end, or
-  no automatic date), **default owner** role (any active role from Project
-  roles), and the **project types** it's N/A for. Add, reorder, delete;
-  export to Excel.
-- **Project roles** (Super Admin) — the list of roles a staffing plan can use
-  (Delivery Manager, Project Owner, Project Manager, Business Analyst, Tech
-  Lead, …), in the order plans show them.
-  - **Add** a role with a name and, optionally, the project types whose new
-    projects start with it as a role to fill. Rename, change the types, and
-    move up or down in place.
-  - Each role shows how many template items it owns and how many active
-    projects have it on their plan.
-  - **Retire** stops a role being offered on staffing plans and as an owner
-    role; projects that already have it keep it. Project Manager can't be
-    retired: it's the fallback owner for every role nobody fills.
-- **Jobs & Email** (Super Admin) — whether the scheduler, email, error
-  tracking and the AI assistant are on (with error tracking on, **Send a test
-  error** checks that errors reach the error tracker), which version the server runs (commit, branch, when it
-  was committed and built: if a merged change isn't there, the server hasn't
-  been updated), each background job's schedule and last result, **Run now**,
-  the last 100 runs, and **Send me a test email**.
-- **Audit Log** — every write across the portal, filterable by project,
-  actor, and action.
-- **Clients** (Super Admin, through **Manage clients** on the Clients list,
-  §20) — every client company, with how many projects, deals and contacts
-  each has.
-  - **Possibly the same client** lists names that differ only in case,
-    punctuation or words like Ltd and Limited ("Acme", "ACME Ltd."). Pick the
-    name to keep and merge: the others' projects, deals and contacts move to
-    it, and they all show that name from then on, in reports too. Different
-    companies with similar names? Leave them.
-  - A client's page has its name, industry and notes, its **contacts** (people
-    at the client, not portal accounts), its projects and deals, and **Merge
-    another client into this one**. Renaming a client renames it on all its
-    projects and deals. A client with no projects or deals can be deleted.
-  - Clients are added by themselves: typing a client on a new project or
-    deal suggests the existing ones, says when the name is new, and offers
-    "Did you mean …?" when it looks like one that exists.
-- **Portal settings** (Super Admin) — the **dollar to taka rate** used for
-  presales totals, each deal's "≈" figure and the contract value of a deal
-  marked Won. It is a fixed rate, not a live feed: 50 to 500, at most 2
-  decimals. The page shows who changed it last; each change is in the Audit
-  Log with the old and new rate.
+### Portal accounts
+
+Super Admin edits; Admin and PM view read-only.
+
+- Name and email change behind **Edit name & email**; emails must be
+  valid and unique. **Reset password** asks first, then shows a temporary
+  password once.
+- **Role** asks first and lists what follows: lowering someone's role
+  lowers their project role too (a PM made Guest becomes Guest on every
+  project, with the default Guest access). A project role can never be
+  higher than the person's global role. Making someone a Team member or PM
+  gives them the projects they're on the staffing plan of; making them a
+  Guest or Client ends that.
+- You can't change your own role or deactivate yourself, and the last
+  active Super Admin can't be demoted.
+- **In People** shows **Linked to …** or **Not in People**. **Add to
+  People** (Super Admin) adds the account's owner to People, or links the
+  People record that already has the same email.
+- **Staff not in People** counts staff accounts (Super Admin, Admin,
+  Management, PM) with no People record — clients and guests only need one
+  if they work on projects.
+
+### People
+
+The registry every owner field picks from: name and title,
+email and phone, linked portal account and **competency**
+(figures visible to Super Admin only — the numbers never leave the server
+for anyone else). Also manages the competency multipliers. Super Admin
+edits; Admin, Management, PM read.
+
+- **Portal account** shows **Has account** or **No account**. An unlinked
+  person with a matching account (same email, else the only same-name
+  account) shows **Link to …?** — one click links them; otherwise
+  **Create account** (Super Admin) makes a Team member, PM or Guest account already
+  linked and shows its temporary password once.
+- Someone with **No account** who owns open checklist or action items on
+  an active project is flagged: they get no reminder emails. The **Own
+  work, no account** tile counts them, and the account filter lists them.
+- **Delete** asks first and says what goes with it (their staffing-plan
+  rows, owned items lose their owner). Someone with logged sprint hours can't be
+  deleted — those hours feed sprint actuals.
+- Deleting a competency asks first and says how many people use it.
+
+### Checklist Template
+
+The master items new projects (and presales
+opportunities) are seeded from; editing affects **future** projects only.
+Per item: text, the **↻ recurring** toggle, and under
+the text its **due rule** (N days after/before the project start or end, or
+no automatic date), **default owner** role (any active role from Project
+roles), and the **project types** it's N/A for. Add, reorder, delete;
+export to Excel.
+
+### Project roles
+
+Super Admin only. The list of roles a staffing plan can use
+(Delivery Manager, Project Owner, Project Manager, Business Analyst, Tech
+Lead, …), in the order plans show them.
+
+- **Add** a role with a name and, optionally, the project types whose new
+  projects start with it as a role to fill. Rename, change the types, and
+  move up or down in place.
+- Each role shows how many template items it owns and how many active
+  projects have it on their plan.
+- **Retire** stops a role being offered on staffing plans and as an owner
+  role; projects that already have it keep it. Project Manager can't be
+  retired: it's the fallback owner for every role nobody fills.
+
+### Jobs & Email
+
+Super Admin only. Whether the scheduler, email, error
+tracking and the AI assistant are on (with error tracking on, **Send a test
+error** checks that errors reach the error tracker), which version the server runs (commit, branch, when it
+was committed and built: if a merged change isn't there, the server hasn't
+been updated), each background job's schedule and last result, **Run now**,
+the last 100 runs, and **Send me a test email**.
+
+### Audit Log
+
+Every write across the portal, filterable by project,
+actor, and action.
+
+### Manage clients
+
+Super Admin only, opened with **Manage clients** on the Clients list (§20).
+Every client company, with how many projects, deals and contacts each has.
+
+- **Possibly the same client** lists names that differ only in case,
+  punctuation or words like Ltd and Limited ("Acme", "ACME Ltd."). Pick the
+  name to keep and merge: the others' projects, deals and contacts move to
+  it, and they all show that name from then on, in reports too. Different
+  companies with similar names? Leave them.
+- A client's page has its name, industry and notes, its **contacts** (people
+  at the client, not portal accounts), its projects and deals, and **Merge
+  another client into this one**. Renaming a client renames it on all its
+  projects and deals. A client with no projects or deals can be deleted.
+- Clients are added by themselves: typing a client on a new project or
+  deal suggests the existing ones, says when the name is new, and offers
+  "Did you mean …?" when it looks like one that exists.
+
+### Integrations
+
+Super Admin only. An overview of the connections described in §33: what IT has
+set up on the server for Microsoft 365, each project's Jira, Microsoft 365 and
+release pipeline connections, and the syncs that failed in the last 7 days.
+The connections themselves are made on each project's Setup → Integrations.
+
+### Portal settings
+
+Super Admin only. The **dollar to taka rate** used for
+presales totals, each deal's "≈" figure and the contract value of a deal
+marked Won. It is a fixed rate, not a live feed: 50 to 500, at most 2
+decimals. The page shows who changed it last; each change is in the Audit
+Log with the old and new rate.
 
 ## 23. Login & account
 

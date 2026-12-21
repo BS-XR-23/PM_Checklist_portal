@@ -23,3 +23,51 @@ body {
   background-size: 24px 100%, 24px 100%, 8px 100%, 8px 100%;
   background-attachment: local, local, scroll, scroll;
 }
+
+/* The user guide (docs/USER_GUIDE.md as HTML, lib/help-guide.ts) in the help
+   panel and on /help. Outside @layer: Tailwind doesn't scan lib/ for classes. */
+.guide {
+  @apply text-sm leading-relaxed text-slate-700;
+}
+.guide h2 {
+  @apply mb-3 mt-10 scroll-mt-16 border-b border-slate-200 pb-1.5 text-lg font-bold text-slate-900 md:scroll-mt-4;
+}
+.guide h3 {
+  @apply mb-2 mt-6 scroll-mt-16 text-sm font-bold text-slate-900 md:scroll-mt-4;
+}
+.guide > :first-child {
+  @apply mt-0;
+}
+.guide p {
+  @apply my-2.5;
+}
+.guide ul {
+  @apply my-2.5 list-disc space-y-1.5 pl-5;
+}
+.guide ol {
+  @apply my-2.5 list-decimal space-y-1.5 pl-5;
+}
+.guide strong {
+  @apply font-semibold text-slate-900;
+}
+.guide a {
+  @apply text-indigo-600 underline;
+}
+.guide code {
+  @apply break-words rounded bg-slate-100 px-1 py-0.5 text-xs;
+}
+.guide hr {
+  @apply my-6 border-slate-200;
+}
+.guide-table {
+  @apply my-3 overflow-x-auto rounded-lg border border-slate-200;
+}
+.guide-table table {
+  @apply w-full min-w-[26rem] text-left text-xs;
+}
+.guide-table th {
+  @apply bg-slate-50 px-2.5 py-2 font-semibold text-slate-600;
+}
+.guide-table td {
+  @apply border-t border-slate-100 px-2.5 py-2 align-top;
+}
