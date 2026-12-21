@@ -214,7 +214,7 @@ export default async function DashboardPage({ params }: { params: { projectId: s
               )}
               {data.reminders.length > 6 && (
                 <div className="mt-2 pt-2 border-t border-slate-100 text-right">
-                  <Link href="/my-work" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                  <Link href="/my-work?view=all" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
                     +{data.reminders.length - 6} more on My Work →
                   </Link>
                 </div>

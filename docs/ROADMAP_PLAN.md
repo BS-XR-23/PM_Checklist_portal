@@ -180,12 +180,13 @@ P5.3–P5.5 have no dependencies beyond Phase 0 and can run alongside other phas
 can start early too, but each has a part that waits:
 
 - **P5.1** client results need the Client record (P1.1).
-- **P5.2** approvals need resource requests (P3.7), and sign-offs need client sign-off (P4.1).
+- **P5.2** resource requests (P3.7) and in-portal client sign-off (P4.1) join its lists when they're built.
 
 - [x] **P5.1** Global search plus a Ctrl+K quick jump across projects, deals, clients, people, risks, CRs and tasks. See **A8**. **L**
   - [x] Ctrl+K search over projects, deals, clients and people, by role (#54). Plain `ILIKE`: names are few enough not to need `pg_trgm`.
   - [x] Risks, CRs and tasks, filtered by each project's module access (#55). `ILIKE` again: about 20 ms with 20,000 tasks and 5,000 risks, so no `pg_trgm`.
 - [ ] **P5.2** My Work as a daily home page: today / this week / waiting on me / waiting on others, plus pending approvals and sign-offs. **M**
+  - Uses the states the portal already has (change requests, milestones, releases, UAT, escalations). P3.7 and P4.1 add resource requests and in-portal client sign-off to the same lists.
 - [x] **P5.3** Saved filters and views on large tables (tasks, risks, presales, people), per user. A new `SavedView` table. The risk register also gets search, level and owner filters. **M**
 - [x] **P5.4** Guided first-week wizard for a new project: setup → team → milestones → PM Plan, with a progress bar. **M**
 - [x] **P5.5** In-app help: a "?" on each page that opens the matching `USER_GUIDE.md` section, and the full guide at `/help`. Staff only: the guide explains how client and guest access is limited (#56). **S**

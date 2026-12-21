@@ -148,12 +148,12 @@ Decisions, Action Items, Delivery, Dependencies hidden.
   it.
 - **Change password** from the sidebar (needs your current password; new
   password at least 8 characters).
-- **My Work** badge — your count of overdue/due-soon items (§21). The **bell** at the top is for urgent alerts (§27).
+- **My Work** badge — how many of your own items are overdue or due today (§21). The **bell** at the top is for urgent alerts (§27).
 
 ## 5. Projects list
 
-Landing page for Super Admin, Admin, Management, and PM (PMs see only their
-own projects).
+PMs see only their own projects. Management lands here after signing in; Super
+Admin, Admin and PMs land on My Work (§21).
 
 Opens on **Active** projects, sorted **worst health first** (Critical → At
 Risk → No data yet → Healthy), so what needs you is at the top. Archived
@@ -1017,13 +1017,43 @@ line once the first-week steps (§6) are done or hidden.
 
 ## 21. My Work
 
-Super Admin, Admin, and PM only (a PM sees their own projects). Formerly
-"Reminders"; old links redirect here. Everything
-overdue or due within 7 days from: checklist items (not done, with a planned
-date, **excluding recurring cadence items**), action items, **overdue
-High/Extreme dependencies** (overdue only), open presales
-opportunities (expected close date), presales action items on open deals,
-and stale presales opportunities. Overdue first, then soonest.
+For Super Admin, Admin and PMs. It's where you land after signing in: what to do
+today, who's waiting for you, and who to chase. A PM sees the projects they
+manage; Super Admin and Admin see every active project.
+
+**My day** has four lists. Each thing is in one of them only:
+
+- **Today:** your own items that are overdue or due today, the oldest first.
+  The number next to My Work in the sidebar counts this list.
+- **This week:** the ones due in the next 7 days.
+- **Waiting on me:** steps only you can take:
+  - approve or reject a change request the client has signed off;
+  - update the WBS for an agreed change request;
+  - approve or reject a release planned within 7 days;
+  - agree the fixes when the client rejects UAT;
+  - look at something escalated to you.
+- **Waiting on others,** grouped by who to chase, the most overdue first:
+  - the client's sign-off on change requests, completed milestones that have a
+    payment, and the newest UAT build they have;
+  - dependencies that are overdue or expected within 7 days;
+  - items on your projects that someone else owns.
+
+**What counts as yours:** items you own, and items with no owner on a project
+you're the PM of. For Super Admin and Admin, the rest waits on its owner or the
+project's PM. A PM's risk or action item, when the PM escalates it, waits on Super
+Admin and Admin; one that anyone else escalates waits on the PM. A PM sees only
+their own deals here.
+
+**If something seems missing,** check that your account is linked to your People
+record (§22): that's how the portal knows an item is yours. The steps
+leave the list by themselves when you update the record they come from.
+
+**All items** is the full list, whoever owns it, by project or by type: checklist
+items (not recurring ones), action items, overdue High or Extreme
+dependencies, and open deals' close dates, actions and lack of activity. The
+daily email uses this list.
+
+**Done**, **Reschedule** and **Snooze** are explained in §31. An Admin can only snooze.
 
 ## 22. Admin tools
 
@@ -1224,7 +1254,8 @@ affected.
   badge or read the reasons under the Health tile — it's either an open high
   risk or issue (Risk & CR → Risk Register, "Open — high") or SPI below 0.9.
 - **"My Work is empty / I'm not in My Work."** Only Super Admin, Admin, and
-  PM have it, and only items with a date appear.
+  PM have it. Your account has to be linked to your People record, and an item
+  needs a date (§21). **All items** shows the ones other people own.
 - **"I can't permanently delete something."** Only a Super Admin can, and
   only after it's been soft-deleted.
 - **"There's no AI assistant tab."** It shows only to Super Admin and the

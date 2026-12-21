@@ -1,5 +1,6 @@
 import type { AccessLevel, PresalesForecastCategory, PresalesStage, Role } from "@prisma/client";
 import type { ItemStatus } from "@/lib/constants";
+import type { WorkSource } from "@/lib/my-work";
 
 // Exact hex values taken from the conditional-formatting `dxf` rules in
 // PM_Checklist_Tracker.xlsx (PM Checklist / DevOps Checklist H column).
@@ -108,6 +109,19 @@ export const REMINDER_SOURCE_STYLE = {
   PRESALES_OPPORTUNITY: { bg: "#FEF3C7", text: "#92400E", label: "Presales" },
   PRESALES_ACTION_ITEM: { bg: "#FEF3C7", text: "#92400E", label: "Presales Action" },
   PRESALES_STALE: { bg: "#FFE4E6", text: "#9F1239", label: "Presales Stale" },
+};
+
+/** The My Work day page: the reminders plus the steps waiting for someone (lib/my-day-core.ts). */
+export const WORK_SOURCE_STYLE: Record<WorkSource, { bg: string; text: string; label: string }> = {
+  ...REMINDER_SOURCE_STYLE,
+  CR_SIGNOFF: { bg: "#E0E7FF", text: "#3730A3", label: "Client sign-off" },
+  MILESTONE_SIGNOFF: { bg: "#E0E7FF", text: "#3730A3", label: "Client sign-off" },
+  UAT_SIGNOFF: { bg: "#E0E7FF", text: "#3730A3", label: "Client sign-off" },
+  CR_DECISION: { bg: "#DCFCE7", text: "#166534", label: "Approval" },
+  RELEASE_APPROVAL: { bg: "#DCFCE7", text: "#166534", label: "Approval" },
+  CR_WBS: { bg: "#DBEAFE", text: "#1D4ED8", label: "Change request" },
+  UAT_REJECTED: { bg: "#FFE4E6", text: "#9F1239", label: "UAT rejected" },
+  ESCALATION: { bg: "#FFE4E6", text: "#9F1239", label: "Escalation" },
 };
 
 // Presales pipeline — ramps cool (early, low-commitment) to warm (late,

@@ -8,18 +8,17 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { toDateInputValue } from "@/lib/format";
-import { canMarkDone, canReschedule, validateSnoozeUntil, type ReminderSource } from "@/lib/my-work";
+import { REMINDER_SOURCES, STEP_SOURCES, canMarkDone, canReschedule, validateSnoozeUntil, type WorkSource } from "@/lib/my-work";
 import { updateChecklistItem } from "@/app/projects/[projectId]/checklist-actions";
 import { updateActionItem } from "@/app/projects/[projectId]/action-items/action-item-actions";
 import { updateDependency } from "@/app/projects/[projectId]/dependencies/dependency-actions";
 import { updatePresalesActionItem } from "@/app/presales/[id]/action-item-actions";
 import { updatePresalesProject } from "@/app/presales/actions";
 
-const SOURCES: ReminderSource[] = ["CHECKLIST", "ACTION_ITEM", "DEPENDENCY", "PRESALES_OPPORTUNITY", "PRESALES_ACTION_ITEM", "PRESALES_STALE"];
-
-function checkSource(source: string): ReminderSource {
-  if (!SOURCES.includes(source as ReminderSource)) throw new Error("Unknown reminder type.");
-  return source as ReminderSource;
+function checkSource(source: string): WorkSource {
+  const known: readonly string[] = [...REMINDER_SOURCES, ...STEP_SOURCES];
+  if (!known.includes(source)) throw new Error("Unknown reminder type.");
+  return source as WorkSource;
 }
 
 function dateOnly(value: string): string {

@@ -67,7 +67,7 @@ function groupByType(items: ReminderItem[]): Group[] {
   return Array.from(map.values()).sort(byOverdueThenSize);
 }
 
-export function ReminderFilters({ items }: { items: ReminderItem[] }) {
+export function ReminderFilters({ items, canEdit }: { items: ReminderItem[]; canEdit: boolean }) {
   const [bandFilter, setBandFilter] = useState<"ALL" | "OVERDUE" | "DUE_SOON">("ALL");
   const [groupBy, setGroupBy] = useState<"PROJECT" | "TYPE">("PROJECT");
   const [search, setSearch] = useState("");
@@ -141,7 +141,7 @@ export function ReminderFilters({ items }: { items: ReminderItem[] }) {
       ) : (
         <div className="space-y-3">
           {groups.map((g) => (
-            <GroupCard key={g.id} group={g} expanded={expandedIds.has(g.id)} onToggle={() => toggle(g.id)} />
+            <GroupCard key={g.id} group={g} expanded={expandedIds.has(g.id)} onToggle={() => toggle(g.id)} canEdit={canEdit} />
           ))}
         </div>
       )}
@@ -149,7 +149,7 @@ export function ReminderFilters({ items }: { items: ReminderItem[] }) {
   );
 }
 
-function GroupCard({ group, expanded, onToggle }: { group: Group; expanded: boolean; onToggle: () => void }) {
+function GroupCard({ group, expanded, onToggle, canEdit }: { group: Group; expanded: boolean; onToggle: () => void; canEdit: boolean }) {
   const overdue = group.items.filter((i) => i.band === "OVERDUE").length;
   const dueSoon = group.items.filter((i) => i.band === "DUE_SOON").length;
   const iconStyle = tagPillStyle(group.id);
@@ -213,7 +213,7 @@ function GroupCard({ group, expanded, onToggle }: { group: Group; expanded: bool
             </thead>
             <tbody className="divide-y divide-slate-50">
               {group.items.map((r) => (
-                <ReminderRow key={`${r.source}|${r.entityId}`} item={r} />
+                <ReminderRow key={`${r.source}|${r.entityId}`} item={r} canEdit={canEdit} />
               ))}
             </tbody>
           </table>
@@ -223,7 +223,7 @@ function GroupCard({ group, expanded, onToggle }: { group: Group; expanded: bool
   );
 }
 
-function ReminderRow({ item }: { item: ReminderItem }) {
+function ReminderRow({ item, canEdit }: { item: ReminderItem; canEdit: boolean }) {
   const sourceStyle = REMINDER_SOURCE_STYLE[item.source];
   const SourceIcon = SOURCE_ICON[item.source];
   const bandColor = item.band === "OVERDUE" ? RISK_SEVERITY_COLORS.high : RISK_SEVERITY_COLORS.medium;
@@ -266,7 +266,7 @@ function ReminderRow({ item }: { item: ReminderItem }) {
         </span>
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">
-        <ReminderQuickActions source={item.source} entityId={item.entityId} itemText={item.itemText} />
+        <ReminderQuickActions source={item.source} entityId={item.entityId} itemText={item.itemText} canEdit={canEdit} />
       </td>
     </tr>
   );

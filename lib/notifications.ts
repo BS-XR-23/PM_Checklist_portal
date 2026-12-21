@@ -6,7 +6,7 @@ import { PRESALES_STALE_DAYS } from "@/lib/presales-stage";
 import { isDependencyOverdue } from "@/lib/dependencies";
 import type { CurrentUser } from "@/lib/rbac";
 import type { Role } from "@prisma/client";
-import { applySnoozes } from "@/lib/my-work";
+import { applySnoozes, type ReminderSource as ReminderKind } from "@/lib/my-work";
 
 // Item-level reminders are deliberately scoped to the roles that own or
 // directly manage checklist work. Not PROGRAM_MANAGER — that role's
@@ -34,7 +34,7 @@ export type ReminderItem = {
   contextLabel: string; // project name, or the opportunity name for a presales reminder
   groupId: string; // groups reminders for the "grouped by project" view — a real project id, or the presales opportunity's id when there's no project
   projectId?: string; // present for CHECKLIST/ACTION_ITEM/DEPENDENCY only — a presales reminder isn't scoped to a project
-  source: "CHECKLIST" | "ACTION_ITEM" | "DEPENDENCY" | "PRESALES_OPPORTUNITY" | "PRESALES_ACTION_ITEM" | "PRESALES_STALE";
+  source: ReminderKind;
   entityId: string; // the checklist item / action item / dependency / opportunity it's about — My Work's quick actions use it
   context: string; // stage / owner / client — the subtitle's first segment
   itemText: string;
@@ -44,6 +44,11 @@ export type ReminderItem = {
   // PresalesProject) carry a real priority field, so this is derived purely
   // from urgency: how overdue, or how soon, the planned date is.
   priority: "Low" | "Medium" | "High";
+  // Whose it is, for the day page (lib/my-day-core.ts). For a dependency, the party it's expected from.
+  owner: { personId: string | null; name: string | null };
+  /** Presales only: the deal's owner. */
+  dealOwnerId?: string | null;
+  escalatedBy?: string | null;
 };
 
 function reminderPriority(band: "OVERDUE" | "DUE_SOON", plannedDate: Date, today: Date): ReminderItem["priority"] {
@@ -68,7 +73,7 @@ function fetchChecklistItems(projectIds: string[]) {
         // isRecurring: cadence items (weekly report, monthly retro) have no
         // single due date to be overdue against — see isTrackedChecklistItem.
         where: { projectId: { in: projectIds }, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] }, isRecurring: false, plannedDate: { not: null } },
-        include: { project: { select: { id: true, name: true } } },
+        include: { project: { select: { id: true, name: true } }, ownerPerson: { select: { name: true } } },
       });
 }
 
@@ -98,6 +103,7 @@ function fetchPresalesOpportunities() {
   // visibleActiveProjectIds-style filtering is needed here.
   return prisma.presalesProject.findMany({
     where: { outcome: "OPEN", deletedAt: null, expectedCloseDate: { not: null } },
+    include: { dealOwnerPerson: { select: { name: true } } },
   });
 }
 
@@ -108,7 +114,7 @@ function fetchPresalesActionItems() {
   // from there. Once Lost, there's nothing left to chase.
   return prisma.presalesActionItem.findMany({
     where: { status: { not: "Done" }, dueDate: { not: null }, presalesProject: { outcome: "OPEN", deletedAt: null } },
-    include: { presalesProject: { select: { id: true, name: true } }, ownerPerson: { select: { name: true } } },
+    include: { presalesProject: { select: { id: true, name: true, dealOwnerPersonId: true } }, ownerPerson: { select: { name: true } } },
   });
 }
 
@@ -118,7 +124,7 @@ function fetchStalePresalesOpportunities() {
   // cold" alarm the way one that's just been neglected should.
   return prisma.presalesProject.findMany({
     where: { outcome: "OPEN", deletedAt: null, onHold: false },
-    select: { id: true, name: true, client: true, updatedAt: true },
+    select: { id: true, name: true, client: true, updatedAt: true, dealOwnerPersonId: true, dealOwnerPerson: { select: { name: true } } },
   });
 }
 
@@ -154,6 +160,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       plannedDate: i.plannedDate as Date,
       band,
       priority: reminderPriority(band, i.plannedDate as Date, today),
+      owner: { personId: i.ownerPersonId, name: i.ownerPerson?.name ?? i.owner },
     }));
 
   const actionItemReminders = source.actionItems
@@ -171,6 +178,8 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       plannedDate: a.dueDate as Date,
       band,
       priority: reminderPriority(band, a.dueDate as Date, today),
+      owner: { personId: a.ownerPersonId, name: a.ownerPerson?.name ?? a.owner },
+      escalatedBy: a.escalatedAt ? a.escalatedBy : null,
     }));
 
   const dependencyReminders = source.dependencies
@@ -187,6 +196,7 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       plannedDate: d.expectedDate as Date,
       band: "OVERDUE" as const,
       priority: reminderPriority("OVERDUE", d.expectedDate as Date, today),
+      owner: { personId: null, name: d.responsible },
     }));
 
   const presalesReminders = source.presalesOpportunities
@@ -203,6 +213,8 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       plannedDate: o.expectedCloseDate as Date,
       band,
       priority: reminderPriority(band, o.expectedCloseDate as Date, today),
+      owner: { personId: o.dealOwnerPersonId, name: o.dealOwnerPerson?.name ?? null },
+      dealOwnerId: o.dealOwnerPersonId,
     }));
 
   const presalesActionItemReminders = source.presalesActionItems
@@ -219,6 +231,8 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       plannedDate: a.dueDate as Date,
       band,
       priority: reminderPriority(band, a.dueDate as Date, today),
+      owner: { personId: a.ownerPersonId, name: a.ownerPerson?.name ?? a.owner },
+      dealOwnerId: a.presalesProject.dealOwnerPersonId,
     }));
 
   // Reuses reminderBand unmodified by feeding it a synthetic "goes stale at"
@@ -242,6 +256,8 @@ function buildReminders(source: ReminderSource, today: Date): ReminderItem[] {
       plannedDate: deadline,
       band,
       priority: reminderPriority(band, deadline, today),
+      owner: { personId: o.dealOwnerPersonId, name: o.dealOwnerPerson?.name ?? null },
+      dealOwnerId: o.dealOwnerPersonId,
     }));
 
   return [...checklistReminders, ...actionItemReminders, ...dependencyReminders, ...presalesReminders, ...presalesActionItemReminders, ...staleReminders].sort((a, b) => {
@@ -254,54 +270,14 @@ function activeSnoozes(user: CurrentUser) {
   return prisma.reminderSnooze.findMany({ where: { userId: user.id, until: { gt: new Date() } }, select: { source: true, entityId: true, until: true } });
 }
 
-/** My Work: what to show now, and what the person snoozed until a later day (lib/my-work.ts). */
-export async function getMyWork(user: CurrentUser): Promise<{ visible: ReminderItem[]; snoozed: (ReminderItem & { snoozedUntil: Date })[] }> {
+/** Every reminder this person can see, and what they've snoozed. */
+export async function loadReminders(user: CurrentUser): Promise<{ items: ReminderItem[]; snoozes: Awaited<ReturnType<typeof activeSnoozes>> }> {
   const [source, snoozes] = await Promise.all([fetchReminderSource(user), activeSnoozes(user)]);
-  return applySnoozes(buildReminders(source, new Date()), snoozes, new Date());
+  return { items: buildReminders(source, new Date()), snoozes };
 }
 
-async function reminderItemsRaw(user: CurrentUser): Promise<ReminderItem[]> {
-  // Snoozed items stay out of the badge and the daily digest too.
-  return (await getMyWork(user)).visible;
-}
-
-export async function getReminderCount(user: CurrentUser): Promise<number> {
-  const items = await reminderItemsRaw(user);
-  return items.length;
-}
-
+/** What to show now. Snoozed items stay out of the daily digest and the project cards too. */
 export async function getReminderItems(user: CurrentUser): Promise<ReminderItem[]> {
-  return reminderItemsRaw(user);
-}
-
-export type ReminderTrend = {
-  totalDelta: number;
-  overdueDelta: number;
-  dueSoonDelta: number;
-  projectsAffectedDelta: number;
-};
-
-// "Since last week" deltas for the Reminders page stat cards. There's no
-// history table for this, so it's approximated by recomputing bands against
-// the *current* set of still-open items with the reference date shifted back
-// 7 days — valid since planned/due dates don't change after the fact. The
-// one gap: an item completed or deleted within the last week is excluded
-// from the current fetch entirely, so it can't contribute to either side of
-// the delta even though it may genuinely have been overdue/due-soon a week
-// ago. That undercounts last week's totals slightly rather than over-counts,
-// which is the safer direction for a "how are we trending" indicator.
-export async function getReminderTrend(user: CurrentUser): Promise<ReminderTrend> {
-  const [source, snoozes] = await Promise.all([fetchReminderSource(user), activeSnoozes(user)]);
-  const now = applySnoozes(buildReminders(source, new Date()), snoozes, new Date()).visible;
-  const weekAgo = applySnoozes(buildReminders(source, new Date(Date.now() - 7 * DAY_MS)), snoozes, new Date()).visible;
-
-  const count = (items: ReminderItem[], band: ReminderItem["band"]) => items.filter((r) => r.band === band).length;
-  const projectsAffected = (items: ReminderItem[]) => new Set(items.map((r) => r.groupId)).size;
-
-  return {
-    totalDelta: now.length - weekAgo.length,
-    overdueDelta: count(now, "OVERDUE") - count(weekAgo, "OVERDUE"),
-    dueSoonDelta: count(now, "DUE_SOON") - count(weekAgo, "DUE_SOON"),
-    projectsAffectedDelta: projectsAffected(now) - projectsAffected(weekAgo),
-  };
+  const { items, snoozes } = await loadReminders(user);
+  return applySnoozes(items, snoozes, new Date()).visible;
 }

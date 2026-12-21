@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { formatDate, toDateInputValue } from "@/lib/format";
-import { canMarkDone, canReschedule, quickDates, type ReminderSource } from "@/lib/my-work";
+import { canMarkDone, canReschedule, quickDates, type WorkSource } from "@/lib/my-work";
 import { CompleteWithEvidenceButton } from "@/components/checklist/complete-with-evidence";
 import { markReminderDone, rescheduleReminder, snoozeReminder, unsnoozeReminder } from "./actions";
 
@@ -10,7 +10,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : "Something wen
 const small = "rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
 /** Done · Reschedule · Snooze, in one click each, on a My Work row. */
-export function ReminderQuickActions({ source, entityId, itemText }: { source: ReminderSource; entityId: string; itemText: string }) {
+export function ReminderQuickActions({ source, entityId, itemText, canEdit = true }: { source: WorkSource; entityId: string; itemText: string; canEdit?: boolean }) {
   const [menu, setMenu] = useState<"none" | "reschedule" | "snooze">("none");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -30,13 +30,13 @@ export function ReminderQuickActions({ source, entityId, itemText }: { source: R
   return (
     <div className="relative">
       <div className="flex flex-wrap items-center justify-end gap-1">
-        {source === "CHECKLIST" && <CompleteWithEvidenceButton itemId={entityId} itemText={itemText} today={toDateInputValue(today) ?? ""} />}
-        {canMarkDone(source) && (
+        {canEdit && source === "CHECKLIST" && <CompleteWithEvidenceButton itemId={entityId} itemText={itemText} today={toDateInputValue(today) ?? ""} />}
+        {canEdit && canMarkDone(source) && (
           <button type="button" className={small} disabled={pending} onClick={() => run(() => markReminderDone(source, entityId))}>
             Done
           </button>
         )}
-        {canReschedule(source) && (
+        {canEdit && canReschedule(source) && (
           <button type="button" className={small} disabled={pending} onClick={() => setMenu(menu === "reschedule" ? "none" : "reschedule")}>
             Reschedule
           </button>
@@ -92,7 +92,7 @@ function DatePickerPopover({ title, minDate, pending, onPick, onClose }: { title
   );
 }
 
-export function SnoozedList({ items }: { items: { source: ReminderSource; entityId: string; itemText: string; contextLabel: string; snoozedUntil: Date }[] }) {
+export function SnoozedList({ items }: { items: { source: WorkSource; entityId: string; itemText: string; contextLabel: string; snoozedUntil: Date }[] }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   if (items.length === 0) return null;

@@ -34,7 +34,7 @@ export {
 // (App Router request memoization); the plain react@18 package resolved by
 // Vitest does not. Fall back to an identity wrapper outside Next's build so
 // tests keep working — they don't need the dedup, only the dev/prod server does.
-function cache<T extends (...args: never[]) => unknown>(fn: T): T {
+export function cache<T extends (...args: never[]) => unknown>(fn: T): T {
   const reactCache = (React as { cache?: (fn: T) => T }).cache;
   return reactCache ? reactCache(fn) : fn;
 }
