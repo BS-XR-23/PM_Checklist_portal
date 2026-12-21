@@ -1,23 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { HITS_PER_GROUP, cleanQuery, escapeLike, matchScore, queryWords, rankGroups, searchPlaceholder, searchableTypes, type SearchCandidate } from "./search-core";
+import { HITS_PER_GROUP, cleanQuery, escapeLike, excerpt, matchScore, queryWords, rankGroups, searchPlaceholder, searchableTypes, type SearchCandidate } from "./search-core";
 
 const row = (label: string, over: Partial<SearchCandidate> = {}): SearchCandidate => ({ id: label, label, detail: null, tag: null, href: `/${label}`, also: [], ...over });
 
 describe("searchableTypes", () => {
   it("matches who can open each page", () => {
-    expect(searchableTypes("ADMIN")).toEqual(["project", "deal", "client", "person"]);
-    expect(searchableTypes("TPM")).toEqual(["project", "deal", "client", "person"]);
-    expect(searchableTypes("PROGRAM_MANAGER")).toEqual(["project", "deal", "client", "person"]);
+    for (const role of ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const) {
+      expect(searchableTypes(role)).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
+    }
     // A PM sees deals and people, but not the client pages.
-    expect(searchableTypes("PM")).toEqual(["project", "deal", "person"]);
+    expect(searchableTypes("PM")).toEqual(["project", "deal", "person", "risk", "cr", "task"]);
   });
-  it("gives clients, guests and team members projects only", () => {
-    for (const role of ["CLIENT", "LIMITED", "TEAM_MEMBER"] as const) expect(searchableTypes(role)).toEqual(["project"]);
+  it("gives clients, guests and team members only projects and what is in them", () => {
+    for (const role of ["CLIENT", "LIMITED", "TEAM_MEMBER"] as const) expect(searchableTypes(role)).toEqual(["project", "risk", "cr", "task"]);
   });
-  it("names only those types in the search box", () => {
-    expect(searchPlaceholder("ADMIN")).toBe("Search projects, deals, clients and people…");
-    expect(searchPlaceholder("PM")).toBe("Search projects, deals and people…");
-    expect(searchPlaceholder("CLIENT")).toBe("Search projects…");
+  it("doesn't mention deals or people to those who can't find them", () => {
+    expect(searchPlaceholder("PM")).toBe("Search projects, deals, people, tasks…");
+    expect(searchPlaceholder("CLIENT")).toBe("Search your projects…");
   });
 });
 
@@ -64,7 +63,37 @@ describe("matchScore", () => {
   });
 });
 
+describe("excerpt", () => {
+  const long = `${"Lorem ipsum dolor sit amet. ".repeat(10)}The payment gateway may be late. ${"More words follow here. ".repeat(10)}`;
+  it("leaves a short text whole, on one line", () => {
+    expect(excerpt("Gateway\n  may be late", ["late"])).toBe("Gateway may be late");
+  });
+  it("shows the part with the match, within the limit", () => {
+    const e = excerpt(long, ["gateway"]);
+    expect(e).toContain("payment gateway may be late");
+    expect(e.length).toBeLessThanOrEqual(142);
+    expect(e.startsWith("…") && e.endsWith("…")).toBe(true);
+  });
+  it("shows the start when the match is there, or is elsewhere", () => {
+    expect(excerpt(long, ["lorem"]).startsWith("Lorem ipsum")).toBe(true);
+    expect(excerpt(long, ["atlas"]).startsWith("Lorem ipsum")).toBe(true);
+  });
+  it("keeps a match at the very end in view", () => {
+    expect(excerpt(`${"x ".repeat(200)}zebra`, ["zebra"]).endsWith("zebra")).toBe(true);
+  });
+});
+
 describe("rankGroups", () => {
+  it("ranks an excerpt on its full text", () => {
+    const [g] = rankGroups([{ type: "risk", candidates: [row("B late", {}), row("…excerpt", { fullLabel: "Late vendor…" })] }], ["late"]);
+    expect(g.hits.map((h) => h.label)).toEqual(["…excerpt", "B late"]);
+    expect(g.hits[0]).not.toHaveProperty("fullLabel");
+  });
+  it("says when the count is only a minimum", () => {
+    const candidates = [row("Atlas")];
+    expect(rankGroups([{ type: "task", candidates, capped: true }], ["atlas"])[0].moreAtLeast).toBe(true);
+    expect(rankGroups([{ type: "task", candidates }], ["atlas"])[0].moreAtLeast).toBe(false);
+  });
   it("sorts by match, then live before closed, then name", () => {
     const [g] = rankGroups([{ type: "project", candidates: [row("Big Atlas"), row("Atlas Old", { tag: "Archived" }), row("Atlas Two"), row("Atlas"), row("Atlas One")] }], ["atlas"]);
     expect(g.hits.map((h) => h.label)).toEqual(["Atlas", "Atlas One", "Atlas Two", "Atlas Old", "Big Atlas"]);

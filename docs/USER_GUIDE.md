@@ -133,12 +133,17 @@ Decisions, Action Items, Delivery, Dependencies hidden.
   with the arrow keys and press Enter; Esc closes it.
   - It finds **projects** and **deals** (by name or client), **clients** (by name,
     industry or contact person) and **people** (by name, title or email).
+  - It also finds **risks and issues** (by description or mitigation), **change
+    requests** (by code, title or description) and **tasks** (by WBS number or
+    title). Add part of the project's name to narrow it down: "atlas login".
+    Opening one takes you to it on its project's page, highlighted.
   - The words can be in any order, and all of them have to match.
-  - Archived projects and won or lost deals are included, with a tag. Deleted
-    ones aren't.
+  - Archived projects, won or lost deals, closed items and done tasks are
+    included, with a tag. Deleted ones aren't.
   - You only find what you can open: clients are for Super Admin, Admin and
     Management; deals and people also for PMs; everyone else finds just their
-    own projects.
+    own projects. Risks, change requests and tasks follow your access to each
+    project's tabs.
 - **Change password** from the sidebar (needs your current password; new
   password at least 8 characters).
 - **My Work** badge — your count of overdue/due-soon items (§21). The **bell** at the top is for urgent alerts (§27).
@@ -1120,9 +1125,9 @@ affected.
   project's Team tab. A Team member (or a PM) gets it from being on the
   project's staffing plan; check their People record is linked to their
   account and their end date hasn't passed.
-- **"Search doesn't find it."** Search (§4) only lists what you can open. It
-  doesn't cover risks, change requests or tasks yet: look on the project's own
-  tabs.
+- **"Search doesn't find it."** Search (§4) only lists what you can open. Notes,
+  action items, decisions and documents aren't covered: look on the project's
+  own tabs. If there are too many results, add another word.
 - **"The page says it doesn't exist."** The portal shows "not found" both
   for missing pages and ones you don't have access to — it doesn't reveal
   which.

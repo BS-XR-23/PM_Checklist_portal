@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineSelect, InlineDate } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
@@ -12,6 +12,7 @@ import { formatDate, toDateInputValue } from "@/lib/format";
 import { createRisk, updateRisk, deleteRisk } from "./risk-actions";
 import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } from "@/components/bulk/bulk-edit";
 import { bulkUpdateRisks } from "../bulk-actions";
+import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/components/ui/use-focused-item";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
 
 export type RiskRow = {
@@ -74,6 +75,14 @@ export function RiskList({
 }) {
   const [filter, setFilter] = useState<(typeof TYPE_FILTERS)[number]>("All");
   const [showClosed, setShowClosed] = useState(false);
+  // Opened from a search result: show the item even if it's closed or filtered out.
+  const focusId = useFocusedItemId();
+  const focusedStatus = rows.find((r) => r.id === focusId)?.status;
+  useEffect(() => {
+    if (!focusedStatus) return;
+    setFilter("All");
+    if (!isRiskOpen(focusedStatus)) setShowClosed(true);
+  }, [focusId, focusedStatus]);
   const typesPresent = new Set(rows.map((r) => r.type));
   const visible = rows.filter((r) => filter === "All" || r.type === filter);
   const open = visible.filter((r) => isRiskOpen(r.status));
@@ -176,6 +185,7 @@ function RiskItem({
   selection: Selection | null;
 }) {
   const [editing, setEditing] = useState(false);
+  const { ref, focused } = useFocusedRow<HTMLLIElement>(row.id);
   const [pending, startTransition] = useTransition();
   const score = riskScore(row.probability, row.impact);
   const severity = RISK_SEVERITY_COLORS[riskScoreSeverity(score)];
@@ -187,7 +197,7 @@ function RiskItem({
   const needsPlan = open && !isOpportunity && score >= 3 && !row.mitigation;
 
   return (
-    <li className={clsx("px-4 py-3.5", pending && "opacity-60", !open && !editing && "opacity-75")}>
+    <li ref={ref} className={clsx("px-4 py-3.5", focused && FOCUSED_ITEM_CLASS, pending && "opacity-60", !open && !editing && "opacity-75")}>
       <div className="flex items-start gap-3">
         {selection && (
           <span className="pt-3">
