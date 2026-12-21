@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
+import { memberProjectWhere } from "@/lib/project-visibility";
 import { getReminderItems } from "@/lib/notifications";
 import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData } from "@/lib/portfolio-data";
 import { summarizeMilestones } from "@/lib/milestones";
@@ -30,14 +31,7 @@ export default async function ProjectsPage() {
         ? {}
         : {
             deletedAt: null,
-            // A staffing-plan membership counts only while the person's row there hasn't ended (as in lib/rbac.ts).
-            OR: [
-              { memberships: { some: { userId: user.id, viaStaffing: false } } },
-              {
-                memberships: { some: { userId: user.id, viaStaffing: true } },
-                engagements: { some: { person: { userId: user.id }, OR: [{ endDate: null }, { endDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } }] } },
-              },
-            ],
+            ...memberProjectWhere(user.id),
           },
       orderBy: { createdAt: "desc" },
       include: PORTFOLIO_PROJECT_INCLUDE,

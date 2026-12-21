@@ -135,6 +135,17 @@ No paid service is involved; everything runs in the app and its database.
 - **Alerts** (`Notification`, `lib/notify.ts`): in-app alerts under the sidebar
   bell, also emailed to people who keep alert emails on. A risk or issue that
   becomes an open high alerts the project's PMs and its owner at once.
+- **Global search** (Ctrl+K / ⌘K, `components/layout/global-search.tsx`,
+  `/api/search`): projects, deals, clients and people, by name and a few related
+  fields.
+  - `searchableTypes` in `lib/search-core.ts` decides which types a role can
+    search, with the same checks as the pages they open; other types aren't
+    queried. A new type needs its check there and a loader in `lib/search.ts`;
+  - PMs, Team members, Clients and Guests only find projects they can open:
+    `memberProjectWhere` in `lib/project-visibility.ts`, shared with the Projects
+    list. Keep it in step with `getMembership` in `lib/rbac.ts`;
+  - it uses `ILIKE`, with no index or Postgres extension. Escape words with
+    `escapeLike`: Prisma's `contains` treats `%` and `_` as wildcards.
 - **Settings** (`/settings`): each person turns the digest and alert emails on
   or off and creates a private **calendar link** (`/api/calendar/<token>.ics`)
   that puts their due dates in Outlook.

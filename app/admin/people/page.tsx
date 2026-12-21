@@ -21,8 +21,9 @@ function toSuggestion(s: ReturnType<typeof suggestUserForPerson<{ id: string; na
   return s ? { userId: s.user.id, label: `${s.user.name} (${s.user.email})`, by: s.by } : null;
 }
 
-export default async function AdminPeoplePage() {
+export default async function AdminPeoplePage({ searchParams }: { searchParams: { q?: string | string[] } }) {
   const currentUser = await requireUser();
+  const initialSearch = typeof searchParams.q === "string" ? searchParams.q.slice(0, 200) : "";
   if (!canViewPersonRegistry(currentUser.role)) redirect("/projects");
   // Admin (TPM), Management (Program Manager), and PM can view this
   // registry read-only — rate/competency numbers hidden — but only Super
@@ -198,6 +199,9 @@ export default async function AdminPeoplePage() {
       </header>
       <main className="p-4 sm:p-6">
         <PeopleDirectory
+          // Keyed by ?q=, so a second result from the global search refilters the open page.
+          key={initialSearch}
+          initialSearch={initialSearch}
           statCards={statCards}
           addPersonForm={canEdit ? <CreatePersonForm linkableUsers={linkableUsers} competencies={competencyOptions} /> : null}
           rows={rows}
