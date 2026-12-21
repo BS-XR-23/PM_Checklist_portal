@@ -31,7 +31,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
     "@mlc-ai/web-llm": "^0.2.89",
-    "@prisma/client": "^5.22.0",
+    "@prisma/client": "^6.19.3",
     "@sentry/nextjs": "^10.78.2",
     "@tiptap/extension-link": "^3.31.3",
     "@tiptap/extension-placeholder": "^3.31.3",
@@ -47,7 +47,7 @@
     "next-auth": "^4.24.15",
     "nodemailer": "^7.0.13",
     "pizzip": "^3.2.0",
-    "prisma": "^5.22.0",
+    "prisma": "^6.19.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.82.0",

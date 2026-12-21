@@ -123,7 +123,7 @@ export async function generateStatusReport(input: {
       periodEnd: input.end,
       commentary: data.commentary,
       data,
-      docx,
+      docx: new Uint8Array(docx),
       trigger: input.trigger,
       createdBy: input.actor.name,
     },

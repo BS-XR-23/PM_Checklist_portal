@@ -202,6 +202,7 @@ Last, each on its own branch. See **A10**.
 - [ ] **P6.1** Next.js 16 plus React 19 (async request APIs; check tiptap, recharts and next-auth v4). **L**
   - Planned as Next.js 15, but its security fixes end on 31 Jan 2027. The server needs Node.js 20.9 or newer **before** this is deployed (README, "Node.js version").
 - [ ] **P6.2** Prisma 6 (`Bytes` → `Uint8Array`); after P1.5. **M**
+  - Stay on 6 for now. Prisma 7 replaces the database driver and connection pool, so it needs its own item once 8 is stable.
 
 ---
 
