@@ -134,7 +134,6 @@ export function RichTextEditor({
     if (editor && normalized !== editor.getHTML()) {
       editor.commands.setContent(normalized, { emitUpdate: false });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, editor]);
 
   if (!editor) {

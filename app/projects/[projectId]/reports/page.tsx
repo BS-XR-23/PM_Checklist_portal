@@ -22,7 +22,8 @@ import { LessonsCard } from "./lessons-card";
 
 export const dynamic = "force-dynamic";
 
-export default async function ReportsPage({ params }: { params: { projectId: string } }) {
+export default async function ReportsPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   const { canView, canGenerate } = await reportRights(user, projectId);

@@ -9,7 +9,8 @@ import { ROLE_LABELS, SYSTEM_ACTOR_EMAIL } from "@/lib/constants";
 import { AddMemberForm } from "./add-member-form";
 import { MemberCard } from "./member-card";
 
-export default async function TeamPage({ params }: { params: { projectId: string } }) {
+export default async function TeamPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   await requireProjectAccess(params.projectId);
 

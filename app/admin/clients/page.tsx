@@ -10,7 +10,8 @@ import { AddClientForm, DuplicateGroup } from "./clients-client";
 export const dynamic = "force-dynamic";
 
 /** Admin → Clients (roadmap P1.1): every client company, likely duplicates to merge, and new clients. */
-export default async function ClientsPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function ClientsPage(props: { searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/projects");
 

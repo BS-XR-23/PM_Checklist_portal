@@ -514,6 +514,23 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
   );
 }
 
+type SortState = { sort: SortKey; reverse: boolean; onSort: (k: SortKey) => void };
+
+function Th({ label, k, className, by: { sort, reverse, onSort } }: { label: string; k?: SortKey; className?: string; by: SortState }) {
+  return (
+    <th className={clsx("px-3 py-2.5 font-medium whitespace-nowrap", className)} aria-sort={k && sort === k ? (reverse ? "ascending" : "descending") : undefined}>
+      {k ? (
+        <button type="button" onClick={() => onSort(k)} className={clsx("inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700", sort === k && "text-slate-700")}>
+          {label}
+          <span className="text-[9px]">{sort === k ? (reverse ? "▲" : "▼") : ""}</span>
+        </button>
+      ) : (
+        label
+      )}
+    </th>
+  );
+}
+
 function ProjectTable({
   rows,
   isAdmin,
@@ -529,32 +546,20 @@ function ProjectTable({
   reverse: boolean;
   onSort: (k: SortKey) => void;
 }) {
-  const Th = ({ label, k, className }: { label: string; k?: SortKey; className?: string }) => (
-    <th className={clsx("px-3 py-2.5 font-medium whitespace-nowrap", className)} aria-sort={k && sort === k ? (reverse ? "ascending" : "descending") : undefined}>
-      {k ? (
-        <button type="button" onClick={() => onSort(k)} className={clsx("inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700", sort === k && "text-slate-700")}>
-          {label}
-          <span className="text-[9px]">{sort === k ? (reverse ? "▲" : "▼") : ""}</span>
-        </button>
-      ) : (
-        label
-      )}
-    </th>
-  );
-
+  const by = { sort, reverse, onSort };
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="w-full min-w-[1080px] text-sm">
         <thead>
           <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-400">
-            <Th label="Project" k="name" />
-            <Th label="Health" k="health" />
-            <Th label="Stage" />
-            <Th label="Governance" />
-            <Th label="Delivery" k="delivery" />
-            <Th label="SPI" />
-            {showInternals && <Th label="Next milestone" k="milestone" />}
-            {showInternals && <Th label="Contract" k="value" className="text-right" />}
+            <Th by={by} label="Project" k="name" />
+            <Th by={by} label="Health" k="health" />
+            <Th by={by} label="Stage" />
+            <Th by={by} label="Governance" />
+            <Th by={by} label="Delivery" k="delivery" />
+            <Th by={by} label="SPI" />
+            {showInternals && <Th by={by} label="Next milestone" k="milestone" />}
+            {showInternals && <Th by={by} label="Contract" k="value" className="text-right" />}
             {isAdmin && <th className="w-10" />}
           </tr>
         </thead>

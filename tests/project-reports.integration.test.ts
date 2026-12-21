@@ -40,7 +40,6 @@ describe("project reports", () => {
   let person: { id: string };
   let s1: { id: string };
   let s2: { id: string };
-  let t1: { id: string };
   let t2: { id: string };
   let release: { id: string };
   let emptyRelease: { id: string };
@@ -69,7 +68,7 @@ describe("project reports", () => {
 
     s1 = await prisma.sprint.create({ data: { projectId: project.id, name: "Sprint 1", startDate: new Date("2026-11-01"), endDate: new Date("2026-11-12"), goal: "ship sign-in", startedAt: new Date() } });
     s2 = await prisma.sprint.create({ data: { projectId: project.id, name: "Sprint 2", startDate: new Date("2026-11-15"), endDate: new Date("2026-11-26"), goal: "search" } });
-    t1 = await prisma.wbsTask.create({ data: { projectId: project.id, wbsNumber: "1", title: "Login", storyPoints: 5, sprintId: s1.id, pctComplete: 1, actualHours: 16, competencyMultiplier: 1.25, milestoneId: milestone.id } });
+    await prisma.wbsTask.create({ data: { projectId: project.id, wbsNumber: "1", title: "Login", storyPoints: 5, sprintId: s1.id, pctComplete: 1, actualHours: 16, competencyMultiplier: 1.25, milestoneId: milestone.id } });
     t2 = await prisma.wbsTask.create({ data: { projectId: project.id, wbsNumber: "2", title: "Profile", storyPoints: 3, sprintId: s1.id, pctComplete: 0.5, actualHours: 8 } });
     await prisma.wbsTask.create({ data: { projectId: project.id, wbsNumber: "3", title: "Search", storyPoints: 8, sprintId: s2.id } });
     await prisma.sprintAllocation.create({ data: { sprintId: s1.id, personId: person.id, allocationPct: 1, jiraHours: 70 } });
@@ -136,7 +135,7 @@ describe("project reports", () => {
     actAs(staffedPmUser.id);
     await expect(generateCpiReportAction(project.id)).rejects.toThrow(/project's PM/);
     const report = await prisma.projectReport.findFirstOrThrow({ where: { projectId: project.id } });
-    const res = await GET(new Request("http://localhost"), { params: { projectId: project.id, reportId: report.id } });
+    const res = await GET(new Request("http://localhost"), { params: Promise.resolve({ projectId: project.id, reportId: report.id }) });
     expect(res.status).toBe(404);
   });
 
@@ -168,7 +167,7 @@ describe("project reports", () => {
     expect(sprint.people).toEqual([{ name: "[TEST] Report dev", multiplier: 1.25, engagement: 1, hours: 70 }]);
 
     const download = async () => {
-      const res = await GET(new Request("http://localhost"), { params: { projectId: project.id, reportId: id } });
+      const res = await GET(new Request("http://localhost"), { params: Promise.resolve({ projectId: project.id, reportId: id }) });
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toContain("spreadsheetml");
       return XLSX.read(Buffer.from(await res.arrayBuffer()), { type: "buffer" }).SheetNames;

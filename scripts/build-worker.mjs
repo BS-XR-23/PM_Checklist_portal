@@ -24,7 +24,7 @@ export async function buildWorker({ outfile = "dist/jobs-worker.cjs" } = {}) {
     outfile,
     bundle: true,
     platform: "node",
-    target: "node18",
+    target: "node20",
     format: "cjs",
     packages: "external",
     tsconfig: "tsconfig.json",

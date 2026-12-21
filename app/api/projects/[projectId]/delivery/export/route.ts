@@ -11,7 +11,8 @@ import {
 } from "@/lib/calculations";
 import { buildXlsxWorkbook, xlsxFilename } from "@/lib/xlsx-export";
 
-export async function GET(_req: NextRequest, { params }: { params: { projectId: string } }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ projectId: string }> }) {
+  const params = await ctx.params;
   const access = await getModuleAccess(params.projectId, "DELIVERY");
   if (!meetsLevel(access, "READ_LIMITED")) {
     return new NextResponse("Not found", { status: 404 });

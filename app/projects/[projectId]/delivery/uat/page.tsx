@@ -15,7 +15,8 @@ import { AddUatDefectModal } from "./add-uat-defect-modal";
 
 export const dynamic = "force-dynamic";
 
-export default async function UatPage({ params }: { params: { projectId: string } }) {
+export default async function UatPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const access = await requireModuleAccess(projectId, "UAT", "READ_LIMITED");
   const canWrite = access === "WRITE";

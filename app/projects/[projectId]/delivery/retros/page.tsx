@@ -9,7 +9,8 @@ import { CreateRetroForm } from "./retros-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function RetrosPage({ params }: { params: { projectId: string } }) {
+export default async function RetrosPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const [access, user] = await Promise.all([requireModuleAccess(projectId, "DELIVERY", "READ_LIMITED"), requireUser()]);
   if (!canViewRetros(user.role)) notFound();

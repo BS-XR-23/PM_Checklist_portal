@@ -11,13 +11,12 @@ import { CHECKLIST_TYPES, CHECKLIST_TYPE_BY_KEY } from "@/lib/checklist-types";
 
 type Tab = { href: string; label: string; matchHrefs?: string[] };
 
-export default async function ProjectLayout({
-  children,
-  params,
-}: {
+export default async function ProjectLayout(props: {
   children: React.ReactNode;
-  params: { projectId: string };
+  params: Promise<{ projectId: string }>;
 }) {
+  const params = await props.params;
+  const { children } = props;
   // Independent lookups — run concurrently rather than as two serialized
   // round trips.
   const [project, { user, moduleAccess }] = await Promise.all([

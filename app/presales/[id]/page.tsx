@@ -19,7 +19,8 @@ import { AddPresalesChecklistItemButton } from "./add-presales-checklist-item-bu
 
 export const dynamic = "force-dynamic";
 
-export default async function PresalesDetailPage({ params }: { params: { id: string } }) {
+export default async function PresalesDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   if (!canViewPresales(user.role)) redirect("/projects");
 

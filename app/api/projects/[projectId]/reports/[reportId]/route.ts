@@ -8,7 +8,8 @@ import { reportFileName } from "@/lib/status-report";
 export const dynamic = "force-dynamic";
 
 /** Downloads a stored status report (.docx). 404s for anyone who can't see the project's reports. */
-export async function GET(_req: Request, { params }: { params: { projectId: string; reportId: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ projectId: string; reportId: string }> }) {
+  const params = await ctx.params;
   if (!(await reportDownloader(params.projectId))) {
     return new NextResponse("Not found", { status: 404 });
   }

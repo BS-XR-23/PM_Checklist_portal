@@ -13,7 +13,8 @@ import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { ContractValueField } from "./contract-value-field";
 import { MilestoneList, type MilestoneRow } from "./milestone-list";
 
-export default async function MilestonesPage({ params }: { params: { projectId: string } }) {
+export default async function MilestonesPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const access = await requireModuleAccess(params.projectId, "MILESTONES", "READ_LIMITED");
   const canWrite = access === "WRITE";
   // Read Limited hides financial fields and Notes (docs/USER_GUIDE.md §3):

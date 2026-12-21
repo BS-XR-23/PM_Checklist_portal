@@ -17,7 +17,8 @@ function checklistHref(projectId: string, type: string): string {
  * items assigned to them anywhere. Access is re-checked on every fetch, so
  * a deactivated account or a removed membership drops out at once.
  */
-export async function GET(_req: Request, { params }: { params: { token: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ token: string }> }) {
+  const params = await ctx.params;
   const token = params.token.replace(/\.ics$/, "");
   if (token.length < 32) return new Response("Not found", { status: 404 });
   const user = await prisma.user.findUnique({

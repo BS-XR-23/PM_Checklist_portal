@@ -15,7 +15,7 @@ export type AnchoredCoords = { top: number; left: number; openUp: boolean };
  */
 export function useAnchoredPosition<T extends HTMLElement>(
   open: boolean,
-  anchorRef: RefObject<T>,
+  anchorRef: RefObject<T | null>,
   onClose: () => void,
   opts: { width: number; estHeight?: number }
 ): AnchoredCoords | null {

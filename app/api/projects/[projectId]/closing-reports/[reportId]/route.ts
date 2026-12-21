@@ -8,7 +8,8 @@ import { closingReportFileName } from "@/lib/closing-report";
 export const dynamic = "force-dynamic";
 
 /** Downloads a stored closing report (.docx). Same audience as the Reports tab. */
-export async function GET(_req: Request, { params }: { params: { projectId: string; reportId: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ projectId: string; reportId: string }> }) {
+  const params = await ctx.params;
   if (!(await reportDownloader(params.projectId))) {
     return new NextResponse("Not found", { status: 404 });
   }

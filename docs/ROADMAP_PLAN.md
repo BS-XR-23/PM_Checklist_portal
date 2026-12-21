@@ -12,12 +12,12 @@ Each item has an ID (e.g. `P2.3`) so dependencies can point at it. Sizes are rou
 
 ## Status (2026-12-21)
 
-**21 of 39 done, 3 partly done, 15 to do.** Done means merged into `main`, not
+**21 of 39 done, 4 partly done, 14 to do.** Done means merged into `main`, not
 necessarily deployed. Each item below is ticked when its pull request is merged.
 
 Merged but waiting on the server (README and the linked docs say how):
 
-- Run update deploys #41–#62 and their migrations; take a backup first.
+- Run update deploys #41–#63 and their migrations; take a backup first.
 - Files move to Storage once `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (#46).
 - Error tracking turns on once `NEXT_PUBLIC_SENTRY_DSN` is set before a build (#38).
 - Backups run once the `backup` environment's secrets are set (#36, `docs/BACKUPS.md`).
@@ -46,7 +46,7 @@ contract. Each one needs a short agreement before coding.
 | A7 | **Health is stored, not only computed** (P1.4) | README rule: health has *one* definition (`lib/project-health.ts`). | The snapshot job must call the same functions as the dashboard and portfolio. Never copy the formula. |
 | A8 | **Search crosses modules** (P5.1) | A single search box could leak risks or CRs to clients and guests. | Every result type is filtered through `lib/rbac.ts` module access. Measured with P5.1: plain `ILIKE` is fast enough, so no `pg_trgm` extension or migration. |
 | A9 | **Teams messages need a different route** (P4.4) | Graph app-only permissions (used by `ms-workspace.ts`) **cannot post** channel messages. Classic O365 incoming-webhook connectors are being retired. | Use a Teams **Workflows** webhook URL per channel, stored encrypted like the Jira token (`lib/integrations/secrets.ts`), and add it as another delivery channel in `lib/notify.ts`. A Teams bot is the heavier alternative. |
-| A10 | **Next.js 15 / Prisma 6** (P6.x) | Next 15: `params`, `cookies()` and `headers()` become async (~45 pages) and React 19 is required (check tiptap, recharts, next-auth v4). Prisma 6: `Bytes` becomes `Uint8Array` instead of `Buffer`. | Do it last, on its own branch. Do Prisma 6 **after** P1.5 so fewer `Bytes` paths remain. |
+| A10 | **Next.js 16 / Prisma 6** (P6.x) | Next 15 and 16: `params`, `cookies()` and `headers()` become async (~45 pages) and React 19 is required (check tiptap, recharts, next-auth v4). Prisma 6: `Bytes` becomes `Uint8Array` instead of `Buffer`. | Do it last, on its own branch. Do Prisma 6 **after** P1.5 so fewer `Bytes` paths remain. |
 
 ---
 
@@ -164,7 +164,7 @@ Requires agreement on **A4**. P3.6 also needs Phase 2.
 - [ ] **P3.6** Tentative bookings on presales deals (shown hatched on the heatmap) that turn into staffing rows on Win. **M**
 - [ ] **P3.7** Resource requests: the PM asks for a role, dates and %, and the resource owner assigns someone or declines. Notifications included. **M**
 - [ ] **P3.8** Cross-project timeline on the Portfolio: projects, milestones and releases, with the team-load overlay from P3.4. The plain timeline can ship earlier, without the overlay. **M**
-  - [ ] The plain timeline: Portfolio → Timeline.
+  - [x] The plain timeline: Portfolio → Timeline (#63).
   - [ ] The team-load overlay, after P3.4.
 
 ## Phase 4: Client collaboration and communication
@@ -199,7 +199,8 @@ can start early too, but each has a part that waits:
 
 Last, each on its own branch. See **A10**.
 
-- [ ] **P6.1** Next.js 15 plus React 19 (async request APIs; check tiptap, recharts and next-auth v4). **L**
+- [ ] **P6.1** Next.js 16 plus React 19 (async request APIs; check tiptap, recharts and next-auth v4). **L**
+  - Planned as Next.js 15, but its security fixes end on 31 Jan 2027. The server needs Node.js 20.9 or newer **before** this is deployed (README, "Node.js version").
 - [ ] **P6.2** Prisma 6 (`Bytes` → `Uint8Array`); after P1.5. **M**
 
 ---

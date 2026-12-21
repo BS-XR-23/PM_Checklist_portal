@@ -29,7 +29,8 @@ function milestoneStatusLabel(status: string): string {
   return STATUS_COLORS[status as ItemStatus]?.label ?? status;
 }
 
-export default async function PmPlanPage({ params }: { params: { projectId: string } }) {
+export default async function PmPlanPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const access = await requireModuleAccess(params.projectId, "PM_PLAN", "READ_LIMITED");
   const canWrite = access === "WRITE";
   // Budget is money — hidden from read-limited viewers, same as every other

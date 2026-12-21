@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { renderPmPlanDocx } from "@/lib/pm-plan-docx";
 import { getModuleAccess, meetsLevel } from "@/lib/rbac";
 
-export async function GET(_req: NextRequest, { params }: { params: { projectId: string } }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ projectId: string }> }) {
+  const params = await ctx.params;
   // This is a guessable URL (/api/projects/<id>/pm-plan/export) — it must
   // enforce the same module scoping as the page, not just "is logged in."
   const access = await getModuleAccess(params.projectId, "PM_PLAN");

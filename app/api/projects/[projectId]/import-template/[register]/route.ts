@@ -5,7 +5,8 @@ import { REGISTERS, isRegisterKey, templateWorkbook } from "@/lib/register-impor
 export const dynamic = "force-dynamic";
 
 /** The import template (.xlsx) for one register: headings, an example row, the allowed values. */
-export async function GET(_req: Request, { params }: { params: { projectId: string; register: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ projectId: string; register: string }> }) {
+  const params = await ctx.params;
   if (!isRegisterKey(params.register)) return new NextResponse("Not found", { status: 404 });
   const spec = REGISTERS[params.register];
   if (!meetsLevel(await getModuleAccess(params.projectId, spec.module), "WRITE")) return new NextResponse("Not found", { status: 404 });

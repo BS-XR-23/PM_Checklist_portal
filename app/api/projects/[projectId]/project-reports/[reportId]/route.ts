@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
  * viewer (a Super Admin's CPI report includes the competency multipliers).
  * 404s for anyone who can't see the project's reports.
  */
-export async function GET(_req: Request, { params }: { params: { projectId: string; reportId: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ projectId: string; reportId: string }> }) {
+  const params = await ctx.params;
   const user = await reportDownloader(params.projectId);
   if (!user) return new NextResponse("Not found", { status: 404 });
   // Scoped by project as well as id, so a report id from another project 404s.

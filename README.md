@@ -4,7 +4,7 @@ A small internal web app for BS23's fixed-budget XR project governance — repla
 `PM_Checklist_Tracker.xlsx` and generates the standard `PMP_Template.docx` Project
 Management Plan, per project. Not a task tracker: sprint/task-level work stays in Jira.
 
-Stack: Next.js 14 (App Router) + TypeScript, Prisma + Postgres (Supabase), NextAuth
+Stack: Next.js 16 (App Router, React 19) + TypeScript, Prisma + Postgres (Supabase), NextAuth
 (email/password), Recharts, docxtemplater. Single deployable app, self-hosted via Docker.
 
 ## Modules
@@ -413,12 +413,14 @@ configured.
     attaches a report to the release; a security scan also completes the
     DevOps scan item (Q36);
   - an example GitHub Actions step is on the integrations page.
-- `api/hooks/` is outside the session middleware; each route checks its own
+- `api/hooks/` is outside the session check (`proxy.ts`); each route checks its own
   token. Graph permissions IT grants: Channel.Create,
   ChannelSettings.Read.All, Files.ReadWrite.All (or Sites.Selected),
   Calendars.Read.
 
 ## Local development
+
+Needs Node.js 20.9 or newer; 24 is recommended (see "Node.js version" below).
 
 > **Warning:** point `.env` at **staging**, never at the live database. Local
 > dev, integration tests, migrations and scripts all act on whatever database
@@ -530,6 +532,25 @@ pm2 environment and restart (`pm2 restart <app> --update-env`). Docker stays
 off unless the variable is passed in (see below). It shows only to Super Admin and each
 project's PM, and needs Chrome or Edge with WebGPU. Admin → Jobs & Email shows
 whether it's on.
+
+### Node.js version
+
+Next.js 16 needs **Node.js 20.9 or newer**. Use 24, the version CI and the Docker
+image run on; 18 and 20 no longer get security fixes. `npm run build` checks this
+first: on an older Node.js it stops before migrating or building anything.
+
+**Upgrade the server's Node.js before the update that brings in Next.js 16**, not
+after. That update's `npm i` replaces the installed Next.js before the build stops, so
+on an old Node.js the running portal carries on but couldn't start again after a
+reboot. The build before the upgrade (Next.js 14) runs on Node.js 24 too:
+
+1. `node -v` on the server. 20.9 or newer: nothing to do.
+2. Otherwise install Node.js 24 the way the current one was installed (nvm, the
+   NodeSource package, …).
+3. pm2 keeps the Node.js it was started with. Run `pm2 save`, then `pm2 update` (with
+   nvm, reinstall it first: `npm i -g pm2`), and check the **node.js version** line of
+   `pm2 show <app>`.
+4. Open the portal, then run the update as usual.
 
 ### File storage
 

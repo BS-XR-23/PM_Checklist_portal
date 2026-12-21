@@ -32,7 +32,8 @@ function AccessPill({ level }: { level: AccessLevel }) {
   );
 }
 
-export default async function UserAccessPage({ params }: { params: { userId: string } }) {
+export default async function UserAccessPage(props: { params: Promise<{ userId: string }> }) {
+  const params = await props.params;
   const currentUser = await requireUser();
   // Super Admin edits; Admin (TPM) and PM can view read-only — Management
   // (PROGRAM_MANAGER) gets no access to this admin screen at all.

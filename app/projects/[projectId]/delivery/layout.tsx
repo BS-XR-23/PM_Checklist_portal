@@ -8,13 +8,12 @@ import { SubNav } from "@/components/ui/sub-nav";
 // layout a cheap, DB-free Server Component — a viewer without access to a
 // given sub-module simply 404s on click, same as any other module boundary
 // in this app.
-export default function DeliveryLayout({
-  children,
-  params,
-}: {
+export default async function DeliveryLayout(props: {
   children: React.ReactNode;
-  params: { projectId: string };
+  params: Promise<{ projectId: string }>;
 }) {
+  const params = await props.params;
+  const { children } = props;
   return (
     <div className="space-y-6">
       <SubNav

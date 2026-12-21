@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 // tasks with a small model that runs in the PM's own browser. Only Super
 // Admin and the project's PM, with UAT write access, reach this page; for
 // anyone else it doesn't exist.
-export default async function UatDraftPage({ params }: { params: { projectId: string } }) {
+export default async function UatDraftPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   if (!(await aiAssistantAllowed(user, projectId, "UAT"))) notFound();

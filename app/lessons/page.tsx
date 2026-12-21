@@ -11,7 +11,8 @@ import { LessonsLibrary, type LibraryLesson } from "./lessons-library";
 export const dynamic = "force-dynamic";
 
 /** Lessons library (roadmap P5.6): what every project learned, searchable, for the people who run or oversee projects. */
-export default async function LessonsPage({ searchParams }: { searchParams: { q?: string; tag?: string; type?: string } }) {
+export default async function LessonsPage(props: { searchParams: Promise<{ q?: string; tag?: string; type?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!canViewLessons(user.role)) redirect("/projects");
 

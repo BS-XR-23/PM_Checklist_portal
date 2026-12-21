@@ -16,7 +16,8 @@ import { aiAssistantAllowed } from "@/lib/ai-guard";
 // old URLs lands here instead of a 404.
 const RETIRED_TYPE_SEGMENTS: Record<string, string> = { engineering: "delivery-qa", qa: "delivery-qa" };
 
-export default async function ChecklistPage({ params }: { params: { projectId: string; type: string } }) {
+export default async function ChecklistPage(props: { params: Promise<{ projectId: string; type: string }> }) {
+  const params = await props.params;
   const retired = RETIRED_TYPE_SEGMENTS[params.type];
   if (retired) redirect(`/projects/${params.projectId}/checklist/${retired}`);
 

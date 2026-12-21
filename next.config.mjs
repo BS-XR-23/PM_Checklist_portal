@@ -23,18 +23,16 @@ const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   env: build,
   experimental: {
-    // instrumentation.ts starts the background job scheduler (JOBS_ENABLED=true).
-    instrumentationHook: true,
     // Evidence files (10 MB max, lib/evidence-files-core.ts) and Jira/register
     // imports are uploaded through server actions, whose default limit is 1 MB.
     serverActions: { bodySizeLimit: "12mb" },
+    // proxy.ts makes Next buffer each request body, and it cuts off whatever is
+    // past this (10 MB by default). Keep it at least the limit above.
+    proxyClientMaxBodySize: "12mb",
   },
   // docs/USER_GUIDE.md is the in-app help (lib/help.ts), built into the app as
   // text: the Docker image has no docs folder to read it from.
-  webpack(config) {
-    config.module.rules.push({ test: /\.md$/, type: "asset/source" });
-    return config;
-  },
+  turbopack: { rules: { "*.md": { type: "raw" } } },
   // Reminders became My Work; links in emails already sent still land.
   async redirects() {
     return [
@@ -60,6 +58,8 @@ export default process.env.NEXT_PUBLIC_SENTRY_DSN
       widenClientFileUpload: true,
       silent: !process.env.CI,
       telemetry: false,
+      // Its navigation hook is for tracing, which is left out.
+      suppressOnRouterTransitionStartWarning: true,
       // Errors only (lib/error-tracking-core.ts), so the tracing code is left out.
       bundleSizeOptimizations: { excludeDebugStatements: true, excludeTracing: true },
     })

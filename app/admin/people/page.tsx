@@ -22,7 +22,8 @@ function toSuggestion(s: ReturnType<typeof suggestUserForPerson<{ id: string; na
   return s ? { userId: s.user.id, label: `${s.user.name} (${s.user.email})`, by: s.by } : null;
 }
 
-export default async function AdminPeoplePage({ searchParams }: { searchParams: { q?: string | string[] } }) {
+export default async function AdminPeoplePage(props: { searchParams: Promise<{ q?: string | string[] }> }) {
+  const searchParams = await props.searchParams;
   const currentUser = await requireUser();
   const initialSearch = typeof searchParams.q === "string" ? searchParams.q.slice(0, 200) : "";
   if (!canViewPersonRegistry(currentUser.role)) redirect("/projects");

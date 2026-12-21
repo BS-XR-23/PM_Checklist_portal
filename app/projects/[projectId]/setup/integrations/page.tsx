@@ -11,7 +11,8 @@ import { IntegrationsClient } from "./integrations-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function IntegrationsPage({ params }: { params: { projectId: string } }) {
+export default async function IntegrationsPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   // The same people as Setup: the project's PM and Super Admin.

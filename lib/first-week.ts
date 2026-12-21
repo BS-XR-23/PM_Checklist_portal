@@ -64,5 +64,5 @@ export async function loadFirstWeek(projectId: string): Promise<{ week: FirstWee
     charterFilled: plan ? filledCount(CHARTER_FIELDS.map((f) => plan[f])) : 0,
     stakeholdersLinked: plan?.stakeholders.filter((s) => s.personId).length ?? 0,
   });
-  return { week, hidden: cookies().get(FIRST_WEEK_COOKIE)?.value === "1" };
+  return { week, hidden: (await cookies()).get(FIRST_WEEK_COOKIE)?.value === "1" };
 }
