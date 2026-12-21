@@ -146,8 +146,9 @@ Decisions, Action Items, Delivery, Dependencies hidden.
   you're on. It stays open while you work, and closes when you go to another
   page. **Open the full guide** shows all of it. Clients and guests don't have
   it.
-- **Change password** from the sidebar (needs your current password; new
-  password at least 8 characters).
+- **Change your password** in **Settings** at the bottom of the sidebar (needs
+  your current password; the new one needs at least 8 characters). If your
+  account only signs in with Microsoft, there's no portal password to change.
 - **My Work** badge — how many of your own items are overdue or due today (§21). The **bell** at the top is for urgent alerts (§27).
 
 ## 5. Projects list
@@ -333,7 +334,7 @@ Delayed · Blocked · Not Applicable.
   done. The page opens on the **current stage** — the first stage with
   unfinished tracked items.
 - **Planned dates and owners** come from the item's due rule and default owner
-  role (Admin → Checklist Template): the date once the project has dates, the
+  role (Settings → Checklist Template): the date once the project has dates, the
   owner from whoever fills that role on the staffing plan (§15), or the
   Project Manager while nobody does. Nothing someone set by hand is
   overwritten.
@@ -745,7 +746,7 @@ PM for their own project; read-only for Admin and Management.
 - **Each row is one role.** It's filled by a person from Admin → People, or
   left as **Nobody yet (a role to fill)**. One person can fill several roles
   (a BA who is also Project Owner gets two rows); a role can have several
-  people (three Developers). The roles come from Admin → Project roles (§22).
+  people (three Developers). The roles come from Settings → Project roles (§22).
 - **Filling a role gives portal access** to a person whose account is a Team
   member or PM account (§3); the message after the change says who got it or
   lost it.
@@ -760,7 +761,7 @@ PM for their own project; read-only for Admin and Management.
   Dashboard and as a Portfolio attention item. A role counts as filled when
   someone is on it now or has a start date coming up.
 - **"A WebXR project usually needs …"**: when roles that new projects of
-  this type start with (Admin → Project roles) aren't on the plan, one click
+  this type start with (Settings → Project roles) aren't on the plan, one click
   adds them as roles to fill.
 - **Add a role** picks the role, the person (or nobody yet), and optional
   from/until dates. Picking a person for a role that's already on the plan as
@@ -795,7 +796,7 @@ Management; only Super Admin and PM edit.
 - **Tiles:** Open pipeline, **Weighted forecast** (each deal's value × its
   stage's win probability), Closing in 30 days, **Needs attention**, Win
   rate (won ÷ won + lost). Values are converted to USD at the rate a Super Admin sets in
-  **Portal settings** (122 BDT/USD until changed).
+  **Settings → General** (122 BDT/USD until changed).
 - **Win probability comes from the stage** and is never typed in: Lead 10% ·
   Qualifying 25% · Proposal 50% · Negotiation 75% (`lib/presales-pipeline.ts`).
   **Owner's forecast** (Likely to Win / Possible / Long Shot) is the deal
@@ -863,7 +864,7 @@ Management; only Super Admin and PM edit.
   **practice area** and **technology** (and a project type guessed from them),
   the **presales folder** as the link on "Collect RFP, Proposal, Contract…"
   (evidence only; the item stays Not Started), and the **description** as the
-  PM Plan's in-scope text. A BDT value becomes USD at the Portal settings rate of that day; a later rate change doesn't alter it. **Mark as Lost** asks why: a reason
+  PM Plan's in-scope text. A BDT value becomes USD at the portal's dollar rate of that day; a later rate change doesn't alter it. **Mark as Lost** asks why: a reason
   (Price, Timeline, Competitor, Scope, No decision or Other, required) and
   optional details. A deal lost before reasons existed shows **Not recorded**;
   Super Admin and PM can pick one under Why it was lost. **Reopen** reverses
@@ -872,7 +873,7 @@ Management; only Super Admin and PM edit.
 ### Presales dashboard
 
 **Dashboard** at the top of the pipeline opens it. The same people who see the
-pipeline can see it. Values are in USD at the Portal settings rate.
+pipeline can see it. Values are in USD at the portal's dollar rate.
 
 - **Period:** 6 months, 12 months (default), 24 months or All time. It applies
   to won, lost, the funnel and stage times. Open pipeline, the forecast and deal
@@ -944,7 +945,7 @@ only** (archived projects appear only under the table's "All" tab).
   - **Can't be forecast yet:** projects whose milestone payment % doesn't
     reach 100% of the contract, and tranches with no date.
 - **Presales Pipeline** — open deals from the presales pipeline (§18), in USD
-  at the Portal settings rate. Shown only to roles that can see presales:
+  at the portal's dollar rate. Shown only to roles that can see presales:
   - **Open deals** with their value, and the **weighted value** (each deal's
     value × its stage's win probability).
   - **Expected wins** (next 90 days): the weighted value of open deals whose
@@ -1136,6 +1137,27 @@ edits; Admin, Management, PM read.
   deleted — those hours feed sprint actuals.
 - Deleting a competency asks first and says how many people use it.
 
+### The Settings page
+
+**Settings**, at the bottom of the sidebar, holds every setting in one place.
+
+- **My preferences** (everyone): digest and alert emails, the calendar link
+  (§27) and your password.
+- Super Admin also gets a tab each for **General**, **Project roles**,
+  **Checklist Template**, **Integrations**, **Jobs & Email** and **Audit
+  Log**, described below. Old links to these pages under Admin still work.
+
+People, Portal accounts and Clients stay in the sidebar, because more roles use
+them. One project's own set-up is on its **Setup** tab (§26).
+
+### General settings
+
+Settings → General, Super Admin only. The **dollar to taka rate** used for
+presales totals, each deal's "≈" figure and the contract value of a deal
+marked Won. It is a fixed rate, not a live feed: 50 to 500, at most 2
+decimals. The page shows who changed it last; each change is in the Audit
+Log with the old and new rate.
+
 ### Checklist Template
 
 The master items new projects (and presales
@@ -1199,14 +1221,6 @@ Super Admin only. An overview of the connections described in §33: what IT has
 set up on the server for Microsoft 365, each project's Jira, Microsoft 365 and
 release pipeline connections, and the syncs that failed in the last 7 days.
 The connections themselves are made on each project's Setup → Integrations.
-
-### Portal settings
-
-Super Admin only. The **dollar to taka rate** used for
-presales totals, each deal's "≈" figure and the contract value of a deal
-marked Won. It is a fixed rate, not a live feed: 50 to 500, at most 2
-decimals. The page shows who changed it last; each change is in the Audit
-Log with the old and new rate.
 
 ## 23. Login & account
 
@@ -1287,7 +1301,7 @@ affected.
   only after it's been soft-deleted.
 - **"There's no AI assistant tab."** It shows only to Super Admin and the
   project's PM, and only when the server has the AI assistant switched on
-  (§34). Admin → Jobs & Email says whether it is, and which version the
+  (§34). Settings → Jobs & Email says whether it is, and which version the
   server runs.
 
 ## 26. Setup tab
@@ -1334,12 +1348,12 @@ proportion (never below a quarter) so the order of stages still fits.
   with your overdue items and what's due in the next 7 days; nothing on a day
   with nothing due. On by default for PMs and for anyone who owns items; off by
   default for Super Admin and TPM.
-- **Settings** (sidebar footer) — turn the digest and alert emails on or off,
+- **Settings → My preferences** (bottom of the sidebar) — turn the digest and alert emails on or off,
   and create a private **calendar link** to subscribe to in Outlook (Add
   calendar → Subscribe from web). It shows open checklist items, milestones and
   action items on projects you manage, plus anything assigned to you, and
   updates by itself. Replace or turn off the link if it leaks.
-- Email needs the server's SMTP settings (Admin → Jobs & Email says whether
+- Email needs the server's SMTP settings (Settings → Jobs & Email says whether
   it's on). Without them, alerts still appear in the portal.
 
 ## 28. Reports: status, sprint, UAT and CPI
@@ -1376,7 +1390,7 @@ the sprint and UAT forms.
 - **Weekly**: every Thursday at 17:00 (the server can change the day and
   time), the portal makes one for each active project and emails it to the
   project's PMs as an attachment. This needs email and the scheduler to be on;
-  Admin → Jobs & Email shows both.
+  Settings → Jobs & Email shows both.
 - Every report, by hand or weekly, is logged as evidence on the PM checklist's
   "weekly status report" cadence item.
 - Download any past report from the list. The PM or a Super Admin can delete

@@ -5,8 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { SignOutLink } from "@/components/ui/sign-out-link";
-import { ChangePasswordModal } from "@/components/ui/change-password-modal";
-import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding, IconSearch, IconHelp, IconFileText } from "./icons";
+import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconCheckCircle, IconBuilding, IconSearch, IconHelp, IconFileText } from "./icons";
 import { GlobalSearch, useSearchShortcut } from "./global-search";
 import { HelpPanel } from "./help-panel";
 import { initials } from "@/lib/format";
@@ -115,22 +114,13 @@ export function Sidebar({
   // ADMIN (Super Admin) sees the full toolset; TPM (Admin) and PM see Users
   // + People read-only; PROGRAM_MANAGER (Management) sees People read-only
   // only, never Users — matches the page-level guards on each route exactly.
+  // The rest of the Super Admin's tools are tabs in Settings (lib/settings-sections.ts).
   const adminItems: NavItem[] = [];
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
     adminItems.push({ href: "/admin/users", label: "Portal accounts", icon: IconUsers });
   }
   if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER" || user.role === "PM") {
     adminItems.push({ href: "/admin/people", label: "People", icon: IconIdCard });
-  }
-  if (user.role === "ADMIN") {
-    adminItems.push(
-      { href: "/admin/project-roles", label: "Project roles", icon: IconBadge },
-      { href: "/admin/checklist-template", label: "Checklist Template", icon: IconLayers },
-      { href: "/admin/audit-log", label: "Audit Log", icon: IconClipboardList },
-      { href: "/admin/jobs", label: "Jobs & Email", icon: IconClock },
-      { href: "/admin/integrations", label: "Integrations", icon: IconRefresh },
-      { href: "/admin/settings", label: "Portal settings", icon: IconSettings }
-    );
   }
 
   return (
@@ -243,7 +233,10 @@ export function Sidebar({
           )}
         </nav>
 
-        <div className="border-t border-slate-100 px-3 py-3">
+        <div className="border-t border-slate-100 px-2 pt-2">
+          <NavGroup items={[{ href: "/settings", label: "Settings", icon: IconSettings }]} pathname={pathname} />
+        </div>
+        <div className="px-3 py-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
               {initials(user.name)}
@@ -255,14 +248,6 @@ export function Sidebar({
               <p className="text-xs text-slate-400 truncate">{ROLE_LABELS[user.role]}</p>
             </div>
             <SignOutLink />
-          </div>
-          {/* Two short links on one line: three didn't fit the 240px sidebar and wrapped. */}
-          <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2.5 px-1">
-            <Link href="/settings" prefetch={false} className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-slate-500 hover:text-slate-800">
-              <IconSettings className="h-3.5 w-3.5" width={14} height={14} />
-              Settings
-            </Link>
-            <ChangePasswordModal />
           </div>
         </div>
       </aside>

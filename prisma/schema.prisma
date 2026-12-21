@@ -1062,7 +1062,7 @@ model ProjectEngagement {
   @@index([roleId])
 }
 
-/// The roles a project can need, kept by the Admin (Admin → Project roles).
+/// The roles a project can need, kept by the Admin (Settings → Project roles).
 /// `key` never changes: checklist items and template items name their owner
 /// role by it (ChecklistItem.ownerRole), so a rename touches nothing else.
 model ProjectRole {
@@ -1546,7 +1546,7 @@ model LoginAttempt {
   @@index([resetAt])
 }
 
-// Portal-wide settings a Super Admin changes on Admin → Portal settings
+// Portal-wide settings a Super Admin changes on Settings → General
 // (lib/app-settings.ts), one row per key. A missing row means the built-in
 // default, so a fresh database needs no seed.
 model AppSetting {

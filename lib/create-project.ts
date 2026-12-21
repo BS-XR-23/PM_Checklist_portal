@@ -9,7 +9,7 @@ import { linkClient } from "@/lib/clients";
 /**
  * Creates a new project and a fresh instance of all 8 modules: the two
  * checklists (with their fixed milestone tags, read from the Admin-editable
- * ChecklistTemplateItem table — see app/admin/checklist-template), the
+ * ChecklistTemplateItem table — see app/settings/checklist-template), the
  * milestone/payment rows derived from them, and a PM Plan pre-populated with
  * the template's default stakeholder/comms/RACI rows. Risk Register, CR Log,
  * and Budget Tracker start empty since the spreadsheet has no default rows

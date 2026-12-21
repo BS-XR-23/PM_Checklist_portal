@@ -30,12 +30,15 @@ const GLOBAL_ROUTES = [
   "/my-work",
   "/alerts",
   "/settings",
+  "/settings/general",
+  "/settings/project-roles",
+  "/settings/checklist-template",
+  "/settings/integrations",
+  "/settings/jobs",
+  "/settings/audit-log",
   "/my-engagement",
   "/admin/users",
   "/admin/people",
-  "/admin/checklist-template",
-  "/admin/audit-log",
-  "/admin/jobs",
 ];
 const PROJECT_ROUTES = [
   "dashboard",

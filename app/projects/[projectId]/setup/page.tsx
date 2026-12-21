@@ -68,7 +68,7 @@ export default async function SetupPage(props: { params: Promise<{ projectId: st
         id="project-setup"
         title="How Setup works"
         points={[
-          <>Every checklist item has a due rule (for example &quot;21 days after the project start&quot;) and a default owner role, set on Admin → Checklist Template. Setup turns those into real dates and owners for this project.</>,
+          <>Every checklist item has a due rule (for example &quot;21 days after the project start&quot;) and a default owner role, set on Settings → Checklist Template. Setup turns those into real dates and owners for this project.</>,
           <>Nothing a person has set is overwritten: filling only touches empty dates and owners on items nobody has started.</>,
           <>Moving the start or end date offers to move every not-started item by the same number of days.</>,
           <>The project type marks items that don&apos;t apply (for example store certification on a WebXR project) as N/A, with the reason QMS needs.</>,

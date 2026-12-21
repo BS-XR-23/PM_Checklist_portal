@@ -384,7 +384,7 @@ describe("isolation boundary", () => {
   });
 
   it("Checklist Template is Admin-only: a PM (even with WRITE everywhere on their own project) cannot touch it", async () => {
-    const { createTemplateItem, updateTemplateItem, deleteTemplateItem } = await import("@/app/admin/checklist-template/template-actions");
+    const { createTemplateItem, updateTemplateItem, deleteTemplateItem } = await import("@/app/settings/checklist-template/template-actions");
     actAs(pmAUserId);
 
     await expect(createTemplateItem("PM", "[TEST] Stage")).rejects.toThrow();
@@ -407,7 +407,7 @@ describe("isolation boundary", () => {
     actAs(pmAUserId);
 
     const before = await prisma.user.findUniqueOrThrow({ where: { id: pmAUserId } });
-    await expect(changePassword("definitely-wrong-password", "a-new-password-123")).rejects.toThrow();
+    expect((await changePassword("definitely-wrong-password", "a-new-password-123")).ok).toBe(false);
     const after = await prisma.user.findUniqueOrThrow({ where: { id: pmAUserId } });
     expect(after.passwordHash).toBe(before.passwordHash);
   });
@@ -550,7 +550,7 @@ describe("isolation boundary", () => {
   });
 
   it("sanity check: Admin CAN manage the checklist template", async () => {
-    const { createTemplateItem, updateTemplateItem, deleteTemplateItem } = await import("@/app/admin/checklist-template/template-actions");
+    const { createTemplateItem, updateTemplateItem, deleteTemplateItem } = await import("@/app/settings/checklist-template/template-actions");
     actAs(adminUserId);
 
     await createTemplateItem("PM", "[TEST] Stage");
@@ -913,7 +913,7 @@ describe("isolation boundary", () => {
 
   it("presales checklist template: Admin-only CRUD, and a new opportunity auto-seeds from it", async () => {
     const { createPresalesTemplateItem, updatePresalesTemplateItem, deletePresalesTemplateItem } = await import(
-      "@/app/admin/checklist-template/presales-template-actions"
+      "@/app/settings/checklist-template/presales-template-actions"
     );
     const { createPresalesProject } = await import("@/app/presales/actions");
 

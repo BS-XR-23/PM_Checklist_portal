@@ -76,7 +76,7 @@ export function PresalesHero({
   data: PresalesOverviewData;
   flags: DealFlags;
   canWrite: boolean;
-  /** Taka per dollar, from Admin → Portal settings. */
+  /** Taka per dollar, from Settings → General. */
   usdToBdtRate: number;
 }) {
   const isOpen = data.outcome === "OPEN";
@@ -400,7 +400,7 @@ export function PresalesDetails({
   people: { id: string; name: string }[];
   /** Existing clients, for the client picker. */
   clientNames: string[];
-  /** Taka per dollar, from Admin → Portal settings. */
+  /** Taka per dollar, from Settings → General. */
   usdToBdtRate: number;
 }) {
   const save = (changes: Parameters<typeof updatePresalesProject>[1]) => updatePresalesProject(data.id, changes);

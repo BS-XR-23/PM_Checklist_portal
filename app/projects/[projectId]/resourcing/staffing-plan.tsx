@@ -223,7 +223,7 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
           People
         </a>
         . Roles come from{" "}
-        <a href="/admin/project-roles" className="font-medium text-blue-600 hover:underline">
+        <a href="/settings/project-roles" className="font-medium text-blue-600 hover:underline">
           Project roles
         </a>
         .

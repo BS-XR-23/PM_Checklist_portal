@@ -1,4 +1,4 @@
-// What Admin → Jobs & Email says about who runs the scheduled jobs: the jobs
+// What Settings → Jobs & Email says about who runs the scheduled jobs: the jobs
 // worker (dist/jobs-worker.cjs, its heartbeat in AppSetting), the web app
 // itself (JOBS_ENABLED=true), both during a switch-over, or nobody. Pure, so
 // it can be tested; lib/jobs/worker.ts writes the heartbeat.

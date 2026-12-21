@@ -15,7 +15,7 @@ export type ChecklistSeedItem = {
 // reconciles existing projects' copies) — kept here so a from-scratch
 // environment (scripts/seed-checklist-template.ts against an empty DB)
 // produces the same template as the live, migrated database. Item wording
-// is the live template's (edited over time on Admin → Checklist Template),
+// is the live template's (edited over time on Settings → Checklist Template),
 // not the original PM_Checklist_Tracker.xlsx transcription.
 //
 // Each checklist owns one kind of check, so nothing is ticked twice:

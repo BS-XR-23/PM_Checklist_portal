@@ -57,3 +57,6 @@ export function decideMicrosoftSignIn(
   const role = wanted === "PM" ? "PM" : wanted === "TEAM_MEMBER" ? "TEAM_MEMBER" : "LIMITED";
   return { action: "create", email: profile.email, name: profile.name?.trim() || profile.email.split("@")[0], role };
 }
+
+/** Starts the stored value of an account made by a Microsoft sign-in: not a hash, so no password ever matches it. */
+export const MICROSOFT_ONLY_HASH_PREFIX = "!microsoft-only!";

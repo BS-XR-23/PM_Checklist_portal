@@ -29,7 +29,7 @@ export default async function MyWorkPage(props: { searchParams: Promise<{ view?:
             ? "Everything overdue or due in the next 7 days on your projects and on open deals, whoever owns it."
             : "Your day: what to do, who's waiting for you, and who to chase."
         }
-        activityHref={user.role === "ADMIN" ? "/admin/audit-log" : undefined}
+        activityHref={user.role === "ADMIN" ? "/settings/audit-log" : undefined}
       />
       <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
         <nav aria-label="View" className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">

@@ -111,8 +111,8 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
                     {isAdmin ? (
                       <>
                         Set the standard steps once in{" "}
-                        <Link href="/admin/checklist-template" className="font-medium text-blue-600 hover:underline">
-                          Admin → Checklist Template
+                        <Link href="/settings/checklist-template" className="font-medium text-blue-600 hover:underline">
+                          Settings → Checklist Template
                         </Link>{" "}
                         and every new opportunity gets them.
                       </>
