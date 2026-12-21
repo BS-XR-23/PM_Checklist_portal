@@ -183,6 +183,12 @@ No paid service is involved; everything runs in the app and its database.
   in its first 30 days. Worked out from the project's data, so there's nothing to
   store; "Hide" is a cookie for that project's pages. To add a condition, add a
   part to its step in `firstWeek`.
+- **Estimate benchmarks** (`lib/benchmarks-core.ts`, `lib/benchmarks.ts`): actual
+  against estimated days of finished WBS tasks, by project type and kind of work,
+  on open deals (Estimate check). Worked out on each visit; nothing is stored.
+  The kind comes from the title through the ordered rules in `KINDS`: the first
+  match wins, so put a specific one above a general one and add a case to the
+  test.
 - **Lessons library** (`Lesson`, `lib/lessons-core.ts`, `lib/lessons.ts`,
   `/lessons`): written on Reports → Closing, read by Super Admin, Admin,
   Management and PMs, and suggested on a similar new project's Dashboard.
