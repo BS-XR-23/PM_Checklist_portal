@@ -12,6 +12,8 @@ import { avatarColorFromString } from "@/lib/colors";
 import { initials, compareWbsNumbers } from "@/lib/format";
 import { computeDuplicateRefs, DuplicateBadge } from "./duplicate-badge";
 import { FOCUSED_ITEM_CLASS, useFocusedItemId } from "@/components/ui/use-focused-item";
+import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
+import { ALL, NONE, PAGE_SIZES, STANDARD_VIEWS, TASK_SORTS, openingView, type PageSize, type SavedViewItem, type ViewStates } from "@/lib/saved-views-core";
 import { createWbsTask, updateWbsTask, deleteWbsTask, assignTaskToSprint } from "./delivery-actions";
 
 export type WbsTaskData = {
@@ -28,8 +30,7 @@ export type WbsTaskData = {
 export type RosterPerson = { personId: string; personName: string; competencyLevel: string | null };
 export type SprintOption = { id: string; name: string; closedAt: Date | null; startedAt: Date | null };
 
-const PAGE_SIZES = [10, 25, 50] as const;
-type SortKey = "wbsNumber" | "storyPoints" | "done" | "remaining";
+type SortKey = (typeof TASK_SORTS)[number];
 
 // Committing a task to a sprint is evidence someone has started the work,
 // even before pctComplete is nudged up — so that alone flips the status
@@ -260,6 +261,7 @@ export function WbsTasksTable({
   taskHistory,
   uploadForm,
   exportAction,
+  views,
 }: {
   projectId: string;
   tasks: WbsTaskData[];
@@ -280,17 +282,22 @@ export function WbsTasksTable({
    * place instead of Export sitting up in the page header. Shown regardless
    * of canWrite — a read-only viewer can still export. */
   exportAction?: React.ReactNode;
+  /** This person's saved views, on the table that offers them (the active tasks). */
+  views?: SavedViewItem<"tasks">[];
 }) {
   const [historyTaskId, setHistoryTaskId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [sprintFilter, setSprintFilter] = useState<string>("all");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
+  // Opens with the view chosen for that, unless a link points at one task.
+  const focusId = useFocusedItemId();
+  const [start] = useState(() => (focusId ? null : openingView(views ?? [])?.state) ?? STANDARD_VIEWS.tasks);
+  const [search, setSearch] = useState(start.search);
+  const [sprintFilter, setSprintFilter] = useState<string>(start.sprint);
+  const [assigneeFilter, setAssigneeFilter] = useState<string>(start.assignee);
+  const [sort, setSort] = useState(start.sort);
   const [showImport, setShowImport] = useState(false);
   const [showAddTask, setShowAddTask] = useState(false);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZES)[number]>(10);
+  const [pageSize, setPageSize] = useState<PageSize>(start.pageSize);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleting, startBulkDelete] = useTransition();
 
@@ -332,14 +339,24 @@ export function WbsTasksTable({
   // runs in the same Hook order regardless of that branch.
   const q = search.trim().toLowerCase();
   const filteredTasks = tasks.filter((t) => {
-    if (sprintFilter === "backlog" && t.sprintId) return false;
-    if (sprintFilter !== "all" && sprintFilter !== "backlog" && t.sprintId !== sprintFilter) return false;
-    if (assigneeFilter === "unassigned" && t.personId) return false;
-    if (assigneeFilter !== "all" && assigneeFilter !== "unassigned" && t.personId !== assigneeFilter) return false;
+    if (sprintFilter === NONE && t.sprintId) return false;
+    if (sprintFilter !== ALL && sprintFilter !== NONE && t.sprintId !== sprintFilter) return false;
+    if (assigneeFilter === NONE && t.personId) return false;
+    if (assigneeFilter !== ALL && assigneeFilter !== NONE && t.personId !== assigneeFilter) return false;
     if (q && !t.title.toLowerCase().includes(q) && !t.wbsNumber.toLowerCase().includes(q)) return false;
     return true;
   });
-  const filtersActive = sprintFilter !== "all" || assigneeFilter !== "all" || q !== "";
+  const isId = (x: string) => x !== ALL && x !== NONE;
+  const view: ViewStates["tasks"] = { search, sprint: sprintFilter, assignee: assigneeFilter, sort, pageSize };
+  const showView = (v: ViewStates["tasks"]) => {
+    setSearch(v.search);
+    setSprintFilter(v.sprint);
+    setAssigneeFilter(v.assignee);
+    setSort(v.sort);
+    setPageSize(v.pageSize);
+    setPage(1);
+  };
+  const filtersActive = sprintFilter !== ALL || assigneeFilter !== ALL || q !== "";
 
   const sortedTasks = sort
     ? [...filteredTasks].sort((a, b) => {
@@ -370,13 +387,12 @@ export function WbsTasksTable({
 
   // Opened from a search result (?item=): clear the filters and go to the
   // task's page, then scroll to it. Only the table that holds the task reacts.
-  const focusId = useFocusedItemId();
   const holdsFocus = focusId !== null && tasks.some((t) => t.id === focusId);
   useEffect(() => {
     if (!holdsFocus) return;
     setSearch("");
-    setSprintFilter("all");
-    setAssigneeFilter("all");
+    setSprintFilter(ALL);
+    setAssigneeFilter(ALL);
     setPendingFocusId(focusId);
   }, [focusId, holdsFocus]);
   const focusOnPage = holdsFocus && pageTasks.some((t) => t.id === focusId);
@@ -468,8 +484,9 @@ export function WbsTasksTable({
                 }}
                 className="rounded border border-slate-200 px-1.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
               >
-                <option value="all">All sprints</option>
-                <option value="backlog">Backlog (unassigned)</option>
+                <option value={ALL}>All sprints</option>
+                {isId(sprintFilter) && !sprints.some((s) => s.id === sprintFilter) && <option value={sprintFilter}>A deleted sprint</option>}
+                <option value={NONE}>Backlog (unassigned)</option>
                 {sprints.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -484,8 +501,9 @@ export function WbsTasksTable({
                 }}
                 className="rounded border border-slate-200 px-1.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
               >
-                <option value="all">All assignees</option>
-                <option value="unassigned">Unassigned</option>
+                <option value={ALL}>All assignees</option>
+                {isId(assigneeFilter) && !roster.some((p) => p.personId === assigneeFilter) && <option value={assigneeFilter}>Someone no longer on the plan</option>}
+                <option value={NONE}>Unassigned</option>
                 {roster.map((p) => (
                   <option key={p.personId} value={p.personId}>
                     {p.personName}
@@ -496,8 +514,8 @@ export function WbsTasksTable({
                 <button
                   onClick={() => {
                     setSearch("");
-                    setSprintFilter("all");
-                    setAssigneeFilter("all");
+                    setSprintFilter(ALL);
+                    setAssigneeFilter(ALL);
                     setPage(1);
                   }}
                   className="text-xs text-slate-400 hover:text-slate-700"
@@ -505,6 +523,7 @@ export function WbsTasksTable({
                   Clear filters
                 </button>
               )}
+              {views && <SavedViewsMenu list="tasks" projectId={projectId} views={views} state={view} onShow={showView} compact />}
               {canWrite && selectedIds.size > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-indigo-50 px-2 py-1">
                   <span className="text-xs font-medium text-indigo-700">{selectedIds.size} selected</span>
@@ -757,7 +776,7 @@ export function WbsTasksTable({
               <select
                 value={pageSize}
                 onChange={(e) => {
-                  setPageSize(Number(e.target.value) as (typeof PAGE_SIZES)[number]);
+                  setPageSize(Number(e.target.value) as PageSize);
                   setPage(1);
                 }}
                 className="rounded-md border border-slate-200 px-2 py-1 text-xs"
@@ -779,8 +798,8 @@ export function WbsTasksTable({
           onSubmit={async (data) => {
             const created = await createWbsTask(projectId, data);
             setSearch("");
-            setSprintFilter("all");
-            setAssigneeFilter("all");
+            setSprintFilter(ALL);
+            setAssigneeFilter(ALL);
             setPendingFocusId(created.id);
             setShowAddTask(false);
           }}

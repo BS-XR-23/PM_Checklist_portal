@@ -154,6 +154,11 @@ No paid service is involved; everything runs in the app and its database.
     tasks and 5,000 risks. Match project names in memory, not with a join per
     word, which was several times slower. Escape words with
     `escapeLike`: Prisma's `contains` treats `%` and `_` as wildcards.
+- **Saved views** (`SavedView`, `components/saved-views/`): each person's saved
+  filters on the task, risk, presales and people lists. `lib/saved-views-core.ts`
+  says what a view holds per list; `readViewState` checks it on every read and
+  write, so a view saved before a filter changed still opens. For a new filter,
+  add it there (with its standard value) and to the list.
 - **In-app help** (the **?** next to Search, `components/layout/help-panel.tsx`,
   `/help`): `docs/USER_GUIDE.md`, built into the app as text, for staff only
   (`canReadGuide` in `lib/help-core.ts`: not Clients or Guests).

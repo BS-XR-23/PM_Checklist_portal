@@ -94,7 +94,7 @@ async function flagProject(projectId: string, today: Date, counts: Counts): Prom
         type: "AUTO_FLAG",
         title: `Schedule risk raised: SPI ${spi.spi.toFixed(2)}`,
         body: risk.description,
-        href: `/projects/${projectId}/risks`,
+        href: `/projects/${projectId}/risks?item=${created.id}`,
         dedupeKey: `auto-flag:${LOW_SPI_KEY}`,
       });
     } catch (err) {

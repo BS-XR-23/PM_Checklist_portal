@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess, requireUser } from "@/lib/rbac";
 import { compareWbsNumbers } from "@/lib/format";
+import { loadSavedViews } from "@/lib/saved-views";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -28,7 +29,7 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
   // The experimental SRS to WBS assistant: Super Admin and the project's PM only.
   const canDraftFromSrs = canWrite && (await aiAssistantAllowed(user, params.projectId));
 
-  const [tasksRaw, engagements, sprints] = await Promise.all([
+  const [tasksRaw, engagements, sprints, views] = await Promise.all([
     prisma.wbsTask.findMany({ where: { projectId: params.projectId }, orderBy: { createdAt: "asc" } }),
     prisma.projectEngagement.findMany({
       where: { projectId: params.projectId, personId: { not: null } },
@@ -36,6 +37,7 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
       orderBy: { person: { name: "asc" } },
     }),
     prisma.sprint.findMany({ where: { projectId: params.projectId }, orderBy: { createdAt: "asc" } }),
+    loadSavedViews(user.id, "tasks", params.projectId),
   ]);
 
   // Default view order is by WBS#, not upload order — a natural sort so
@@ -142,6 +144,7 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
       <WbsTasksTable
         projectId={params.projectId}
         tasks={activeTasks}
+        views={views}
         duplicateCheckTasks={tasks}
         roster={roster}
         sprints={sprintOptions}

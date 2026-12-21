@@ -53,7 +53,7 @@ export async function setEscalation(kind: EscalationKind, id: string, escalate: 
         type: "ESCALATED",
         title: `Escalated by ${user.name}: ${item.description.slice(0, 80)}`,
         body: note?.trim() || `This ${label} was escalated and needs attention.`,
-        href: kind === "risk" ? `/projects/${item.projectId}/risks` : `/projects/${item.projectId}/decisions#action-items`,
+        href: kind === "risk" ? `/projects/${item.projectId}/risks?item=${id}` : `/projects/${item.projectId}/decisions#action-items`,
         dedupeKey: `escalated:${kind}:${id}:${now.toISOString()}`,
       });
     } catch (err) {

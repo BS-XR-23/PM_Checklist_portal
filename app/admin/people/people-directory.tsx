@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { IconUsers, IconFilter, IconSearch } from "@/components/layout/icons";
 import { SectionHeader } from "@/components/ui/section-header";
+import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
+import { PAGE_SIZES, STANDARD_VIEWS, openingView, type PageSize, type SavedViewItem, type ViewStates } from "@/lib/saved-views-core";
 import { PersonRow, type PersonRowData } from "./person-row";
 
-const PAGE_SIZES = [10, 25, 50] as const;
-type EngagementFilter = "all" | "on-project" | "bench";
-type AccountFilter = "all" | "linked" | "unlinked" | "owners-unlinked";
+type EngagementFilter = ViewStates["people"]["engagement"];
+type AccountFilter = ViewStates["people"]["account"];
 
 function matchesSearch(p: PersonRowData, q: string): boolean {
   if (!q) return true;
@@ -41,6 +42,7 @@ export function PeopleDirectory({
   sidebarBottom,
   canEdit,
   initialSearch = "",
+  views,
 }: {
   statCards: ReactNode;
   addPersonForm: ReactNode;
@@ -50,13 +52,17 @@ export function PeopleDirectory({
   canEdit: boolean;
   /** From ?q=, when opened from the global search. */
   initialSearch?: string;
+  views: SavedViewItem<"people">[];
 }) {
-  const [search, setSearch] = useState(initialSearch);
-  const [filter, setFilter] = useState<EngagementFilter>("all");
-  const [accountFilter, setAccountFilter] = useState<AccountFilter>("all");
-  const [sortAsc, setSortAsc] = useState(true);
+  // A search result shows that person, whatever view the list usually opens with.
+  const [view, setView] = useState<ViewStates["people"]>(() => (initialSearch ? { ...STANDARD_VIEWS.people, search: initialSearch } : openingView(views)?.state ?? STANDARD_VIEWS.people));
+  const { search, engagement: filter, account: accountFilter, pageSize } = view;
+  const sortAsc = view.nameOrder === "asc";
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZES)[number]>(10);
+  const change = (part: Partial<ViewStates["people"]>) => {
+    setView((v) => ({ ...v, ...part }));
+    setPage(1);
+  };
 
   const filtered = useMemo(() => {
     const matched = rows.filter(
@@ -85,10 +91,7 @@ export function PeopleDirectory({
               <IconFilter className="h-3.5 w-3.5 text-slate-400" />
               <select
                 value={filter}
-                onChange={(e) => {
-                  setFilter(e.target.value as EngagementFilter);
-                  setPage(1);
-                }}
+                onChange={(e) => change({ engagement: e.target.value as EngagementFilter })}
                 aria-label="Engagement"
                 className="rounded-md border border-slate-300 px-2.5 py-2 text-sm"
               >
@@ -98,10 +101,7 @@ export function PeopleDirectory({
               </select>
               <select
                 value={accountFilter}
-                onChange={(e) => {
-                  setAccountFilter(e.target.value as AccountFilter);
-                  setPage(1);
-                }}
+                onChange={(e) => change({ account: e.target.value as AccountFilter })}
                 aria-label="Portal account"
                 className="rounded-md border border-slate-300 px-2.5 py-2 text-sm"
               >
@@ -115,14 +115,21 @@ export function PeopleDirectory({
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
+                  onChange={(e) => change({ search: e.target.value })}
                   placeholder="Search people…"
                   className="w-56 rounded-md border border-slate-300 pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
                 />
               </div>
+              <SavedViewsMenu
+                list="people"
+                projectId={null}
+                views={views}
+                state={view}
+                onShow={(v) => {
+                  setView(v);
+                  setPage(1);
+                }}
+              />
             </div>
           </div>
 
@@ -131,7 +138,7 @@ export function PeopleDirectory({
               <thead>
                 <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide border-b border-slate-100 bg-slate-50">
                   <th className="px-4 py-3 w-52">
-                    <button type="button" onClick={() => setSortAsc((v) => !v)} className="inline-flex items-center gap-1 hover:text-slate-700">
+                    <button type="button" onClick={() => change({ nameOrder: sortAsc ? "desc" : "asc" })} className="inline-flex items-center gap-1 hover:text-slate-700">
                       Name <span className="text-[10px]">{sortAsc ? "▲" : "▼"}</span>
                     </button>
                   </th>
@@ -189,10 +196,7 @@ export function PeopleDirectory({
                 </div>
                 <select
                   value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value) as (typeof PAGE_SIZES)[number]);
-                    setPage(1);
-                  }}
+                  onChange={(e) => change({ pageSize: Number(e.target.value) as PageSize })}
                   className="rounded-md border border-slate-200 px-2 py-1 text-xs"
                 >
                   {PAGE_SIZES.map((n) => (

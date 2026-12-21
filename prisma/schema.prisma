@@ -100,6 +100,7 @@ model User {
   presalesStageChanges    PresalesStageChange[]
   notifications           Notification[]
   snoozes                 ReminderSnooze[]
+  savedViews              SavedView[]
 }
 
 model Project {
@@ -152,6 +153,7 @@ model Project {
   closure         ProjectClosure?
   closingReports  ClosingReport[]
   integrations    ProjectIntegration[]
+  savedViews      SavedView[]
 
   @@index([clientId])
 }
@@ -1414,6 +1416,25 @@ model ReminderSnooze {
   createdAt DateTime @default(now())
 
   @@unique([userId, source, entityId])
+}
+
+// One person's saved filters and sorting on a large list (roadmap P5.3,
+// lib/saved-views-core.ts). Only its owner sees it.
+model SavedView {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list      String // SavedViewList: tasks, risks, presales or people
+  // Set when the view picks a sprint or person of one project; null = works everywhere.
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  state     Json // checked by readViewState on every read and write
+  isDefault Boolean  @default(false) // the list opens with it
+  createdAt DateTime @default(now())
+
+  @@index([userId, list])
+  @@index([projectId])
 }
 
 // What the closing report needs and the portal can't know (Phase 3), typed

@@ -9,8 +9,11 @@ import { RISK_SEVERITY_COLORS, riskScoreSeverity, tagPillStyle } from "@/lib/col
 import { riskScore } from "@/lib/calculations";
 import { isRiskOpen } from "@/lib/risks";
 import { formatDate, toDateInputValue } from "@/lib/format";
+import { IconSearch } from "@/components/layout/icons";
 import { createRisk, updateRisk, deleteRisk } from "./risk-actions";
 import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } from "@/components/bulk/bulk-edit";
+import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
+import { ALL, NONE, RISK_LEVEL_FILTERS, RISK_TYPE_FILTERS, STANDARD_VIEWS, openingView, sameViewState, type SavedViewItem, type ViewStates } from "@/lib/saved-views-core";
 import { bulkUpdateRisks } from "../bulk-actions";
 import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/components/ui/use-focused-item";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
@@ -52,7 +55,7 @@ const TYPE_STYLE: Record<string, { bg: string; text: string }> = {
 // their badge isn't painted red.
 const OPPORTUNITY_BADGE = { bg: "#DBEAFE", text: "#1D4ED8" };
 
-const TYPE_FILTERS = ["All", "Risk", "Issue", "Opportunity"] as const;
+const SELECT = "rounded border border-slate-200 px-1.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400";
 const PLURAL: Record<string, string> = { Risk: "Risks", Issue: "Issues", Opportunity: "Opportunities" };
 
 /**
@@ -65,6 +68,7 @@ export function RiskList({
   canWrite,
   canEscalate = false,
   people,
+  views,
 }: {
   projectId: string;
   rows: RiskRow[]; // already sorted (lib/risks.ts sortRisks)
@@ -72,19 +76,30 @@ export function RiskList({
   /** PM, TPM or Super Admin — escalation is the TPM's write path. */
   canEscalate?: boolean;
   people: { id: string; name: string }[];
+  views: SavedViewItem<"risks">[];
 }) {
-  const [filter, setFilter] = useState<(typeof TYPE_FILTERS)[number]>("All");
-  const [showClosed, setShowClosed] = useState(false);
   // Opened from a search result: show the item even if it's closed or filtered out.
   const focusId = useFocusedItemId();
   const focusedStatus = rows.find((r) => r.id === focusId)?.status;
+  const [view, setView] = useState<ViewStates["risks"]>(() => (focusId ? null : openingView(views)?.state) ?? STANDARD_VIEWS.risks);
+  const change = (part: Partial<ViewStates["risks"]>) => setView((v) => ({ ...v, ...part }));
+  const { type: filter, showClosed } = view;
   useEffect(() => {
     if (!focusedStatus) return;
-    setFilter("All");
-    if (!isRiskOpen(focusedStatus)) setShowClosed(true);
+    setView((v) => ({ ...STANDARD_VIEWS.risks, showClosed: v.showClosed || !isRiskOpen(focusedStatus) }));
   }, [focusId, focusedStatus]);
   const typesPresent = new Set(rows.map((r) => r.type));
-  const visible = rows.filter((r) => filter === "All" || r.type === filter);
+  const q = view.search.trim().toLowerCase();
+  // Everyone who owns something here; a typed-in name from before People counts as an owner, but can't be picked.
+  const owners = Array.from(new Map(rows.flatMap((r) => (r.ownerPersonId ? [[r.ownerPersonId, r.ownerPersonName ?? "Unnamed"] as const] : [])))).sort((a, b) => a[1].localeCompare(b[1]));
+  const matching = rows.filter((r) => {
+    if (view.level !== ALL && riskScoreSeverity(riskScore(r.probability, r.impact)) !== view.level) return false;
+    if (view.owner === NONE ? !!(r.ownerPersonId || r.owner) : view.owner !== ALL && r.ownerPersonId !== view.owner) return false;
+    // Only what every viewer can see: Read Limited hides notes.
+    return !q || [r.description, r.mitigation, r.category].some((x) => x?.toLowerCase().includes(q));
+  });
+  const visible = matching.filter((r) => filter === "All" || r.type === filter);
+  const filtering = !sameViewState("risks", { ...view, showClosed: false }, STANDARD_VIEWS.risks);
   const open = visible.filter((r) => isRiskOpen(r.status));
   const closed = visible.filter((r) => !isRiskOpen(r.status));
   const selection = useSelection();
@@ -101,21 +116,57 @@ export function RiskList({
         </label>
       )}
 
-      {typesPresent.size > 1 && (
-        <div className="flex flex-wrap gap-1.5 border-b border-slate-100 px-4 py-2.5">
-          {TYPE_FILTERS.filter((t) => t === "All" || typesPresent.has(t)).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setFilter(t)}
-              className={clsx(
-                "rounded-full px-2.5 py-1 text-xs font-medium",
-                filter === t ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              )}
-            >
-              {t === "All" ? `All · ${rows.length}` : `${PLURAL[t]} · ${rows.filter((r) => r.type === t).length}`}
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2.5">
+          {typesPresent.size > 1 &&
+            RISK_TYPE_FILTERS.filter((t) => t === "All" || t === filter || typesPresent.has(t)).map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={filter === t}
+                onClick={() => change({ type: t })}
+                className={clsx(
+                  "rounded-full px-2.5 py-1 text-xs font-medium",
+                  filter === t ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                )}
+              >
+                {t === "All" ? `All · ${matching.length}` : `${PLURAL[t]} · ${matching.filter((r) => r.type === t).length}`}
+              </button>
+            ))}
+          <div className="relative">
+            <IconSearch className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={view.search}
+              onChange={(e) => change({ search: e.target.value })}
+              placeholder="Search description, mitigation…"
+              aria-label="Search this register"
+              className="w-52 rounded border border-slate-200 py-1 pl-7 pr-2 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
+            />
+          </div>
+          <select value={view.level} onChange={(e) => change({ level: e.target.value as ViewStates["risks"]["level"] })} aria-label="Level" className={SELECT}>
+            {RISK_LEVEL_FILTERS.map((l) => (
+              <option key={l} value={l}>
+                {l === ALL ? "All levels" : RISK_SEVERITY_COLORS[l].label}
+              </option>
+            ))}
+          </select>
+          <select value={view.owner} onChange={(e) => change({ owner: e.target.value })} aria-label="Owner" className={SELECT}>
+            <option value={ALL}>All owners</option>
+            <option value={NONE}>No owner</option>
+            {view.owner !== ALL && view.owner !== NONE && !owners.some(([id]) => id === view.owner) && <option value={view.owner}>Someone with nothing here</option>}
+            {owners.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+          {filtering && (
+            <button type="button" onClick={() => setView({ ...STANDARD_VIEWS.risks, showClosed })} className="text-xs text-slate-500 hover:text-slate-800">
+              Clear filters
             </button>
-          ))}
+          )}
+          <SavedViewsMenu list="risks" projectId={projectId} views={views} state={view} onShow={setView} compact />
         </div>
       )}
 
@@ -127,11 +178,11 @@ export function RiskList({
             {open.map((r) => (
               <RiskItem key={r.id} projectId={projectId} row={r} canWrite={canWrite} canEscalate={canEscalate} people={people} selection={sel} />
             ))}
-            {open.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Nothing open{closed.length ? " — everything here is closed." : "."}</li>}
+            {open.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">{filtering ? "Nothing open matches these filters." : `Nothing open${closed.length ? " — everything here is closed." : "."}`}</li>}
           </ul>
           {closed.length > 0 && (
             <div className="border-t border-slate-100">
-              <button type="button" onClick={() => setShowClosed((v) => !v)} className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-500 hover:text-slate-800">
+              <button type="button" onClick={() => change({ showClosed: !showClosed })} className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-500 hover:text-slate-800">
                 {showClosed ? "▾" : "▸"} {closed.length} closed (mitigated, closed or not pursued)
               </button>
               {showClosed && (

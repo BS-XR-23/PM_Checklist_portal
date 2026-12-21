@@ -10,6 +10,7 @@ import { IconUsers, IconUserCheck, IconFolder, IconBadge, IconAlertCircle } from
 import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { CreatePersonForm } from "./create-person-form";
+import { loadSavedViews } from "@/lib/saved-views";
 import { PeopleDirectory } from "./people-directory";
 import { ImportPeopleButton } from "./import-people-button";
 import { CreateCompetencyForm } from "./create-competency-form";
@@ -33,7 +34,7 @@ export default async function AdminPeoplePage({ searchParams }: { searchParams: 
   // Open work that only reaches its owner through a portal account (the daily
   // email and My Work): the same items the daily digest looks at.
   const activeProject = { status: "ACTIVE" as const, deletedAt: null };
-  const [people, users, competencies, openChecklist, openActions] = await Promise.all([
+  const [people, users, competencies, openChecklist, openActions, views] = await Promise.all([
     prisma.person.findMany({
       orderBy: { name: "asc" },
       include: {
@@ -66,6 +67,7 @@ export default async function AdminPeoplePage({ searchParams }: { searchParams: 
       where: { ownerPersonId: { not: null }, status: { not: "Done" }, project: activeProject },
       _count: { _all: true },
     }),
+    loadSavedViews(currentUser.id, "people"),
   ]);
   const openOwnedByPerson = new Map<string, number>();
   for (const row of [...openChecklist, ...openActions]) {
@@ -202,6 +204,7 @@ export default async function AdminPeoplePage({ searchParams }: { searchParams: 
           // Keyed by ?q=, so a second result from the global search refilters the open page.
           key={initialSearch}
           initialSearch={initialSearch}
+          views={views}
           statCards={statCards}
           addPersonForm={canEdit ? <CreatePersonForm linkableUsers={linkableUsers} competencies={competencyOptions} /> : null}
           rows={rows}
