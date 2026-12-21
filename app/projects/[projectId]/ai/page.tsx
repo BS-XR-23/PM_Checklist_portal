@@ -105,7 +105,8 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
  * PM only, and only when the server turns the assistant on; anyone else gets
  * a 404, as the tools themselves do.
  */
-export default async function AiAssistantPage({ params }: { params: { projectId: string } }) {
+export default async function AiAssistantPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const { projectId } = params;
   const user = await requireProjectAccess(projectId);
   if (!aiAssistantEnabled() || !(await isProjectPm(user, projectId))) notFound();

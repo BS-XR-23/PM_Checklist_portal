@@ -13,7 +13,8 @@ import type { AuditLogRow } from "@/components/rbac/audit-log-table";
 
 export const dynamic = "force-dynamic";
 
-export default async function DeliveryTasksPage({ params }: { params: { projectId: string } }) {
+export default async function DeliveryTasksPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [access, user] = await Promise.all([
     requireModuleAccess(params.projectId, "DELIVERY", "READ_LIMITED"),
     requireUser(),

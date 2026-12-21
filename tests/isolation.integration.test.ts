@@ -131,8 +131,8 @@ describe("isolation boundary", () => {
   it("Client-B has NONE on every module of Project A — a role held elsewhere grants nothing here", async () => {
     const { getModuleAccess } = await import("@/lib/rbac");
     actAs(clientBUserId);
-    for (const module of ["DASHBOARD", "PM_CHECKLIST", "MILESTONES"] as const) {
-      expect(await getModuleAccess(projectA.id, module)).toBe("NONE");
+    for (const key of ["DASHBOARD", "PM_CHECKLIST", "MILESTONES"] as const) {
+      expect(await getModuleAccess(projectA.id, key)).toBe("NONE");
     }
   });
 

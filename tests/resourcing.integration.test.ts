@@ -37,7 +37,6 @@ describe("staffing plan isolation boundary", () => {
   let limitedUserId: string;
   let personOnA: { id: string };
   let personOnB: { id: string };
-  let rowOnA: { id: string };
   let rowOnB: { id: string };
   let selfServicePerson: { id: string };
   let developerRoleId: string;
@@ -70,7 +69,7 @@ describe("staffing plan isolation boundary", () => {
     personOnB = await prisma.person.create({ data: { name: "[TEST] Person On B" } });
     selfServicePerson = await prisma.person.create({ data: { name: "[TEST] Self Service Person", userId: limitedUserId } });
 
-    rowOnA = await prisma.projectEngagement.create({
+    await prisma.projectEngagement.create({
       data: { projectId: projectA.id, personId: personOnA.id, roleId: developerRoleId, roleOnProject: "Developer" },
     });
     rowOnB = await prisma.projectEngagement.create({

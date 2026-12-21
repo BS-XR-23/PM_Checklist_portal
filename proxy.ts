@@ -1,4 +1,8 @@
-export { default } from "next-auth/middleware";
+import withAuth from "next-auth/middleware";
+
+// Runs before every page and action below: no session, no page (Next.js 16's
+// name for middleware). Written out because Next doesn't see a re-export.
+export default withAuth;
 
 // api/jobs (background job tick), api/calendar (private .ics feed) and
 // api/hooks (Jira webhooks, release pipeline) are called by machines without

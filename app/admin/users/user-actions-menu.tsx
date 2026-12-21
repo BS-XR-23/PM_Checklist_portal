@@ -116,7 +116,6 @@ export function UserActionsMenu({
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   return (

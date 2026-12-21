@@ -14,8 +14,8 @@ import { MAX_CARDS_PER_RETRO, MAX_VOTES_PER_PERSON, cleanCard, cleanRating, isRe
 const VOTER_COOKIE = "pm_retro_voter"; // also read by page.tsx
 const MAX_CARDS_PER_PERSON = 40;
 
-function voterKey(): string {
-  const jar = cookies();
+async function voterKey(): Promise<string> {
+  const jar = await cookies();
   const existing = jar.get(VOTER_COOKIE)?.value;
   if (existing && /^[A-Za-z0-9_-]{16,64}$/.test(existing)) return existing;
   const key = randomBytes(18).toString("base64url");
@@ -34,7 +34,7 @@ async function openRetro(token: string) {
 export async function addRetroCard(token: string, input: { column: number; text: string; authorName?: string | null }) {
   const retro = await openRetro(token);
   const card = cleanCard(input, retro.columns.length);
-  const key = voterKey();
+  const key = await voterKey();
   const [total, mine] = await Promise.all([
     prisma.retroCard.count({ where: { retroId: retro.id } }),
     prisma.retroCard.count({ where: { retroId: retro.id, authorKey: key } }),
@@ -47,7 +47,7 @@ export async function addRetroCard(token: string, input: { column: number; text:
 
 export async function deleteMyRetroCard(token: string, cardId: string) {
   const retro = await openRetro(token);
-  const key = voterKey();
+  const key = await voterKey();
   // Only the card's author, and only while nobody has turned it into an action item.
   await prisma.retroCard.deleteMany({ where: { id: cardId, retroId: retro.id, authorKey: key, actionItemId: null } });
   revalidatePath(`/retro/${token}`);
@@ -55,7 +55,7 @@ export async function deleteMyRetroCard(token: string, cardId: string) {
 
 export async function toggleRetroVote(token: string, cardId: string) {
   const retro = await openRetro(token);
-  const key = voterKey();
+  const key = await voterKey();
   const card = await prisma.retroCard.findFirst({ where: { id: cardId, retroId: retro.id, hidden: false }, select: { id: true } });
   if (!card) throw new Error("That card is gone.");
   const removed = await prisma.retroVote.deleteMany({ where: { cardId, voterKey: key } });
@@ -74,7 +74,7 @@ export async function toggleRetroVote(token: string, cardId: string) {
 export async function rateRetroSprint(token: string, rating: number) {
   const retro = await openRetro(token);
   const value = cleanRating(rating);
-  const key = voterKey();
+  const key = await voterKey();
   await prisma.retroRating.upsert({
     where: { retroId_voterKey: { retroId: retro.id, voterKey: key } },
     create: { retroId: retro.id, voterKey: key, rating: value },

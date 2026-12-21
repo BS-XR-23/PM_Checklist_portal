@@ -98,7 +98,7 @@ function Shape({ kind, state, count = 1 }: { kind: Mark["kind"]; state: MarkStat
 function MarkButton({ group, project }: { group: MarkGroup; project: TimelineProject }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const kind = group.marks[0].kind;
-  const closing = useRef<ReturnType<typeof setTimeout>>();
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const open = (el: Element) => {
     clearTimeout(closing.current);
     const r = el.getBoundingClientRect();

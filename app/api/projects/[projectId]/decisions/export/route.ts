@@ -4,7 +4,8 @@ import { getModuleAccess, meetsLevel } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 import { buildXlsxBuffer, xlsxFilename } from "@/lib/xlsx-export";
 
-export async function GET(_req: NextRequest, { params }: { params: { projectId: string } }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ projectId: string }> }) {
+  const params = await ctx.params;
   const access = await getModuleAccess(params.projectId, "DECISION_LOG");
   if (!meetsLevel(access, "READ_LIMITED")) {
     return new NextResponse("Not found", { status: 404 });

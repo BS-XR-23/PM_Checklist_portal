@@ -15,7 +15,8 @@ import type { PresalesOutcome, PresalesStage } from "@prisma/client";
 
 const dealState = (d: { outcome: PresalesOutcome; stage: PresalesStage }) => (d.outcome === "OPEN" ? PRESALES_STAGE_COLORS[d.stage].label : d.outcome === "WON" ? "Won" : "Lost");
 
-export default async function CrLogPage({ params }: { params: { projectId: string } }) {
+export default async function CrLogPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [access, riskAccess, deliveryAccess, user] = await Promise.all([
     requireModuleAccess(params.projectId, "CR_LOG", "READ_LIMITED"),
     getModuleAccess(params.projectId, "RISK_REGISTER"),

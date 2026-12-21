@@ -17,7 +17,8 @@ const td = "px-3 py-2.5 whitespace-nowrap";
 const money = `${td} text-right tabular-nums`;
 
 /** Clients (roadmap P2.4): every client with its projects, money and open deals. */
-export default async function ClientsPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function ClientsPage(props: { searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!canViewClientPages(user.role)) redirect("/projects");
 

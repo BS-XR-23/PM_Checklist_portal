@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
  * an item), and so can anyone who can see the release it's attached to;
  * everyone else gets a 404, never a hint the file exists.
  */
-export async function GET(_req: Request, { params }: { params: { projectId: string; fileId: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ projectId: string; fileId: string }> }) {
+  const params = await ctx.params;
   const user = await getCurrentUser();
   if (!user) return new NextResponse("Not found", { status: 404 });
   const file = await prisma.evidenceFile.findFirst({

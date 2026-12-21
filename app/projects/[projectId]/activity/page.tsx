@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { isProjectPm, requireUser, requireProjectAccess } from "@/lib/rbac";
 import { AuditLogTable } from "@/components/rbac/audit-log-table";
 
-export default async function ActivityPage({ params }: { params: { projectId: string } }) {
+export default async function ActivityPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   await requireProjectAccess(params.projectId);
 

@@ -13,7 +13,8 @@ import { DecisionTimeline } from "./decision-timeline";
  * ACTION_ITEMS) with its own access level; a viewer sees only the half (or
  * halves) they can reach.
  */
-export default async function DecisionsPage({ params }: { params: { projectId: string } }) {
+export default async function DecisionsPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [decisionAccess, actionAccess, riskAccess, user] = await Promise.all([
     getModuleAccess(params.projectId, "DECISION_LOG"),
     getModuleAccess(params.projectId, "ACTION_ITEMS"),

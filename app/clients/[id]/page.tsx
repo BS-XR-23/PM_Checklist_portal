@@ -24,7 +24,8 @@ const money = `${td} text-right tabular-nums`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Client page (roadmap P2.4): every project past and current with its money, open and closed deals, and contacts. */
-export default async function ClientPage({ params }: { params: { id: string } }) {
+export default async function ClientPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   if (!canViewClientPages(user.role)) redirect("/projects");
 

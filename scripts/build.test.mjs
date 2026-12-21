@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { migrationDecision, workerDecision } from "./build.mjs";
+import { migrationDecision, nodeProblem, workerDecision } from "./build.mjs";
 
 const server = { env: {}, platform: "linux", branch: "main", hasDatabase: true };
+
+describe("nodeProblem", () => {
+  it("stops an update on a Node.js that Next.js 16 can't run on", () => {
+    for (const old of ["18.17.1", "18.20.8", "20.8.1"]) expect(nodeProblem(old)).toMatch(`Node.js ${old} is too old`);
+    for (const fine of ["20.9.0", "20.20.2", "22.0.0", "24.24.0"]) expect(nodeProblem(fine)).toBeNull();
+  });
+});
 
 describe("migrationDecision", () => {
   it("migrates a server build of main", () => {

@@ -9,7 +9,7 @@ import { FIRST_WEEK_DAYS } from "@/lib/first-week-core";
 // Admin who created the project mustn't hide them from its PM.
 export async function setFirstWeekHidden(projectId: string, hidden: boolean) {
   await requireProjectAccess(projectId);
-  cookies().set({
+  (await cookies()).set({
     name: FIRST_WEEK_COOKIE,
     value: hidden ? "1" : "",
     path: `/projects/${projectId}`,

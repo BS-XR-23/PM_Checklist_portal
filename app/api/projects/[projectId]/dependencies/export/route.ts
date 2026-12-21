@@ -5,7 +5,8 @@ import { formatDate } from "@/lib/format";
 import { sortDependencies, isDependencyOverdue, dependencyDaysLeft } from "@/lib/dependencies";
 import { buildXlsxBuffer, xlsxFilename } from "@/lib/xlsx-export";
 
-export async function GET(_req: NextRequest, { params }: { params: { projectId: string } }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ projectId: string }> }) {
+  const params = await ctx.params;
   // Guessable URL — enforce the same module scoping as the page, not just "is logged in."
   const access = await getModuleAccess(params.projectId, "DEPENDENCIES");
   if (!meetsLevel(access, "READ_LIMITED")) {

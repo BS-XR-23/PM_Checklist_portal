@@ -155,6 +155,6 @@ describe("Draft UAT cases with AI", () => {
   it("the page is not found for others", async () => {
     const { default: Page } = await import("@/app/projects/[projectId]/delivery/uat/draft/page");
     actAs(otherPmUser.id);
-    await expect(Page({ params: { projectId: project.id } })).rejects.toThrow("NOT_FOUND");
+    await expect(Page({ params: Promise.resolve({ projectId: project.id }) })).rejects.toThrow("NOT_FOUND");
   });
 });

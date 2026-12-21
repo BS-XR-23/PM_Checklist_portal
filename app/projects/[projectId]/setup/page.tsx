@@ -13,7 +13,8 @@ import { SetupClient } from "./setup-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function SetupPage({ params }: { params: { projectId: string } }) {
+export default async function SetupPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
   // Only those who can change setup see it — the PM and Super Admin.

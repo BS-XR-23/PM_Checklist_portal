@@ -15,7 +15,8 @@ export const dynamic = "force-dynamic";
  * form starts from that change request or closed project and the deal links
  * back to it.
  */
-export default async function NewPresalesPage({ searchParams }: { searchParams: { fromCr?: string; fromProject?: string } }) {
+export default async function NewPresalesPage(props: { searchParams: Promise<{ fromCr?: string; fromProject?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!canViewPresales(user.role)) redirect("/projects");
   if (user.role !== "ADMIN" && user.role !== "PM") redirect("/presales");

@@ -22,7 +22,8 @@ const pts = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
  * (against the client milestone plan), the sprint in flight, and the
  * milestone / release / UAT picture. Everything is read from its own tab.
  */
-export default async function DeliveryOverviewPage({ params }: { params: { projectId: string } }) {
+export default async function DeliveryOverviewPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [, riskAccess] = await Promise.all([
     requireModuleAccess(params.projectId, "DELIVERY", "READ_LIMITED"),
     getModuleAccess(params.projectId, "RISK_REGISTER"),

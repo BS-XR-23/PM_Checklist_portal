@@ -20,11 +20,10 @@ function endOfDay(dateStr: string): Date {
   return d;
 }
 
-export default async function GlobalAuditLogPage({
-  searchParams,
-}: {
-  searchParams: { page?: string; projectId?: string; actorId?: string; action?: string; from?: string; to?: string };
+export default async function GlobalAuditLogPage(props: {
+  searchParams: Promise<{ page?: string; projectId?: string; actorId?: string; action?: string; from?: string; to?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/projects");
 

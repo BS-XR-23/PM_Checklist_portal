@@ -18,7 +18,8 @@ export const dynamic = "force-dynamic";
  * when to when. It decides who owns checklist items (lib/staffing.ts) and is
  * the pool Delivery's task and sprint assignee pickers draw from.
  */
-export default async function StaffingPlanPage({ params }: { params: { projectId: string } }) {
+export default async function StaffingPlanPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const projectId = params.projectId;
   const user = await requireUser();
   await requireProjectAccess(projectId);

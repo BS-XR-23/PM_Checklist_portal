@@ -10,7 +10,8 @@ import { RetroBoard } from "./retro-board";
 
 export const dynamic = "force-dynamic";
 
-export default async function RetroPage({ params }: { params: { projectId: string; retroId: string } }) {
+export default async function RetroPage(props: { params: Promise<{ projectId: string; retroId: string }> }) {
+  const params = await props.params;
   const { projectId, retroId } = params;
   const [access, user] = await Promise.all([requireModuleAccess(projectId, "DELIVERY", "READ_LIMITED"), requireUser()]);
   if (!canViewRetros(user.role)) notFound();

@@ -42,7 +42,8 @@ function DependencyStatCard({
   );
 }
 
-export default async function DependenciesPage({ params }: { params: { projectId: string } }) {
+export default async function DependenciesPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const access = await requireModuleAccess(params.projectId, "DEPENDENCIES", "READ_LIMITED");
   const canWrite = access === "WRITE";
   // Read Limited hides Notes (docs/USER_GUIDE.md §3) — stripped here, not just hidden in the browser.

@@ -11,7 +11,6 @@ const TICK_MS = 60_000;
 const FIRST_TICK_MS = 20_000;
 
 declare global {
-  // eslint-disable-next-line no-var
   var __pmJobTicker: ReturnType<typeof setInterval> | undefined;
 }
 

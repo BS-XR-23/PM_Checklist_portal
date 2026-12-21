@@ -12,7 +12,8 @@ import { SnoozedList } from "./quick-actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyWorkPage({ searchParams }: { searchParams: { view?: string } }) {
+export default async function MyWorkPage(props: { searchParams: Promise<{ view?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!hasMyWork(user.role)) redirect("/projects");
   const all = searchParams.view === "all";

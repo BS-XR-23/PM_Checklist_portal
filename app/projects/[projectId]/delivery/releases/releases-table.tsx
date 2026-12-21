@@ -82,33 +82,37 @@ export function ReleasesTable({
         const approvalColor = RELEASE_APPROVAL_STATUS_COLORS[r.approvalStatus] ?? RELEASE_APPROVAL_STATUS_COLORS.Pending;
         return (
           <div key={r.id} className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setExpanded(isOpen ? null : r.id)}
-              className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50/60"
-            >
-              <IconChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-              <div className="min-w-0 flex-1 grid grid-cols-2 sm:grid-cols-5 gap-2 items-center">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 truncate">{r.version}</p>
-                  <p className="text-xs text-slate-500 truncate">{r.name}</p>
+            <div className="flex items-center hover:bg-slate-50/60">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setExpanded(isOpen ? null : r.id)}
+                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
+              >
+                <IconChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                <div className="min-w-0 flex-1 grid grid-cols-2 sm:grid-cols-5 gap-2 items-center">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">{r.version}</p>
+                    <p className="text-xs text-slate-500 truncate">{r.name}</p>
+                  </div>
+                  <span className="text-xs text-slate-500">{RELEASE_TYPE_LABELS[r.type]}</span>
+                  <span className="text-xs text-slate-500">{r.environment ?? "—"}</span>
+                  <span
+                    className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap w-fit"
+                    style={{ backgroundColor: deployColor.bg, color: deployColor.text }}
+                  >
+                    {r.deploymentStatus}
+                  </span>
+                  <span className="text-xs text-slate-500">{formatDate(r.releaseDate)}</span>
                 </div>
-                <span className="text-xs text-slate-500">{RELEASE_TYPE_LABELS[r.type]}</span>
-                <span className="text-xs text-slate-500">{r.environment ?? "—"}</span>
-                <span
-                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap w-fit"
-                  style={{ backgroundColor: deployColor.bg, color: deployColor.text }}
-                >
-                  {r.deploymentStatus}
-                </span>
-                <span className="text-xs text-slate-500">{formatDate(r.releaseDate)}</span>
-              </div>
+              </button>
+              {/* Beside the row's button, not in it: a button inside a button is invalid HTML. */}
               {canWrite && (
-                <div onClick={(e) => e.stopPropagation()}>
+                <div className="pr-4">
                   <RowActionsMenu actions={[{ label: "Delete Release", pendingLabel: "Deleting...", danger: true, onClick: () => deleteRelease(r.id, projectId) }]} />
                 </div>
               )}
-            </button>
+            </div>
 
             {isOpen && (
               <div className="border-t border-slate-100 p-4 space-y-4 bg-slate-50/40">

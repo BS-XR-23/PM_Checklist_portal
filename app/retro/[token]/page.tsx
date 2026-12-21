@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: "Sprint retro", robots: { index: fals
  * PM's side), and it shows only the retro itself — no project data beyond
  * the project's name and last retro's action items.
  */
-export default async function PublicRetroPage({ params }: { params: { token: string } }) {
+export default async function PublicRetroPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (params.token.length < 20) notFound();
   const retro = await prisma.retro.findUnique({
     where: { token: params.token },
@@ -27,7 +28,7 @@ export default async function PublicRetroPage({ params }: { params: { token: str
   });
   if (!retro) notFound();
 
-  const me = cookies().get("pm_retro_voter")?.value ?? "";
+  const me = (await cookies()).get("pm_retro_voter")?.value ?? "";
   const [myVotes, myRating, previous] = await Promise.all([
     me ? prisma.retroVote.findMany({ where: { retroId: retro.id, voterKey: me }, select: { cardId: true } }) : Promise.resolve([]),
     me ? prisma.retroRating.findUnique({ where: { retroId_voterKey: { retroId: retro.id, voterKey: me } }, select: { rating: true } }) : Promise.resolve(null),

@@ -6,7 +6,8 @@ import { canViewQms, qmsSheetRows } from "@/lib/qms";
 import { loadQmsReport } from "@/lib/qms-data";
 import { buildXlsxBuffer, xlsxFilename } from "@/lib/xlsx-export";
 
-export async function GET(_req: NextRequest, { params }: { params: { projectId: string } }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ projectId: string }> }) {
+  const params = await ctx.params;
   // Same rule as the tab: this is a guessable URL, so it checks for itself.
   const [user, access] = await Promise.all([getCurrentUser(), getModuleAccess(params.projectId, "PM_CHECKLIST")]);
   if (!user || !canViewQms(user.role) || !meetsLevel(access, "READ_LIMITED")) {

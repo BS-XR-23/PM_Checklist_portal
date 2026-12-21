@@ -9,7 +9,8 @@ import { summarizeRisks, sortRisks } from "@/lib/risks";
 import { loadSavedViews } from "@/lib/saved-views";
 import { RiskList } from "./risk-list";
 
-export default async function RiskRegisterPage({ params }: { params: { projectId: string } }) {
+export default async function RiskRegisterPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [access, crAccess, user] = await Promise.all([
     requireModuleAccess(params.projectId, "RISK_REGISTER", "READ_LIMITED"),
     getModuleAccess(params.projectId, "CR_LOG"),

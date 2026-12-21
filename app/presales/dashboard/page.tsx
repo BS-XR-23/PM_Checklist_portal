@@ -49,7 +49,8 @@ function CardTitle({ title, note }: { title: string; note?: string }) {
 }
 
 /** Presales dashboard (roadmap P2.1): how the pipeline converts, where the value sits, and what's stuck. */
-export default async function PresalesDashboardPage({ searchParams }: { searchParams: { period?: string } }) {
+export default async function PresalesDashboardPage(props: { searchParams: Promise<{ period?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!VIEW_ROLES.includes(user.role as (typeof VIEW_ROLES)[number])) redirect("/projects");
 

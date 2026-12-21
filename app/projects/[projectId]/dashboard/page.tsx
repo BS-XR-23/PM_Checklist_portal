@@ -26,7 +26,8 @@ import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
 // Order is by question, most urgent first: Where are we? (status strip) ·
 // What needs me? (attention) · How far along? (progress) · Money ·
 // then reporting depth, collapsed.
-export default async function DashboardPage({ params }: { params: { projectId: string } }) {
+export default async function DashboardPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [access, decisionLogAccess, riskRegisterAccess, milestonesAccess, pmPlanAccess, dependenciesAccess] = await Promise.all([
     requireModuleAccess(params.projectId, "DASHBOARD", "READ_LIMITED"),
     getModuleAccess(params.projectId, "DECISION_LOG"),

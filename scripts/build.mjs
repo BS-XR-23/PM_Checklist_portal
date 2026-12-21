@@ -49,6 +49,16 @@ export function workerDecision({ env, platform, branch, hasPm2 }) {
   return { start: true, reason: "server build of main" };
 }
 
+/** Next.js 16's own minimum. */
+const MIN_NODE = [20, 9];
+
+/** What to say when this Node.js is too old to build and run the app; null when it's fine. */
+export function nodeProblem(version) {
+  const [major, minor] = version.split(".").map(Number);
+  if (major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1])) return null;
+  return `Node.js ${version} is too old: the portal needs ${MIN_NODE.join(".")} or newer (24 is recommended). Nothing was migrated or built. Install a newer Node.js, then run the update again. See README, "Node.js version".`;
+}
+
 function hasPm2() {
   const r = spawnSync("pm2", ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
   return r.status === 0;
@@ -78,6 +88,12 @@ function run(cmd, args) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // First, so an old server stops here with its database and build untouched.
+  const problem = nodeProblem(process.versions.node);
+  if (problem) {
+    console.error(`> ${problem}`);
+    process.exit(1);
+  }
   const decision = migrationDecision({ env: process.env, platform: process.platform, branch: currentBranch(), hasDatabase: hasDatabaseUrl(process.env) });
   if (decision.migrate) {
     console.log(`> Applying database migrations (${decision.reason})`);

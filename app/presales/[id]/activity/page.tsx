@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 // app/presales/[id]/page.tsx) — PROGRAM_MANAGER already has read access to
 // everything presales-related, unlike the stricter Project activity log.
 
-export default async function PresalesActivityPage({ params }: { params: { id: string } }) {
+export default async function PresalesActivityPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   if (!canViewPresales(user.role)) redirect("/projects");
 

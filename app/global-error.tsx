@@ -32,6 +32,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
                 Try again
               </button>
               {/* A full page load, since the app around this page failed. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a href="/projects" className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50">
                 Back to Projects
               </a>

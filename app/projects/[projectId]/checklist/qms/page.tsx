@@ -140,7 +140,8 @@ function TopicCard({ projectId, topic, report }: { projectId: string; topic: Qms
 
 // Read-only by design: every status here is derived from the checklists and the
 // CR log (lib/qms.ts), so there's nothing to edit or tick on this page.
-export default async function QmsAuditPage({ params }: { params: { projectId: string } }) {
+export default async function QmsAuditPage(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const [, user] = await Promise.all([requireModuleAccess(params.projectId, "PM_CHECKLIST", "READ_LIMITED"), getCurrentUser()]);
   if (!user || !canViewQms(user.role)) notFound();
 

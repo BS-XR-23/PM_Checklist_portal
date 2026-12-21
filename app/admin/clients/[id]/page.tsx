@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 const card = "rounded-xl border border-slate-200 bg-white p-4";
 
 /** One client: details, contacts, its projects and deals, and merging another client into it. */
-export default async function ClientPage({ params }: { params: { id: string } }) {
+export default async function ClientPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/projects");
 
