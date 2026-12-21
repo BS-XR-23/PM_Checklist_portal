@@ -216,7 +216,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Open deals</h2>
-              <p className="text-xs text-slate-500">Presales deals not yet won or lost, soonest expected close first. Values in USD at the Portal settings rate.</p>
+              <p className="text-xs text-slate-500">Presales deals not yet won or lost, soonest expected close first. Values in USD at the portal&apos;s dollar rate.</p>
             </div>
             {(pipeline.wonCount > 0 || pipeline.lostCount > 0) && (
               <p className="text-xs text-slate-600">

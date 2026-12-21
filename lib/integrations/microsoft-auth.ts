@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/rbac";
 import { getSystemActor } from "@/lib/system-actor";
 import { notify } from "@/lib/notify";
-import { allowedDomains, decideMicrosoftSignIn, type MicrosoftProfile } from "@/lib/integrations/microsoft-auth-core";
+import { MICROSOFT_ONLY_HASH_PREFIX, allowedDomains, decideMicrosoftSignIn, type MicrosoftProfile } from "@/lib/integrations/microsoft-auth-core";
 
 // Applies a Microsoft sign-in (lib/auth.ts calls this from NextAuth's signIn
 // callback). Returns the portal user, or null to refuse (NextAuth then shows
@@ -47,7 +47,7 @@ export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<L
   let user;
   try {
     user = await prisma.user.create({
-      data: { email: decision.email, name: decision.name, role: decision.role, microsoftOid: profile.oid, passwordHash: `!microsoft-only!${randomBytes(16).toString("hex")}` },
+      data: { email: decision.email, name: decision.name, role: decision.role, microsoftOid: profile.oid, passwordHash: `${MICROSOFT_ONLY_HASH_PREFIX}${randomBytes(16).toString("hex")}` },
       select: { id: true, email: true, name: true, role: true },
     });
   } catch (err) {

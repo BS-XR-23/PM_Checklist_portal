@@ -14,7 +14,7 @@ export function errorTrackingDsn(): string | undefined {
   return process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined;
 }
 
-/** Where errors go, for Admin → Jobs & Email: the DSN's host, without the key. */
+/** Where errors go, for Settings → Jobs & Email: the DSN's host, without the key. */
 export function errorTrackingHost(dsn: string | undefined = errorTrackingDsn()): string | null {
   if (!dsn) return null;
   try {
@@ -111,7 +111,7 @@ export function sentryOptions() {
   };
 }
 
-/** What the test button on Admin → Jobs & Email says, from the tracker's HTTP answer (null: none). */
+/** What the test button on Settings → Jobs & Email says, from the tracker's HTTP answer (null: none). */
 export function testErrorResult(id: string, status: number | undefined | null): { ok: boolean; message: string } {
   if (status === null) return { ok: false, message: "No answer from the error tracker within 10 seconds. Check that the server can reach it." };
   if (status !== undefined && status >= 200 && status < 300) return { ok: true, message: `Sent. Look for event ${id.slice(0, 8)} in the error tracker.` };

@@ -1,5 +1,5 @@
 // The build this server runs (filled in at build time by next.config.mjs),
-// for Admin → Jobs & Email.
+// for Settings → Jobs & Email.
 
 export type BuildInfo = { commit: string; branch: string; subject: string; commitDate: Date | null; builtAt: Date | null };
 

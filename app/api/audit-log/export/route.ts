@@ -17,7 +17,7 @@ function endOfDay(dateStr: string): Date {
 }
 
 export async function GET(req: NextRequest) {
-  // Same role scope as app/admin/audit-log/page.tsx — guessable URL, so
+  // Same role scope as app/settings/audit-log/page.tsx — guessable URL, so
   // re-check here rather than trusting that only an authorized nav link reaches it.
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") {

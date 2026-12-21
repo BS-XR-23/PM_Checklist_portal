@@ -3,7 +3,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import { buildValues } from "./scripts/build-values.mjs";
 
 const build = {
-  // Which code this build is (commit, branch, …), for Admin → Jobs & Email.
+  // Which code this build is (commit, branch, …), for Settings → Jobs & Email.
   ...buildValues(),
   // What /api/health compares the database with: this code's migrations.
   BUILD_MIGRATIONS: readdirSync("prisma/migrations", { withFileTypes: true })
@@ -39,6 +39,9 @@ const nextConfig = {
       { source: "/notifications", destination: "/my-work", permanent: true },
       // The Development checklist moved from Delivery to the Checklist tab.
       { source: "/projects/:projectId/delivery/checklist", destination: "/projects/:projectId/checklist/dev", permanent: true },
+      // The Super Admin's tools became tabs of the one Settings page.
+      { source: "/admin/settings", destination: "/settings/general", permanent: true },
+      ...["project-roles", "checklist-template", "integrations", "jobs", "audit-log"].map((s) => ({ source: `/admin/${s}`, destination: `/settings/${s}`, permanent: true })),
     ];
   },
 };

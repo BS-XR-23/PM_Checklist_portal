@@ -15,8 +15,8 @@ Dependencies · Delivery (Tasks/WBS, Sprints, Retros, Releases, UAT) · PM Plan
 (editable form, exports back to `.docx`) · Decisions & Action Items · Reports ·
 Team & Resourcing · Setup · Activity. Portal-wide: Projects, Presales (pipeline
 plus a dashboard at `/presales/dashboard`), Portfolio, Clients, My
-Work, Alerts, Settings, My Engagement, and Admin (Users, People, Checklist
-Template, Audit Log, Jobs & Email). Budgets are tracked in a separate portal;
+Work, Alerts, My Engagement, Admin (Portal accounts, People) and Settings (one
+page with a tab per section: `lib/settings-sections.ts`). Budgets are tracked in a separate portal;
 the testing-only Budget Tracker was removed in the December 2026 cleanup.
 
 **Clients** (`Client`, `ClientContact`, `lib/clients.ts`, roadmap P1.1):
@@ -87,7 +87,7 @@ them to specific projects and (for Client/Limited) configures per-module access.
 Presales data (the `/presales` pages, its sidebar link and the Portfolio's
 pipeline section) is limited to Super Admin, PM, Admin and Management by
 `canViewPresales` in `lib/presales-pipeline.ts`. Every write is recorded in
-`AuditLog`, visible per-project (`Activity` tab) and globally (`Admin > Audit Log`).
+`AuditLog`, visible per-project (`Activity` tab) and globally (`Settings → Audit Log`).
 
 ```bash
 npm test               # DB-free unit tests only (lib/) — safe anywhere
@@ -125,7 +125,7 @@ No paid service is involved; everything runs in the app and its database.
   `instrumentation.ts` starts a ticker that calls `POST /api/jobs/tick` with
   `JOB_SECRET` (default `NEXTAUTH_SECRET`), which a system cron can call
   instead. Each run is claimed in `JobRun`, so two instances or the worker and
-  the web app never double-send; failures retry up to 3 times. **Admin → Jobs
+  the web app never double-send; failures retry up to 3 times. **Settings → Jobs
   & Email** shows who runs the jobs, the runs, runs a job by hand and sends a
   test email.
 - **Email** (`lib/email.ts`): the company SMTP relay or a Microsoft 365 mailbox
@@ -167,13 +167,13 @@ No paid service is involved; everything runs in the app and its database.
     renamed heading breaks a link;
   - write "§21" in the guide to link to section 21. Guide changes show in the
     portal after the next build.
-- **Settings** (`/settings`): each person turns the digest and alert emails on
-  or off and creates a private **calendar link** (`/api/calendar/<token>.ics`)
+- **Settings** (`/settings`, tab "My preferences"): each person changes their
+  password, turns the digest and alert emails on or off and creates a private **calendar link** (`/api/calendar/<token>.ics`)
   that puts their due dates in Outlook.
 - **Project setup** (`lib/schedule.ts`, `lib/project-setup.ts`): every
   checklist template item has a due rule (days from the project start or end),
   a default owner role and the project types it's N/A for — edited under each
-  item on Admin → Checklist Template. The New Project dialog and each project's
+  item on Settings → Checklist Template. The New Project dialog and each project's
   **Setup** tab turn these into planned dates and owners, move not-started items
   when the dates move, mark items N/A for the project type, and copy milestones,
   WBS, risks or PM Plan text from a past project.
@@ -374,7 +374,7 @@ configured.
     else derived from `NEXTAUTH_SECRET`; changing it means re-entering
     tokens). Pipeline and webhook tokens are shown once and kept as a SHA-256
     hash;
-  - Admin → Integrations shows what IT has set (never the values) and every
+  - Settings → Integrations shows what IT has set (never the values) and every
     project's connections and recent failures.
 - **Jira live sync** (`jira-api.ts`, `jira-sync.ts`): Cloud (email + API token,
   `/rest/api/3/search/jql`) or Server/Data Center (personal access token,
@@ -470,7 +470,7 @@ Without a cap, Prisma would open up to 2 × CPU cores + 1 per copy (17 on an
   dev servers.
 - For example: with a pool of 20 and 2 copies, the limit is 7.
 
-Set `DB_CONNECTION_LIMIT` in the server's `.env` and restart the app. Admin →
+Set `DB_CONNECTION_LIMIT` in the server's `.env` and restart the app. Settings →
 Jobs & Email shows the limit in force. In tests, 5 connections handled 48
 page loads at once as fast as 17 did.
 
@@ -538,7 +538,7 @@ ahead of the server's `.env`, so to turn it off change it there in a PR, or on
 the server put `AI_ASSISTANT_ENABLED=false` in `.env.production.local` or the
 pm2 environment and restart (`pm2 restart <app> --update-env`). Docker stays
 off unless the variable is passed in (see below). It shows only to Super Admin and each
-project's PM, and needs Chrome or Edge with WebGPU. Admin → Jobs & Email shows
+project's PM, and needs Chrome or Edge with WebGPU. Settings → Jobs & Email shows
 whether it's on.
 
 ### Node.js version
@@ -577,7 +577,7 @@ which needs no setup.
    the ones already in the database, up to 100 every 15 minutes, oldest
    first. It reads each copy back and compares it before clearing the
    database's copy; a file that fails stays in the database for the next run.
-4. Admin → Jobs & Email → File storage shows how many files are in each
+4. Settings → Jobs & Email → File storage shows how many files are in each
    place. The database's space comes back as Postgres reuses it (or after a
    `VACUUM FULL` of `EvidenceFile`, `StatusReport` and `ClosingReport`).
 
@@ -598,7 +598,7 @@ a job half way.
 - On `pm2 stop`/`restart` (SIGINT or SIGTERM) it lets the running job finish,
   up to 10 minutes, and leaves the rest for its next start. A job cut off
   anyway is retried after 30 minutes.
-- It records a heartbeat every 30 seconds. Admin → Jobs & Email shows whether
+- It records a heartbeat every 30 seconds. Settings → Jobs & Email shows whether
   it runs, on which machine, and warns when it runs an older build than the
   web app.
 - While the heartbeat is recent, the web app's own scheduler
@@ -610,7 +610,7 @@ a job half way.
 **On the pm2 server, Run update is enough.** When `npm run build` builds
 `main` on a Linux machine that has pm2, it starts or restarts the worker as
 `portal-jobs` (`scripts/pm2-jobs.config.cjs`, 10-minute kill timeout) and runs
-`pm2 save`. No `.env` change is needed. After the first update, Admin → Jobs &
+`pm2 save`. No `.env` change is needed. After the first update, Settings → Jobs &
 Email should say the jobs worker runs them.
 
 - `JOBS_WORKER_ON_BUILD=0` turns this off; `JOBS_WORKER_ON_BUILD=1` turns it
@@ -661,7 +661,7 @@ company network.
 3. Run the usual update: `npm run build`, then `pm2 restart`. The DSN is
    read when the app is built, so changing it means a rebuild. With Docker,
    `docker compose up --build` passes it into the build.
-4. Open Admin → Jobs & Email. It should say error tracking is on. Click
+4. Open Settings → Jobs & Email. It should say error tracking is on. Click
    **Send a test error**: it says whether the error tracker accepted the
    test.
 

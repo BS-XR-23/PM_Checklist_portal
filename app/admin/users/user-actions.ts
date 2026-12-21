@@ -217,23 +217,21 @@ export async function addUserToPeople(userId: string): Promise<{ personName: str
   return { personName: person.name, linkedExisting: !!sameEmail };
 }
 
-export async function changePassword(currentPassword: string, newPassword: string) {
+/** Returns what went wrong rather than throwing it: production hides the text of thrown errors. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean; message: string }> {
   const user = await requireUser();
 
-  if (newPassword.length < 8) {
-    throw new Error("New password must be at least 8 characters.");
-  }
+  if (newPassword.length < 8) return { ok: false, message: "The new password must be at least 8 characters." };
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   const valid = await bcrypt.compare(currentPassword, existing.passwordHash);
-  if (!valid) {
-    throw new Error("Current password is incorrect.");
-  }
+  if (!valid) return { ok: false, message: "Your current password isn't right." };
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
 
   await writeAudit({ actor: user, action: "update", entityType: "User", entityId: user.id, summary: "Changed their own password" });
+  return { ok: true, message: "Password changed." };
 }
 
 export async function resetUserPassword(userId: string): Promise<{ tempPassword: string }> {

@@ -22,7 +22,7 @@ export async function reportError(err: unknown, context: { tags?: Record<string,
 
 /**
  * Sends a test error and waits for the error tracker's answer, for the
- * button on Admin → Jobs & Email. Says whether it was accepted.
+ * button on Settings → Jobs & Email. Says whether it was accepted.
  */
 export async function sendTestError(by: string): Promise<{ ok: boolean; message: string }> {
   if (process.env.NEXT_PUBLIC_SENTRY_DSN && errorTrackingDsn()) {
@@ -36,7 +36,7 @@ export async function sendTestError(by: string): Promise<{ ok: boolean; message:
       if (event.event_id === id) status = response?.statusCode;
     });
     try {
-      id = Sentry.captureException(new Error(`Test error from Admin → Jobs & Email, sent by user ${by}`), { tags: { test: "true" } });
+      id = Sentry.captureException(new Error(`Test error from Settings → Jobs & Email, sent by user ${by}`), { tags: { test: "true" } });
       await Sentry.flush(10_000);
     } finally {
       stop();

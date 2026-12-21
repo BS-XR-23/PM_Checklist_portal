@@ -275,7 +275,7 @@ function MicrosoftSection({ projectId, projectName, ms }: { projectId: string; p
     return (
       <Section title="Microsoft 365" subtitle="Teams channel and SharePoint folder, and meeting evidence from Outlook.">
         <p className="text-sm text-slate-600">
-          Not set up for the portal yet. IT registers one Entra ID app (it also gives staff Microsoft sign-in) and sets its details on the server; see <strong>Admin → Integrations</strong>. Until then, create the channel and log meetings by hand.
+          Not set up for the portal yet. IT registers one Entra ID app (it also gives staff Microsoft sign-in) and sets its details on the server; see <strong>Settings → Integrations</strong>. Until then, create the channel and log meetings by hand.
         </p>
       </Section>
     );

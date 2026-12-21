@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 
-// Which code this build is: shown on Admin → Jobs & Email, so an admin can
+// Which code this build is: shown on Settings → Jobs & Email, so an admin can
 // tell whether the server has a release without logging in to it. Read from
 // git when the server builds; "unknown" where there's no git (the Docker
 // image), unless BUILD_COMMIT etc. are set for the build. Used by

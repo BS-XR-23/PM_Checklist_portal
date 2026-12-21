@@ -54,13 +54,13 @@ const PAGE_TOPICS: [page: RegExp, topic: string][] = [
   [/^\/(alerts|settings)$/, "27-alerts-email-digest-and-calendar"],
   [/^\/admin\/users(\/|$)/, "portal-accounts"],
   [/^\/admin\/people$/, "people"],
-  [/^\/admin\/checklist-template$/, "checklist-template"],
-  [/^\/admin\/project-roles$/, "project-roles"],
-  [/^\/admin\/jobs$/, "jobs--email"],
-  [/^\/admin\/audit-log$/, "audit-log"],
+  [/^\/settings\/checklist-template$/, "checklist-template"],
+  [/^\/settings\/project-roles$/, "project-roles"],
+  [/^\/settings\/jobs$/, "jobs--email"],
+  [/^\/settings\/audit-log$/, "audit-log"],
   [/^\/admin\/clients(\/|$)/, "manage-clients"],
-  [/^\/admin\/integrations$/, "integrations"],
-  [/^\/admin\/settings$/, "portal-settings"],
+  [/^\/settings\/integrations$/, "integrations"],
+  [/^\/settings\/general$/, "general-settings"],
 ];
 
 /** The page's own topic, or null when no line above matches it. */

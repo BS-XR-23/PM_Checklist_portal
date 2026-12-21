@@ -358,7 +358,7 @@ export async function winPresalesProject(id: string) {
   const keyPeople: KeyPeople = ownerIsPm && dealOwner ? { PM: dealOwner.id } : {};
   // Contract value is kept in USD (the projects list and Portfolio sum it as
   // dollars), so a BDT estimate is converted at today's portal rate (Admin →
-  // Portal settings). The result is stored, so a later rate change leaves it.
+  // Settings → General). The result is stored, so a later rate change leaves it.
   const contractValue =
     existing.estimatedValueCurrency === "BDT" ? Math.round(((existing.estimatedValue ?? 0) / (await getUsdToBdtRate())) * 100) / 100 : existing.estimatedValue ?? 0;
 

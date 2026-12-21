@@ -38,7 +38,7 @@ export function PipelineSection({ summary, closing, today }: { summary: Pipeline
           <span className="inline-flex items-center gap-1.5">
             Presales Pipeline
             <InfoTooltip
-              text={`Open deals on the presales pipeline, in USD at the Portal settings rate. Weighted value = value × the stage's win probability (${STAGE_ORDER.map((s) => `${PRESALES_STAGE_COLORS[s].label} ${formatPct(STAGE_WIN_PROBABILITY[s])}`).join(", ")}). Expected wins = the weighted value of open deals expected to close in the next ${EXPECTED_WINS_DAYS} days.`}
+              text={`Open deals on the presales pipeline, in USD at the portal's dollar rate. Weighted value = value × the stage's win probability (${STAGE_ORDER.map((s) => `${PRESALES_STAGE_COLORS[s].label} ${formatPct(STAGE_WIN_PROBABILITY[s])}`).join(", ")}). Expected wins = the weighted value of open deals expected to close in the next ${EXPECTED_WINS_DAYS} days.`}
             />
           </span>
         }
