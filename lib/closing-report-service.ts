@@ -9,6 +9,7 @@ import { isMilestoneDone, milestoneDueDate } from "@/lib/milestones";
 import { isCrAgreed, isRiskOpen } from "@/lib/risks";
 import { appBaseUrl } from "@/lib/email";
 import { normalizeLink } from "@/lib/checklist";
+import { LESSON_TAG_LABELS, isLessonTag } from "@/lib/lessons-core";
 import { buildClosingReportDocx, scheduleVarianceDays, type ClosingReportData } from "@/lib/closing-report";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -17,7 +18,7 @@ const earliest = (dates: (Date | null | undefined)[]) => dates.filter((d): d is 
 
 /** The closing report's content, from the whole project as it stands. */
 export async function buildClosingReportData(projectId: string): Promise<ClosingReportData> {
-  const [dash, project, pms, wbs, crs, milestones, sprints, releases, cases, defects, risks, engagements, closingItems, closure, qms] = await Promise.all([
+  const [dash, project, pms, wbs, crs, milestones, sprints, releases, cases, defects, risks, engagements, closingItems, closure, qms, lessons] = await Promise.all([
     getDashboardData(projectId),
     prisma.project.findUniqueOrThrow({ where: { id: projectId } }),
     prisma.projectMembership.findMany({ where: { projectId, role: "PM" }, select: { user: { select: { name: true } } } }),
@@ -37,6 +38,7 @@ export async function buildClosingReportData(projectId: string): Promise<Closing
     prisma.checklistItem.findMany({ where: { projectId, type: "PM", stage: "Closing", isRecurring: false }, orderBy: { order: "asc" } }),
     prisma.projectClosure.findUnique({ where: { projectId } }),
     loadQmsReport(projectId),
+    prisma.lesson.findMany({ where: { projectId }, orderBy: { createdAt: "asc" }, select: { text: true, tags: true, internal: true } }),
   ]);
 
   const actualStart = earliest(sprints.map((s) => s.startedAt)) ?? project.startDate;
@@ -117,9 +119,10 @@ export async function buildClosingReportData(projectId: string): Promise<Closing
     team,
     qms: { total: qms.summary.total, done: qms.summary.done, pct: qms.summary.pct, evidenceMissing: qms.summary.evidenceMissing },
     closingChecklist: closingItems.map((i) => ({ text: i.itemText, status: i.status, date: iso(i.actualDate) })),
+    lessons: lessons.filter((l) => !l.internal).map((l) => ({ text: l.text, tags: l.tags.filter(isLessonTag).map((t) => LESSON_TAG_LABELS[t]).join(", ") })),
+    internalLessons: lessons.filter((l) => l.internal).length,
     closure: {
       summary: closure?.summary ?? null,
-      lessonsLearned: closure?.lessonsLearned ?? null,
       satisfaction: closure?.satisfaction ?? null,
       certificateLink: closure?.certificateLink ?? null,
     },
@@ -181,14 +184,13 @@ export async function markClosingReportSent(reportId: string, actor: CurrentUser
  */
 export async function saveProjectClosure(
   projectId: string,
-  input: { summary: string; lessonsLearned: string; satisfaction: string; certificateLink: string },
+  input: { summary: string; satisfaction: string; certificateLink: string },
   actor: CurrentUser
 ): Promise<{ certificateFiled: boolean }> {
   const clip = (s: string, n: number) => s.trim().slice(0, n) || null;
   const certificateLink = normalizeLink(input.certificateLink);
   const data = {
     summary: clip(input.summary, 8000),
-    lessonsLearned: clip(input.lessonsLearned, 8000),
     satisfaction: clip(input.satisfaction, 2000),
     certificateLink,
     updatedBy: actor.name,

@@ -11,7 +11,7 @@ const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-whit
 const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
-type Closure = { summary: string; lessonsLearned: string; satisfaction: string; certificateLink: string };
+type Closure = { summary: string; satisfaction: string; certificateLink: string };
 type ReportRow = { id: string; createdAt: string; createdBy: string; sentAt: string | null; sentBy: string | null };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -40,16 +40,10 @@ export function ClosingPanel({ projectId, canWrite, closure, reports, gaps }: { 
 
   const form = canWrite ? (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <label className="block">
-          <span className={labelClass}>Summary: what was delivered and how it went</span>
-          <textarea className={`${inputClass} min-h-[110px]`} value={values.summary} onChange={set("summary")} maxLength={8000} />
-        </label>
-        <label className="block">
-          <span className={labelClass}>Lessons learned</span>
-          <textarea className={`${inputClass} min-h-[110px]`} value={values.lessonsLearned} onChange={set("lessonsLearned")} maxLength={8000} />
-        </label>
-      </div>
+      <label className="block">
+        <span className={labelClass}>Summary: what was delivered and how it went</span>
+        <textarea className={`${inputClass} min-h-[110px]`} value={values.summary} onChange={set("summary")} maxLength={8000} />
+      </label>
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
           <span className={labelClass}>Customer satisfaction result</span>

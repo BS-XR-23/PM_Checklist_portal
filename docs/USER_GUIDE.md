@@ -992,6 +992,25 @@ opens its page.
   deletes clients through **Manage clients** (the list) or **Edit client** (a
   client's page). Both open the Admin screens described in §22.
 
+### Lessons library
+
+**Lessons** in the sidebar, for Super Admin, Admin, Management and every PM:
+what each project learned, newest first. It covers every project that has
+written any, whether it's finished or not, except deleted ones.
+
+- **Search** looks in the lesson, the project's name and its technology. Filter
+  by **tag** and by **project type**.
+- The project's name is a link when you can open its reports. The client is
+  shown to Super Admin, Admin and Management, and to a PM on their own projects.
+- Lessons are written and changed on the project's **Reports → Closing** (§32).
+- **No tag yet** finds lessons that came over from the old closing form, one
+  for each line. Edit them on their project to add a tag.
+
+**On a new project:** for its first 30 days the Dashboard shows the PM and Super
+Admins up to three lessons from similar projects, and why each was picked: the
+same client, the same project type, or a technology in common. It folds to one
+line once the first-week steps (§6) are done or hidden.
+
 ## 21. My Work
 
 Super Admin, Admin, and PM only (a PM sees their own projects). Formerly
@@ -1593,9 +1612,15 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
 **Reports tab → Project closing report.** The PM or a Super Admin makes it;
 Admin and Management can read it.
 
+**Lessons learned** are at the top of the same tab. Write one lesson at a
+time, any time during the project, and give each at least one tag:
+Estimation, Client, Technical, Team or Process. They go into the closing report
+and the lessons library (§20), where every PM can read them. The closing report goes to the
+client, so tick **Internal only** to leave a lesson out of it; it still shows in
+the library.
+
 1. Fill in the **closure details**, which the portal can't know:
    - a short summary;
-   - lessons learned;
    - the customer satisfaction result;
    - the completion certificate link. Saving the link also completes "Obtain
      the formal completion certificate" with it as evidence.

@@ -17,7 +17,9 @@ const data: ClosingReportData = {
   team: [{ name: "Rafi Ahmed", role: "Lead Engineer" }],
   qms: { total: 45, done: 40, pct: 40 / 45, evidenceMissing: 2 },
   closingChecklist: [{ text: "Send the Project Closure Report", status: "IN_PROGRESS", date: null }],
-  closure: { summary: "Delivered the VR training app.", lessonsLearned: null, satisfaction: "4.5 / 5", certificateLink: null },
+  lessons: [],
+  internalLessons: 0,
+  closure: { summary: "Delivered the VR training app.", satisfaction: "4.5 / 5", certificateLink: null },
 };
 
 describe("scheduleVarianceDays", () => {
@@ -45,6 +47,17 @@ describe("closingReportBody", () => {
   it("flags what the closure form still needs", () => {
     expect(xml).toContain("Lessons learned not recorded yet.");
     expect(xml).toContain("Not received yet.");
+  });
+});
+
+describe("lessons", () => {
+  it("prints each with its tags, and never an internal one", () => {
+    const xml = closingReportBody({ ...data, lessons: [{ text: "Test on the headset weekly", tags: "Technical, Process" }], internalLessons: 1 });
+    expect(xml).toContain("Test on the headset weekly (Technical, Process)");
+    expect(xml).not.toContain("Lessons learned not recorded yet.");
+  });
+  it("counts an internal lesson as recorded", () => {
+    expect(closingGaps({ ...data, internalLessons: 1 })).not.toContain("lessons learned");
   });
 });
 
