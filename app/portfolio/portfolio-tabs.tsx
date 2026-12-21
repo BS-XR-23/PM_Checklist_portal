@@ -1,15 +1,12 @@
 import Link from "next/link";
 import clsx from "clsx";
+import type { Role } from "@prisma/client";
+import { portfolioTabsFor, type PortfolioTab } from "@/lib/portfolio-tabs";
 
-const TABS = [
-  { href: "/portfolio", label: "Overview" },
-  { href: "/portfolio/timeline", label: "Timeline" },
-];
-
-export function PortfolioTabs({ active }: { active: (typeof TABS)[number]["label"] }) {
+export function PortfolioTabs({ active, role }: { active: PortfolioTab; role: Role }) {
   return (
     <nav aria-label="Portfolio" className="flex gap-1 border-b border-slate-200 bg-white px-4 sm:px-6">
-      {TABS.map((t) => (
+      {portfolioTabsFor(role).map((t) => (
         <Link
           key={t.href}
           href={t.href}
