@@ -302,8 +302,14 @@ Phase 3 (faster data entry and the closing report):
 - **Complete with evidence**: one dialog sets Completed, the date and you as
   owner, and attaches a link or a dropped file. The recurring-log form takes a
   file too.
-- **My Work**: each row has Complete (checklist items), Done, Reschedule and
-  Snooze.
+- **My Work** (`/my-work`, `lib/my-day-core.ts`, `lib/my-day.ts`): the landing
+  page for Super Admin, Admin and PMs (`app/page.tsx`).
+  - The reminders (`lib/notifications.ts`) are split by owner; the steps waiting
+    for someone are read from change requests, milestones, releases and
+    escalations. Nothing is stored. To add a step, add its name to `STEP_SOURCES`
+    and its rule to `steps`.
+  - Each row has Complete (checklist items), Done, Reschedule and Snooze; a step
+    has only Snooze, and leaves when its record changes.
   - Done and Reschedule go through each item's own update action.
   - Snoozes (`ReminderSnooze`) are per person and also keep the item out of the
     badge and the daily digest.

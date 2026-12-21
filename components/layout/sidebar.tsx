@@ -16,6 +16,7 @@ import type { Role } from "@prisma/client";
 import { canViewClientPages } from "@/lib/client-summary";
 import { canViewLessons } from "@/lib/lessons-core";
 import { canReadGuide } from "@/lib/help-core";
+import { hasMyWork } from "@/lib/my-work";
 
 // alsoActiveUnder: other paths that keep this item highlighted (e.g. the Admin client screens under Clients).
 type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number; alsoActiveUnder?: string[] };
@@ -78,7 +79,12 @@ export function Sidebar({
     };
   }, [open]);
 
-  const primaryItems: NavItem[] = [{ href: "/projects", label: "Projects", icon: IconGrid }];
+  const primaryItems: NavItem[] = [];
+  // The day page, first because it's where signing in lands (app/page.tsx).
+  if (hasMyWork(user.role)) {
+    primaryItems.push({ href: "/my-work", label: "My Work", icon: IconCheckCircle, badge: reminderCount });
+  }
+  primaryItems.push({ href: "/projects", label: "Projects", icon: IconGrid });
   // Internal pipeline data: the deal team plus leadership (lib/presales-pipeline.ts).
   if (canViewPresales(user.role)) {
     primaryItems.push({ href: "/presales", label: "Presales", icon: IconTarget });
@@ -93,11 +99,6 @@ export function Sidebar({
   }
   if (canViewLessons(user.role)) {
     primaryItems.push({ href: "/lessons", label: "Lessons", icon: IconFileText });
-  }
-  // Item-level reminders — same role scope as lib/notifications.ts
-  // (PROGRAM_MANAGER stays aggregate-only, CLIENT/LIMITED never see it).
-  if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
-    primaryItems.push({ href: "/my-work", label: "My Work", icon: IconCheckCircle, badge: reminderCount });
   }
   // LIMITED and TEAM_MEMBER always see this (even unlinked, so the page can tell them to
   // ask an Admin) — every other role only once their account actually has

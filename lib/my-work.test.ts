@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applySnoozes, canMarkDone, canReschedule, nextWorkingDay, quickDates, validateSnoozeUntil } from "./my-work";
+import { STEP_SOURCES, applySnoozes, canMarkDone, canReschedule, nextWorkingDay, quickDates, validateSnoozeUntil } from "./my-work";
 
 describe("which actions apply", () => {
   it("marks action items, dependencies and presales actions done in one click", () => {
@@ -13,6 +13,9 @@ describe("which actions apply", () => {
     expect(canReschedule("CHECKLIST")).toBe(true);
     expect(canReschedule("PRESALES_OPPORTUNITY")).toBe(true);
     expect(canReschedule("PRESALES_STALE")).toBe(false);
+  });
+  it("only snoozes a step that's done on its own page", () => {
+    for (const s of STEP_SOURCES) expect([canMarkDone(s), canReschedule(s)]).toEqual([false, false]);
   });
 });
 

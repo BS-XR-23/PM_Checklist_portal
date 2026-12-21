@@ -1,83 +1,72 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import clsx from "clsx";
 import { requireUser } from "@/lib/rbac";
-import { getMyWork, getReminderTrend } from "@/lib/notifications";
+import { loadAllItems, loadMyDay } from "@/lib/my-day";
+import { hasMyWork } from "@/lib/my-work";
 import { AppShell } from "@/components/layout/app-shell";
 import { HeaderBar } from "@/components/ui/header-bar";
-import { StatTile } from "@/components/ui/stat-tile";
-import { IconCheckCircle, IconAlertTriangle, IconClock, IconGrid } from "@/components/layout/icons";
+import { DayView } from "./day-view";
 import { ReminderFilters } from "./reminder-filters";
 import { SnoozedList } from "./quick-actions";
 
 export const dynamic = "force-dynamic";
 
-function trend(delta: number) {
-  if (delta === 0) return <span className="text-slate-400">No change since last week</span>;
-  const good = delta < 0;
-  return <span className={good ? "text-emerald-600" : "text-rose-600"}>{delta < 0 ? "↓" : "↑"} {Math.abs(delta)} since last week</span>;
-}
-
-export default async function NotificationsPage() {
+export default async function MyWorkPage({ searchParams }: { searchParams: { view?: string } }) {
   const user = await requireUser();
-
-  // Same role scope as lib/notifications.ts / the sidebar badge — Program
-  // Manager stays aggregate-only (Portfolio), Client/Limited never see
-  // item-level reminders.
-  if (user.role !== "ADMIN" && user.role !== "TPM" && user.role !== "PM") {
-    redirect("/projects");
-  }
-
-  const [{ visible: items, snoozed }, trendData] = await Promise.all([getMyWork(user), getReminderTrend(user)]);
-  const overdueCount = items.filter((r) => r.band === "OVERDUE").length;
-  const dueSoonCount = items.filter((r) => r.band === "DUE_SOON").length;
-  // Presales reminders have no projectId — they're not a project's problem,
-  // so they're excluded from this count rather than counted as one.
-  const projectsAffected = new Set(items.map((r) => r.projectId).filter((id): id is string => !!id)).size;
+  if (!hasMyWork(user.role)) redirect("/projects");
+  const all = searchParams.view === "all";
+  // An Admin (TPM) reads everything but changes nothing here, so they can only snooze.
+  const canEdit = user.role !== "TPM";
 
   return (
     <AppShell user={user}>
       <HeaderBar
         title="My Work"
-        subtitle="Everything overdue or due in the next 7 days on your projects: checklist items, action items, overdue urgent dependencies and presales follow-ups. Complete, mark done, reschedule or snooze each in one click."
+        subtitle={
+          all
+            ? "Everything overdue or due in the next 7 days on your projects and on open deals, whoever owns it."
+            : "Your day: what to do, who's waiting for you, and who to chase."
+        }
         activityHref={user.role === "ADMIN" ? "/admin/audit-log" : undefined}
       />
-
-      <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatTile
-            icon={<IconCheckCircle />}
-            iconWrapClass="bg-blue-50 text-blue-600"
-            label="Open Items"
-            value={String(items.length)}
-            subtitle={trend(trendData.totalDelta)}
-          />
-          <StatTile
-            icon={<IconAlertTriangle />}
-            iconWrapClass="bg-rose-50 text-rose-600"
-            label="Overdue"
-            value={String(overdueCount)}
-            valueColor="#C00000"
-            subtitle={trend(trendData.overdueDelta)}
-          />
-          <StatTile
-            icon={<IconClock />}
-            iconWrapClass="bg-amber-50 text-amber-600"
-            label="Due Soon"
-            value={String(dueSoonCount)}
-            valueColor="#7A5B00"
-            subtitle={trend(trendData.dueSoonDelta)}
-          />
-          <StatTile
-            icon={<IconGrid />}
-            iconWrapClass="bg-violet-50 text-violet-600"
-            label="Projects Affected"
-            value={String(projectsAffected)}
-            subtitle={`Across ${projectsAffected} project${projectsAffected === 1 ? "" : "s"}`}
-          />
-        </div>
-
-        <ReminderFilters items={items} />
-        <SnoozedList items={snoozed} />
+      <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
+        <nav aria-label="View" className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+          <ViewLink href="/my-work" label="My day" active={!all} />
+          <ViewLink href="/my-work?view=all" label="All items" active={all} />
+        </nav>
+        {all ? <AllItems user={user} canEdit={canEdit} /> : <Day user={user} canEdit={canEdit} />}
       </main>
     </AppShell>
+  );
+}
+
+type Props = { user: Awaited<ReturnType<typeof requireUser>>; canEdit: boolean };
+
+async function Day({ user, canEdit }: Props) {
+  const { snoozed, ...day } = await loadMyDay(user);
+  return (
+    <>
+      <DayView day={day} canEdit={canEdit} />
+      <SnoozedList items={snoozed} />
+    </>
+  );
+}
+
+async function AllItems({ user, canEdit }: Props) {
+  const { visible, snoozed } = await loadAllItems(user);
+  return (
+    <>
+      <ReminderFilters items={visible} canEdit={canEdit} />
+      <SnoozedList items={snoozed} />
+    </>
+  );
+}
+
+function ViewLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+  return (
+    <Link href={href} prefetch={false} aria-current={active ? "page" : undefined} className={clsx("rounded-md px-3 py-1.5", active ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900")}>
+      {label}
+    </Link>
   );
 }

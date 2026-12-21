@@ -1,17 +1,27 @@
 // My Work quick actions: which reminders can be marked done or rescheduled
 // from the list, the reschedule/snooze choices, and hiding snoozed items.
 // Pure (no DB) — tested in my-work.test.ts; the actions are app/my-work/actions.ts.
+import type { Role } from "@prisma/client";
 
-export type ReminderSource = "CHECKLIST" | "ACTION_ITEM" | "DEPENDENCY" | "PRESALES_OPPORTUNITY" | "PRESALES_ACTION_ITEM" | "PRESALES_STALE";
+/** Who has a My Work page: Management stays at the Portfolio's level, and a client or guest never sees item-level reminders. */
+export const hasMyWork = (role: Role): boolean => role === "ADMIN" || role === "TPM" || role === "PM";
+
+export const REMINDER_SOURCES = ["CHECKLIST", "ACTION_ITEM", "DEPENDENCY", "PRESALES_OPPORTUNITY", "PRESALES_ACTION_ITEM", "PRESALES_STALE"] as const;
+export type ReminderSource = (typeof REMINDER_SOURCES)[number];
+/** Steps waiting for someone (lib/my-day-core.ts): done on their own page, so from here they can only be snoozed. */
+export const STEP_SOURCES = ["CR_SIGNOFF", "CR_DECISION", "CR_WBS", "MILESTONE_SIGNOFF", "RELEASE_APPROVAL", "UAT_SIGNOFF", "UAT_REJECTED", "ESCALATION"] as const;
+export type StepSource = (typeof STEP_SOURCES)[number];
+export type WorkSource = ReminderSource | StepSource;
+export const isReminderSource = (source: WorkSource): source is ReminderSource => (REMINDER_SOURCES as readonly string[]).includes(source);
 
 /** Done in one click. A checklist item opens "complete with evidence" instead; a deal or a stale deal isn't "done". */
-export function canMarkDone(source: ReminderSource): boolean {
+export function canMarkDone(source: WorkSource): boolean {
   return source === "ACTION_ITEM" || source === "DEPENDENCY" || source === "PRESALES_ACTION_ITEM";
 }
 
-/** Everything with its own date can be moved; "no activity" on a deal can only be snoozed. */
-export function canReschedule(source: ReminderSource): boolean {
-  return source !== "PRESALES_STALE";
+/** Every reminder with its own date can be moved; "no activity" on a deal can only be snoozed. */
+export function canReschedule(source: WorkSource): boolean {
+  return isReminderSource(source) && source !== "PRESALES_STALE";
 }
 
 export const MAX_SNOOZE_DAYS = 90;
