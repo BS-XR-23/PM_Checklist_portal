@@ -3,6 +3,8 @@
 // retros; the team fills the retro in through a private link, /retro/[token],
 // without logging in.
 
+import { UserError } from "@/lib/user-error";
+
 export type RetroFormat = { key: string; label: string; columns: string[]; hint: string };
 
 export const RETRO_FORMATS: RetroFormat[] = [
@@ -46,15 +48,15 @@ export function cleanColumns(columns: string[] | undefined, format: RetroFormat)
 /** Validates a card from the public page. Throws with a message the participant sees. */
 export function cleanCard(input: { column: number; text: string; authorName?: string | null }, columnCount: number): { column: number; text: string; authorName: string | null } {
   const text = input.text.trim();
-  if (!text) throw new Error("Write something first.");
-  if (text.length > MAX_CARD_LENGTH) throw new Error(`Keep it under ${MAX_CARD_LENGTH} characters.`);
-  if (!Number.isInteger(input.column) || input.column < 0 || input.column >= columnCount) throw new Error("Pick a column.");
+  if (!text) throw new UserError("Write something first.");
+  if (text.length > MAX_CARD_LENGTH) throw new UserError(`Keep it under ${MAX_CARD_LENGTH} characters.`);
+  if (!Number.isInteger(input.column) || input.column < 0 || input.column >= columnCount) throw new UserError("Pick a column.");
   const name = input.authorName?.trim().slice(0, MAX_NAME_LENGTH) || null;
   return { column: input.column, text, authorName: name };
 }
 
 export function cleanRating(rating: number): number {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("Pick 1 to 5.");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new UserError("Pick 1 to 5.");
   return rating;
 }
 

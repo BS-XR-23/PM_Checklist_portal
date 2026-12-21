@@ -7,6 +7,7 @@ import clsx from "clsx";
 import type { Role } from "@prisma/client";
 import { SEARCH_TYPE_LABELS, cleanQuery, queryWords, searchPlaceholder, type SearchHit, type SearchResponse, type SearchType } from "@/lib/search-core";
 import { IconAlertTriangle, IconBuilding, IconClipboardList, IconGrid, IconIdCard, IconRefresh, IconSearch, IconTarget } from "./icons";
+import { errorText } from "@/lib/user-error";
 
 const TYPE_ICON: Record<SearchType, (props: React.SVGProps<SVGSVGElement>) => React.ReactElement> = {
   project: IconGrid,
@@ -93,7 +94,7 @@ export function GlobalSearch({ role, onClose }: { role: Role; onClose: () => voi
         if (abort.signal.aborted) return;
         openWhenReady.current = false;
         setResult(null);
-        setError(e instanceof TypeError ? "Couldn't reach the portal. Check your connection and try again." : e instanceof Error ? e.message : "Search failed.");
+        setError(e instanceof TypeError ? "Couldn't reach the portal. Check your connection and try again." : errorText(e, "Search failed."));
       }
     }, DEBOUNCE_MS);
     return () => {

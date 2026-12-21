@@ -4,6 +4,7 @@
 // the server actions and the Portfolio so they can't disagree.
 
 import { isTrackedChecklistItem, reminderBand } from "@/lib/calculations";
+import { UserError } from "@/lib/user-error";
 
 const DAY_MS = 86_400_000;
 
@@ -107,9 +108,9 @@ export function normalizeLink(raw: string | null | undefined): string | null {
   try {
     url = new URL(withScheme);
   } catch {
-    throw new Error("That doesn't look like a link.");
+    throw new UserError("That doesn't look like a link.");
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Links must be http:// or https:// addresses.");
+  if (url.protocol !== "http:" && url.protocol !== "https:") throw new UserError("Links must be http:// or https:// addresses.");
   return withScheme;
 }
 

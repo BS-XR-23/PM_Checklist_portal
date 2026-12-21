@@ -1,11 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import type { ChecklistType } from "@/lib/checklist-types";
 import { createTemplateItem } from "./template-actions";
 
 export function AddTemplateItemButton({ type, stage }: { type: ChecklistType; stage: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <button
       onClick={() => startTransition(() => createTemplateItem(type, stage))}

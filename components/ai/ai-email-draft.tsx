@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { runNoteJob } from "@/components/ai/ai-note-draft";
 import { ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import type { ClientEmail } from "@/lib/client-email-ai";
+import { errorText } from "@/lib/user-error";
 
 const btn = "rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-slate-300 disabled:opacity-50";
 const field = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
@@ -71,7 +72,7 @@ export function AiEmailDraft({
             : { tone: "error", text: "The AI paragraph came back empty: write it yourself, or try again." }
       );
     } catch (e) {
-      if (!stopped.current) setNotice({ tone: "error", text: e instanceof Error ? e.message : "The AI draft failed." });
+      if (!stopped.current) setNotice({ tone: "error", text: errorText(e, "The AI draft failed.") });
     } finally {
       setBusy(false);
     }

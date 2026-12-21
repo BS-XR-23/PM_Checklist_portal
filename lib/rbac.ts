@@ -15,6 +15,7 @@ import {
   ALL_MODULES,
   type MembershipLike,
 } from "@/lib/rbac-core";
+import { UserError } from "@/lib/user-error";
 
 export {
   meetsLevel,
@@ -153,7 +154,7 @@ export async function requireModuleWrite(projectId: string, module: ModuleName):
   const membership = await getMembership(user.id, projectId);
   const access = computeModuleAccess(user.role, membership, module);
   if (!meetsLevel(access, "WRITE")) {
-    throw new Error(`Not authorized to write ${module} on this project.`);
+    throw new UserError("You don't have permission to change this part of the project. Ask the project's PM.");
   }
   return user;
 }
@@ -206,10 +207,10 @@ export async function performTpmOverride<T>(input: {
 }): Promise<T> {
   const user = await requireUser();
   if (user.role !== "TPM" && user.role !== "ADMIN") {
-    throw new Error("Only a TPM (or Admin) can perform an override.");
+    throw new UserError("Only an Admin or a Super Admin can override a checklist item.");
   }
   if (!input.reason.trim()) {
-    throw new Error("An override reason is required.");
+    throw new UserError("An override reason is required.");
   }
 
   const result = await input.mutate();

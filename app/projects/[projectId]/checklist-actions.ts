@@ -10,13 +10,14 @@ import { checklistActualDateForStatus, normalizeLink } from "@/lib/checklist";
 import { Prisma, type ChecklistItem } from "@prisma/client";
 import { isAutoSnapshot } from "@/lib/checklist-rules-core";
 import { removeEvidenceFile, saveEvidenceFile } from "@/lib/evidence-files";
+import { UserError } from "@/lib/user-error";
 
 // Every action authorizes against the type stored on the item itself, never
 // one the browser sends — otherwise edit rights on one checklist (say
 // DevOps) would open up every other checklist on the same project.
 function configFor(type: string) {
   const config = CHECKLIST_TYPE_BY_KEY[type as ChecklistType];
-  if (!config) throw new Error(`Unknown checklist type "${type}".`);
+  if (!config) throw new UserError(`Unknown checklist type "${type}".`);
   return config;
 }
 
@@ -44,8 +45,8 @@ type ChecklistUpdateData = Partial<{
 }>;
 
 function toPrismaData(existing: ChecklistItem, data: ChecklistUpdateData) {
-  if (data.itemText !== undefined && !data.itemText.trim()) throw new Error("The item needs some wording.");
-  if (data.status !== undefined && !ITEM_STATUSES.includes(data.status)) throw new Error(`Unknown status "${data.status}".`);
+  if (data.itemText !== undefined && !data.itemText.trim()) throw new UserError("The item needs some wording.");
+  if (data.status !== undefined && !ITEM_STATUSES.includes(data.status)) throw new UserError(`Unknown status "${data.status}".`);
 
   let actualDate = data.actualDate !== undefined ? parseDateInput(data.actualDate) : undefined;
   // Completing stamps today when no actual date is set; reopening a
@@ -82,7 +83,7 @@ export async function updateChecklistItem(itemId: string, data: ChecklistUpdateD
   // renaming a fixed template item's text is Admin-only, enforced here (not
   // just hidden in the UI) so a crafted request can't bypass it.
   if (data.itemText !== undefined && !existing.isCustom && user.role !== "ADMIN") {
-    throw new Error("Only an Admin can rename a fixed checklist item's wording.");
+    throw new UserError("Only a Super Admin can rename a fixed checklist item's wording.");
   }
 
   await prisma.checklistItem.update({ where: { id: itemId }, data: toPrismaData(existing, data) });
@@ -125,7 +126,7 @@ export async function tpmOverrideChecklistItem(itemId: string, data: Omit<Checkl
 export async function undoAutoComplete(itemId: string) {
   const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
   const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
-  if (!existing.autoRule) throw new Error("This item wasn't completed automatically.");
+  if (!existing.autoRule) throw new UserError("This item wasn't completed automatically.");
   const before = isAutoSnapshot(existing.autoSnapshot) ? existing.autoSnapshot : { status: "NOT_STARTED", actualDate: null, link: null, notes: null };
 
   await prisma.checklistItem.update({
@@ -188,9 +189,9 @@ export async function deleteChecklistOccurrence(occurrenceId: string) {
 export async function createChecklistItem(projectId: string, checklistType: ChecklistType, stage: string, itemText: string) {
   const config = configFor(checklistType);
   const user = await requireModuleWrite(projectId, config.moduleName);
-  if (!config.stageOrder.includes(stage)) throw new Error(`"${stage}" isn't a ${config.stageLabel.toLowerCase()} of the ${config.label}.`);
+  if (!config.stageOrder.includes(stage)) throw new UserError(`"${stage}" isn't a ${config.stageLabel.toLowerCase()} of the ${config.label}.`);
   const text = itemText.trim();
-  if (!text) throw new Error("The item needs some wording.");
+  if (!text) throw new UserError("The item needs some wording.");
 
   const { _max } = await prisma.checklistItem.aggregate({
     where: { projectId, type: checklistType },
@@ -225,7 +226,7 @@ export async function deleteChecklistItem(itemId: string) {
   const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
 
   if (!existing.isCustom) {
-    throw new Error("Fixed template items can't be deleted — only custom items you added.");
+    throw new UserError("Fixed template items can't be deleted — only custom items you added.");
   }
 
   await prisma.checklistItem.delete({ where: { id: itemId } });
@@ -261,11 +262,11 @@ const formFile = (formData: FormData): File | null => {
 export async function completeChecklistItemWithEvidence(itemId: string, formData: FormData) {
   const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
   const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
-  if (existing.isRecurring) throw new Error("An ongoing cadence item is logged, not completed. Use Log instead.");
+  if (existing.isRecurring) throw new UserError("An ongoing cadence item is logged, not completed. Use Log instead.");
 
   const file = formFile(formData);
   let link = normalizeLink(formText(formData, "link"));
-  if (!file && !link) throw new Error("Add a link or a file as evidence.");
+  if (!file && !link) throw new UserError("Add a link or a file as evidence.");
   const date = parseDateInput(formText(formData, "date")) ?? new Date(new Date().setHours(0, 0, 0, 0));
   const note = formText(formData, "notes").trim();
 
@@ -302,13 +303,13 @@ export async function completeChecklistItemWithEvidence(itemId: string, formData
 export async function logChecklistOccurrenceWithEvidence(itemId: string, formData: FormData) {
   const existing = await prisma.checklistItem.findUniqueOrThrow({ where: { id: itemId } });
   const user = await requireModuleWrite(existing.projectId, configFor(existing.type).moduleName);
-  if (!existing.isRecurring) throw new Error("Only an ongoing cadence item can be logged.");
+  if (!existing.isRecurring) throw new UserError("Only an ongoing cadence item can be logged.");
 
   const date = parseDateInput(formText(formData, "date"));
-  if (!date) throw new Error("Choose the date it happened.");
+  if (!date) throw new UserError("Choose the date it happened.");
   const file = formFile(formData);
   const link = file ? null : normalizeLink(formText(formData, "link"));
-  if (!file && !link) throw new Error("Add a link or a file as evidence.");
+  if (!file && !link) throw new UserError("Add a link or a file as evidence.");
 
   const saved = file ? await saveEvidenceFile({ projectId: existing.projectId, file, uploadedBy: user.name }) : null;
   const sprint = await prisma.sprint.findFirst({

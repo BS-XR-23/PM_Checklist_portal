@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
+import { errorText } from "@/lib/user-error";
 
 // The experimental AI assistant's model (plan section 8), shared by every
 // page that drafts with it, so a PM downloads it once per browser. It runs
@@ -98,7 +99,7 @@ export function useWebLlm() {
       setCached(true);
       return engine;
     } catch (e) {
-      setModel({ kind: "error", message: e instanceof Error ? e.message : "The model didn't load." });
+      setModel({ kind: "error", message: errorText(e, "The model didn't load.") });
       return null;
     }
   }, [cached, modelId]);

@@ -1,10 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createDependency } from "./dependency-actions";
 
 export function AddDependencyButton({ projectId }: { projectId: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <button

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import type { Role, ModuleName, AccessLevel } from "@prisma/client";
 import clsx from "clsx";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
@@ -9,6 +10,7 @@ import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import { ACCESS_PRESETS, ALL_MODULES as RBAC_ALL_MODULES } from "@/lib/rbac-core";
 import { removeProjectMember, setModulePermission, applyAccessPreset, resetStaffingAccess, setStatusReportCopy } from "./team-actions";
+import { errorText } from "@/lib/user-error";
 
 // The grid is laid out by the project tab each module lives under, with the
 // names people see on screen — not the internal enum names.
@@ -78,7 +80,7 @@ export type MemberRowData = {
  * member's per-area access — a Super Admin, or the project's PM for a Team member.
  */
 export function MemberCard({ projectId, membership, canEdit, canTune }: { projectId: string; membership: MemberRowData; canEdit: boolean; canTune: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = (fn: () => Promise<unknown>) =>
@@ -87,7 +89,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
       try {
         await fn();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        setError(errorText(e, "Something went wrong."));
       }
     });
 

@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit, type CurrentUser } from "@/lib/rbac";
 import { CLIENT_NAME_MAX, cleanClientName, clientNameKey, mergedNotes, validateClientName, validateContact, type ContactInput } from "@/lib/client-core";
+import { UserError } from "@/lib/user-error";
 
 // Client records (roadmap P1.1, ROADMAP_PLAN.md A1). Projects and presales
 // deals point at a Client through clientId and keep a copy of its name in
@@ -21,7 +22,7 @@ type Db = PrismaClient | Prisma.TransactionClient;
 export async function linkClient(db: Db, raw: string | null | undefined): Promise<{ clientId: string | null; client: string | null }> {
   const name = cleanClientName(raw);
   if (!name) return { clientId: null, client: null };
-  if (name.length > CLIENT_NAME_MAX) throw new Error(`Keep the client's name under ${CLIENT_NAME_MAX} characters.`);
+  if (name.length > CLIENT_NAME_MAX) throw new UserError(`Keep the client's name under ${CLIENT_NAME_MAX} characters.`);
   const nameKey = clientNameKey(name);
   const record = await db.client.upsert({ where: { nameKey }, create: { name, nameKey }, update: {}, select: { id: true, name: true } });
   return { clientId: record.id, client: record.name };
@@ -47,7 +48,7 @@ export async function createClient(input: { name: string; industry: string }, ac
   const name = validateClientName(input.name);
   const nameKey = clientNameKey(name);
   const existing = await prisma.client.findUnique({ where: { nameKey }, select: { name: true } });
-  if (existing) throw new Error(`There's already a client called "${existing.name}".`);
+  if (existing) throw new UserError(`There's already a client called "${existing.name}".`);
   const row = await prisma.client.create({ data: { name, nameKey, industry: cleanClientName(input.industry) || null }, select: { id: true } });
   await writeAudit({ actor, action: "create", entityType: "Client", entityId: row.id, summary: `Added client "${name}"` });
   return row;
@@ -64,7 +65,7 @@ export async function updateClient(id: string, input: { name?: string; industry?
       const nameKey = clientNameKey(name);
       if (nameKey !== before.nameKey) {
         const other = await prisma.client.findUnique({ where: { nameKey }, select: { id: true, name: true } });
-        if (other && other.id !== id) throw new Error(`There's already a client called "${other.name}". Merge the two instead.`);
+        if (other && other.id !== id) throw new UserError(`There's already a client called "${other.name}". Merge the two instead.`);
       }
       Object.assign(data, { name, nameKey });
       changes.push(`renamed "${before.name}" to "${name}"`);
@@ -75,7 +76,7 @@ export async function updateClient(id: string, input: { name?: string; industry?
     changes.push("industry");
   }
   if (input.notes !== undefined && (input.notes.trim() || null) !== before.notes) {
-    if (input.notes.length > 8000) throw new Error("Keep the notes under 8,000 characters.");
+    if (input.notes.length > 8000) throw new UserError("Keep the notes under 8,000 characters.");
     data.notes = input.notes.trim() || null;
     changes.push("notes");
   }
@@ -98,7 +99,7 @@ export async function updateClient(id: string, input: { name?: string; industry?
 /** Removes a client nothing points at. */
 export async function deleteClient(id: string, actor: CurrentUser): Promise<void> {
   const c = await prisma.client.findUniqueOrThrow({ where: { id }, select: { name: true, _count: { select: { projects: true, presalesProjects: true } } } });
-  if (c._count.projects + c._count.presalesProjects > 0) throw new Error("This client still has projects or deals. Merge it into another client instead.");
+  if (c._count.projects + c._count.presalesProjects > 0) throw new UserError("This client still has projects or deals. Merge it into another client instead.");
   await prisma.client.delete({ where: { id } });
   await writeAudit({ actor, action: "delete", entityType: "Client", entityId: id, summary: `Deleted client "${c.name}"` });
 }
@@ -110,11 +111,11 @@ export async function deleteClient(id: string, actor: CurrentUser): Promise<void
  */
 export async function mergeClients(targetId: string, sourceIds: string[], actor: CurrentUser): Promise<{ projects: number; deals: number }> {
   const ids = Array.from(new Set(sourceIds.filter((s) => s && s !== targetId)));
-  if (ids.length === 0) throw new Error("Pick at least one other client to merge.");
+  if (ids.length === 0) throw new UserError("Pick at least one other client to merge.");
   const result = await prisma.$transaction(async (tx) => {
     const target = await tx.client.findUniqueOrThrow({ where: { id: targetId } });
     const sources = await tx.client.findMany({ where: { id: { in: ids } }, orderBy: { createdAt: "asc" } });
-    if (sources.length !== ids.length) throw new Error("One of those clients no longer exists. Reload and try again.");
+    if (sources.length !== ids.length) throw new UserError("One of those clients no longer exists. Reload and try again.");
     const copied = await syncCopies(tx, [targetId, ...ids], target.name, targetId);
     await tx.clientContact.updateMany({ where: { clientId: { in: ids } }, data: { clientId: targetId } });
     await tx.client.update({
@@ -140,7 +141,7 @@ export async function saveContact(clientId: string, contactId: string | null, in
   const client = await prisma.client.findUniqueOrThrow({ where: { id: clientId }, select: { name: true } });
   if (contactId) {
     const n = await prisma.clientContact.updateMany({ where: { id: contactId, clientId }, data });
-    if (n.count === 0) throw new Error("That contact no longer exists. Reload and try again.");
+    if (n.count === 0) throw new UserError("That contact no longer exists. Reload and try again.");
   } else {
     await prisma.clientContact.create({ data: { clientId, ...data } });
   }

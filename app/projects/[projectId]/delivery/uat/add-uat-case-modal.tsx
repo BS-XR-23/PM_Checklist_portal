@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createUatCase } from "./uat-actions";
 
 export function AddUatCaseModal({ projectId, releases }: { projectId: string; releases: { id: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [releaseId, setReleaseId] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (!open) {
     return (

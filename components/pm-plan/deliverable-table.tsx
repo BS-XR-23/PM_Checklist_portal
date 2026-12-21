@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { addDeliverableRow, updateDeliverableRow, deleteDeliverableRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
 
@@ -13,7 +13,7 @@ export type DeliverableRowData = {
 };
 
 export function DeliverableTable({ pmPlanId, projectId, rows }: { pmPlanId: string; projectId: string; rows: DeliverableRowData[] }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <div className="rounded-lg border border-slate-200 overflow-x-auto scroll-shadow-x">

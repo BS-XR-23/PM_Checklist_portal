@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { InlineDate, InlineSelect } from "@/components/ui/inline-edit";
@@ -29,6 +30,7 @@ import { bulkUpdateChecklistItems } from "@/app/projects/[projectId]/bulk-action
 import { TpmOverrideChecklistModal } from "@/components/rbac/tpm-override-checklist-modal";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import type { AccessLevel, Role } from "@prisma/client";
+import { errorText } from "@/lib/user-error";
 
 export type ChecklistTableItem = {
   id: string;
@@ -474,7 +476,7 @@ const FLOAT_WIDTH = 360;
 function ChecklistItemText({ value, onSave }: { value: string; onSave: (v: string) => Promise<void> }) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [expanded, setExpanded] = useState(false);
   const anchorRef = useRef<HTMLParagraphElement>(null);
   const coords = useAnchoredPosition(expanded, anchorRef, () => setExpanded(false), { width: FLOAT_WIDTH, estHeight: 140 });
@@ -491,7 +493,7 @@ function ChecklistItemText({ value, onSave }: { value: string; onSave: (v: strin
         await onSave(draft);
       } catch (err) {
         setDraft(value);
-        setError(err instanceof Error ? err.message : "Couldn't save the wording.");
+        setError(errorText(err, "Couldn't save the wording."));
       }
     });
   };
@@ -559,7 +561,7 @@ function ChecklistItemText({ value, onSave }: { value: string; onSave: (v: strin
 function ChecklistLinkCell({ value, canWrite, onSave }: { value: string | null; canWrite: boolean; onSave: (v: string) => Promise<void> }) {
   const [draft, setDraft] = useState(value ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [expanded, setExpanded] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
   const coords = useAnchoredPosition(expanded, anchorRef, () => setExpanded(false), { width: 320, estHeight: 90 });
@@ -572,7 +574,7 @@ function ChecklistLinkCell({ value, canWrite, onSave }: { value: string | null; 
       try {
         await onSave(draft);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Couldn't save the link.");
+        setError(errorText(err, "Couldn't save the link."));
       }
     });
   };
@@ -1057,7 +1059,7 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
   const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const inputClass = "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 
   const submit = (e: React.FormEvent) => {
@@ -1072,7 +1074,7 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
         await logChecklistOccurrenceWithEvidence(itemId, evidenceFormData({ date, link, notes }, file));
         onDone();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Couldn't save the log.");
+        setError(errorText(err, "Couldn't save the log."));
       }
     });
   };
@@ -1100,7 +1102,7 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
 }
 
 function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOccurrenceRow[]; canWrite: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const remove = (o: ChecklistOccurrenceRow) => {
@@ -1110,7 +1112,7 @@ function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOc
       try {
         await deleteChecklistOccurrence(o.id);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Couldn't remove the log.");
+        setError(errorText(err, "Couldn't remove the log."));
       }
     });
   };
@@ -1150,7 +1152,7 @@ function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOc
 function AddItemForm({ projectId, checklistType, stage }: { projectId: string; checklistType: ChecklistType; stage: string }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1161,7 +1163,7 @@ function AddItemForm({ projectId, checklistType, stage }: { projectId: string; c
         await createChecklistItem(projectId, checklistType, stage, text);
         setText("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

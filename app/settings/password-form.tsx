@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { changePassword } from "@/app/admin/users/user-actions";
 
 const FIELDS = [
@@ -13,7 +14,7 @@ const EMPTY = { current: "", next: "", confirm: "" };
 
 export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [values, setValues] = useState(EMPTY);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   return (

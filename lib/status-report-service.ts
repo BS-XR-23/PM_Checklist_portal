@@ -12,6 +12,7 @@ import { statusReportEmail } from "@/lib/email-templates";
 import { CADENCE, logAutoOccurrenceSafely } from "@/lib/auto-evidence";
 import { getSystemActor } from "@/lib/system-actor";
 import { buildStatusReportDocx, defaultPeriod, inPeriod, reportFileName, type StatusReportData } from "@/lib/status-report";
+import { UserError } from "@/lib/user-error";
 
 const DAY_MS = 86_400_000;
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -113,7 +114,7 @@ export async function generateStatusReport(input: {
   actor: CurrentUser;
   trigger: "manual" | "schedule";
 }): Promise<{ id: string; fileName: string; docx: Buffer; data: StatusReportData }> {
-  if (input.end < input.start) throw new Error("The period ends before it starts.");
+  if (input.end < input.start) throw new UserError("The period ends before it starts.");
   const data = await buildStatusReportData(input.projectId, input.start, input.end, input.commentary);
   const docx = buildStatusReportDocx(data);
   const row = await prisma.statusReport.create({

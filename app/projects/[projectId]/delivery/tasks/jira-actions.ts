@@ -16,14 +16,15 @@ import { readJiraConfig, readStatuses } from "@/lib/integrations/core";
 import { ensureIntegration, getIntegration } from "@/lib/integrations/store";
 import { listProjectRoles } from "@/lib/staffing";
 import { addStaffingRow } from "../../resourcing/resourcing-actions";
+import { UserError } from "@/lib/user-error";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
 async function readExport(formData: FormData): Promise<{ rows: JiraRow[]; fileName: string }> {
   const file = formData.get("file");
-  if (!file || typeof file !== "object" || !("arrayBuffer" in file)) throw new Error("Choose the Jira CSV export.");
+  if (!file || typeof file !== "object" || !("arrayBuffer" in file)) throw new UserError("Choose the Jira CSV export.");
   const f = file as File;
-  if (f.size > MAX_BYTES) throw new Error("That file is over 10 MB.");
+  if (f.size > MAX_BYTES) throw new UserError("That file is over 10 MB.");
   return { rows: parseJiraExport(await f.arrayBuffer()), fileName: f.name };
 }
 
@@ -100,7 +101,7 @@ export async function applyJiraImport(
   const saved = await savedStatuses(projectId);
   const doneStatuses = options.doneStatuses ? readStatuses(options.doneStatuses) : saved;
   const statusesChange = !sameList(doneStatuses, saved);
-  if (!canManage && (statusesChange || options.newPeople.length)) throw new Error("Only the project's PM or a Super Admin can add people to the team or change which statuses count as complete.");
+  if (!canManage && (statusesChange || options.newPeople.length)) throw new UserError("Only the project's PM or a Super Admin can add people to the team or change which statuses count as complete.");
   const planOptions = { titles: options.titles, addNew: options.createNew, addEpics: options.epics, doneStatuses };
 
   // Everything is checked before the first change is saved.
@@ -112,7 +113,7 @@ export async function applyJiraImport(
     for (const m of await findMissingPeople(plan)) {
       const chosen = m.person && options.newPeople.find((p) => p.personId === m.person!.id);
       if (!chosen) continue;
-      if (!roleIds.has(chosen.roleId)) throw new Error(`Pick a role for ${m.name}.`);
+      if (!roleIds.has(chosen.roleId)) throw new UserError(`Pick a role for ${m.name}.`);
       joining.push(chosen);
     }
   }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
+import { errorText } from "@/lib/user-error";
 
 /** Row selection for bulk edit. */
 export function useSelection() {
@@ -79,7 +81,7 @@ export function BulkEditBar({
   const [values, setValues] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const count = selection.selected.size;
   if (count === 0 && !message) return null;
 
@@ -100,7 +102,7 @@ export function BulkEditBar({
         setValues({});
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        setError(errorText(e, "Something went wrong."));
       }
     });
 

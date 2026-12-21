@@ -14,6 +14,7 @@ import {
 import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidence";
 import { makeSprintReportOnClose } from "@/lib/project-reports";
 import { assignTaskToSprintAs, createSprintAs, updateSprintDatesAs, updateTaskProgressAs, updateWbsTaskAs } from "@/lib/delivery-core";
+import { UserError } from "@/lib/user-error";
 
 /**
  * Reopening a closed sprint — the one sprint action still restricted to the
@@ -27,7 +28,7 @@ import { assignTaskToSprintAs, createSprintAs, updateSprintDatesAs, updateTaskPr
 async function requireSprintAdmin(): Promise<CurrentUser> {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can reopen a closed sprint.");
+    throw new UserError("Only a Super Admin can reopen a closed sprint.");
   }
   return user;
 }
@@ -42,7 +43,7 @@ function revalidateDelivery(projectId: string) {
 async function resolvePerson(projectId: string, personId: string) {
   const person = await prisma.person.findUniqueOrThrow({ where: { id: personId }, include: { competency: true } });
   const engaged = await prisma.projectEngagement.findFirst({ where: { personId: person.id, projectId } });
-  if (!engaged) throw new Error(`${person.name} isn't engaged on this project — assign them on the Team → Engagement tab first.`);
+  if (!engaged) throw new UserError(`${person.name} isn't on this project's staffing plan. Add them on Team → Staffing plan first.`);
   return person;
 }
 
@@ -91,7 +92,7 @@ export async function deleteWbsTask(id: string, _projectId: string) {
   if (existing.sprintId) {
     const sprint = await prisma.sprint.findUnique({ where: { id: existing.sprintId } });
     const closedNote = sprint?.closedAt ? " (closed — ask an Admin to reopen it first)" : "";
-    throw new Error(`This task is committed to sprint "${sprint?.name ?? "?"}"${closedNote} — remove it from the sprint before deleting it.`);
+    throw new UserError(`This task is committed to sprint "${sprint?.name ?? "?"}"${closedNote} — remove it from the sprint before deleting it.`);
   }
 
   await prisma.wbsTask.delete({ where: { id } });
@@ -171,12 +172,12 @@ export async function uploadWbsTasks(
   const user = await requireModuleWrite(projectId, "DELIVERY");
 
   const file = formData.get("file");
-  if (!(file instanceof Blob)) throw new Error("No file uploaded.");
+  if (!(file instanceof Blob)) throw new UserError("No file uploaded.");
   const fileName = "name" in file && typeof file.name === "string" ? file.name : "upload";
 
   const buffer = await file.arrayBuffer();
   const parsedRows = parseUploadRows(buffer);
-  if (parsedRows.length === 0) throw new Error("No rows found in the uploaded file — check it has WBS#/Title/Story Points columns.");
+  if (parsedRows.length === 0) throw new UserError("No rows found in the uploaded file — check it has WBS#/Title/Story Points columns.");
 
   const existingTasks = await prisma.wbsTask.findMany({ where: { projectId }, select: { wbsNumber: true, title: true } });
 
@@ -286,10 +287,10 @@ export async function updateTaskProgress(
 export async function createSprint(projectId: string, name: string, startDate: string, endDate: string) {
   const user = await requireModuleWrite(projectId, "DELIVERY");
 
-  if (!name.trim()) throw new Error("A sprint name is required.");
+  if (!name.trim()) throw new UserError("A sprint name is required.");
   const parsedStart = parseDateInput(startDate);
   const parsedEnd = parseDateInput(endDate);
-  if (!parsedStart || !parsedEnd) throw new Error("A valid start and end date are required.");
+  if (!parsedStart || !parsedEnd) throw new UserError("A valid start and end date are required.");
 
   await createSprintAs(user, projectId, name, parsedStart, parsedEnd);
   revalidateDelivery(projectId);
@@ -312,18 +313,18 @@ export async function updateSprint(
   const user = await requireModuleWrite(existing.projectId, "DELIVERY");
 
   if (existing.closedAt) {
-    throw new Error("This sprint is closed — ask an Admin to reopen it before editing.");
+    throw new UserError("This sprint is closed — ask a Super Admin to reopen it before editing.");
   }
 
   const updateData: { startDate?: Date; endDate?: Date } = {};
   if (data.startDate !== undefined) {
     const parsed = parseDateInput(data.startDate);
-    if (!parsed) throw new Error("A valid start date is required.");
+    if (!parsed) throw new UserError("A valid start date is required.");
     updateData.startDate = parsed;
   }
   if (data.endDate !== undefined) {
     const parsed = parseDateInput(data.endDate);
-    if (!parsed) throw new Error("A valid end date is required.");
+    if (!parsed) throw new UserError("A valid end date is required.");
     updateData.endDate = parsed;
   }
 
@@ -370,10 +371,10 @@ export async function renameSprint(id: string, _projectId: string, name: string)
   const user = canRenameAny ? await requireProjectAccess(existing.projectId) : await requireModuleWrite(existing.projectId, "DELIVERY");
 
   if (existing.closedAt && !canRenameAny) {
-    throw new Error("This sprint is closed — only an Admin or Super Admin can rename it.");
+    throw new UserError("This sprint is closed — only an Admin or Super Admin can rename it.");
   }
   const trimmed = name.trim();
-  if (!trimmed) throw new Error("A sprint name is required.");
+  if (!trimmed) throw new UserError("A sprint name is required.");
   if (trimmed === existing.name) return;
 
   await prisma.sprint.update({ where: { id }, data: { name: trimmed } });
@@ -418,8 +419,8 @@ export async function closeSprint(id: string, _projectId: string) {
   });
   const user = await requireModuleWrite(existing.projectId, "DELIVERY");
 
-  if (existing.closedAt) throw new Error("This sprint is already closed.");
-  if (!existing.startedAt) throw new Error("Start this sprint before closing it.");
+  if (existing.closedAt) throw new UserError("This sprint is already closed.");
+  if (!existing.startedAt) throw new UserError("Start this sprint before closing it.");
 
   const entries: SprintTaskContribution[] = [
     ...existing.tasks.map(liveSprintContribution),
@@ -484,8 +485,8 @@ export async function startSprint(id: string, _projectId: string) {
   const existing = await prisma.sprint.findUniqueOrThrow({ where: { id } });
   const user = await requireModuleWrite(existing.projectId, "DELIVERY");
 
-  if (existing.closedAt) throw new Error("This sprint is already closed.");
-  if (existing.startedAt) throw new Error("This sprint has already been started.");
+  if (existing.closedAt) throw new UserError("This sprint is already closed.");
+  if (existing.startedAt) throw new UserError("This sprint has already been started.");
 
   await prisma.sprint.update({ where: { id }, data: { startedAt: new Date() } });
 
@@ -530,7 +531,7 @@ export async function closeSprintWithMoves(
   for (const move of moves) {
     const task = await prisma.wbsTask.findUniqueOrThrow({ where: { id: move.taskId } });
     if (task.sprintId !== id) {
-      throw new Error(`"${task.title}" is no longer in this sprint — refresh and try again.`);
+      throw new UserError(`"${task.title}" is no longer in this sprint — refresh and try again.`);
     }
     await assignTaskToSprint(move.taskId, move.targetSprintId, projectId);
   }
@@ -548,7 +549,7 @@ export async function reopenSprint(id: string, _projectId: string) {
   const existing = await prisma.sprint.findUniqueOrThrow({ where: { id } });
   const user = await requireSprintAdmin();
 
-  if (!existing.closedAt) throw new Error("This sprint isn't closed.");
+  if (!existing.closedAt) throw new UserError("This sprint isn't closed.");
 
   await prisma.sprint.update({ where: { id }, data: { closedAt: null } });
 
@@ -577,12 +578,12 @@ export async function deleteSprint(id: string, _projectId: string) {
   const user = await requireModuleWrite(existing.projectId, "DELIVERY");
 
   if (existing.closedAt) {
-    throw new Error("This sprint is closed — ask an Admin to reopen it before deleting.");
+    throw new UserError("This sprint is closed — ask a Super Admin to reopen it before deleting.");
   }
 
   const taskCount = await prisma.wbsTask.count({ where: { sprintId: id } });
   if (taskCount > 0) {
-    throw new Error(`This sprint has ${taskCount} committed task${taskCount === 1 ? "" : "s"} — remove them from the sprint first.`);
+    throw new UserError(`This sprint has ${taskCount} committed task${taskCount === 1 ? "" : "s"} — remove them from the sprint first.`);
   }
 
   await prisma.sprint.delete({ where: { id } });
@@ -635,7 +636,7 @@ export async function addSprintAllocation(sprintId: string, personId: string, _p
   const sprint = await prisma.sprint.findUniqueOrThrow({ where: { id: sprintId } });
   const user = await requireModuleWrite(sprint.projectId, "DELIVERY");
 
-  if (sprint.closedAt) throw new Error("This sprint is closed and can no longer be edited.");
+  if (sprint.closedAt) throw new UserError("This sprint is closed and can no longer be edited.");
 
   const person = await resolvePerson(sprint.projectId, personId);
 
@@ -662,7 +663,7 @@ export async function updateSprintAllocation(
   const existing = await prisma.sprintAllocation.findUniqueOrThrow({ where: { id }, include: { sprint: true } });
   const user = await requireModuleWrite(existing.sprint.projectId, "DELIVERY");
 
-  if (existing.sprint.closedAt) throw new Error("This sprint is closed and can no longer be edited.");
+  if (existing.sprint.closedAt) throw new UserError("This sprint is closed and can no longer be edited.");
 
   await prisma.sprintAllocation.update({
     where: { id },
@@ -688,7 +689,7 @@ export async function deleteSprintAllocation(id: string, _projectId: string) {
   const existing = await prisma.sprintAllocation.findUniqueOrThrow({ where: { id }, include: { sprint: true } });
   const user = await requireModuleWrite(existing.sprint.projectId, "DELIVERY");
 
-  if (existing.sprint.closedAt) throw new Error("This sprint is closed and can no longer be edited.");
+  if (existing.sprint.closedAt) throw new UserError("This sprint is closed and can no longer be edited.");
 
   await prisma.sprintAllocation.delete({ where: { id } });
 

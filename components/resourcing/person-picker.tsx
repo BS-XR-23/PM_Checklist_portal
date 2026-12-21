@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
+import { errorText } from "@/lib/user-error";
 
 const errorTextClass = "text-xs text-red-600 mt-0.5";
 function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Failed to save.";
+  return errorText(err, "Failed to save.");
 }
 
 /**
@@ -26,7 +28,7 @@ export function PersonPicker({
   onSave: (personId: string | null) => Promise<void>;
 }) {
   const [selected, setSelected] = useState(personId ?? "");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   // A native <select> clips its displayed value with no ellipsis once the
   // text outgrows a narrow column (e.g. a checklist's Owner cell) — the

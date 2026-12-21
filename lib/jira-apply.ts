@@ -6,6 +6,7 @@ import { newSprintProblem, type NewSprint } from "@/lib/jira-new-sprint";
 import { assignTaskToSprintAs, createSprintAs, updateTaskProgressAs, updateWbsTaskAs } from "@/lib/delivery-core";
 import { parseSprintContributions } from "@/lib/calculations";
 import { parseDateInput } from "@/lib/format";
+import { UserError } from "@/lib/user-error";
 
 // Jira changes onto the project's WBS tasks, shared by the CSV re-import
 // (Phase 3, a person) and the live sync (Phase 4, the System actor). Both
@@ -65,7 +66,7 @@ export function checkNewSprints(plan: ImportPlan, wanted: NewSprint[]): NewSprin
   });
   for (const s of create) {
     const problem = newSprintProblem(s);
-    if (problem) throw new Error(problem);
+    if (problem) throw new UserError(problem);
   }
   return create;
 }

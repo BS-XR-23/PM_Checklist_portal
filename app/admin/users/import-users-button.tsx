@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { importUsersCsv } from "./user-actions";
+import { errorText } from "@/lib/user-error";
 
 export function ImportUsersButton() {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof importUsersCsv>> | null>(null);
   const [copied, setCopied] = useState(false);
@@ -99,7 +101,7 @@ export function ImportUsersButton() {
                       const res = await importUsersCsv(formData);
                       setResult(res);
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Failed to import users.");
+                      setError(errorText(err, "Failed to import users."));
                     } finally {
                       if (inputRef.current) inputRef.current.value = "";
                     }

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { IconUser } from "@/components/layout/icons";
 import { createPerson } from "./people-actions";
+import { errorText } from "@/lib/user-error";
 
 export function CreatePersonForm({
   linkableUsers,
@@ -18,7 +20,7 @@ export function CreatePersonForm({
   const [userId, setUserId] = useState("");
   const [competencyId, setCompetencyId] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -59,7 +61,7 @@ export function CreatePersonForm({
               setUserId("");
               setCompetencyId("");
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to create person.");
+              setError(errorText(err, "Failed to create person."));
             }
           });
         }}

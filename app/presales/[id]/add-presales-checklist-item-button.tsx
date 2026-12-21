@@ -1,10 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPresalesChecklistItem } from "./checklist-actions";
 
 export function AddPresalesChecklistItemButton({ presalesProjectId }: { presalesProjectId: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <button

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 import { fillScheduleAction, previewDetailsChange, saveProjectDetails, type DetailsInput } from "./setup-actions";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -10,7 +12,6 @@ const card = "rounded-xl border border-slate-200 bg-white p-5 space-y-4";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n} day${Math.abs(n) === 1 ? "" : "s"}`;
 
 export function SetupClient({
@@ -43,7 +44,7 @@ function DetailsCard({ projectId, initial }: { projectId: string; initial: Detai
   const [preview, setPreview] = useState<{ count: number; startDelta: number; endDelta: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const datesChanged = values.startDate !== saved.startDate || values.endDate !== saved.endDate;
   const set = (patch: Partial<DetailsInput>) => {
@@ -66,7 +67,7 @@ function DetailsCard({ projectId, initial }: { projectId: string; initial: Detai
         ].filter(Boolean);
         setMessage(`Saved${parts.length ? `: ${parts.join(", ")}` : ""}.`);
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 
@@ -83,7 +84,7 @@ function DetailsCard({ projectId, initial }: { projectId: string; initial: Detai
         }
         save(false);
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 
@@ -201,7 +202,7 @@ function ItemOwnersCard({ projectId, owners, pmName }: { projectId: string; owne
 function ScheduleCard({ projectId, gaps, naCount, hasDates }: { projectId: string; gaps: { undated: number; unowned: number }; naCount: number; hasDates: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const nothing = gaps.undated === 0 && gaps.unowned === 0;
 
   return (
@@ -233,7 +234,7 @@ function ScheduleCard({ projectId, gaps, naCount, hasDates }: { projectId: strin
                 const r = await fillScheduleAction(projectId);
                 setMessage(`Dated ${r.dated} item${r.dated === 1 ? "" : "s"} and assigned ${r.assigned}.`);
               } catch (e) {
-                setError(errText(e));
+                setError(errorText(e));
               }
             })
           }

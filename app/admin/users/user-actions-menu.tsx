@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import type { Role } from "@prisma/client";
 import { ROLE_LABELS } from "@/lib/constants";
 import { setUserActive, updateUserRole, getDeactivationImpact, getDeletionEligibility, deleteUser, getRoleChangeImpact } from "./user-actions";
+import { errorText } from "@/lib/user-error";
 
 const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 const PANEL_WIDTH = 288; // matches w-72
@@ -76,13 +78,13 @@ export function UserActionsMenu({
   const [coords, setCoords] = useState<{ left: number; openUp: boolean; anchorTop: number; anchorBottom: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel>("NONE");
-  const [rolePending, startRoleTransition] = useTransition();
-  const [activePending, startActiveTransition] = useTransition();
-  const [impactPending, startImpactTransition] = useTransition();
+  const [rolePending, startRoleTransition] = useActionTransition();
+  const [activePending, startActiveTransition] = useActionTransition();
+  const [impactPending, startImpactTransition] = useActionTransition();
   const [impact, setImpact] = useState<DeactivationImpact | null>(null);
-  const [eligibilityPending, startEligibilityTransition] = useTransition();
+  const [eligibilityPending, startEligibilityTransition] = useActionTransition();
   const [eligibility, setEligibility] = useState<DeletionEligibility | null>(null);
-  const [deletePending, startDeleteTransition] = useTransition();
+  const [deletePending, startDeleteTransition] = useActionTransition();
   const [confirmEmail, setConfirmEmail] = useState("");
   const [nextRole, setNextRole] = useState<Role | null>(null);
   const [roleImpact, setRoleImpact] = useState<RoleImpact | null>(null);
@@ -171,7 +173,7 @@ export function UserActionsMenu({
                         await updateUserRole(userId, nextRole);
                         closeMenu();
                       } catch (err) {
-                        setError(err instanceof Error ? err.message : "Failed to change role.");
+                        setError(errorText(err, "Failed to change role."));
                       }
                     })
                   }
@@ -199,7 +201,7 @@ export function UserActionsMenu({
                         await setUserActive(userId, false);
                         closeMenu();
                       } catch (err) {
-                        setError(err instanceof Error ? err.message : "Failed to update status.");
+                        setError(errorText(err, "Failed to update status."));
                       }
                     })
                   }
@@ -240,7 +242,7 @@ export function UserActionsMenu({
                             await deleteUser(userId);
                             closeMenu();
                           } catch (err) {
-                            setError(err instanceof Error ? err.message : "Failed to delete user.");
+                            setError(errorText(err, "Failed to delete user."));
                           }
                         })
                       }
@@ -287,7 +289,7 @@ export function UserActionsMenu({
                       setNextRole(picked);
                       setPanel("ROLE_CONFIRM");
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Failed to check the role change.");
+                      setError(errorText(err, "Failed to check the role change."));
                     }
                   });
                 }}
@@ -313,7 +315,7 @@ export function UserActionsMenu({
                           setImpact(result);
                           setPanel("DEACTIVATE_IMPACT");
                         } catch (err) {
-                          setError(err instanceof Error ? err.message : "Failed to check account.");
+                          setError(errorText(err, "Failed to check account."));
                         }
                       });
                       return;
@@ -324,7 +326,7 @@ export function UserActionsMenu({
                         await setUserActive(userId, true);
                         closeMenu();
                       } catch (err) {
-                        setError(err instanceof Error ? err.message : "Failed to update status.");
+                        setError(errorText(err, "Failed to update status."));
                       }
                     });
                   }}
@@ -344,7 +346,7 @@ export function UserActionsMenu({
                         setEligibility(result);
                         setPanel("DELETE_CHECK");
                       } catch (err) {
-                        setError(err instanceof Error ? err.message : "Failed to check account.");
+                        setError(errorText(err, "Failed to check account."));
                       }
                     })
                   }

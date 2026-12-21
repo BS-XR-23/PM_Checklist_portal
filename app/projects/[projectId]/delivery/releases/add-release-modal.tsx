@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { RELEASE_TYPES, RELEASE_TYPE_LABELS } from "@/lib/constants";
 import { createRelease } from "./release-actions";
 import type { ReleaseType } from "@prisma/client";
+import { errorText } from "@/lib/user-error";
 
 export function AddReleaseModal({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);
@@ -12,7 +14,7 @@ export function AddReleaseModal({ projectId }: { projectId: string }) {
   const [type, setType] = useState<ReleaseType>("INTERNAL");
   const [environment, setEnvironment] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (!open) {
     return (
@@ -94,7 +96,7 @@ export function AddReleaseModal({ projectId }: { projectId: string }) {
                   setName("");
                   setEnvironment("");
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to add release.");
+                  setError(errorText(err, "Failed to add release."));
                 }
               })
             }

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import { DEFAULT_OPEN_HOURS, MAX_OPEN_HOURS, type RetroFormat } from "@/lib/retro";
 import { createRetro } from "./retro-actions";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 export function CreateRetroForm({
   projectId,
@@ -30,7 +31,7 @@ export function CreateRetroForm({
   const [sprintId, setSprintId] = useState(defaultSprintId ?? "");
   const [hours, setHours] = useState(DEFAULT_OPEN_HOURS);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const format = formats.find((f) => f.key === formatKey) ?? formats[0];
 
   const create = () =>
@@ -46,7 +47,7 @@ export function CreateRetroForm({
         });
         router.push(`/projects/${projectId}/delivery/retros/${r.id}`);
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 

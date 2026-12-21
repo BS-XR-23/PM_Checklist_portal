@@ -8,6 +8,7 @@ import { RISK_LEVELS, RISK_STATUSES, RISK_TYPES } from "@/lib/constants";
 import { dateClosedForStatus, isOpenHighThreat } from "@/lib/risks";
 import { riskScore } from "@/lib/calculations";
 import { dayKey, notify, personUserId, projectPmUserIds } from "@/lib/notify";
+import { UserError } from "@/lib/user-error";
 
 /**
  * Alerts the project's PMs and the risk's owner when a risk or issue becomes
@@ -48,7 +49,7 @@ function revalidateRisks(projectId: string) {
 }
 
 function checkOneOf(value: string | undefined, allowed: readonly string[], field: string) {
-  if (value !== undefined && !allowed.includes(value)) throw new Error(`${field} must be one of: ${allowed.join(", ")}.`);
+  if (value !== undefined && !allowed.includes(value)) throw new UserError(`${field} must be one of: ${allowed.join(", ")}.`);
 }
 
 /** Quick-add: the description is required; everything else can be filled in later with Edit. */
@@ -58,7 +59,7 @@ export async function createRisk(
 ) {
   const user = await requireModuleWrite(projectId, "RISK_REGISTER");
   const description = input.description.trim();
-  if (!description) throw new Error("Describe the risk first.");
+  if (!description) throw new UserError("Describe the risk first.");
   checkOneOf(input.type, RISK_TYPES, "Type");
   checkOneOf(input.probability, RISK_LEVELS, "Probability");
   checkOneOf(input.impact, RISK_LEVELS, "Impact");
@@ -115,7 +116,7 @@ export async function updateRisk(
   checkOneOf(data.probability, RISK_LEVELS, "Probability");
   checkOneOf(data.impact, RISK_LEVELS, "Impact");
   checkOneOf(data.status, RISK_STATUSES, "Status");
-  if (data.description !== undefined && !data.description.trim()) throw new Error("The description can't be empty.");
+  if (data.description !== undefined && !data.description.trim()) throw new UserError("The description can't be empty.");
   // Closing stamps Date Closed (if empty); reopening clears it.
   const autoClosed =
     data.status !== undefined && data.dateClosed === undefined

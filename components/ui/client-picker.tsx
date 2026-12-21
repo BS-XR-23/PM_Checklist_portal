@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { clientNameKey, looseClientKey } from "@/lib/client-core";
+import { errorText } from "@/lib/user-error";
 
 // The client field on the new-project and new-deal forms and the deal page
 // (roadmap P1.1). Suggests the existing clients as you type; a name that
@@ -71,7 +73,7 @@ export function InlineClientPicker({ value, names, onSave, placeholder }: { valu
   const [draft, setDraft] = useState(value);
   const [saved, setSaved] = useState(value);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const listId = useId();
   const match = useClientMatch(draft, names);
   // The saved name can differ from what was typed ("acme" is stored as "Acme").
@@ -87,7 +89,7 @@ export function InlineClientPicker({ value, names, onSave, placeholder }: { valu
         await onSave(next);
         setSaved(next);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to save.");
+        setError(errorText(err, "Failed to save."));
         setDraft(saved);
       }
     });

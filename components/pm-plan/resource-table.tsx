@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { addResourceRow, updateResourceRow, deleteResourceRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
 
@@ -13,7 +13,7 @@ export type ResourceRowData = {
 };
 
 export function ResourceTable({ pmPlanId, projectId, rows }: { pmPlanId: string; projectId: string; rows: ResourceRowData[] }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <div className="rounded-lg border border-slate-200 overflow-x-auto scroll-shadow-x">

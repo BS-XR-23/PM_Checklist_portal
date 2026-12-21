@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import type { MilestoneType } from "@prisma/client";
 import { InlineDate, InlinePercent, InlineSelect, InlineText, InlineTextarea } from "@/components/ui/inline-edit";
@@ -13,6 +14,7 @@ import type { MilestoneFlag } from "@/lib/milestones";
 import { delayed, type EmailContext } from "@/lib/client-email-ai";
 import { createMilestone, updateMilestone, updateMilestonePayment, deleteMilestone } from "./milestone-actions";
 import { DelayNoticeDraft } from "./delay-notice-draft";
+import { errorText } from "@/lib/user-error";
 
 export type MilestoneRow = {
   id: string;
@@ -145,7 +147,7 @@ function MilestoneItem({
   emailCtx: EmailContext | null;
 }) {
   const [editing, setEditing] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const status = STATUS_COLORS[m.status] ?? STATUS_COLORS.NOT_STARTED;
   const done = m.status === "COMPLETED" || m.status === "NOT_APPLICABLE";
@@ -274,7 +276,7 @@ function MilestoneItem({
                 try {
                   await deleteMilestone(m.id, projectId);
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to delete.");
+                  setError(errorText(err, "Failed to delete."));
                 }
               });
             }}
@@ -303,7 +305,7 @@ function QuickAdd({ projectId, showMoney }: { projectId: string; showMoney: bool
   const [type, setType] = useState<MilestoneType>("DEVELOPMENT");
   const [plannedDate, setPlannedDate] = useState("");
   const [pct, setPct] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const field = "rounded-md border border-slate-300 bg-white px-2 py-2 text-sm";
 
@@ -319,7 +321,7 @@ function QuickAdd({ projectId, showMoney }: { projectId: string; showMoney: bool
         setPlannedDate("");
         setPct("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

@@ -5,11 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { reportRights } from "@/lib/report-guard";
 import { parseLesson, type LessonInput } from "@/lib/lessons-core";
+import { UserError } from "@/lib/user-error";
 
 // Same people as the rest of the closing form: the project's PM and Super Admin.
 async function requireLessonWrite(projectId: string) {
   const user = await requireProjectAccess(projectId);
-  if (!(await reportRights(user, projectId)).canGenerate) throw new Error("Only the project's PM or a Super Admin can change its lessons.");
+  if (!(await reportRights(user, projectId)).canGenerate) throw new UserError("Only the project's PM or a Super Admin can change its lessons.");
   return user;
 }
 
@@ -28,7 +29,7 @@ export async function addLesson(projectId: string, input: LessonInput): Promise<
 /** The lesson with its project, so a lesson's id alone never reaches another project's. */
 async function ownLesson(projectId: string, lessonId: string) {
   const lesson = await prisma.lesson.findFirst({ where: { id: lessonId, projectId }, select: { id: true, text: true, tags: true, internal: true } });
-  if (!lesson) throw new Error("This lesson was deleted. Reload the page.");
+  if (!lesson) throw new UserError("This lesson was deleted. Reload the page.");
   return lesson;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineSelect, InlineDate } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
@@ -17,6 +18,7 @@ import { ALL, NONE, RISK_LEVEL_FILTERS, RISK_TYPE_FILTERS, STANDARD_VIEWS, openi
 import { bulkUpdateRisks } from "../bulk-actions";
 import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/components/ui/use-focused-item";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
+import { errorText } from "@/lib/user-error";
 
 export type RiskRow = {
   id: string;
@@ -237,7 +239,7 @@ function RiskItem({
 }) {
   const [editing, setEditing] = useState(false);
   const { ref, focused } = useFocusedRow<HTMLLIElement>(row.id);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const score = riskScore(row.probability, row.impact);
   const severity = RISK_SEVERITY_COLORS[riskScoreSeverity(score)];
   const isOpportunity = row.type === "Opportunity";
@@ -367,7 +369,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
   const [probability, setProbability] = useState("Medium");
   const [impact, setImpact] = useState("Medium");
   const [owner, setOwner] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const select = "min-w-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm";
 
@@ -384,7 +386,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
         setImpact("Medium");
         setOwner("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

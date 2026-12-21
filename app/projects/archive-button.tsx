@@ -1,11 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { setProjectStatus } from "./actions";
 import type { ProjectStatus } from "@prisma/client";
 
 export function ArchiveButton({ projectId, status }: { projectId: string; status: ProjectStatus }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const isArchived = status === "ARCHIVED";
 
   return (

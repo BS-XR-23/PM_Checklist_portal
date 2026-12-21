@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import Link from "next/link";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineSelect, InlineDate, InlineNumber } from "@/components/ui/inline-edit";
@@ -12,6 +13,7 @@ import { safeHref } from "@/lib/checklist";
 import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/components/ui/use-focused-item";
 import { createChangeRequest, updateChangeRequest, deleteChangeRequest } from "./cr-actions";
 import { CrImpactDraft } from "./cr-impact-draft";
+import { errorText } from "@/lib/user-error";
 
 export type CrRow = {
   id: string;
@@ -166,7 +168,7 @@ function CrItem({
 }) {
   const [editing, setEditing] = useState(false);
   const { ref, focused } = useFocusedRow<HTMLLIElement>(row.id);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const save = (data: Parameters<typeof updateChangeRequest>[2]) => updateChangeRequest(row.id, projectId, data);
   const warnings = crWarnings(row, financialsHidden);
   const money = moneyLine(row, financialsHidden);
@@ -304,7 +306,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState("");
   const [type, setType] = useState<string>("Paid");
   const [manDays, setManDays] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
@@ -318,7 +320,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
         setType("Paid");
         setManDays("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

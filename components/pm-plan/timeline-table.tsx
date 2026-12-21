@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText, InlineDate, InlineSelect } from "@/components/ui/inline-edit";
 import { STATUS_COLORS } from "@/lib/colors";
 import { addTimelineRow, updateTimelineRow, deleteTimelineRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
@@ -16,7 +16,7 @@ export type TimelineRowData = {
 
 
 export function TimelineTable({ pmPlanId, projectId, rows }: { pmPlanId: string; projectId: string; rows: TimelineRowData[] }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <div className="rounded-lg border border-slate-200 overflow-x-auto scroll-shadow-x">

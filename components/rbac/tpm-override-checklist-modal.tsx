@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { ITEM_STATUSES, type ItemStatus } from "@/lib/constants";
 import { STATUS_COLORS } from "@/lib/colors";
 import { toDateInputValue } from "@/lib/format";
 import { tpmOverrideChecklistItem } from "@/app/projects/[projectId]/checklist-actions";
+import { errorText } from "@/lib/user-error";
 
 export function TpmOverrideChecklistModal({
   item,
@@ -31,7 +33,7 @@ export function TpmOverrideChecklistModal({
   const [status, setStatus] = useState(item.status);
   const [notes, setNotes] = useState(item.notes ?? "");
   const [reason, setReason] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (!open) {
     return (
@@ -136,7 +138,7 @@ export function TpmOverrideChecklistModal({
                   );
                   setOpen(false);
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to save the override.");
+                  setError(errorText(err, "Failed to save the override."));
                 }
               })
             }

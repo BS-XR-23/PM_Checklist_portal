@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineDate } from "@/components/ui/inline-edit";
 import { formatDate, toDateInputValue } from "@/lib/format";
 import { createPresalesDecision, updatePresalesDecision, deletePresalesDecision } from "./decision-actions";
+import { errorText } from "@/lib/user-error";
 
 export type PresalesDecisionRowData = {
   id: string;
@@ -52,7 +54,7 @@ export function PresalesDecisionLog({
 }
 
 function DecisionEntry({ presalesProjectId, item, canWrite }: { presalesProjectId: string; item: PresalesDecisionRowData; canWrite: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const who = item.decidedByPersonName || item.decidedBy;
 
   return (
@@ -104,7 +106,7 @@ function DecisionEntry({ presalesProjectId, item, canWrite }: { presalesProjectI
 function QuickAddDecision({ presalesProjectId }: { presalesProjectId: string }) {
   const [decision, setDecision] = useState("");
   const [rationale, setRationale] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
@@ -117,7 +119,7 @@ function QuickAddDecision({ presalesProjectId }: { presalesProjectId: string }) 
         setDecision("");
         setRationale("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

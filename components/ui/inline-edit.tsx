@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { useAnchoredPosition } from "./use-anchored-position";
 import { useFieldDraft } from "./use-field-draft";
+import { errorText } from "@/lib/user-error";
 
 const EXPANDED_WIDTH = 360;
 
@@ -32,7 +34,7 @@ const numberCellClass = cellClass + " [appearance:textfield] [&::-webkit-outer-s
 // this on a failure, so "it didn't save" is never silent.
 const errorTextClass = "text-xs text-red-600 mt-0.5";
 function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Failed to save.";
+  return errorText(err, "Failed to save.");
 }
 
 /**
@@ -63,7 +65,7 @@ export function InlineText({
   className?: string;
 }) {
   const [draft, setDraft] = useFieldDraft(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -166,7 +168,7 @@ export function InlineTextarea({
   placeholder?: string;
 }) {
   const [draft, setDraft] = useFieldDraft(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -210,7 +212,7 @@ export function InlineNumber({
   step?: number;
 }) {
   const [draft, setDraft] = useFieldDraft(value == null ? "" : String(value));
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -250,7 +252,7 @@ export function InlinePercent({
   onSave: (value: number) => Promise<void>;
 }) {
   const [draft, setDraft] = useFieldDraft(String(Math.round(value * 1000) / 10));
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -295,7 +297,7 @@ export function InlineDate({
   onSave: (value: string | null) => Promise<void>;
 }) {
   const [selected, setSelected] = useFieldDraft(value ?? "");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -341,7 +343,7 @@ export function InlineSelect({
   className?: string;
 }) {
   const [selected, setSelected] = useFieldDraft(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (

@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import { ReportCard } from "./report-card";
 import { deleteClosingReport, generateClosingReportAction, markClosingReportSentAction, saveClosureForm } from "./report-actions";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 type Closure = { summary: string; satisfaction: string; certificateLink: string };
 type ReportRow = { id: string; createdAt: string; createdBy: string; sentAt: string | null; sentBy: string | null };
@@ -21,7 +22,7 @@ export function ClosingPanel({ projectId, canWrite, closure, reports, gaps }: { 
   const [values, setValues] = useState<Closure>(closure);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const dirty = JSON.stringify(values) !== JSON.stringify(closure);
   const set = (k: keyof Closure) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues((v) => ({ ...v, [k]: e.target.value }));
 
@@ -34,7 +35,7 @@ export function ClosingPanel({ projectId, canWrite, closure, reports, gaps }: { 
         if (m) setMessage(m);
         router.refresh();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 

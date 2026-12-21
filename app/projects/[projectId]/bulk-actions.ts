@@ -15,14 +15,15 @@ import { updateRisk } from "./risks/risk-actions";
 import { updateUatCase } from "./delivery/uat/uat-actions";
 import { assignTaskToSprint, updateTaskProgress, updateWbsTask } from "./delivery/delivery-actions";
 import { ITEM_STATUSES, RISK_STATUSES, UAT_CASE_STATUSES, type ItemStatus } from "@/lib/constants";
+import { UserError } from "@/lib/user-error";
 
 export type BulkResult = { updated: number; failed: string[] };
 const MAX = 500;
 
 async function each(ids: string[], label: (id: string) => Promise<string>, fn: (id: string) => Promise<void>): Promise<BulkResult> {
   const unique = Array.from(new Set(ids));
-  if (unique.length === 0) throw new Error("Select some rows first.");
-  if (unique.length > MAX) throw new Error(`Edit up to ${MAX} rows at a time.`);
+  if (unique.length === 0) throw new UserError("Select some rows first.");
+  if (unique.length > MAX) throw new UserError(`Edit up to ${MAX} rows at a time.`);
   let updated = 0;
   const failed: string[] = [];
   for (const id of unique) {
@@ -48,7 +49,7 @@ async function visibleName(row: { projectId: string; name: string } | null, modu
 
 function oneOf<T extends string>(value: string | undefined, list: readonly T[], what: string): T | undefined {
   if (value === undefined) return undefined;
-  if (!list.includes(value as T)) throw new Error(`Unknown ${what} "${value}".`);
+  if (!list.includes(value as T)) throw new UserError(`Unknown ${what} "${value}".`);
   return value as T;
 }
 
@@ -59,7 +60,7 @@ export async function bulkUpdateChecklistItems(ids: string[], patch: { status?: 
     ...(patch.ownerPersonId !== undefined ? { ownerPersonId: patch.ownerPersonId } : {}),
     ...(patch.plannedDate !== undefined ? { plannedDate: patch.plannedDate } : {}),
   };
-  if (Object.keys(data).length === 0) throw new Error("Choose what to change.");
+  if (Object.keys(data).length === 0) throw new UserError("Choose what to change.");
   const label = async (id: string) => {
     const r = await prisma.checklistItem.findUnique({ where: { id }, select: { projectId: true, itemText: true, type: true } });
     return visibleName(r && { projectId: r.projectId, name: r.itemText }, r ? CHECKLIST_TYPE_BY_KEY[r.type as ChecklistType]?.moduleName ?? null : null);
@@ -70,7 +71,7 @@ export async function bulkUpdateChecklistItems(ids: string[], patch: { status?: 
 export async function bulkUpdateRisks(projectId: string, ids: string[], patch: { status?: string; ownerPersonId?: string | null }): Promise<BulkResult> {
   const status = oneOf(patch.status, RISK_STATUSES, "status");
   const data = { ...(status ? { status } : {}), ...(patch.ownerPersonId !== undefined ? { ownerPersonId: patch.ownerPersonId } : {}) };
-  if (Object.keys(data).length === 0) throw new Error("Choose what to change.");
+  if (Object.keys(data).length === 0) throw new UserError("Choose what to change.");
   const label = async (id: string) => {
     const r = await prisma.riskItem.findUnique({ where: { id }, select: { projectId: true, description: true } });
     return visibleName(r && { projectId: r.projectId, name: r.description }, "RISK_REGISTER");
@@ -87,7 +88,7 @@ export async function bulkUpdateUatCases(projectId: string, ids: string[], patch
     ...(patch.ownerPersonId !== undefined ? { ownerPersonId: patch.ownerPersonId } : {}),
     ...(patch.executedDate !== undefined ? { executedDate: patch.executedDate } : {}),
   };
-  if (Object.keys(data).length === 0) throw new Error("Choose what to change.");
+  if (Object.keys(data).length === 0) throw new UserError("Choose what to change.");
   const label = async (id: string) => {
     const r = await prisma.uatCase.findUnique({ where: { id }, select: { projectId: true, title: true } });
     return visibleName(r && { projectId: r.projectId, name: r.title }, "UAT");
@@ -99,7 +100,7 @@ export async function bulkUpdateUatCases(projectId: string, ids: string[], patch
 
 /** Tasks: move to a sprint (or the backlog) and/or set the assignee. */
 export async function bulkUpdateTasks(projectId: string, ids: string[], patch: { sprintId?: string | null; personId?: string | null }): Promise<BulkResult> {
-  if (patch.sprintId === undefined && patch.personId === undefined) throw new Error("Choose what to change.");
+  if (patch.sprintId === undefined && patch.personId === undefined) throw new UserError("Choose what to change.");
   const label = async (id: string) => {
     const t = await prisma.wbsTask.findUnique({ where: { id }, select: { projectId: true, wbsNumber: true, title: true } });
     return visibleName(t && { projectId: t.projectId, name: `${t.wbsNumber} ${t.title}`.trim() }, "DELIVERY");

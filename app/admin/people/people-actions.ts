@@ -7,19 +7,20 @@ import { rowsFromUpload } from "@/lib/upload-rows";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { canManagePersonRegistry } from "@/lib/resourcing-rbac";
 import { normalizeEmail, isValidEmail } from "@/lib/user-rules";
+import { UserError } from "@/lib/user-error";
 
 /** Blank → null; otherwise a valid, normalized email that no other Person already uses. */
 async function checkedPersonEmail(raw: string | undefined, exceptPersonId?: string): Promise<string | null> {
   if (!raw?.trim()) return null;
   const email = normalizeEmail(raw);
   const clash = await prisma.person.findFirst({ where: { email: { equals: email, mode: "insensitive" }, ...(exceptPersonId ? { id: { not: exceptPersonId } } : {}) } });
-  if (clash) throw new Error(`${clash.name} already uses ${email}.`);
+  if (clash) throw new UserError(`${clash.name} already uses ${email}.`);
   return email;
 }
 
 async function requirePersonAdmin() {
   const user = await requireUser();
-  if (!canManagePersonRegistry(user.role)) throw new Error("Only an Admin can manage the People registry.");
+  if (!canManagePersonRegistry(user.role)) throw new UserError("Only a Super Admin can manage the People registry.");
   return user;
 }
 
@@ -32,11 +33,11 @@ export async function createPerson(input: {
   competencyId?: string;
 }) {
   const admin = await requirePersonAdmin();
-  if (!input.name.trim()) throw new Error("Name is required.");
+  if (!input.name.trim()) throw new UserError("Name is required.");
 
   if (input.userId) {
     const existingLink = await prisma.person.findUnique({ where: { userId: input.userId } });
-    if (existingLink) throw new Error("That portal account is already linked to another Person record.");
+    if (existingLink) throw new UserError("That portal account is already linked to another Person record.");
   }
   const email = await checkedPersonEmail(input.email);
 
@@ -71,9 +72,9 @@ export async function updatePerson(
 
   if (input.userId) {
     const existingLink = await prisma.person.findUnique({ where: { userId: input.userId } });
-    if (existingLink && existingLink.id !== personId) throw new Error("That portal account is already linked to another Person record.");
+    if (existingLink && existingLink.id !== personId) throw new UserError("That portal account is already linked to another Person record.");
   }
-  if (input.name !== undefined && !input.name.trim()) throw new Error("Name can't be blank.");
+  if (input.name !== undefined && !input.name.trim()) throw new UserError("Name can't be blank.");
   const email = input.email !== undefined ? await checkedPersonEmail(input.email, personId) : undefined;
 
   await prisma.person.update({
@@ -132,10 +133,10 @@ export async function importPeopleCsv(formData: FormData): Promise<{ importedCou
   const admin = await requirePersonAdmin();
 
   const file = formData.get("file");
-  if (!(file instanceof Blob)) throw new Error("No file uploaded.");
+  if (!(file instanceof Blob)) throw new UserError("No file uploaded.");
   const buffer = await file.arrayBuffer();
   const rows = parseImportRows(buffer);
-  if (rows.length === 0) throw new Error("No rows found — check the file has a Name column.");
+  if (rows.length === 0) throw new UserError("No rows found — check the file has a Name column.");
 
   const [existingPeople, competencies] = await Promise.all([prisma.person.findMany({ select: { email: true } }), prisma.competency.findMany()]);
   const existingEmails = new Set(existingPeople.filter((p) => p.email).map((p) => p.email!.toLowerCase()));
@@ -187,7 +188,7 @@ export async function deletePerson(personId: string) {
   // rewrite closed sprints; engagements and owned items are fine to drop
   // (the UI confirms with their counts first).
   if (existing._count.sprintAllocations > 0) {
-    throw new Error(`${existing.name} has hours logged on ${existing._count.sprintAllocations} sprint(s), so they can't be deleted.`);
+    throw new UserError(`${existing.name} has hours logged on ${existing._count.sprintAllocations} sprint(s), so they can't be deleted.`);
   }
 
   await prisma.person.delete({ where: { id: personId } });

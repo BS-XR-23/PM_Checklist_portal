@@ -8,6 +8,7 @@
 
 import * as XLSX from "xlsx";
 import { readWorkbook } from "@/lib/upload-rows";
+import { UserError } from "@/lib/user-error";
 
 export type JiraRow = {
   key: string;
@@ -75,14 +76,14 @@ export function parseJiraExport(buffer: ArrayBuffer | Buffer): JiraRow[] {
   const wb = readWorkbook(buffer);
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const grid: unknown[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
-  if (grid.length < 2) throw new Error("The file has no issue rows.");
+  if (grid.length < 2) throw new UserError("The file has no issue rows.");
   const headers = (grid[0] as unknown[]).map((h) => norm(String(h)));
   // In the order the names are listed, not the order of the file's columns.
   const find = (names: string[]) => names.map((n) => headers.indexOf(n)).find((i) => i >= 0) ?? -1;
   const findAll = (names: string[]) => headers.map((h, i) => (names.includes(h) ? i : -1)).filter((i) => i >= 0);
 
   const keyCol = find(KEY_HEADERS);
-  if (keyCol < 0) throw new Error('No "Issue key" column found. Export the issues from Jira as CSV (all fields or current fields) and upload that file.');
+  if (keyCol < 0) throw new UserError('No "Issue key" column found. Export the issues from Jira as CSV (all fields or current fields) and upload that file.');
   const summaryCol = find(SUMMARY_HEADERS);
   const statusCol = find(STATUS_HEADERS);
   const categoryCol = find(CATEGORY_HEADERS);

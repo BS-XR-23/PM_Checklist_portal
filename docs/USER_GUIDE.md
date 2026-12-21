@@ -149,6 +149,10 @@ Decisions, Action Items, Delivery, Dependencies hidden.
 - **Change your password** in **Settings** at the bottom of the sidebar (needs
   your current password; the new one needs at least 8 characters). If your
   account only signs in with Microsoft, there's no portal password to change.
+- **When something can't be saved**, the portal says why, next to the field or in
+  a message at the bottom of the page. If the message ends with a **reference
+  number**, reload and try again; if it happens again, send that number to your
+  Super Admin, who can find the cause in the server's log.
 - **My Work** badge — how many of your own items are overdue or due today (§21). The **bell** at the top is for urgent alerts (§27).
 
 ## 5. Projects list

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import { SPRINT_GOAL_SCHEMA, parseGoalAnswer, sprintGoalMessages } from "@/lib/sprint-goal-ai";
+import { errorText } from "@/lib/user-error";
 
 /**
  * "Suggest a goal (AI)" under a sprint's goal (experimental, plan section 8,
@@ -56,9 +57,9 @@ export function SprintGoalDraft({
           lastError = e;
         }
       }
-      if (!stopped.current) setNotice({ tone: "error", text: lastError instanceof Error ? lastError.message : "No usable goal came back. Try again." });
+      if (!stopped.current) setNotice({ tone: "error", text: errorText(lastError, "No usable goal came back. Try again.") });
     } catch (e) {
-      if (!stopped.current) setNotice({ tone: "error", text: e instanceof Error ? e.message : "The AI suggestion failed." });
+      if (!stopped.current) setNotice({ tone: "error", text: errorText(e, "The AI suggestion failed.") });
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export function SprintGoalDraft({
       setOptions([]);
       setNotice({ tone: "ok", text: "Goal set. Edit it above if it needs a change." });
     } catch (e) {
-      setNotice({ tone: "error", text: e instanceof Error ? e.message : "Saving the goal failed." });
+      setNotice({ tone: "error", text: errorText(e, "Saving the goal failed.") });
     } finally {
       setSaving(null);
     }

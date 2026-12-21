@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createProjectAction } from "./actions";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 import { ClientPicker } from "@/components/ui/client-picker";
+import { errorText, isRedirectSignal } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -33,7 +35,7 @@ export function NewProjectDialog({
   offerWorkspace?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,8 +65,8 @@ export function NewProjectDialog({
                   await createProjectAction(formData);
                 } catch (err) {
                   // redirect() on success throws a NEXT_REDIRECT that must propagate.
-                  if (err instanceof Error && err.message.includes("NEXT_REDIRECT")) throw err;
-                  setError(err instanceof Error ? err.message : "Failed to create the project.");
+                  if (isRedirectSignal(err)) throw err;
+                  setError(errorText(err, "Failed to create the project."));
                 }
               })
             }

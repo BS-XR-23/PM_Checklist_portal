@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { resetUserPassword } from "./user-actions";
+import { errorText } from "@/lib/user-error";
 
 export function ResetPasswordButton({ userId, email }: { userId: string; email: string }) {
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (tempPassword) {
     return (
@@ -30,7 +32,7 @@ export function ResetPasswordButton({ userId, email }: { userId: string; email: 
               const { tempPassword } = await resetUserPassword(userId);
               setTempPassword(tempPassword);
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to reset password.");
+              setError(errorText(err, "Failed to reset password."));
             }
           });
         }}

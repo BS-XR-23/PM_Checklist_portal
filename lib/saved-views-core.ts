@@ -2,6 +2,8 @@
 // holds for each list, and the rules around it. Used by the lists
 // themselves, lib/saved-views.ts and the server actions.
 
+import { UserError } from "@/lib/user-error";
+
 export const PAGE_SIZES = [10, 25, 50] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 
@@ -104,8 +106,8 @@ export const MAX_VIEWS = 30;
 /** Trimmed, on one line. Throws what to tell the person when it can't be used. */
 export function viewName(x: unknown): string {
   const name = typeof x === "string" ? x.replace(/\s+/g, " ").trim() : "";
-  if (!name) throw new Error("Give the view a name.");
-  if (name.length > MAX_VIEW_NAME) throw new Error(`Keep the name to ${MAX_VIEW_NAME} characters.`);
+  if (!name) throw new UserError("Give the view a name.");
+  if (name.length > MAX_VIEW_NAME) throw new UserError(`Keep the name to ${MAX_VIEW_NAME} characters.`);
   return name;
 }
 

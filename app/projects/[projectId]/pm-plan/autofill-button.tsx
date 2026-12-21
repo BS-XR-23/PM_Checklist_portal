@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { autofillPmPlanAction } from "./pmplan-actions";
+import { errorText } from "@/lib/user-error";
 
 /** Fills empty plan fields and tables from project data; never overwrites what's written. */
 export function AutofillButton({ projectId }: { projectId: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <button
       type="button"
@@ -25,7 +26,7 @@ export function AutofillButton({ projectId }: { projectId: string }) {
             // Inline editors keep their own copy of the text, so reload to show the filled values.
             window.location.reload();
           } catch (e) {
-            window.alert(e instanceof Error ? e.message : "Auto-fill failed.");
+            window.alert(errorText(e, "Auto-fill failed."));
           }
         })
       }

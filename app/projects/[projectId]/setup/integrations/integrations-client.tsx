@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
@@ -18,6 +19,7 @@ import {
   type ActionResult,
   type JiraSettingsInput,
 } from "./integration-actions";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -113,7 +115,7 @@ function OneTimeSecret({ value, onDone }: { value: string; onDone: () => void })
 
 function useRunner() {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [result, setResult] = useState<{ key: string; r: ActionResult } | null>(null);
   const run = (key: string, fn: () => Promise<ActionResult>) =>
     startTransition(async () => {
@@ -121,8 +123,8 @@ function useRunner() {
       try {
         const r = await fn();
         setResult({ key, r });
-      } catch {
-        setResult({ key, r: { ok: false, message: "Something went wrong. Try again." } });
+      } catch (err) {
+        setResult({ key, r: { ok: false, message: errorText(err) } });
       }
       router.refresh();
     });

@@ -501,6 +501,23 @@ per-address limit is then off. nginx must pass the header on:
 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Private and
 loopback addresses are never limited, only the accounts tried from them.
 
+### Error messages
+
+In production Next.js hides the text of an error thrown in a server action, so
+people would see "Minified React error #441". `lib/user-error.ts` carries the
+messages meant for them:
+
+- **Server actions**: `throw new UserError("Pick a role from the list.")`. Any
+  other error stays hidden, so never put secrets or raw technical errors in one.
+- **Screens**: `errorText(err, "Couldn't save the link.")`. For a hidden error it
+  shows that text and a reference, which is the `digest` beside the full error in
+  the server's log.
+- **Calls with nowhere to show an error**: `useActionTransition()` instead of
+  React's `useTransition()` (`components/ui/action-errors.tsx`). It shows the
+  reason over the page; without it React replaces the whole page.
+
+`lib/user-error.test.ts` fails when code goes back to the plain versions.
+
 ## Deploying to the server
 
 The server's update script runs `git pull`, `npm i`, `npx prisma generate`,

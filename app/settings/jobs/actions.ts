@@ -5,10 +5,11 @@ import { requireUser, writeAudit } from "@/lib/rbac";
 import { findJob, runJob, type RunOutcome } from "@/lib/jobs/runner";
 import { sendEmail, appBaseUrl, isEmailConfigured } from "@/lib/email";
 import { sendTestError as sendTestErrorEvent } from "@/lib/error-tracking";
+import { UserError } from "@/lib/user-error";
 
 async function requireSuperAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new Error("Only a Super Admin can run background jobs.");
+  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can run background jobs.");
   return user;
 }
 
@@ -16,7 +17,7 @@ async function requireSuperAdmin() {
 export async function runJobNow(name: string): Promise<RunOutcome> {
   const user = await requireSuperAdmin();
   const job = findJob(name);
-  if (!job) throw new Error(`Unknown job "${name}".`);
+  if (!job) throw new UserError(`Unknown job "${name}".`);
   const outcome = await runJob(job, `manual-${new Date().toISOString()}`, "manual");
   await writeAudit({ actor: user, action: "update", entityType: "JobRun", summary: `Ran "${job.label}" by hand: ${outcome.status} — ${outcome.message.slice(0, 120)}` });
   revalidatePath("/settings/jobs");

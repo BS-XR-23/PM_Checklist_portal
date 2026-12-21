@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { importPeopleCsv } from "./people-actions";
+import { errorText } from "@/lib/user-error";
 
 export function ImportPeopleButton() {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -50,7 +52,7 @@ export function ImportPeopleButton() {
                       : `Added ${importedCount} ${importedCount === 1 ? "person" : "people"}.`
                   );
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to import people.");
+                  setError(errorText(err, "Failed to import people."));
                 } finally {
                   if (inputRef.current) inputRef.current.value = "";
                 }

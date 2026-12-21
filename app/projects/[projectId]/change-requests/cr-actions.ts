@@ -8,6 +8,7 @@ import { aiAssistantAllowed } from "@/lib/ai-guard";
 import type { WbsRef } from "@/lib/cr-impact-ai";
 import { CR_TYPES, CR_SIGNOFF_STATUSES, CR_WBS_UPDATED, CR_STATUSES } from "@/lib/constants";
 import { normalizeLink } from "@/lib/checklist";
+import { UserError } from "@/lib/user-error";
 
 function revalidateCrLog(projectId: string) {
   revalidatePath(`/projects/${projectId}/change-requests`);
@@ -17,18 +18,18 @@ function revalidateCrLog(projectId: string) {
 }
 
 function checkOneOf(value: string | undefined, allowed: readonly string[], field: string) {
-  if (value !== undefined && !allowed.includes(value)) throw new Error(`${field} must be one of: ${allowed.join(", ")}.`);
+  if (value !== undefined && !allowed.includes(value)) throw new UserError(`${field} must be one of: ${allowed.join(", ")}.`);
 }
 
 function checkManDays(value: number | null | undefined, field: string) {
-  if (value != null && (!Number.isFinite(value) || value < 0)) throw new Error(`${field} can't be negative.`);
+  if (value != null && (!Number.isFinite(value) || value < 0)) throw new UserError(`${field} can't be negative.`);
 }
 
 /** Quick-add: a title is required; everything else can be filled in later with Edit. */
 export async function createChangeRequest(projectId: string, input: { title: string; type?: string; manDaysPlanned?: number | null }) {
   const user = await requireModuleWrite(projectId, "CR_LOG");
   const title = input.title.trim();
-  if (!title) throw new Error("Give the change request a title first.");
+  if (!title) throw new UserError("Give the change request a title first.");
   checkOneOf(input.type, CR_TYPES, "Type");
   checkManDays(input.manDaysPlanned, "Man-days planned");
 
@@ -84,7 +85,7 @@ export async function updateChangeRequest(
   checkManDays(data.manDaysPlanned, "Man-days planned");
   checkManDays(data.billableManDays, "Billable man-days");
   checkManDays(data.rate, "Rate");
-  if (data.title !== undefined && !data.title.trim()) throw new Error("The title can't be empty.");
+  if (data.title !== undefined && !data.title.trim()) throw new UserError("The title can't be empty.");
 
   await prisma.changeRequest.update({
     where: { id },
@@ -145,7 +146,7 @@ export async function deleteChangeRequest(id: string, _projectId: string) {
  */
 export async function crImpactTasksAction(projectId: string): Promise<WbsRef[]> {
   const user = await requireModuleWrite(projectId, "CR_LOG");
-  if (!(await aiAssistantAllowed(user, projectId, "CR_LOG"))) throw new Error("The AI assistant isn't available here.");
-  if ((await getModuleAccess(projectId, "DELIVERY")) === "NONE") throw new Error("You can't see this project's WBS.");
+  if (!(await aiAssistantAllowed(user, projectId, "CR_LOG"))) throw new UserError("The AI assistant isn't available here.");
+  if ((await getModuleAccess(projectId, "DELIVERY")) === "NONE") throw new UserError("You can't see this project's WBS.");
   return prisma.wbsTask.findMany({ where: { projectId }, select: { wbsNumber: true, title: true } });
 }

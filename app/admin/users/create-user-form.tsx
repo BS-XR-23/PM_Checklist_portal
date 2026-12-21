@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import type { Role } from "@prisma/client";
 import { IconUser } from "@/components/layout/icons";
 import { ROLE_LABELS } from "@/lib/constants";
 import { createUser } from "./user-actions";
+import { errorText } from "@/lib/user-error";
 
 const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 
@@ -14,7 +16,7 @@ export function CreateUserForm() {
   const [role, setRole] = useState<Role>("LIMITED");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ email: string; tempPassword: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <div id="create-user" className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 scroll-mt-4">
@@ -39,7 +41,7 @@ export function CreateUserForm() {
               setEmail("");
               setName("");
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to create the account.");
+              setError(errorText(err, "Failed to create the account."));
             }
           });
         }}

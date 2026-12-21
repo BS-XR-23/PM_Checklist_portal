@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import clsx from "clsx";
 import { normalizeLegacyRichText } from "@/lib/rich-text";
+import { errorText } from "@/lib/user-error";
 
 const errorTextClass = "text-xs text-red-600 mt-0.5";
 function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Failed to save.";
+  return errorText(err, "Failed to save.");
 }
 
 function ToolbarButton({
@@ -108,7 +110,7 @@ export function RichTextEditor({
   onSave: (value: string) => Promise<void>;
   placeholder?: string;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const editor = useEditor({

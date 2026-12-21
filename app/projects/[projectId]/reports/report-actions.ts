@@ -12,10 +12,11 @@ import { toSprintNoteFacts, type SprintNoteFacts } from "@/lib/sprint-note-ai";
 import { toUatNoteFacts, type UatNoteFacts } from "@/lib/uat-note-ai";
 import { emailStatusReport, generateStatusReport } from "@/lib/status-report-service";
 import { generateClosingReport, markClosingReportSent, saveProjectClosure } from "@/lib/closing-report-service";
+import { UserError } from "@/lib/user-error";
 
 async function requireGenerator(projectId: string) {
   const user = await requireProjectAccess(projectId);
-  if (!(await reportRights(user, projectId)).canGenerate) throw new Error("Only the project's PM or a Super Admin can make reports.");
+  if (!(await reportRights(user, projectId)).canGenerate) throw new UserError("Only the project's PM or a Super Admin can make reports.");
   return user;
 }
 
@@ -26,8 +27,8 @@ export async function generateStatusReportAction(
   const user = await requireGenerator(projectId);
   const start = parseDateInput(input.start);
   const end = parseDateInput(input.end);
-  if (!start || !end) throw new Error("Choose the period's start and end dates.");
-  if (input.commentary.length > 5000) throw new Error("Keep the commentary under 5,000 characters.");
+  if (!start || !end) throw new UserError("Choose the period's start and end dates.");
+  if (input.commentary.length > 5000) throw new UserError("Keep the commentary under 5,000 characters.");
   const report = await generateStatusReport({ projectId, start, end, commentary: input.commentary, actor: user, trigger: "manual" });
   const emailed = input.email ? await emailStatusReport(report, projectId) : 0;
   revalidatePath(`/projects/${projectId}/reports`);
@@ -79,7 +80,7 @@ export async function markClosingReportSentAction(reportId: string) {
 export async function deleteClosingReport(reportId: string) {
   const report = await prisma.closingReport.findUniqueOrThrow({ where: { id: reportId }, select: { projectId: true, sentAt: true, storageKey: true } });
   const user = await requireGenerator(report.projectId);
-  if (report.sentAt) throw new Error("A report that was sent is kept as the record.");
+  if (report.sentAt) throw new UserError("A report that was sent is kept as the record.");
   await prisma.closingReport.delete({ where: { id: reportId } });
   await removeObjects([report.storageKey]);
   await writeAudit({ actor: user, projectId: report.projectId, action: "delete", entityType: "ClosingReport", entityId: reportId, summary: "Deleted a draft closing report" });
@@ -93,9 +94,9 @@ export async function generateSprintReportAction(
   input: { sprintId: string; pmNote: string; feedback: string; meetingLink: string }
 ): Promise<{ id: string }> {
   const user = await requireGenerator(projectId);
-  if (input.pmNote.length > 3000 || input.feedback.length > 3000) throw new Error("Keep the note and the feedback under 3,000 characters each.");
+  if (input.pmNote.length > 3000 || input.feedback.length > 3000) throw new UserError("Keep the note and the feedback under 3,000 characters each.");
   const link = input.meetingLink.trim();
-  if (link && !/^https?:\/\//i.test(link)) throw new Error("The meeting link should start with http:// or https://.");
+  if (link && !/^https?:\/\//i.test(link)) throw new UserError("The meeting link should start with http:// or https://.");
   const r = await generateProjectReport({ projectId, kind: "SPRINT", sprintId: input.sprintId, sprintInput: input, actor: user });
   revalidatePath(`/projects/${projectId}/reports`);
   return { id: r.id };
@@ -108,13 +109,13 @@ export async function generateSprintReportAction(
  */
 export async function sprintNoteFactsAction(projectId: string, sprintId: string): Promise<SprintNoteFacts> {
   const user = await requireGenerator(projectId);
-  if (!(await aiAssistantAllowed(user, projectId))) throw new Error("The AI assistant isn't available here.");
+  if (!(await aiAssistantAllowed(user, projectId))) throw new UserError("The AI assistant isn't available here.");
   return toSprintNoteFacts(await buildSprintReportData(projectId, sprintId, {}, user));
 }
 
 export async function generateUatReportAction(projectId: string, input: { releaseId: string | null; pmNote?: string }): Promise<{ id: string }> {
   const user = await requireGenerator(projectId);
-  if ((input.pmNote ?? "").length > 3000) throw new Error("Keep the note under 3,000 characters.");
+  if ((input.pmNote ?? "").length > 3000) throw new UserError("Keep the note under 3,000 characters.");
   const r = await generateProjectReport({ projectId, kind: "UAT", releaseId: input.releaseId || null, uatNote: input.pmNote, actor: user });
   revalidatePath(`/projects/${projectId}/reports`);
   return { id: r.id };
@@ -127,7 +128,7 @@ export async function generateUatReportAction(projectId: string, input: { releas
  */
 export async function uatNoteFactsAction(projectId: string, releaseId: string | null): Promise<UatNoteFacts> {
   const user = await requireGenerator(projectId);
-  if (!(await aiAssistantAllowed(user, projectId, "UAT"))) throw new Error("The AI assistant isn't available here.");
+  if (!(await aiAssistantAllowed(user, projectId, "UAT"))) throw new UserError("The AI assistant isn't available here.");
   return toUatNoteFacts(await buildUatReportData(projectId, releaseId || null, user));
 }
 

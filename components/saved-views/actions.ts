@@ -6,6 +6,7 @@ import { requireModuleAccess, requireUser } from "@/lib/rbac";
 import { canViewPresales } from "@/lib/presales-pipeline";
 import { canViewPersonRegistry } from "@/lib/resourcing-rbac";
 import { MAX_VIEWS, isForOneProject, isProjectList, isSavedViewList, readViewState, sameViewName, viewName, type SavedViewList } from "@/lib/saved-views-core";
+import { UserError } from "@/lib/user-error";
 
 // A saved view is a personal preference, like the email settings: everyone who
 // can open the list can keep some, read-only roles too, and nothing goes to
@@ -15,13 +16,13 @@ export type SaveResult = { ok: true; id: string } | { ok: false; error: string; 
 
 /** The signed-in person, once they may open this list. */
 async function requireList(list: SavedViewList, projectId: string | null) {
-  if (!isSavedViewList(list)) throw new Error("No such list.");
+  if (!isSavedViewList(list)) throw new UserError("No such list.");
   const user = await requireUser();
   if (isProjectList(list)) {
-    if (typeof projectId !== "string" || !projectId) throw new Error("No such project.");
+    if (typeof projectId !== "string" || !projectId) throw new UserError("No such project.");
     await requireModuleAccess(projectId, list === "tasks" ? "DELIVERY" : "RISK_REGISTER", "READ_LIMITED");
   } else if (!(list === "presales" ? canViewPresales(user.role) : canViewPersonRegistry(user.role))) {
-    throw new Error("You can't open this list.");
+    throw new UserError("You can't open this list.");
   }
   return user;
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import { newSprintProblem, type NewSprint } from "@/lib/jira-new-sprint";
 import { applyJiraImport, previewJiraImport, type JiraPreview } from "./jira-actions";
+import { errorText } from "@/lib/user-error";
 
 const FIELD_LABEL: Record<string, string> = { title: "Title", storyPoints: "Story points", pctComplete: "% complete", actualHours: "Actual hours", sprint: "Sprint", assignee: "Assignee" };
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Everything ticked on the screen. Any change except dates and roles previews again. */
@@ -30,7 +31,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
   const [ticked, setTicked] = useState<Ticked>(START);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const plan = preview?.plan ?? null;
 
   const formData = (f: File) => {
@@ -53,7 +54,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
         setPreview(await previewJiraImport(projectId, formData(f), { ...choices, withSprints: sprints.map((s) => s.name), withPeople: people.map((p) => p.personId) }));
       } catch (e) {
         setPreview(null);
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
   };
@@ -98,7 +99,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
         setTicked(START);
         router.refresh();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
   };

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import Link from "next/link";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineNumber, InlineDate, InlineSelect } from "@/components/ui/inline-edit";
@@ -25,6 +26,7 @@ import { STAGE_WIN_PROBABILITY, closeCountdownLabel, type DealFlags } from "@/li
 import { updatePresalesProject, winPresalesProject, markPresalesLost, reopenPresalesProject } from "../actions";
 import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 import { InlineClientPicker } from "@/components/ui/client-picker";
+import { errorText } from "@/lib/user-error";
 
 export type PresalesOverviewData = {
   id: string;
@@ -229,7 +231,7 @@ function OutcomePill({ outcome }: { outcome: PresalesOutcome }) {
  * dropdown buried among 18 fields.
  */
 function StageStepper({ data, canWrite }: { data: PresalesOverviewData; canWrite: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const isOpen = data.outcome === "OPEN";
   const currentIdx = STAGE_ORDER.indexOf(data.stage);
@@ -241,7 +243,7 @@ function StageStepper({ data, canWrite }: { data: PresalesOverviewData; canWrite
       try {
         await updatePresalesProject(data.id, { stage });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to change stage.");
+        setError(errorText(err, "Failed to change stage."));
       }
     });
   };
@@ -299,7 +301,7 @@ function StageStepper({ data, canWrite }: { data: PresalesOverviewData; canWrite
 }
 
 function OutcomeActions({ data }: { data: PresalesOverviewData }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [showLostForm, setShowLostForm] = useState(false);
   const [lostReason, setLostReason] = useState("");
   const [lostCategory, setLostCategory] = useState<PresalesLostReason | "">("");
@@ -612,7 +614,7 @@ function BooleanToggle({
   falseLabel: string;
   onSave: (next: boolean) => Promise<void>;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <button

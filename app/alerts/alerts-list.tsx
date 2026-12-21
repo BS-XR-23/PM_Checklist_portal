@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { markAlertRead, markAllAlertsRead } from "./actions";
@@ -38,7 +38,7 @@ function when(iso: string): string {
 
 export function AlertsList({ alerts }: { alerts: AlertRow[] }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const unread = alerts.filter((a) => !a.read).length;
 
   if (alerts.length === 0) {

@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { MAX_CARDS_PER_RETRO, MAX_VOTES_PER_PERSON, cleanCard, cleanRating, isRetroOpen } from "@/lib/retro";
+import { UserError } from "@/lib/user-error";
 
 const VOTER_COOKIE = "pm_retro_voter"; // also read by page.tsx
 const MAX_CARDS_PER_PERSON = 40;
@@ -24,10 +25,10 @@ async function voterKey(): Promise<string> {
 }
 
 async function openRetro(token: string) {
-  if (typeof token !== "string" || token.length < 20) throw new Error("This retro link isn't valid.");
+  if (typeof token !== "string" || token.length < 20) throw new UserError("This retro link isn't valid.");
   const retro = await prisma.retro.findUnique({ where: { token }, select: { id: true, columns: true, closedAt: true, expiresAt: true } });
-  if (!retro) throw new Error("This retro link isn't valid.");
-  if (!isRetroOpen(retro)) throw new Error("This retro is closed.");
+  if (!retro) throw new UserError("This retro link isn't valid.");
+  if (!isRetroOpen(retro)) throw new UserError("This retro is closed.");
   return retro;
 }
 
@@ -39,8 +40,8 @@ export async function addRetroCard(token: string, input: { column: number; text:
     prisma.retroCard.count({ where: { retroId: retro.id } }),
     prisma.retroCard.count({ where: { retroId: retro.id, authorKey: key } }),
   ]);
-  if (total >= MAX_CARDS_PER_RETRO) throw new Error("This retro is full.");
-  if (mine >= MAX_CARDS_PER_PERSON) throw new Error("You've added a lot of cards already. Talk the rest through in the meeting.");
+  if (total >= MAX_CARDS_PER_RETRO) throw new UserError("This retro is full.");
+  if (mine >= MAX_CARDS_PER_PERSON) throw new UserError("You've added a lot of cards already. Talk the rest through in the meeting.");
   await prisma.retroCard.create({ data: { retroId: retro.id, ...card, authorKey: key } });
   revalidatePath(`/retro/${token}`);
 }
@@ -57,11 +58,11 @@ export async function toggleRetroVote(token: string, cardId: string) {
   const retro = await openRetro(token);
   const key = await voterKey();
   const card = await prisma.retroCard.findFirst({ where: { id: cardId, retroId: retro.id, hidden: false }, select: { id: true } });
-  if (!card) throw new Error("That card is gone.");
+  if (!card) throw new UserError("That card is gone.");
   const removed = await prisma.retroVote.deleteMany({ where: { cardId, voterKey: key } });
   if (removed.count === 0) {
     const used = await prisma.retroVote.count({ where: { retroId: retro.id, voterKey: key } });
-    if (used >= MAX_VOTES_PER_PERSON) throw new Error(`You have ${MAX_VOTES_PER_PERSON} votes. Take one back to move it.`);
+    if (used >= MAX_VOTES_PER_PERSON) throw new UserError(`You have ${MAX_VOTES_PER_PERSON} votes. Take one back to move it.`);
     try {
       await prisma.retroVote.create({ data: { retroId: retro.id, cardId, voterKey: key } });
     } catch (err) {

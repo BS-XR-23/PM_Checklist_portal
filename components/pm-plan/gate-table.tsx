@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText, InlineSelect } from "@/components/ui/inline-edit";
 import { addGateRow, updateGateRow, deleteGateRow, seedDefaultGateRows } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
@@ -22,7 +22,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function GateTable({ pmPlanId, projectId, rows }: { pmPlanId: string; projectId: string; rows: GateRowData[] }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (rows.length === 0) {
     return (

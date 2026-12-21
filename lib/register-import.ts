@@ -20,6 +20,7 @@ import {
   UAT_DEFECT_SEVERITIES,
   UAT_DEFECT_STATUSES,
 } from "@/lib/constants";
+import { UserError } from "@/lib/user-error";
 
 export const RELEASE_TYPES = ["INTERNAL", "DEVELOPMENT", "QA", "STAGING", "UAT", "PRODUCTION", "HOTFIX"] as const;
 
@@ -271,7 +272,7 @@ export type ImportPreview = {
 export function previewImport(register: RegisterKey, grid: string[][], ctx: ImportContext): ImportPreview {
   const spec = REGISTERS[register];
   const nonEmpty = grid.filter((r) => r.some((c) => c.trim() !== ""));
-  if (nonEmpty.length === 0) throw new Error("Nothing to import: paste rows with a heading row, or upload the template.");
+  if (nonEmpty.length === 0) throw new UserError("Nothing to import: paste rows with a heading row, or upload the template.");
   const header = nonEmpty[0].map((h) => norm(h));
   const colIndex = new Map<string, number>();
   const ignoredHeaders: string[] = [];
@@ -283,7 +284,7 @@ export function previewImport(register: RegisterKey, grid: string[][], ctx: Impo
   });
   const missingRequired = spec.columns.filter((c) => c.required && !colIndex.has(c.key));
   if (colIndex.size === 0 || missingRequired.length) {
-    throw new Error(
+    throw new UserError(
       `The first row must be the column headings, including ${spec.columns.filter((c) => c.required).map((c) => `"${c.label}"`).join(" and ")}. Download the template to see them all.`
     );
   }

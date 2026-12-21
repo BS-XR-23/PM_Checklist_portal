@@ -1,23 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { AiEmailDraft } from "@/components/ai/ai-email-draft";
 import { sprintCoverEmail, uatSignoffEmail, type EmailContext } from "@/lib/client-email-ai";
 import { deleteProjectReport, generateCpiReportAction, generateSprintReportAction, generateUatReportAction, sprintNoteFactsAction, uatNoteFactsAction } from "./report-actions";
 import { SprintNoteDraft } from "./sprint-note-draft";
 import { UatNoteDraft } from "./uat-note-draft";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 type Result = { text: string; href?: string } | null;
 
 function useMaker(projectId: string) {
   const [message, setMessage] = useState<Result>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const run = (make: () => Promise<{ id: string }>, after?: () => void) =>
     startTransition(async () => {
       setError(null);
@@ -27,7 +28,7 @@ function useMaker(projectId: string) {
         after?.();
         setMessage({ text: "Report ready.", href: `/api/projects/${projectId}/project-reports/${r.id}` });
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
   return { message, error, pending, run };
@@ -226,7 +227,7 @@ export function CpiReportButton({ projectId }: { projectId: string }) {
 }
 
 export function DeleteProjectReportButton({ reportId }: { reportId: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <button
       type="button"
@@ -238,7 +239,7 @@ export function DeleteProjectReportButton({ reportId }: { reportId: string }) {
           try {
             await deleteProjectReport(reportId);
           } catch (e) {
-            alert(errText(e));
+            alert(errorText(e));
           }
         });
       }}

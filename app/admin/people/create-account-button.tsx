@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import type { Role } from "@prisma/client";
 import { ROLE_LABELS } from "@/lib/constants";
 import { createAccountForPerson } from "../users/user-actions";
+import { errorText } from "@/lib/user-error";
 
 // Someone in People works on projects, so the useful starting roles are PM
 // or Guest; the rest are set on Portal accounts afterwards if ever needed.
@@ -16,7 +18,7 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
   const [role, setRole] = useState<Role>("TEAM_MEMBER");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ email: string; tempPassword: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (result) {
     return (
@@ -43,7 +45,7 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
           try {
             setResult(await createAccountForPerson(personId, email, role));
           } catch (err) {
-            setError(err instanceof Error ? err.message : "Couldn't create the account.");
+            setError(errorText(err, "Couldn't create the account."));
           }
         });
       }}

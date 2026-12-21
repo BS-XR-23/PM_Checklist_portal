@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { FORECAST_CATEGORY_COLORS, PRESALES_STAGE_COLORS } from "@/lib/colors";
@@ -33,7 +34,7 @@ export function NewPresalesForm({
   prefill?: LeadPrefill;
   source?: LeadSource;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [stage, setStage] = useState<PresalesStage>("QUALIFYING");
   const router = useRouter();
 

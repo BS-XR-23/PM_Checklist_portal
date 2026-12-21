@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser, writeAudit } from "@/lib/rbac";
+import { UserError } from "@/lib/user-error";
 
 async function requireAdmin() {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can edit the presales checklist template.");
+    throw new UserError("Only a Super Admin can edit the presales checklist template.");
   }
   return user;
 }

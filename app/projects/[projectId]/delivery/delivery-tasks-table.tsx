@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { bulkUpdateTasks } from "../bulk-actions";
 import clsx from "clsx";
 import { InlineText, InlineNumber } from "@/components/ui/inline-edit";
@@ -16,6 +17,7 @@ import { FOCUSED_ITEM_CLASS, useFocusedItemId } from "@/components/ui/use-focuse
 import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
 import { ALL, NONE, PAGE_SIZES, STANDARD_VIEWS, TASK_SORTS, openingView, type PageSize, type SavedViewItem, type ViewStates } from "@/lib/saved-views-core";
 import { createWbsTask, updateWbsTask, deleteWbsTask, assignTaskToSprint } from "./delivery-actions";
+import { errorText } from "@/lib/user-error";
 
 export type WbsTaskData = {
   id: string;
@@ -66,7 +68,7 @@ function SortHeader({ label, sortKey, active, dir, onClick, className }: { label
 
 function PersonSelect({ rowId, projectId, value, roster }: { rowId: string; projectId: string; value: string; roster: RosterPerson[] }) {
   const [selected, setSelected] = useFieldDraft(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -84,7 +86,7 @@ function PersonSelect({ rowId, projectId, value, roster }: { rowId: string; proj
             try {
               await updateWbsTask(rowId, projectId, { personId: next || null });
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to set assignee.");
+              setError(errorText(err, "Failed to set assignee."));
               setSelected(prev);
             }
           });
@@ -105,7 +107,7 @@ function PersonSelect({ rowId, projectId, value, roster }: { rowId: string; proj
 
 function SprintSelect({ taskId, projectId, value, sprints }: { taskId: string; projectId: string; value: string; sprints: SprintOption[] }) {
   const [selected, setSelected] = useFieldDraft(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -123,7 +125,7 @@ function SprintSelect({ taskId, projectId, value, sprints }: { taskId: string; p
             try {
               await assignTaskToSprint(taskId, next || null, projectId);
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to commit task to sprint.");
+              setError(errorText(err, "Failed to commit task to sprint."));
               setSelected(prev);
             }
           });
@@ -178,7 +180,7 @@ function AddTaskModal({ onSubmit, onClose }: { onSubmit: (data: { wbsNumber: str
               // need to clear `pending` here, and doing so would be a set-state-after-
               // unmount no-op at best.
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to add task.");
+              setError(errorText(err, "Failed to add task."));
               setPending(false);
             }
           }}
@@ -300,7 +302,7 @@ export function WbsTasksTable({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(start.pageSize);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkDeleting, startBulkDelete] = useTransition();
+  const [bulkDeleting, startBulkDelete] = useActionTransition();
 
   // Drop any selected id that no longer exists in `tasks` (deleted elsewhere,
   // or this table is the Completed split and the task moved out of it) —
@@ -449,7 +451,7 @@ export function WbsTasksTable({
         return next;
       });
       if (failed.length > 0) {
-        const firstReason = failed[0].reason instanceof Error ? failed[0].reason.message : "Something went wrong.";
+        const firstReason = errorText(failed[0].reason, "Something went wrong.");
         window.alert(
           `Deleted ${succeededIds.length} of ${ids.length} task${ids.length === 1 ? "" : "s"}. ` +
             `${failed.length} couldn't be deleted: ${firstReason}${failed.length > 1 ? ` (and ${failed.length - 1} more)` : ""}`
@@ -848,7 +850,7 @@ function TaskBulkEdit({
   roster: RosterPerson[];
   onDone: () => void;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [note, setNote] = useState<string | null>(null);
   const run = (patch: { sprintId?: string | null; personId?: string | null }) =>
     startTransition(async () => {
@@ -858,7 +860,7 @@ function TaskBulkEdit({
         if (r.failed.length) setNote(`${r.failed.length} not changed: ${r.failed.slice(0, 2).join("; ")}`);
         else onDone();
       } catch (e) {
-        setNote(e instanceof Error ? e.message : "Couldn't update the tasks.");
+        setNote(errorText(e, "Couldn't update the tasks."));
       }
     });
   const selectClass = "rounded border border-indigo-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 disabled:opacity-50";

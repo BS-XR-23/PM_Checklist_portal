@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createCompetency } from "./competency-actions";
+import { errorText } from "@/lib/user-error";
 
 export function CreateCompetencyForm() {
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState("");
   const [multiplier, setMultiplier] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (!open) {
     return (
@@ -34,7 +36,7 @@ export function CreateCompetencyForm() {
             setMultiplier("");
             setOpen(false);
           } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to create competency.");
+            setError(errorText(err, "Failed to create competency."));
           }
         });
       }}

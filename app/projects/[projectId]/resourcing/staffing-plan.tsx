@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineSelect, InlineDate } from "@/components/ui/inline-edit";
 import { avatarColorFromString } from "@/lib/colors";
 import { formatDate, initials } from "@/lib/format";
 import { addRolesForTypeAction, addStaffingRow, removeStaffingRow, updateStaffingRow, type StaffingResult } from "./resourcing-actions";
+import { errorText } from "@/lib/user-error";
 
 export type StaffingRow = {
   id: string;
@@ -27,7 +29,6 @@ type Role = { id: string; key: string; name: string };
 type Person = { id: string; name: string; title: string | null };
 
 const field = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 /** "3 open checklist items moved to the role's owner. Gave Ana portal access." — or null when nothing else changed. */
 const changeText = (r: StaffingResult) => {
   const parts = [
@@ -119,7 +120,7 @@ export function StaffingPlan({
 }
 
 function AddTypeRoles({ projectId, typeLabel, names, onDone }: { projectId: string; typeLabel: string | null; names: string[]; onDone: (m: string | null) => void }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm">
@@ -136,7 +137,7 @@ function AddTypeRoles({ projectId, typeLabel, names, onDone }: { projectId: stri
               const r = await addRolesForTypeAction(projectId);
               onDone(r.added.length ? `Added ${r.added.join(", ")} as roles to fill.` : null);
             } catch (e) {
-              setError(errText(e));
+              setError(errorText(e));
             }
           })
         }
@@ -155,7 +156,7 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <form
@@ -172,7 +173,7 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
             setEndDate("");
             onDone(changeText(r));
           } catch (err) {
-            setError(errText(err));
+            setError(errorText(err));
           }
         });
       }}
@@ -261,7 +262,7 @@ function Row({
   onDone: (m: string | null) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const save = async (input: Parameters<typeof updateStaffingRow>[2]) => {
     const r = await updateStaffingRow(row.id, projectId, input);
@@ -354,7 +355,7 @@ function Row({
                     const r = await removeStaffingRow(row.id, projectId);
                     onDone(changeText(r));
                   } catch (e) {
-                    setError(errText(e));
+                    setError(errorText(e));
                   }
                 });
               }}

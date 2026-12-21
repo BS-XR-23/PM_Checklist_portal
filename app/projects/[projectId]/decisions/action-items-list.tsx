@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText, InlineDate } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { formatDate, formatShortDate, toDateInputValue } from "@/lib/format";
 import { createActionItem, updateActionItem, deleteActionItem } from "../action-items/action-item-actions";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
+import { errorText } from "@/lib/user-error";
 
 export type ActionItemData = {
   id: string;
@@ -116,7 +118,7 @@ function ActionRow({
   people: { id: string; name: string }[];
   today: number;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const isDone = item.status === "Done";
   const overdue = !isDone && item.dueDate != null && item.dueDate.getTime() < today;
   const ownerName = item.ownerPersonName || item.owner;
@@ -218,7 +220,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
   const [owner, setOwner] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
@@ -232,7 +234,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
         setDue("");
         setOwner("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { writeAudit, type CurrentUser } from "@/lib/rbac";
 import { liveSprintContribution, parseSprintContributions } from "@/lib/calculations";
+import { UserError } from "@/lib/user-error";
 
 // The task and sprint changes that both people and integrations make
 // (Phase 4). The server actions in
@@ -13,7 +14,7 @@ import { liveSprintContribution, parseSprintContributions } from "@/lib/calculat
 async function resolvePerson(projectId: string, personId: string) {
   const person = await prisma.person.findUniqueOrThrow({ where: { id: personId }, include: { competency: true } });
   const engaged = await prisma.projectEngagement.findFirst({ where: { personId: person.id, projectId } });
-  if (!engaged) throw new Error(`${person.name} isn't engaged on this project — assign them on the Team → Engagement tab first.`);
+  if (!engaged) throw new UserError(`${person.name} isn't on this project's staffing plan. Add them on Team → Staffing plan first.`);
   return person;
 }
 
@@ -69,11 +70,11 @@ export async function updateTaskProgressAs(
   const existing = await prisma.wbsTask.findUniqueOrThrow({ where: { id: taskId } });
 
   if (!existing.sprintId) {
-    throw new Error("Commit this task to a sprint before tracking progress.");
+    throw new UserError("Commit this task to a sprint before tracking progress.");
   }
   const sprint = await prisma.sprint.findUniqueOrThrow({ where: { id: existing.sprintId } });
   if (sprint.closedAt) {
-    throw new Error("This task's sprint is closed and can no longer be edited.");
+    throw new UserError("This task's sprint is closed and can no longer be edited.");
   }
 
   let personFields: { personId?: string | null; personName?: string | null; competencyMultiplier?: number } = {};
@@ -120,7 +121,7 @@ export async function assignTaskToSprintAs(actor: CurrentUser, taskId: string, s
     if (!task.sprintId) return;
     const currentSprint = await prisma.sprint.findUniqueOrThrow({ where: { id: task.sprintId } });
     if (currentSprint.closedAt) {
-      throw new Error(`This task's sprint "${currentSprint.name}" is closed — ask an Admin to reopen it before removing tasks.`);
+      throw new UserError(`This task's sprint "${currentSprint.name}" is closed — ask a Super Admin to reopen it before removing tasks.`);
     }
     // Still Draft (never started) — nothing has been planned-value
     // committed yet, so a task leaving now needs no snapshot.
@@ -139,10 +140,10 @@ export async function assignTaskToSprintAs(actor: CurrentUser, taskId: string, s
 
   const sprint = await prisma.sprint.findUniqueOrThrow({ where: { id: sprintId } });
   if (task.projectId !== sprint.projectId) {
-    throw new Error("This task and sprint belong to different projects.");
+    throw new UserError("This task and sprint belong to different projects.");
   }
   if (sprint.closedAt) {
-    throw new Error("This sprint is closed — new tasks can no longer be committed to it.");
+    throw new UserError("This sprint is closed — new tasks can no longer be committed to it.");
   }
 
   await detachFromCurrentSprint();
@@ -161,7 +162,7 @@ export async function assignTaskToSprintAs(actor: CurrentUser, taskId: string, s
 
 /** A new Draft sprint (not started, so it commits no planned value yet). */
 export async function createSprintAs(actor: CurrentUser, projectId: string, name: string, startDate: Date, endDate: Date, via = ""): Promise<{ id: string }> {
-  if (!name.trim()) throw new Error("A sprint name is required.");
+  if (!name.trim()) throw new UserError("A sprint name is required.");
   const created = await prisma.sprint.create({ data: { projectId, name: name.trim(), startDate, endDate }, select: { id: true, name: true } });
   await writeAudit({ actor, projectId, action: "create", entityType: "Sprint", entityId: created.id, summary: `Added sprint "${created.name}"${via}` });
   return { id: created.id };
@@ -171,7 +172,7 @@ export async function createSprintAs(actor: CurrentUser, projectId: string, name
 export async function updateSprintDatesAs(actor: CurrentUser, id: string, data: { startDate?: Date; endDate?: Date }, via = ""): Promise<void> {
   const existing = await prisma.sprint.findUniqueOrThrow({ where: { id } });
   if (existing.closedAt) {
-    throw new Error("This sprint is closed — ask an Admin to reopen it before editing.");
+    throw new UserError("This sprint is closed — ask a Super Admin to reopen it before editing.");
   }
   await prisma.sprint.update({ where: { id }, data });
   await writeAudit({

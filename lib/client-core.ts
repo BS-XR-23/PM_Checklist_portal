@@ -3,6 +3,8 @@
 // needs. Pure (no DB); tested in client-core.test.ts. The DB side is
 // lib/clients.ts.
 
+import { UserError } from "@/lib/user-error";
+
 /** The name as stored: trimmed, inner runs of spaces collapsed. */
 export function cleanClientName(raw: string | null | undefined): string {
   return (raw ?? "").replace(/\s+/g, " ").trim();
@@ -22,8 +24,8 @@ export const CLIENT_NAME_MAX = 200;
 /** Checks a name for a new or renamed client; returns the cleaned name. Throws a message for the person. */
 export function validateClientName(raw: string): string {
   const name = cleanClientName(raw);
-  if (!name) throw new Error("Enter the client's name.");
-  if (name.length > CLIENT_NAME_MAX) throw new Error(`Keep the client's name under ${CLIENT_NAME_MAX} characters.`);
+  if (!name) throw new UserError("Enter the client's name.");
+  if (name.length > CLIENT_NAME_MAX) throw new UserError(`Keep the client's name under ${CLIENT_NAME_MAX} characters.`);
   return name;
 }
 
@@ -65,14 +67,14 @@ export type ContactInput = { name: string; role: string; email: string; phone: s
 /** Checks a client contact; returns the cleaned values (empty ones as null). Throws a message for the person. */
 export function validateContact(input: ContactInput): { name: string; role: string | null; email: string | null; phone: string | null } {
   const name = cleanClientName(input.name);
-  if (!name) throw new Error("Enter the contact's name.");
+  if (!name) throw new UserError("Enter the contact's name.");
   const email = input.email.trim().toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("That email address doesn't look right.");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError("That email address doesn't look right.");
   const phone = cleanClientName(input.phone);
-  if (phone && !/^[+\d][\d\s()./-]{4,}$/.test(phone)) throw new Error("Use digits, spaces and + ( ) - for the phone number.");
+  if (phone && !/^[+\d][\d\s()./-]{4,}$/.test(phone)) throw new UserError("Use digits, spaces and + ( ) - for the phone number.");
   const role = cleanClientName(input.role);
   for (const [label, v, max] of [["name", name, 120], ["role", role, 120], ["email", email, 200], ["phone", phone, 40]] as const) {
-    if (v.length > max) throw new Error(`Keep the contact's ${label} under ${max} characters.`);
+    if (v.length > max) throw new UserError(`Keep the contact's ${label} under ${max} characters.`);
   }
   return { name, role: role || null, email: email || null, phone: phone || null };
 }
