@@ -1,3 +1,4 @@
+import type { HealthTrend } from "@/lib/health-trend-core";
 import { unfilledRoles } from "@/lib/staffing-core";
 import type { Prisma } from "@prisma/client";
 import { PM_STAGES } from "@/lib/seed-data";
@@ -69,6 +70,8 @@ export type PortfolioRow = {
   updatedAt: Date;
   hasMissingData: boolean;
   issues: AttentionIssue[]; // sorted most-severe first
+  /** Health against last week's snapshot (roadmap P2.6); added by the Portfolio page. */
+  trend?: HealthTrend | null;
 };
 
 export type MilestoneEvent = {

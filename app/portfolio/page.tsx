@@ -19,6 +19,9 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { canViewPresales, closingWithin, summarizePipeline } from "@/lib/presales-pipeline";
 import { PipelineSection, type PortfolioDeal } from "./pipeline-section";
+import { loadLastWeekSnapshots } from "@/lib/health-trend";
+import { healthTrend } from "@/lib/health-trend-core";
+import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +51,13 @@ export default async function PortfolioPage() {
     showPipeline ? loadPipeline(generatedAt) : Promise.resolve(null),
   ]);
 
-  const { rows, summary, upcomingMilestones, trendPoints } = buildPortfolioData(projects);
+  const { rows: builtRows, summary, upcomingMilestones, trendPoints } = buildPortfolioData(projects);
+  // Live health against last week's snapshot, for active projects (roadmap P2.6).
+  const lastWeek = await loadLastWeekSnapshots(
+    builtRows.filter((r) => r.status === "ACTIVE").map((r) => r.id),
+    generatedAt
+  );
+  const rows = builtRows.map((r) => (r.status === "ACTIVE" ? { ...r, trend: healthTrend({ rag: r.rag, reasons: r.healthReasons }, lastWeek.get(r.id)) } : r));
 
   const attentionRows = rows
     .filter((r) => r.status === "ACTIVE" && (r.rag === "RED" || r.rag === "AMBER"))
@@ -380,6 +389,7 @@ function AttentionCard({ row: r }: { row: PortfolioRow }) {
           >
             {isCritical ? "Critical" : "At Risk"}
           </span>
+          <HealthTrendArrow trend={r.trend} label="short" className="ml-2 align-middle" />
           <div className="mt-2 flex flex-wrap gap-1">
             {issues.map((issue, i) => {
               const c = ATTENTION_SEVERITY_COLORS[issue.severity];

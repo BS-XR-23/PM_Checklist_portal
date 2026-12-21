@@ -9,6 +9,7 @@ import { runAutoFlags } from "@/lib/jobs/auto-flags";
 import { runChecklistRules } from "@/lib/checklist-rules";
 import { runWeeklyStatusReports } from "@/lib/status-report-service";
 import { runHealthSnapshots } from "@/lib/health-snapshot";
+import { runHealthWarnings } from "@/lib/jobs/health-warnings";
 import { runJiraSyncs } from "@/lib/integrations/jira-sync";
 import { runMeetingSyncs } from "@/lib/integrations/outlook-meetings";
 import { pruneSyncLogs } from "@/lib/integrations/store";
@@ -70,6 +71,14 @@ export const JOBS: JobDefinition[] = [
     // Thursday 18:00: end of the Bangladesh working week, after the status reports.
     schedule: { weekly: true, weekday: 4, hour: 18, minute: 0 },
     run: () => runHealthSnapshots(new Date(), jobTimeZone()),
+  },
+  {
+    name: "health-warnings",
+    label: "Health early warnings",
+    description: "Alerts a project's PMs and the Portfolio's viewers when SPI falls three sprints in a row, or health gets worse two weeks running.",
+    // Working days only, like the digest: Thursday's snapshot is read on Sunday.
+    schedule: { hour: 7, minute: 50, skipWeekdays: parseWeekdays(process.env.DIGEST_SKIP_WEEKDAYS ?? "5,6") },
+    run: () => runHealthWarnings(new Date(), jobTimeZone()),
   },
   {
     name: "jira-sync",

@@ -216,6 +216,18 @@ Phase 2:
     `APP_TIME_ZONE`). **Run now** in the same week replaces that week's row;
   - history starts with the first run: past weeks can't be rebuilt, because
     risks and checklist items keep no history.
+- **Health trends and early warnings** (`lib/health-trend*.ts`,
+  `lib/jobs/health-warnings.ts`):
+  - the Portfolio and each project's Dashboard compare live health with last
+    week's snapshot: an arrow (worse, better, same), and the Portfolio's
+    "Worse than last week" tab. A worse colour is worse; with the same colour,
+    more reasons is worse. No arrow without last week's snapshot;
+  - the daily job `health-warnings` (07:50, working days, skipping
+    `DIGEST_SKIP_WEEKDAYS`) alerts the project's PMs and every Super Admin,
+    Admin and Management user when cumulative SPI has fallen three closed
+    sprints in a row (at two decimals; last sprint ended within 30 days), or
+    health was worse two weeks running in three consecutive snapshots. Once
+    per sprint and once per week; alert type `HEALTH_WARNING`.
 - **Sprint retros** (Delivery → Retros):
   - the PM picks a format (Went well/To improve/Ideas, Start/Stop/Continue, 4Ls,
     Mad/Sad/Glad) and shares a private link, `/retro/<token>`. Middleware lets
