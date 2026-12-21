@@ -12,12 +12,12 @@ Each item has an ID (e.g. `P2.3`) so dependencies can point at it. Sizes are rou
 
 ## Status (2026-12-21)
 
-**17 of 39 done, 3 partly done, 19 to do.** Done means merged into `main`, not
+**19 of 39 done, 3 partly done, 17 to do.** Done means merged into `main`, not
 necessarily deployed. Each item below is ticked when its pull request is merged.
 
 Merged but waiting on the server (README and the linked docs say how):
 
-- Run update deploys #41–#57 and their migrations; take a backup first.
+- Run update deploys #41–#59 and their migrations; take a backup first.
 - Files move to Storage once `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (#46).
 - Error tracking turns on once `NEXT_PUBLIC_SENTRY_DSN` is set before a build (#38).
 - Backups run once the `backup` environment's secrets are set (#36, `docs/BACKUPS.md`).
@@ -187,10 +187,10 @@ can start early too, but each has a part that waits:
   - [x] Risks, CRs and tasks, filtered by each project's module access (#55). `ILIKE` again: about 20 ms with 20,000 tasks and 5,000 risks, so no `pg_trgm`.
 - [ ] **P5.2** My Work as a daily home page: today / this week / waiting on me / waiting on others, plus pending approvals and sign-offs. **M**
 - [x] **P5.3** Saved filters and views on large tables (tasks, risks, presales, people), per user. A new `SavedView` table. The risk register also gets search, level and owner filters. **M**
-- [ ] **P5.4** Guided first-week wizard for a new project: setup → team → milestones → PM Plan, with a progress bar. **M**
+- [x] **P5.4** Guided first-week wizard for a new project: setup → team → milestones → PM Plan, with a progress bar. **M**
 - [x] **P5.5** In-app help: a "?" on each page that opens the matching `USER_GUIDE.md` section, and the full guide at `/help`. Staff only: the guide explains how client and guest access is limited (#56). **S**
-- [ ] **P5.6** Lessons-learned library: lessons tagged (estimation, client, technical, team, process) across all closed projects, searchable, and suggested when a similar project starts. **M**
-- [ ] **P5.7** Estimate benchmarks: estimate vs actual by project type and feature, from WBS and SPI history. Shown in SRS-to-WBS and on presales deals. **L**
+- [x] **P5.6** Lessons-learned library: lessons tagged (estimation, client, technical, team, process) across all closed projects, searchable, and suggested when a similar project starts. **M**
+- [ ] **P5.7** Estimate benchmarks: estimate vs actual by project type and feature, from WBS and SPI history. Shown on presales deals (planned for SRS to WBS too, which is being removed: the WBS comes from the tech team or Jira). **L**
 
 ## Phase 6: Platform upgrades
 

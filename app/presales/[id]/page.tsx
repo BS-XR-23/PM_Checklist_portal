@@ -11,6 +11,10 @@ import { PresalesNextSteps } from "./presales-next-steps";
 import { PresalesHistory } from "./presales-history";
 import { PresalesDecisionLog } from "./presales-decision-log";
 import { PresalesChecklistRow } from "./presales-checklist-row";
+import { loadBenchmarks } from "@/lib/benchmarks";
+import { canViewClientPages } from "@/lib/client-summary";
+import { guessProjectType } from "@/lib/schedule";
+import { EstimateCheck } from "./estimate-check";
 import { AddPresalesChecklistItemButton } from "./add-presales-checklist-item-button";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +46,9 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
   ]);
 
   if (!presales || presales.deletedAt) notFound();
+
+  // Only while the deal can still be estimated (roadmap P5.7). One client's record is for those who see client pages.
+  const estimates = presales.outcome === "OPEN" ? await loadBenchmarks(canViewClientPages(user.role) ? presales.clientId : null) : null;
 
   const checklistItems = presales.checklistItems.map((c) => ({ ...c, ownerPersonName: c.ownerPerson?.name ?? null }));
   const decisions = presales.decisions.map((d) => ({ ...d, decidedByPersonName: d.decidedByPerson?.name ?? null }));
@@ -122,6 +129,13 @@ export default async function PresalesDetailPage({ params }: { params: { id: str
 
           <div className="space-y-6 xl:col-span-2">
             <PresalesDetails data={presales} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} clientNames={clients} />
+            {estimates && (
+              <EstimateCheck
+                benchmarks={estimates.benchmarks}
+                guessedType={guessProjectType(presales.technology, presales.name, presales.description)}
+                client={estimates.client && presales.client ? { name: presales.client, ...estimates.client } : null}
+              />
+            )}
             <PresalesHistory rows={history} />
           </div>
         </div>

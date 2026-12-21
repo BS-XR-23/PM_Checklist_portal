@@ -833,6 +833,22 @@ Management; only Super Admin and PM edit.
   **Stage history** lists every stage move, Won, Lost, Reopened and hold
   change, with when and who. Entries marked * were rebuilt from the activity
   log when this was added, so older changes may be missing.
+- **Estimate check** (open deals): how long finished work really took against
+  its estimate on past projects. Pick a project type (guessed from the deal's
+  technology, name and description) and type an estimate in man-days to see what
+  it would come to at that rate. **By kind of work** splits it further. Nothing
+  you type here is saved.
+  - It uses every finished WBS task with story points and logged hours, on all
+    projects except deleted ones: 1 story point = 1 man-day = 8 hours. Hours are
+    as logged, without competency multipliers, so it differs from the Effort Index.
+  - A group needs at least 5 tasks to show. With too few for the type you
+    picked, it shows every type together and says so.
+  - Tasks with no hours can't count, and ones over ten times their estimate
+    (or under a tenth) are left out as typing mistakes. Both are counted
+    under the figures. **The more hours are logged, the better this gets.**
+  - The kind of work is read from each task's title, for example "Checkout page"
+    is Payments & orders. **Other work** is what the titles didn't explain.
+  - Super Admin, Admin and Management also see past work for the same client.
 - **New opportunity** asks for six things (name, client, owner, value, close
   date, stage); everything else is under **More details** or can be added
   on the deal page.
