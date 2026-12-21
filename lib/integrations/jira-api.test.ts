@@ -92,9 +92,16 @@ describe("issuesToRows", () => {
   const fields = { storyPoints: ["customfield_10028", "customfield_10016"], sprint: "customfield_10020" };
   it("gives the same rows as the CSV import", () => {
     const { rows, sprints } = issuesToRows([cloudIssue("pmp-1"), cloudIssue("PMP-2", { timespent: null, customfield_10028: 5, assignee: null, status: { name: "Done", statusCategory: { key: "done", name: "Done" } } })], fields);
-    expect(rows[0]).toEqual({ key: "PMP-1", summary: "Story pmp-1", status: "In Review", statusCategory: "In Progress", storyPoints: 3, hours: 1.5, sprint: "Sprint 4", assignee: "Rafi Ahmed" });
+    expect(rows[0]).toEqual({ key: "PMP-1", summary: "Story pmp-1", status: "In Review", statusCategory: "In Progress", storyPoints: 3, hours: 1.5, sprint: "Sprint 4", assignee: "Rafi Ahmed", epic: false });
     expect(rows[1]).toMatchObject({ key: "PMP-2", storyPoints: 5, hours: null, assignee: null, statusCategory: "Done" });
     expect(sprints.map((s) => s.name).sort()).toEqual(["Sprint 3", "Sprint 4"]);
+  });
+  it("knows an epic by its type or its level, whatever the site calls it", () => {
+    const { rows } = issuesToRows(
+      [cloudIssue("PMP-1", { issuetype: { name: "Epic", hierarchyLevel: 1 } }), cloudIssue("PMP-2", { issuetype: { name: "Feature", hierarchyLevel: 1 } }), cloudIssue("PMP-3", { issuetype: { name: "Task", hierarchyLevel: 0 } }), cloudIssue("PMP-4", { issuetype: { name: "Sub-task", hierarchyLevel: -1 } })],
+      fields
+    );
+    expect(rows.map((r) => r.epic)).toEqual([true, true, false, false]);
   });
   it("feeds planJiraImport", () => {
     const { rows } = issuesToRows([cloudIssue("PMP-1")], fields);
@@ -107,7 +114,7 @@ describe("issuesToRows", () => {
     expect(plan.updates[0].set).toEqual({ storyPoints: 3, sprintId: "s4", personId: "p1", pctComplete: 0.5, actualHours: 1.5 });
   });
   it("asks Jira only for the fields it uses", () => {
-    expect(jiraFieldList(fields)).toEqual(["summary", "status", "assignee", "timespent", "customfield_10028", "customfield_10016", "customfield_10020"]);
+    expect(jiraFieldList(fields)).toEqual(["summary", "status", "issuetype", "assignee", "timespent", "customfield_10028", "customfield_10016", "customfield_10020"]);
   });
 });
 

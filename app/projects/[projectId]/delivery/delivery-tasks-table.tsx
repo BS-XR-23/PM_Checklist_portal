@@ -10,6 +10,7 @@ import { AuditLogTable, type AuditLogRow } from "@/components/rbac/audit-log-tab
 import { STATUS_COLORS } from "@/lib/colors";
 import { avatarColorFromString } from "@/lib/colors";
 import { initials, compareWbsNumbers } from "@/lib/format";
+import { useFieldDraft } from "@/components/ui/use-field-draft";
 import { computeDuplicateRefs, DuplicateBadge } from "./duplicate-badge";
 import { FOCUSED_ITEM_CLASS, useFocusedItemId } from "@/components/ui/use-focused-item";
 import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
@@ -64,7 +65,7 @@ function SortHeader({ label, sortKey, active, dir, onClick, className }: { label
 }
 
 function PersonSelect({ rowId, projectId, value, roster }: { rowId: string; projectId: string; value: string; roster: RosterPerson[] }) {
-  const [selected, setSelected] = useState(value);
+  const [selected, setSelected] = useFieldDraft(value);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -103,7 +104,7 @@ function PersonSelect({ rowId, projectId, value, roster }: { rowId: string; proj
 }
 
 function SprintSelect({ taskId, projectId, value, sprints }: { taskId: string; projectId: string; value: string; sprints: SprintOption[] }) {
-  const [selected, setSelected] = useState(value);
+  const [selected, setSelected] = useFieldDraft(value);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 

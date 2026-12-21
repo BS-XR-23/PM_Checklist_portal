@@ -6,6 +6,7 @@
 // the paste) are skipped, as in the WBS import.
 
 import * as XLSX from "xlsx";
+import { readWorkbook } from "@/lib/upload-rows";
 import { unwrapCsvText } from "./upload-rows";
 import {
   DEPENDENCY_PRIORITIES,
@@ -196,7 +197,7 @@ function parseDelimited(text: string, sep: string): string[][] {
  * zone. `raw` keeps CSV values as typed, otherwise 12/05/2026 is read month-first.
  */
 export function gridFromFile(buffer: ArrayBuffer | Buffer): string[][] {
-  const wb = XLSX.read(buffer, { type: buffer instanceof ArrayBuffer ? "array" : "buffer", cellNF: true, raw: true });
+  const wb = readWorkbook(buffer, { cellNF: true });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const date1904 = Boolean(wb.Workbook?.WBProps?.date1904);
   for (const [ref, cell] of Object.entries(sheet) as [string, XLSX.CellObject][]) {

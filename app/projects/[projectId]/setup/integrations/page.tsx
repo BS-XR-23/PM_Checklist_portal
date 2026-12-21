@@ -61,7 +61,7 @@ export default async function IntegrationsPage(props: { params: Promise<{ projec
         projectName={project.name}
         jira={{
           enabled: jira?.enabled ?? false,
-          config: { deployment: jiraConfig.deployment, baseUrl: jiraConfig.baseUrl, email: jiraConfig.email, projectKey: jiraConfig.projectKey, jql: jiraConfig.jql, createTasks: jiraConfig.createTasks, syncSprints: jiraConfig.syncSprints },
+          config: { deployment: jiraConfig.deployment, baseUrl: jiraConfig.baseUrl, email: jiraConfig.email, projectKey: jiraConfig.projectKey, jql: jiraConfig.jql, createTasks: jiraConfig.createTasks, syncSprints: jiraConfig.syncSprints, doneStatuses: jiraConfig.doneStatuses.join(", ") },
           hasToken: !!jira?.secret,
           tokenReadable,
           hasWebhook: !!jira?.tokenHash,

@@ -7,7 +7,7 @@
 // /rest/api/2/search with startAt). Issues come back in the same JiraRow
 // shape as the Phase 3 CSV import, so planJiraImport decides what changes.
 
-import type { JiraRow } from "@/lib/jira-import";
+import { isEpicType, pickStoryPoints, type JiraRow } from "@/lib/jira-import";
 import type { JiraConfig } from "@/lib/integrations/core";
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -171,7 +171,8 @@ export function issuesToRows(issues: JiraIssue[], fields: { storyPoints: string[
     const sprintValues = fields.sprint && Array.isArray(f[fields.sprint]) ? (f[fields.sprint] as unknown[]) : [];
     const sprints = sprintValues.map(parseSprintValue).filter((s): s is JiraSprint => !!s);
     for (const s of sprints) sprintsById.set(`${s.id}:${s.name}`, s);
-    const points = fields.storyPoints.map((id) => asNumber(f[id])).find((n) => n !== null) ?? null;
+    const points = pickStoryPoints(fields.storyPoints.map((id) => asNumber(f[id])));
+    const type = f.issuetype as { name?: string; hierarchyLevel?: number } | null | undefined;
     const seconds = asNumber(f.timespent);
     return {
       key: issue.key.trim().toUpperCase(),
@@ -183,13 +184,15 @@ export function issuesToRows(issues: JiraIssue[], fields: { storyPoints: string[
       hours: seconds !== null && seconds > 0 ? seconds / 3600 : null,
       sprint: currentSprint(sprints)?.name ?? null,
       assignee: assignee?.displayName ?? null,
+      // Jira Cloud numbers the levels above a story 1 and up, whatever the site calls them.
+      epic: isEpicType(type?.name ?? null) || (type?.hierarchyLevel ?? 0) > 0,
     };
   });
   return { rows, sprints: Array.from(sprintsById.values()) };
 }
 
 export function jiraFieldList(fields: { storyPoints: string[]; sprint: string | null }): string[] {
-  return ["summary", "status", "assignee", "timespent", ...fields.storyPoints, ...(fields.sprint ? [fields.sprint] : [])];
+  return ["summary", "status", "issuetype", "assignee", "timespent", ...fields.storyPoints, ...(fields.sprint ? [fields.sprint] : [])];
 }
 
 /** The issue key in a Jira webhook body, if there is one. */

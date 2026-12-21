@@ -6,7 +6,7 @@ import { getSystemActor } from "@/lib/system-actor";
 import { notify, projectPmUserIds } from "@/lib/notify";
 import { createSprintAs, updateSprintDatesAs } from "@/lib/delivery-core";
 import { applyJiraPlan, planForProject } from "@/lib/jira-apply";
-import { changeCount, missingSprintsNote } from "@/lib/jira-import";
+import { changeCount, missingPeopleNote, missingSprintsNote } from "@/lib/jira-import";
 import { jiraConfigProblems, jiraJql, readJiraConfig, type JiraConfig } from "@/lib/integrations/core";
 import { decryptSecret } from "@/lib/integrations/secrets";
 import { recordSync, type SyncOutcome } from "@/lib/integrations/store";
@@ -129,15 +129,18 @@ export async function syncJiraProject(integration: ProjectIntegration, trigger: 
       if (s.mismatches.length) notes.push(`${s.mismatches.length} sprint(s) differ in state; the PMs were told`);
     }
 
-    const plan = await planForProject(integration.projectId, rows);
+    const plan = await planForProject(integration.projectId, rows, { addNew: c.config.createTasks, doneStatuses: c.config.doneStatuses });
     const actor = await getSystemActor();
-    const applied = await applyJiraPlan(actor, integration.projectId, plan, { createNew: c.config.createTasks, via: VIA });
+    const applied = await applyJiraPlan(actor, integration.projectId, plan, { via: VIA });
     changes += changeCount(plan) + applied.created;
     errors.push(...applied.failed);
     if (truncated) notes.push(`only the first ${issues.length} issues were read`);
-    if (!c.config.createTasks && plan.newIssues.length) notes.push(`${plan.newIssues.length} issue(s) have no WBS task (turn on "Add new issues as tasks" to add them)`);
+    const newWork = plan.newIssues.filter((i) => !i.epic).length;
+    if (!c.config.createTasks && newWork) notes.push(`${newWork} issue(s) have no WBS task (turn on "Add new issues as tasks" to add them)`);
     const missingSprints = missingSprintsNote(plan);
     if (missingSprints) notes.push(missingSprints);
+    const missingPeople = missingPeopleNote(plan);
+    if (missingPeople) notes.push(missingPeople);
     notes.push(...plan.warnings);
 
     if (changes > 0) {
