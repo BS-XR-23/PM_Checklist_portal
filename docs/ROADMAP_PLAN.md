@@ -12,12 +12,14 @@ Each item has an ID (e.g. `P2.3`) so dependencies can point at it. Sizes are rou
 
 ## Status (2026-12-21)
 
-**21 of 39 done, 4 partly done, 14 to do.** Done means merged into `main`, not
+**23 of 39 done, 4 partly done, 12 to do.** Done means merged into `main`, not
 necessarily deployed. Each item below is ticked when its pull request is merged.
 
 Merged but waiting on the server (README and the linked docs say how):
 
-- Run update deploys #41–#63 and their migrations; take a backup first.
+- **First, Node.js 20.9 or newer on the server** (24 recommended), before the update that
+  brings in #64 (README, "Node.js version").
+- Then Run update deploys #41–#65 and their migrations; take a backup first.
 - Files move to Storage once `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (#46).
 - Error tracking turns on once `NEXT_PUBLIC_SENTRY_DSN` is set before a build (#38).
 - Backups run once the `backup` environment's secrets are set (#36, `docs/BACKUPS.md`).
@@ -199,9 +201,9 @@ can start early too, but each has a part that waits:
 
 Last, each on its own branch. See **A10**.
 
-- [ ] **P6.1** Next.js 16 plus React 19 (async request APIs; check tiptap, recharts and next-auth v4). **L**
+- [x] **P6.1** Next.js 16 plus React 19 (async request APIs; check tiptap, recharts and next-auth v4) (#64). **L**
   - Planned as Next.js 15, but its security fixes end on 31 Jan 2027. The server needs Node.js 20.9 or newer **before** this is deployed (README, "Node.js version").
-- [ ] **P6.2** Prisma 6 (`Bytes` → `Uint8Array`); after P1.5. **M**
+- [x] **P6.2** Prisma 6 (`Bytes` → `Uint8Array`); after P1.5 (#65). **M**
   - Stay on 6 for now. Prisma 7 replaces the database driver and connection pool, so it needs its own item once 8 is stable.
 
 ---
