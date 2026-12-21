@@ -139,7 +139,7 @@ Requires P1.1–P1.4.
   - deal ageing (deals stuck in a stage).
 
   Done in #48: `/presales/dashboard`, same roles as `/presales`.
-- [x] **P2.2** Pipeline section on the Portfolio: open leads, value, weighted value, expected wins in the next 90 days. Same role rules as `/presales` (never Client or Guest). **S**
+- [x] **P2.2** Pipeline section on the Portfolio: open leads, value, weighted value, expected wins in the next 90 days. Same role rules as `/presales` (never Client or Guest). **S** The full dashboard is also a Presales tab on the Portfolio.
   Done in #49, under Billing & Cash.
 - [ ] **P2.3** Revenue outlook on the Portfolio: contracted billing forecast plus weighted pipeline, month by month. **M**
 - [x] **P2.4** Client page:

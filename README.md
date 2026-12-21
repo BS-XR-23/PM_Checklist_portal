@@ -209,7 +209,9 @@ No paid service is involved; everything runs in the app and its database.
   source, lead type, practice area, industry, owner and client, lost reasons,
   time in each stage and deal ageing. Built from the stage history
   (`PresalesStateChange`); the period filter is a `?period=` link (6, 12 or 24
-  months, or all time). The pure calculations are unit-tested.
+  months, or all time). The pure calculations are unit-tested. The Portfolio's
+  Presales tab (`/portfolio/presales`) shows the same component
+  (`app/presales/dashboard/dashboard-view.tsx`), so the numbers can't differ.
 - **PM Plan auto-fill**: fills only empty fields and tables from the team,
   dates, milestones and sprints plus BS23's standard text.
 

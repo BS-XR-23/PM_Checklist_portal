@@ -1,6 +1,6 @@
 // Presales dashboard (roadmap P2.1): funnel, value breakdowns, win rate,
 // lost reasons, deal size, sales cycle, time in stage, forecast by close
-// month and deal ageing. Pure (no DB): app/presales/dashboard/page.tsx loads
+// month and deal ageing. Pure (no DB): app/presales/dashboard/dashboard-view.tsx loads
 // the deals and their stage history (PresalesStageChange, roadmap P1.2) and
 // passes them here; tested in presales-dashboard.test.ts.
 

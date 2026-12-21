@@ -877,7 +877,8 @@ Management; only Super Admin and PM edit.
 ### Presales dashboard
 
 **Dashboard** at the top of the pipeline opens it. The same people who see the
-pipeline can see it. Values are in USD at the portal's dollar rate.
+pipeline can see it. Super Admin, Admin and Management also have it as the
+**Presales** tab of the Portfolio. Values are in USD at the portal's dollar rate.
 
 - **Period:** 6 months, 12 months (default), 24 months or All time. It applies
   to won, lost, the funnel and stage times. Open pipeline, the forecast and deal
@@ -895,6 +896,10 @@ pipeline can see it. Values are in USD at the portal's dollar rate.
 - **Forecast by expected close month:** open deals' value by close month (past
   due, this month and the next five, later, no date), split by the owner's
   forecast. The weighted value is in the tooltip and table.
+- **Expected to close in the next 90 days:** open deals by close date, soonest
+  first (the first 8; each opens the deal), with their full value and
+  **expected wins** (value × stage win %). An amber note counts the open deals
+  left out: past their close date, or with none.
 - **Open pipeline by…:** open value by stage, source, lead type, practice area,
   industry, owner and client. The six largest are shown; the rest are summed as
   **Other**. Spellings that differ only in capitals are counted together.
@@ -955,10 +960,9 @@ only** (archived projects appear only under the table's "All" tab).
   - **Expected wins** (next 90 days): the weighted value of open deals whose
     expected close date is within 90 days, with how many deals and their
     full value. Deals on hold are included.
-  - **Open value by stage**, and a list of the deals expected to close in the
-    90 days, soonest first (the first 8; each opens the deal).
   - Deals past their expected close date, or with none, aren't in the 90-day
     figure; an amber note counts them.
+  - **Open the Presales tab** shows the rest (below).
 - **Project table** — opens on Active; tabs for Needs attention, **Worse than
   last week**, Critical, At Risk, No data yet, Healthy, Completed, and All
   (incl. archived). Stage, health (hover for reasons) with its **trend arrow**,
@@ -973,6 +977,13 @@ only** (archived projects appear only under the table's "All" tab).
   projects, overdue ones badged.
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
   sprint (shown once there are at least two), and active projects by stage.
+
+### Presales tab
+
+The **Presales** tab shows the whole presales dashboard inside the Portfolio, for
+Super Admin, Admin and Management. It's the same page as **Dashboard** on the
+pipeline, with the same numbers: see [Presales dashboard](#presales-dashboard)
+for what each part means. **Open pipeline** goes to the deals themselves.
 
 ### Timeline
 

@@ -18,7 +18,7 @@ import { PortfolioClient } from "./portfolio-table";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { canViewPresales, closingWithin, summarizePipeline } from "@/lib/presales-pipeline";
-import { PipelineSection, type PortfolioDeal } from "./pipeline-section";
+import { PipelineSection } from "./pipeline-section";
 import { PortfolioTabs } from "./portfolio-tabs";
 import { loadLastWeekSnapshots } from "@/lib/health-trend";
 import { healthTrend } from "@/lib/health-trend-core";
@@ -96,7 +96,7 @@ export default async function PortfolioPage() {
 
       <BillingSection summary={summary} />
 
-      {pipeline && <PipelineSection summary={pipeline.summary} closing={pipeline.closing} today={generatedAt} />}
+      {pipeline && <PipelineSection summary={pipeline.summary} closing={pipeline.closing} />}
     </>
   );
 
@@ -123,7 +123,7 @@ export default async function PortfolioPage() {
           <p className="text-[11px] text-slate-400">Last updated: {formatDateTime(generatedAt)}</p>
         </div>
       </header>
-      <PortfolioTabs active="Overview" />
+      <PortfolioTabs active="Overview" role={user.role} />
 
       <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
         <PortfolioClient rows={rows} summary={summary} middleContent={middleContent} />
@@ -204,9 +204,6 @@ async function loadPipeline(today: Date) {
     prisma.presalesProject.findMany({
       where: { deletedAt: null, outcome: "OPEN" },
       select: {
-        id: true,
-        name: true,
-        client: true,
         outcome: true,
         stage: true,
         estimatedValue: true,
@@ -215,13 +212,12 @@ async function loadPipeline(today: Date) {
         updatedAt: true,
         onHold: true,
         deletedAt: true,
-        dealOwnerPerson: { select: { name: true } },
         _count: { select: { actionItems: { where: { status: { not: "Done" } } } } },
       },
     }),
     getUsdToBdtRate(),
   ]);
-  const deals: PortfolioDeal[] = rows.map(({ _count, ...d }) => ({ ...d, openActionCount: _count.actionItems }));
+  const deals = rows.map(({ _count, ...d }) => ({ ...d, openActionCount: _count.actionItems }));
   return { summary: summarizePipeline(deals, rate, today), closing: closingWithin(deals, rate, today) };
 }
 

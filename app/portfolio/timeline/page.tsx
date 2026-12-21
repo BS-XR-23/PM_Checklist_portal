@@ -33,7 +33,7 @@ export default async function PortfolioTimelinePage() {
         <h1 className="text-2xl font-bold leading-tight text-slate-900">Portfolio</h1>
         <p className="text-sm text-slate-500">When active projects run, and when their milestones and releases fall.</p>
       </header>
-      <PortfolioTabs active="Timeline" />
+      <PortfolioTabs active="Timeline" role={user.role} />
       <main className="mx-auto max-w-7xl p-4 sm:p-6">
         <TimelineView projects={rows} today={today} />
       </main>
