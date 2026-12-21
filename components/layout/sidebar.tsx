@@ -6,13 +6,15 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { SignOutLink } from "@/components/ui/sign-out-link";
 import { ChangePasswordModal } from "@/components/ui/change-password-modal";
-import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding, IconSearch } from "./icons";
+import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding, IconSearch, IconHelp } from "./icons";
 import { GlobalSearch, useSearchShortcut } from "./global-search";
+import { HelpPanel } from "./help-panel";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
 import { canViewPresales } from "@/lib/presales-pipeline";
 import type { Role } from "@prisma/client";
 import { canViewClientPages } from "@/lib/client-summary";
+import { canReadGuide } from "@/lib/help-core";
 
 // alsoActiveUnder: other paths that keep this item highlighted (e.g. the Admin client screens under Clients).
 type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number; alsoActiveUnder?: string[] };
@@ -35,6 +37,8 @@ export function Sidebar({
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const shortcut = useSearchShortcut();
+  const [helping, setHelping] = useState(false);
+  const hasHelp = canReadGuide(user.role);
 
   // Ctrl+K / ⌘K opens the search from any page, and closes it again.
   useEffect(() => {
@@ -51,7 +55,10 @@ export function Sidebar({
   // Off-canvas drawer below md — collapses automatically on navigation so it
   // never lingers open after a link click, and locks body scroll while open
   // so the page underneath can't be dragged around behind the backdrop.
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setHelping(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -125,6 +132,7 @@ export function Sidebar({
     <>
       {/* Outside the <aside>: its transform would trap a fixed dialog inside the sidebar. */}
       {searching && <GlobalSearch role={user.role} onClose={() => setSearching(false)} />}
+      {helping && <HelpPanel pathname={pathname} onClose={() => setHelping(false)} />}
 
       <div className="md:hidden sticky top-0 z-30 flex items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3">
         <button
@@ -140,6 +148,11 @@ export function Sidebar({
         <button type="button" aria-label="Search" onClick={() => setSearching(true)} className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
           <IconSearch width={18} height={18} />
         </button>
+        {hasHelp && (
+          <button type="button" aria-label="Help with this page" aria-expanded={helping} onClick={() => setHelping((v) => !v)} className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+            <IconHelp width={18} height={18} />
+          </button>
+        )}
         <AlertBell count={alertCount} active={pathname === "/alerts"} />
       </div>
 
@@ -183,19 +196,34 @@ export function Sidebar({
           </button>
         </div>
 
-        <div className="px-3 pt-3">
+        <div className="flex gap-1.5 px-3 pt-3">
           <button
             type="button"
             onClick={() => {
               setOpen(false);
               setSearching(true);
             }}
-            className="flex w-full items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-500 hover:border-slate-300 hover:text-slate-700"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-500 hover:border-slate-300 hover:text-slate-700"
           >
             <IconSearch className="shrink-0" width={15} height={15} />
             <span className="flex-1 text-left">Search</span>
             {shortcut && <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 font-sans text-[11px] text-slate-500 md:inline">{shortcut}</kbd>}
           </button>
+          {hasHelp && (
+            <button
+              type="button"
+              aria-label="Help with this page"
+              title="Help with this page"
+              aria-expanded={helping}
+              onClick={() => {
+                setOpen(false);
+                setHelping((v) => !v);
+              }}
+              className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 text-slate-500 hover:border-slate-300 hover:text-slate-700"
+            >
+              <IconHelp width={17} height={17} />
+            </button>
+          )}
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-4">

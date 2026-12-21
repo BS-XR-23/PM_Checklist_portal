@@ -154,6 +154,14 @@ No paid service is involved; everything runs in the app and its database.
     tasks and 5,000 risks. Match project names in memory, not with a join per
     word, which was several times slower. Escape words with
     `escapeLike`: Prisma's `contains` treats `%` and `_` as wildcards.
+- **In-app help** (the **?** next to Search, `components/layout/help-panel.tsx`,
+  `/help`): `docs/USER_GUIDE.md`, built into the app as text, for staff only
+  (`canReadGuide` in `lib/help-core.ts`: not Clients or Guests).
+  - A new page needs a line in `PAGE_TOPICS` (`lib/help-core.ts`) pointing at a
+    guide heading. `lib/help.test.ts` fails when a page has none, or when a
+    renamed heading breaks a link;
+  - write "§21" in the guide to link to section 21. Guide changes show in the
+    portal after the next build.
 - **Settings** (`/settings`): each person turns the digest and alert emails on
   or off and creates a private **calendar link** (`/api/calendar/<token>.ics`)
   that puts their due dates in Outlook.

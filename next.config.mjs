@@ -29,6 +29,12 @@ const nextConfig = {
     // imports are uploaded through server actions, whose default limit is 1 MB.
     serverActions: { bodySizeLimit: "12mb" },
   },
+  // docs/USER_GUIDE.md is the in-app help (lib/help.ts), built into the app as
+  // text: the Docker image has no docs folder to read it from.
+  webpack(config) {
+    config.module.rules.push({ test: /\.md$/, type: "asset/source" });
+    return config;
+  },
   // Reminders became My Work; links in emails already sent still land.
   async redirects() {
     return [
