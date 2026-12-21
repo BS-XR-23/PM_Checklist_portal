@@ -969,6 +969,33 @@ only** (archived projects appear only under the table's "All" tab).
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
   sprint (shown once there are at least two), and active projects by stage.
 
+### Timeline
+
+The **Timeline** tab shows every active project on one calendar, to spot what
+ends together, what slips, and which month is full of releases.
+
+- **The bar** runs from the project's start date to its end date (Setup). With no
+  start date there, it begins at the first sprint or milestone; with no end date,
+  it ends at the last milestone.
+- **The striped part** means the last milestone falls after the end date. Red text
+  under the name says by how many days, or that the project is still active
+  after its end date.
+- **Diamonds** above the bar are milestones; **circles** below it are releases.
+  Filled is done, hollow is still to come, and red with **!** is late. A number
+  is that many close together. Point at one, tap it or Tab to it for its
+  name, date and a link.
+  - A milestone sits at its actual date, else its forecast, else its plan.
+    Not Applicable and undated ones aren't shown.
+  - A failed or rolled-back release counts as late, because it still has to go
+    out.
+- Show **3, 6 or 12 months** and move with the arrows; **Today** comes back. A
+  line says how many projects are outside those months.
+- Filter by PM, client, health, or search; sort by end, start, health or name.
+- **Table** lists the same projects as text with their next milestone and next
+  release, whatever months the chart shows.
+- **No bar yet** names the projects without enough dates (one milestone alone isn't
+  enough), with a link to Setup. Their milestones and releases still show.
+
 ### Clients
 
 **Clients** in the sidebar. The same people who see the Portfolio can see it:

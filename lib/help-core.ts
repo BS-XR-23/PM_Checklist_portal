@@ -45,6 +45,7 @@ const PAGE_TOPICS: [page: RegExp, topic: string][] = [
   [/^\/presales\/dashboard$/, "presales-dashboard"],
   [/^\/presales(\/|$)/, "18-presales-pipeline"],
   [/^\/portfolio$/, "20-portfolio"],
+  [/^\/portfolio\/timeline$/, "timeline"],
   [/^\/clients(\/|$)/, "clients"],
   [/^\/lessons$/, "lessons-library"],
   [/^\/my-work$/, "21-my-work"],

@@ -302,6 +302,10 @@ Phase 3 (faster data entry and the closing report):
 - **Complete with evidence**: one dialog sets Completed, the date and you as
   owner, and attaches a link or a dropped file. The recurring-log form takes a
   file too.
+- **Portfolio timeline** (`/portfolio/timeline`, `lib/portfolio-timeline-core.ts`):
+  active projects' dates, milestones and releases on one axis, for whoever sees the
+  Portfolio. Health comes from `buildPortfolioRow`, like the Overview. Nothing is
+  stored. The team-load overlay waits for the heatmap (P3.4).
 - **My Work** (`/my-work`, `lib/my-day-core.ts`, `lib/my-day.ts`): the landing
   page for Super Admin, Admin and PMs (`app/page.tsx`).
   - The reminders (`lib/notifications.ts`) are split by owner; the steps waiting
