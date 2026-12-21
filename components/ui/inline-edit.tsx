@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { useAnchoredPosition } from "./use-anchored-position";
+import { useFieldDraft } from "./use-field-draft";
 
 const EXPANDED_WIDTH = 360;
 
@@ -61,7 +62,7 @@ export function InlineText({
   // box, without changing that default for every other field built on this.
   className?: string;
 }) {
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useFieldDraft(value);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -164,7 +165,7 @@ export function InlineTextarea({
   onSave: (value: string) => Promise<void>;
   placeholder?: string;
 }) {
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useFieldDraft(value);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -208,7 +209,7 @@ export function InlineNumber({
   onSave: (value: number | null) => Promise<void>;
   step?: number;
 }) {
-  const [draft, setDraft] = useState(value == null ? "" : String(value));
+  const [draft, setDraft] = useFieldDraft(value == null ? "" : String(value));
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -248,7 +249,7 @@ export function InlinePercent({
   value: number;
   onSave: (value: number) => Promise<void>;
 }) {
-  const [draft, setDraft] = useState(String(Math.round(value * 1000) / 10));
+  const [draft, setDraft] = useFieldDraft(String(Math.round(value * 1000) / 10));
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -293,7 +294,7 @@ export function InlineDate({
   value: string | null; // yyyy-mm-dd
   onSave: (value: string | null) => Promise<void>;
 }) {
-  const [selected, setSelected] = useState(value ?? "");
+  const [selected, setSelected] = useFieldDraft(value ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -339,7 +340,7 @@ export function InlineSelect({
   style?: React.CSSProperties;
   className?: string;
 }) {
-  const [selected, setSelected] = useState(value);
+  const [selected, setSelected] = useFieldDraft(value);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 

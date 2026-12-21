@@ -317,17 +317,24 @@ Phase 3 (faster data entry and the closing report):
   - Done and Reschedule go through each item's own update action.
   - Snoozes (`ReminderSnooze`) are per person and also keep the item out of the
     badge and the daily digest.
-- **Jira CSV re-import** (Delivery → Tasks → Import from Jira,
+- **Jira CSV import** (Delivery → Tasks → Import from Jira,
   `lib/jira-import.ts`):
   - tasks match by Jira key = WBS#;
   - status sets % complete (Done 100%, To Do 0%, in progress keeps the PM's
     figure or 50%);
   - Time Spent sets actual hours;
   - the latest sprint moves the task into the portal sprint of the same name;
-  - story points and assignee update as well;
+  - story points come from whichever points field is filled in, and the
+    assignee from people on the project's team;
+  - unknown keys can be added as tasks with all of that at once; epics are left
+    out unless asked for;
+  - the project's PM can add missing people to the team (through the Team tab's
+    own `addStaffingRow`) and choose which in-progress statuses count as
+    complete. That list is `doneStatuses` in the project's Jira settings, so the
+    live sync uses it too;
   - closed sprints are never touched;
-  - a preview lists every change, apply re-reads the file, and unknown keys can
-    be added as tasks.
+  - a preview lists every change, and apply re-reads the file;
+  - every uploaded CSV is read as UTF-8 (`readWorkbook` in `lib/upload-rows.ts`).
 - **Paste from Excel / import templates** (`lib/register-import.ts`): risks,
   dependencies, UAT cases, UAT defects and releases.
   - Input is pasted rows (with the heading row) or the downloadable `.xlsx`
@@ -382,7 +389,8 @@ configured.
     follow Jira's dates. Starting and closing stay with the PM; the PM is told
     when Jira's state differs.
   - The story points and sprint field ids are found once per site. Issues
-    without a task are added only if "Add new issues as tasks" is on.
+    without a task are added only if "Add new issues as tasks" is on, and epics
+    never are. Assignees not on the team are named in the sync log.
 - **Microsoft sign-in** (`lib/auth.ts`, `microsoft-auth*.ts`): on when
   `AZURE_AD_TENANT_ID`, `AZURE_AD_CLIENT_ID` and `AZURE_AD_CLIENT_SECRET` are
   set. Redirect URI: `<NEXTAUTH_URL>/api/auth/callback/azure-ad`.

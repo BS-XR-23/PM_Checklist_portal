@@ -11,6 +11,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { IconTarget, IconCheckCircle, IconClock, IconChart, IconUsers, IconClipboardList, IconSort } from "@/components/layout/icons";
+import { useFieldDraft } from "@/components/ui/use-field-draft";
 import { computeDuplicateRefs, DuplicateBadge } from "./duplicate-badge";
 import {
   startSprint,
@@ -188,6 +189,7 @@ export type SprintSummaryData = {
 };
 
 function AssigneeSelect({ taskId, projectId, value, roster }: { taskId: string; projectId: string; value: string; roster: RosterPerson[] }) {
+  const [selected, setSelected] = useFieldDraft(value);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -195,15 +197,19 @@ function AssigneeSelect({ taskId, projectId, value, roster }: { taskId: string; 
     <div className="min-w-[120px]">
       <select
         className="w-full rounded border border-slate-200 px-1.5 py-1 text-xs hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-400 disabled:opacity-50"
-        defaultValue={value}
+        value={selected}
         disabled={pending}
         onChange={(e) => {
+          const next = e.target.value;
+          const prev = selected;
+          setSelected(next);
           setError(null);
           startTransition(async () => {
             try {
-              await updateTaskProgress(taskId, projectId, { personId: e.target.value || null });
+              await updateTaskProgress(taskId, projectId, { personId: next || null });
             } catch (err) {
               setError(err instanceof Error ? err.message : "Failed to set assignee.");
+              setSelected(prev);
             }
           });
         }}

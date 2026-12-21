@@ -22,13 +22,26 @@ export type JiraConfig = {
   createTasks: boolean;
   /** Jira sprints missing from the portal are added as draft sprints, and draft sprints follow Jira's dates. */
   syncSprints: boolean;
+  /** Statuses Jira calls in progress that count as complete here, such as "Dev done". The file import uses them too. */
+  doneStatuses: string[];
   /** Field ids found on the first sync (story points and sprint differ per site). */
   fields?: { storyPoints: string[]; sprint: string | null };
 };
 
-export const DEFAULT_JIRA_CONFIG: JiraConfig = { deployment: "cloud", baseUrl: "", email: "", projectKey: "", jql: "", createTasks: false, syncSprints: true };
+export const DEFAULT_JIRA_CONFIG: JiraConfig = { deployment: "cloud", baseUrl: "", email: "", projectKey: "", jql: "", createTasks: false, syncSprints: true, doneStatuses: [] };
 
 const str = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Status names from the settings (a list, or "Dev done, Ready for QA"), without blanks or repeats. */
+export function readStatuses(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
+  const seen = new Map<string, string>();
+  for (const v of list) {
+    const name = str(v, 100);
+    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+  }
+  return Array.from(seen.values()).slice(0, 50);
+}
 
 export function readJiraConfig(raw: unknown): JiraConfig {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -41,6 +54,7 @@ export function readJiraConfig(raw: unknown): JiraConfig {
     jql: str(o.jql, 2000),
     createTasks: o.createTasks === true,
     syncSprints: o.syncSprints !== false,
+    doneStatuses: readStatuses(o.doneStatuses),
     ...(f && typeof f === "object"
       ? { fields: { storyPoints: Array.isArray(f.storyPoints) ? f.storyPoints.filter((x): x is string => typeof x === "string") : [], sprint: typeof f.sprint === "string" ? f.sprint : null } }
       : {}),

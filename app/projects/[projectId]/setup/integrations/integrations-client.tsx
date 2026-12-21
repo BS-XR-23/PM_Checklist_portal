@@ -195,6 +195,13 @@ function JiraSection({ projectId, jira }: { projectId: string; jira: Props["jira
           </label>
           <input id="jira-jql" className={clsx(inputClass, "font-mono text-xs")} placeholder='project = PMP AND issuetype in (Story, Task, Bug)' value={form.jql} onChange={(e) => set("jql", e.target.value)} />
         </div>
+        <div className="sm:col-span-2">
+          <label className={labelClass} htmlFor="jira-done">
+            Other statuses that count as complete (optional, separated by commas)
+          </label>
+          <input id="jira-done" className={inputClass} placeholder="Dev done, Ready for release" value={form.doneStatuses} onChange={(e) => set("doneStatuses", e.target.value)} />
+          <p className="mt-1 text-xs text-slate-500">Jira&apos;s own done statuses always count. The CSV import uses this list too.</p>
+        </div>
       </div>
       <p className="mt-2 text-xs text-slate-500">Issues match WBS tasks by key: a task&apos;s WBS# must be its Jira key (for example PMP-12). Closed sprints are never changed.</p>
       <div className="mt-3 space-y-1.5 text-sm text-slate-700">
@@ -204,7 +211,7 @@ function JiraSection({ projectId, jira }: { projectId: string; jira: Props["jira
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.createTasks} onChange={(e) => set("createTasks", e.target.checked)} />
-          Add issues that have no WBS task as new tasks
+          Add issues that have no WBS task as new tasks (epics are left out)
         </label>
         <label className="flex items-center gap-2 font-medium">
           <input type="checkbox" checked={form.enabled} onChange={(e) => set("enabled", e.target.checked)} />

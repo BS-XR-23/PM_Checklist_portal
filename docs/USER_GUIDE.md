@@ -1609,23 +1609,44 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
     until the date you pick. Others still see it. **Snoozed** at the bottom
     lists what you've put off, with **Show again**.
 - **Import from Jira** (Delivery → Tasks). In Jira, filter the project's
-  issues and choose Export → CSV, then upload the file. Issues match tasks by
-  Jira key = WBS#:
-  - status sets % complete: Done 100%, To Do 0%, in progress keeps your figure
-    (or 50%);
-  - Time Spent sets actual hours; where Jira has no time logged, your hours stay;
-  - the latest sprint moves the task into the portal sprint with the same name;
-  - story points and assignee update too;
-  - titles change to match Jira, unless you untick **Update task titles**.
+  issues and choose Export → CSV (all fields), then upload the file. Issues
+  match tasks by Jira key = WBS#. New and existing tasks get everything in one
+  import:
+  - story points, from whichever points field your Jira fills in ("Story
+    Points" or "Story point estimate");
+  - the latest sprint, when the portal has a sprint with the same name;
+  - the assignee, when they're on the project's team;
+  - % complete from the status: Done 100%, To Do 0%, in progress keeps your
+    figure (or 50%);
+  - hours from Time Spent;
+  - titles, unless you untick **Update task titles**.
 
-  **Sprints not in the portal** lists the sprints it doesn't know. Tick one and
-  enter its dates to add it as a draft and move its tasks there; you start it
-  yourself as usual. If a sprint was only renamed in Jira, rename the portal's
-  sprint instead and import again, or you'll have two.
+  Where Jira has no points, hours, sprint or assignee, the portal's stay.
+  Progress and hours need the task in a sprint. The screen also asks about:
+  - **Sprints not in the portal.** Tick one and enter its dates (the file
+    doesn't have them) to add it as a draft and move its tasks there; you start
+    it yourself as usual. If a sprint was only renamed in Jira, rename the
+    portal's sprint instead and import again, or you'll have two.
+  - **People not on this project's team.** Tick someone who is in People and
+    pick their role to add them and assign their tasks. This works like the Team
+    tab: it can give their portal account access to the project, and checklist
+    items owned by that role move to them. Someone who isn't in People has to be
+    added by a Super Admin first, with the name spelled as in Jira (capitals and
+    dots don't matter).
+  - **Statuses in progress**, such as "Dev done". Choose whether each counts as
+    in progress or complete. A task earns its points only at 100%, so choose
+    complete only when no testing is left. The choice is kept for the next
+    import and the live sync (§33).
+  - **Epics.** Left out unless you tick them. If an earlier import added them,
+    the screen says so; delete them from the task list if you don't want them
+    counted.
 
-  You see every change before anything is saved. Tasks in a closed sprint are
-  left alone. Issues with no task can be added as new tasks. Upload a fresh
-  export whenever you like: only real differences change.
+  Only the project's PM or a Super Admin can add people or change what counts as
+  complete. You see every change before anything is saved. Tasks in a closed
+  sprint are left alone. Upload a fresh export whenever you like: only real
+  differences change.
+
+  PV, EV and AV stay at 0 until you start the sprint.
 - **Paste or import** (Risks, Dependencies, UAT cases, UAT defects, Releases).
   Copy rows from Excel *with the heading row* and paste them, or fill in
   **Download template** and upload it:
@@ -1731,7 +1752,10 @@ shows as **System** in the Activity log.
    - hours from time logged;
    - the sprint and the assignee.
 
-   Task titles stay as they are in the portal.
+   Task titles stay as they are in the portal. New issues are added if you
+   ticked that; epics never are. Assignees have to be on the project's team
+   first: the sync log names anyone who isn't. **Other statuses that count as
+   complete** is the same list the CSV import keeps.
 
    Jira sprints the portal doesn't have are added as draft sprints. You still
    start and close sprints yourself; the portal tells you when Jira's sprint

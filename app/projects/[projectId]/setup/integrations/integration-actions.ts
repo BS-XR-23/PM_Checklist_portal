@@ -60,6 +60,8 @@ export type JiraSettingsInput = {
   jql: string;
   createTasks: boolean;
   syncSprints: boolean;
+  /** Separated by commas. */
+  doneStatuses: string;
   /** Blank keeps the saved token. */
   token: string;
 };
