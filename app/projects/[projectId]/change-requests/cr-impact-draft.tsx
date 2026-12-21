@@ -6,7 +6,9 @@ import clsx from "clsx";
 import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import {
   CR_IMPACT_SCHEMA,
+  DEFAULT_SIZE_DAYS,
   MAX_REQUEST_CHARS,
+  SIZES,
   alsoCheck,
   crImpactMessages,
   impactManDays,
@@ -16,8 +18,9 @@ import {
   pickCandidates,
   withImpact,
   type ImpactRow,
+  type Size,
+  type SizeDays,
 } from "@/lib/cr-impact-ai";
-import { DEFAULT_SIZE_DAYS, SIZES, type Size, type SizeDays } from "@/lib/srs-wbs";
 import { crImpactTasksAction, updateChangeRequest } from "./cr-actions";
 
 const cell = "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm";

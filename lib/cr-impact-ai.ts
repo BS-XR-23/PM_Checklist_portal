@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { compareWbsNumbers, normalizeTaskTitle } from "@/lib/format";
-import { DEFAULT_SIZE_DAYS, type Size, type SizeDays } from "@/lib/srs-wbs";
 import { keywords, sameWord, shares } from "@/lib/ai-text";
 
 // "Check WBS impact" on a change request (plan section 8, item 9): which of
@@ -11,10 +10,15 @@ import { keywords, sameWord, shares } from "@/lib/ai-text";
 // a few words on what changes, and lists new work. Code then checks the
 // answer: an unknown WBS number is dropped, a "new" item already in the WBS
 // becomes an affected one, anything sharing no word with the request is
-// flagged and unticked, and the man-days come from the same S/M/L table as
-// the SRS draft (lib/srs-wbs.ts), which the PM can edit. The PM reviews
-// every row; saving writes the list and the total to the CR. Pure and
+// flagged and unticked, and the man-days come from an S/M/L table the PM can
+// edit. The PM reviews every row; saving writes the list and the total to the CR. Pure and
 // browser-safe — tested in cr-impact-ai.test.ts.
+
+export type Size = "S" | "M" | "L";
+export const SIZES: Size[] = ["S", "M", "L"];
+export type SizeDays = Record<Size, number>;
+/** Default mandays per size; the PM edits these on the review screen. */
+export const DEFAULT_SIZE_DAYS: SizeDays = { S: 1, M: 3, L: 6 };
 
 export type WbsRef = { wbsNumber: string; title: string };
 

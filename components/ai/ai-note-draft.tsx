@@ -47,8 +47,8 @@ export async function runNoteJob(engine: WebWorkerMLCEngine, job: NoteJob, onTex
 /**
  * "Draft with AI" under a report's note box (experimental, plan section 8),
  * and the sprint view's "Explain these numbers".
- * The model runs in the PM's browser — the same one the SRS to WBS page
- * uses, downloaded once — and writes into the box as it goes. `prepare`
+ * The model runs in the PM's browser — the same one the other AI
+ * drafts use, downloaded once — and writes into the box as it goes. `prepare`
  * fetches the facts and builds the prompt, or says why there's nothing to
  * draft. The PM edits the draft before making the report.
  */
