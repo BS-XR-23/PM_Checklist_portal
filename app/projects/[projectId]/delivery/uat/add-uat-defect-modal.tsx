@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createUatDefect } from "./uat-actions";
 
 export function AddUatDefectModal({ projectId, cases }: { projectId: string; cases: { id: string; title: string }[] }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [uatCaseId, setUatCaseId] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   if (!open) {
     return (

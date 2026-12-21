@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
+import { errorText } from "@/lib/user-error";
 
 export type RowAction = {
   label: string;
@@ -111,7 +113,7 @@ export function RowActionsMenu({ actions }: { actions: RowAction[] }) {
 }
 
 function RowActionItem({ action, onDone }: { action: RowAction; onDone: () => void }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <button
       type="button"
@@ -122,7 +124,7 @@ function RowActionItem({ action, onDone }: { action: RowAction; onDone: () => vo
           try {
             await action.onClick();
           } catch (err) {
-            window.alert(err instanceof Error ? err.message : "Something went wrong.");
+            window.alert(errorText(err, "Something went wrong."));
           }
           onDone();
         });

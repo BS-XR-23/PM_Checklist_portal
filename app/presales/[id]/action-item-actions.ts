@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireUser, writeAudit } from "@/lib/rbac";
+import { UserError } from "@/lib/user-error";
 
 async function requirePresalesWrite() {
   const user = await requireUser();
   if (user.role !== "PM" && user.role !== "ADMIN") {
-    throw new Error("Only a PM or Admin can manage presales opportunities.");
+    throw new UserError("Only a PM or a Super Admin can manage presales opportunities.");
   }
   return user;
 }

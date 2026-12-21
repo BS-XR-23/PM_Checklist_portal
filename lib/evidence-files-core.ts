@@ -2,6 +2,8 @@
 // no network) — tested in evidence-files-core.test.ts; storage itself is
 // lib/evidence-files.ts.
 
+import { UserError } from "@/lib/user-error";
+
 export const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 // Documents, images, mail and archives people use as QMS evidence. No HTML,
@@ -48,11 +50,11 @@ export function safeFileName(name: string): string {
 
 /** Checks an upload; returns the content type the portal will serve it with. Throws a message for the person. */
 export function validateUpload(file: { name: string; size: number }): { fileName: string; contentType: string } {
-  if (file.size <= 0) throw new Error("That file is empty.");
-  if (file.size > MAX_FILE_BYTES) throw new Error(`Files can be up to ${MAX_FILE_BYTES / 1024 / 1024} MB.`);
+  if (file.size <= 0) throw new UserError("That file is empty.");
+  if (file.size > MAX_FILE_BYTES) throw new UserError(`Files can be up to ${MAX_FILE_BYTES / 1024 / 1024} MB.`);
   const fileName = safeFileName(file.name);
   const contentType = ALLOWED[extensionOf(fileName)];
-  if (!contentType) throw new Error(`That file type isn't accepted. Use one of: ${ALLOWED_EXTENSIONS.join(", ")}.`);
+  if (!contentType) throw new UserError(`That file type isn't accepted. Use one of: ${ALLOWED_EXTENSIONS.join(", ")}.`);
   return { fileName, contentType };
 }
 

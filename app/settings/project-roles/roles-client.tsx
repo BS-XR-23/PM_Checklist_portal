@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText } from "@/components/ui/inline-edit";
 import { createProjectRole, moveProjectRole, updateProjectRole } from "./role-actions";
+import { errorText } from "@/lib/user-error";
 
 export type RoleRow = {
   id: string;
@@ -17,7 +19,6 @@ export type RoleRow = {
 
 type TypeOption = { key: string; label: string };
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 export function ProjectRolesClient({ rows, projectTypes }: { rows: RoleRow[]; projectTypes: TypeOption[] }) {
   const [showRetired, setShowRetired] = useState(false);
@@ -70,7 +71,7 @@ function AddRoleForm({ projectTypes }: { projectTypes: TypeOption[] }) {
   const [name, setName] = useState("");
   const [types, setTypes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <form
       onSubmit={(e) => {
@@ -82,7 +83,7 @@ function AddRoleForm({ projectTypes }: { projectTypes: TypeOption[] }) {
             setName("");
             setTypes([]);
           } catch (err) {
-            setError(errText(err));
+            setError(errorText(err));
           }
         });
       }}
@@ -117,7 +118,7 @@ function AddRoleForm({ projectTypes }: { projectTypes: TypeOption[] }) {
 }
 
 function RoleTableRow({ row, projectTypes, isFirst, isLast }: { row: RoleRow; projectTypes: TypeOption[]; isFirst: boolean; isLast: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const run = (fn: () => Promise<void>) =>
     startTransition(async () => {
@@ -125,7 +126,7 @@ function RoleTableRow({ row, projectTypes, isFirst, isLast }: { row: RoleRow; pr
       try {
         await fn();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
   const arrow = "rounded px-1 text-slate-400 hover:text-slate-800 disabled:opacity-30";

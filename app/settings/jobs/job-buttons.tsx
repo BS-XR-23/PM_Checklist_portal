@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { runJobNow, sendTestEmail, sendTestError } from "./actions";
+import { errorText } from "@/lib/user-error";
 
 export function RunJobButton({ name, label }: { name: string; label: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [result, setResult] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-end gap-1">
@@ -18,7 +20,7 @@ export function RunJobButton({ name, label }: { name: string; label: string }) {
               const o = await runJobNow(name);
               setResult(`${o.status}: ${o.message}`);
             } catch (e) {
-              setResult(e instanceof Error ? e.message : "Failed.");
+              setResult(errorText(e, "Failed."));
             }
           })
         }
@@ -32,7 +34,7 @@ export function RunJobButton({ name, label }: { name: string; label: string }) {
 }
 
 export function TestEmailButton() {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   return (
     <div className="flex flex-col items-start gap-1">
@@ -50,7 +52,7 @@ export function TestEmailButton() {
 }
 
 export function TestErrorButton() {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   return (
     <div className="flex flex-col items-start gap-1">

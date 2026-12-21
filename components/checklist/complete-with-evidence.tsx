@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { completeChecklistItemWithEvidence } from "@/app/projects/[projectId]/checklist-actions";
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES, formatBytes } from "@/lib/evidence-files-core";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 
@@ -104,7 +106,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const close = () => {
     setOpen(false);
@@ -120,7 +122,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
         setNotes("");
         close();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't complete the item.");
+        setError(errorText(e, "Couldn't complete the item."));
       }
     });
 

@@ -8,6 +8,7 @@ import { liveSprintContribution, parseSprintContributions, sprintTotalsFor, toSp
 import { buildSprintReportDocx, splitSprintTasks, sprintReportFileName, sprintSummary, type ReportTask, type SprintReportData } from "@/lib/sprint-report";
 import { buildUatReportDocx, uatReportFileName, type UatReportData } from "@/lib/uat-report";
 import { buildCpiReportXlsx, cpiReportFileName, workingDaysBetween, type CpiReportData } from "@/lib/cpi-report";
+import { UserError } from "@/lib/user-error";
 
 // The sprint, UAT and CPI reports (next-release plan, step D). Each report
 // stores the data it was made from (ProjectReport.data), so its history
@@ -43,7 +44,7 @@ export async function buildSprintReportData(projectId: string, sprintId: string,
     where: { id: sprintId, projectId },
     include: { project: { select: { name: true } }, tasks: { include: { milestone: { select: { name: true } } } } },
   });
-  if (!sprint) throw new Error("That sprint isn't on this project.");
+  if (!sprint) throw new UserError("That sprint isn't on this project.");
 
   const planOnly = !sprint.startedAt;
   const closed = !!sprint.closedAt;
@@ -112,7 +113,7 @@ export async function buildSprintReportData(projectId: string, sprintId: string,
 export async function buildUatReportData(projectId: string, releaseId: string | null, actor: CurrentUser, pmNote?: string | null): Promise<UatReportData> {
   const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true } });
   const release = releaseId ? await prisma.release.findFirst({ where: { id: releaseId, projectId } }) : null;
-  if (releaseId && !release) throw new Error("That release isn't on this project.");
+  if (releaseId && !release) throw new UserError("That release isn't on this project.");
   const releaseLabel = (r: { version: string; name: string }) => (r.name && r.name !== r.version ? `${r.version} — ${r.name}` : r.version);
 
   const scope = release ? { releaseId: release.id } : {};
@@ -246,20 +247,20 @@ export async function generateProjectReport(input: {
   let releaseId: string | null = null;
 
   if (kind === "SPRINT") {
-    if (!input.sprintId) throw new Error("Choose the sprint.");
+    if (!input.sprintId) throw new UserError("Choose the sprint.");
     const d = await buildSprintReportData(projectId, input.sprintId, input.sprintInput ?? {}, actor);
     data = d as unknown as Prisma.InputJsonValue;
     title = d.planOnly ? `${d.sprintName} plan` : d.sprintName;
     sprintId = input.sprintId;
   } else if (kind === "UAT") {
     const d = await buildUatReportData(projectId, input.releaseId ?? null, actor, input.uatNote);
-    if (d.cases.length === 0 && d.defects.length === 0) throw new Error(`There are no UAT cases or defects for ${d.scope === "All releases" ? "this project" : d.scope} yet.`);
+    if (d.cases.length === 0 && d.defects.length === 0) throw new UserError(`There are no UAT cases or defects for ${d.scope === "All releases" ? "this project" : d.scope} yet.`);
     data = d as unknown as Prisma.InputJsonValue;
     title = d.scope;
     releaseId = input.releaseId ?? null;
   } else {
     const d = await buildCpiReportData(projectId, actor);
-    if (d.sprints.length === 0) throw new Error("No sprint has started yet, so there's nothing to measure.");
+    if (d.sprints.length === 0) throw new UserError("No sprint has started yet, so there's nothing to measure.");
     data = d as unknown as Prisma.InputJsonValue;
     const newest = d.sprints[0].name;
     const oldest = d.sprints[d.sprints.length - 1].name;
@@ -300,7 +301,7 @@ export function renderProjectReport(
     const d = report.data as CpiReportData;
     return { body: buildCpiReportXlsx(d, { showMultipliers: viewer.role === "ADMIN" }), fileName: cpiReportFileName(d.projectName), contentType: XLSX };
   }
-  throw new Error(`Unknown report kind ${report.kind}`);
+  throw new UserError(`Unknown report kind ${report.kind}`);
 }
 
 /**

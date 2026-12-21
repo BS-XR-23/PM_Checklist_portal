@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { formatDate, toDateInputValue } from "@/lib/format";
 import { canMarkDone, canReschedule, quickDates, type WorkSource } from "@/lib/my-work";
 import { CompleteWithEvidenceButton } from "@/components/checklist/complete-with-evidence";
 import { markReminderDone, rescheduleReminder, snoozeReminder, unsnoozeReminder } from "./actions";
+import { errorText } from "@/lib/user-error";
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const small = "rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
 /** Done · Reschedule · Snooze, in one click each, on a My Work row. */
 export function ReminderQuickActions({ source, entityId, itemText, canEdit = true }: { source: WorkSource; entityId: string; itemText: string; canEdit?: boolean }) {
   const [menu, setMenu] = useState<"none" | "reschedule" | "snooze">("none");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const today = new Date();
 
   const run = (fn: () => Promise<void>) =>
@@ -23,7 +24,7 @@ export function ReminderQuickActions({ source, entityId, itemText, canEdit = tru
         await fn();
         setMenu("none");
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 
@@ -94,7 +95,7 @@ function DatePickerPopover({ title, minDate, pending, onPick, onClose }: { title
 
 export function SnoozedList({ items }: { items: { source: WorkSource; entityId: string; itemText: string; contextLabel: string; snoozedUntil: Date }[] }) {
   const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   if (items.length === 0) return null;
   return (
     <div className="rounded-xl border border-slate-200 bg-white">

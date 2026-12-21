@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { setEmailDigest, setEmailAlerts, regenerateCalendarToken, revokeCalendarToken } from "./actions";
+import { errorText } from "@/lib/user-error";
 
 function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -32,7 +34,7 @@ export function SettingsForm({
   alerts: boolean;
   calendarUrl: string | null;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const digestOn = digest ?? digestDefault;
@@ -43,7 +45,7 @@ export function SettingsForm({
       try {
         await fn();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't save that.");
+        setError(errorText(e, "Couldn't save that."));
       }
     });
 

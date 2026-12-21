@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { IconChevronDown, IconLayers, IconX } from "@/components/layout/icons";
@@ -38,7 +39,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
   const menuRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<{ text: string; nameTaken?: boolean } | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
 
   const opening = openingView(views);
   const standard = sameViewState(list, state, STANDARD_VIEWS[list]);

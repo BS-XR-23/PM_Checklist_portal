@@ -15,6 +15,7 @@ import { normalizeLink } from "@/lib/checklist";
 import { escapeHtml } from "@/lib/email-templates";
 import { loadLeadSource } from "@/lib/presales-lead-source-server";
 import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 // Presales isn't a module of a project — it's its own entity — so
 // authorization here is a plain role check, the same shape the top-level
@@ -23,7 +24,7 @@ import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency,
 async function requirePresalesWrite(): Promise<CurrentUser> {
   const user = await requireUser();
   if (user.role !== "PM" && user.role !== "ADMIN") {
-    throw new Error("Only a PM or Admin can manage presales opportunities.");
+    throw new UserError("Only a PM or a Super Admin can manage presales opportunities.");
   }
   return user;
 }
@@ -47,7 +48,7 @@ export async function createPresalesProject(formData: FormData) {
   const user = await requirePresalesWrite();
 
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Opportunity name is required.");
+  if (!name) throw new UserError("Opportunity name is required.");
   const client = String(formData.get("client") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim() || null;
   const estimatedValueRaw = formData.get("estimatedValue");
@@ -82,7 +83,7 @@ export async function createPresalesProject(formData: FormData) {
     const loaded = await loadLeadSource(user, sourceChangeRequestId ? { changeRequestId: sourceChangeRequestId } : { projectId: sourceProjectIdRaw });
     // Created twice (a double click, two tabs): open the deal that exists.
     if (!loaded.ok && loaded.reason === "exists") redirect(`/presales/${loaded.dealId}`);
-    if (!loaded.ok) throw new Error("You can't start a presales lead from that change request or project.");
+    if (!loaded.ok) throw new UserError("You can't start a presales lead from that change request or project.");
     const s = loaded.source;
     leadOrigin = { projectId: s.projectId, changeRequestId: s.changeRequestId, label: s.crCode ? `${s.crCode} on ${s.projectName}` : `project ${s.projectName}` };
   }
@@ -176,8 +177,8 @@ export async function updatePresalesProject(
   const user = await requirePresalesWrite();
   const existing = await prisma.presalesProject.findUniqueOrThrow({ where: { id } });
   if (data.lostReasonCategory !== undefined) {
-    if (existing.outcome !== "LOST") throw new Error("Only a Lost opportunity has a lost reason.");
-    if (!isLostReason(data.lostReasonCategory)) throw new Error("Pick one of the listed reasons.");
+    if (existing.outcome !== "LOST") throw new UserError("Only a Lost opportunity has a lost reason.");
+    if (!isLostReason(data.lostReasonCategory)) throw new UserError("Pick one of the listed reasons.");
   }
 
   await prisma.$transaction(async (tx) => {
@@ -260,12 +261,12 @@ export async function restorePresalesProject(id: string) {
 export async function permanentlyDeletePresalesProject(id: string) {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can permanently delete a presales opportunity.");
+    throw new UserError("Only a Super Admin can permanently delete a presales opportunity.");
   }
 
   const existing = await prisma.presalesProject.findUniqueOrThrow({ where: { id } });
   if (!existing.deletedAt) {
-    throw new Error("Only a soft-deleted opportunity can be permanently deleted — delete it first.");
+    throw new UserError("Only a soft-deleted opportunity can be permanently deleted — delete it first.");
   }
 
   await prisma.presalesProject.delete({ where: { id } });
@@ -283,10 +284,10 @@ export async function permanentlyDeletePresalesProject(id: string) {
 
 export async function markPresalesLost(id: string, lostReason: string, category: PresalesLostReason) {
   const user = await requirePresalesWrite();
-  if (!isLostReason(category)) throw new Error("Pick why it was lost.");
+  if (!isLostReason(category)) throw new UserError("Pick why it was lost.");
   const existing = await prisma.presalesProject.findUniqueOrThrow({ where: { id } });
   if (existing.outcome !== "OPEN") {
-    throw new Error("Only an open opportunity can be marked Lost.");
+    throw new UserError("Only an open opportunity can be marked Lost.");
   }
 
   await prisma.$transaction(async (tx) => {
@@ -315,7 +316,7 @@ export async function reopenPresalesProject(id: string) {
   const user = await requirePresalesWrite();
   const existing = await prisma.presalesProject.findUniqueOrThrow({ where: { id } });
   if (existing.outcome !== "LOST") {
-    throw new Error("Only a Lost opportunity can be reopened.");
+    throw new UserError("Only a Lost opportunity can be reopened.");
   }
 
   await prisma.$transaction(async (tx) => {
@@ -345,7 +346,7 @@ export async function winPresalesProject(id: string) {
     },
   });
   if (existing.outcome !== "OPEN") {
-    throw new Error("Only an open opportunity can be marked Won.");
+    throw new UserError("Only an open opportunity can be marked Won.");
   }
 
   // Hand-off: everything the deal already knows starts the project, so the

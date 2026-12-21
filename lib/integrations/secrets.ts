@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
+import { UserError } from "@/lib/user-error";
 
 // Integration secrets (Phase 4). The Jira API token is stored encrypted
 // (AES-256-GCM) because the portal has to send it back to Jira; tokens that
@@ -12,7 +13,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypt
 function key(): Buffer {
   const explicit = process.env.INTEGRATION_SECRET_KEY;
   const base = explicit || (process.env.NEXTAUTH_SECRET ? `pm-portal-integrations:${process.env.NEXTAUTH_SECRET}` : "");
-  if (!base) throw new Error("Set INTEGRATION_SECRET_KEY (or NEXTAUTH_SECRET) before saving integration tokens.");
+  if (!base) throw new UserError("Set INTEGRATION_SECRET_KEY (or NEXTAUTH_SECRET) before saving integration tokens.");
   return createHash("sha256").update(base).digest();
 }
 

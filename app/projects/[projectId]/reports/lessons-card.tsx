@@ -1,21 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { LESSON_TAGS, LESSON_TAG_LABELS, MAX_LESSON_LENGTH, type LessonInput } from "@/lib/lessons-core";
 import { LessonTags } from "@/components/lessons/lesson-tags";
 import { addLesson, deleteLesson, updateLesson } from "./lesson-actions";
+import { errorText } from "@/lib/user-error";
 
 type Lesson = LessonInput & { id: string; createdBy: string };
 
 const EMPTY: LessonInput = { text: "", tags: [], internal: false };
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 /** The project's lessons learned: one each, tagged, for the closing report and the lessons library (/lessons). */
 export function LessonsCard({ projectId, canWrite, lessons }: { projectId: string; canWrite: boolean; lessons: Lesson[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -67,7 +68,7 @@ export function LessonsCard({ projectId, canWrite, lessons }: { projectId: strin
                             try {
                               await deleteLesson(projectId, l.id);
                             } catch (e) {
-                              setError(errText(e));
+                              setError(errorText(e));
                             }
                           })
                         }
@@ -100,7 +101,7 @@ function LessonForm({ initial, submit, onSave, onCancel }: { initial: LessonInpu
   const [tags, setTags] = useState<string[]>(initial.tags);
   const [internal, setInternal] = useState(initial.internal);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <form
@@ -117,7 +118,7 @@ function LessonForm({ initial, submit, onSave, onCancel }: { initial: LessonInpu
               setInternal(false);
             }
           } catch (err) {
-            setError(errText(err));
+            setError(errorText(err));
           }
         });
       }}

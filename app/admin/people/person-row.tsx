@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText, InlineSelect } from "@/components/ui/inline-edit";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { avatarColorFromString } from "@/lib/colors";
 import { initials } from "@/lib/format";
 import { updatePerson, deletePerson } from "./people-actions";
 import { CreateAccountButton } from "./create-account-button";
+import { errorText } from "@/lib/user-error";
 
 export type PersonRowData = {
   id: string;
@@ -48,7 +50,7 @@ export function PersonRow({
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const [linkPending, startLink] = useTransition();
+  const [linkPending, startLink] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const linkedUser = person.linkedUserId ? person.linkableUsers.find((u) => u.id === person.linkedUserId) : undefined;
@@ -142,7 +144,7 @@ export function PersonRow({
                     try {
                       await updatePerson(person.id, { userId: person.suggestion!.userId });
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Couldn't link the account.");
+                      setError(errorText(err, "Couldn't link the account."));
                     }
                   })
                 }
@@ -207,7 +209,7 @@ export function PersonRow({
                         try {
                           await deletePerson(person.id);
                         } catch (err) {
-                          setError(err instanceof Error ? err.message : "Couldn't delete.");
+                          setError(errorText(err, "Couldn't delete."));
                         }
                       },
                     },

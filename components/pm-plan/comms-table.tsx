@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { formatShortDate } from "@/lib/format";
@@ -27,7 +27,7 @@ export function CommsTable({
   rows: CommsRowData[];
   people: { id: string; name: string }[];
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <div className="rounded-lg border border-slate-200 overflow-x-auto scroll-shadow-x">

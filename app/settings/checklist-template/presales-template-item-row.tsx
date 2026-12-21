@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { updatePresalesTemplateItem, deletePresalesTemplateItem } from "./presales-template-actions";
 
@@ -11,7 +11,7 @@ export type PresalesTemplateItemRowData = {
 };
 
 export function PresalesTemplateItemRow({ item }: { item: PresalesTemplateItemRowData }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5">

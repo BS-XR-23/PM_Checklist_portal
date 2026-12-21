@@ -4,16 +4,17 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { canManagePersonRegistry } from "@/lib/resourcing-rbac";
+import { UserError } from "@/lib/user-error";
 
 async function requirePersonAdmin() {
   const user = await requireUser();
-  if (!canManagePersonRegistry(user.role)) throw new Error("Only an Admin can manage Competencies.");
+  if (!canManagePersonRegistry(user.role)) throw new UserError("Only a Super Admin can manage Competencies.");
   return user;
 }
 
 export async function createCompetency(input: { level: string; multiplier: number }) {
   const admin = await requirePersonAdmin();
-  if (!input.level.trim()) throw new Error("Level name is required.");
+  if (!input.level.trim()) throw new UserError("Level name is required.");
 
   const created = await prisma.competency.create({
     data: { level: input.level.trim(), multiplier: input.multiplier },

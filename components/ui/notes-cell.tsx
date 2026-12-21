@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import { useAnchoredPosition } from "./use-anchored-position";
 
@@ -37,7 +38,7 @@ export function NotesCell({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const coords = useAnchoredPosition(open, buttonRef, () => setOpen(false), { width: POPUP_WIDTH, estHeight: 220 });
 

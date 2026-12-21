@@ -5,11 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import type { ChecklistType } from "@/lib/checklist-types";
 import { defaultRuleFor, isDueAnchor, isProjectType } from "@/lib/schedule";
+import { UserError } from "@/lib/user-error";
 
 async function requireAdmin() {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can edit the checklist template.");
+    throw new UserError("Only a Super Admin can edit the checklist template.");
   }
   return user;
 }
@@ -52,15 +53,15 @@ export async function updateTemplateItem(
 ) {
   const user = await requireAdmin();
   const existing = await prisma.checklistTemplateItem.findUniqueOrThrow({ where: { id } });
-  if (data.dueAnchor != null && !isDueAnchor(data.dueAnchor)) throw new Error("Due date must count from the project start or end.");
+  if (data.dueAnchor != null && !isDueAnchor(data.dueAnchor)) throw new UserError("Due date must count from the project start or end.");
   if (data.dueOffsetDays != null && (!Number.isInteger(data.dueOffsetDays) || Math.abs(data.dueOffsetDays) > 730)) {
-    throw new Error("Days must be a whole number between -730 and 730.");
+    throw new UserError("Days must be a whole number between -730 and 730.");
   }
   if (data.ownerRole != null && data.ownerRole !== existing.ownerRole) {
     const role = await prisma.projectRole.findUnique({ where: { key: data.ownerRole }, select: { isActive: true } });
-    if (!role?.isActive) throw new Error("Pick an owner role from Settings → Project roles.");
+    if (!role?.isActive) throw new UserError("Pick an owner role from Settings → Project roles.");
   }
-  if (data.notApplicableFor && !data.notApplicableFor.every(isProjectType)) throw new Error("Unknown project type.");
+  if (data.notApplicableFor && !data.notApplicableFor.every(isProjectType)) throw new UserError("Unknown project type.");
 
   await prisma.checklistTemplateItem.update({
     where: { id },

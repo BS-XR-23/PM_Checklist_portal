@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { addRetroCard, deleteMyRetroCard, rateRetroSprint, toggleRetroVote } from "./public-actions";
+import { errorText } from "@/lib/user-error";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; votes: number; mine: boolean; hasAction: boolean };
 
 const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-rose-400"];
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const NAME_KEY = "pm-retro-name";
 
 export function PublicRetroBoard({
@@ -35,7 +36,7 @@ export function PublicRetroBoard({
   const router = useRouter();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const votesLeft = maxVotes - myVotes.length;
 
   // Remember the name between visits; refresh every 10 s to see others' cards.
@@ -55,7 +56,7 @@ export function PublicRetroBoard({
         await fn();
         router.refresh();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 

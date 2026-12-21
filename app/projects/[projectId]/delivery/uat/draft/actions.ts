@@ -7,6 +7,7 @@ import { normalizeTaskTitle } from "@/lib/format";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { UAT_PRIORITIES } from "@/lib/uat-cases-ai";
+import { UserError } from "@/lib/user-error";
 
 const inputSchema = z.object({
   releaseId: z.string().trim().max(40).nullable(),
@@ -35,7 +36,7 @@ export type DraftUatInput = z.infer<typeof inputSchema>;
  */
 export async function saveDraftUatCases(projectId: string, input: DraftUatInput): Promise<{ created: number; skipped: number }> {
   const user = await requireModuleWrite(projectId, "UAT");
-  if (!(await aiAssistantAllowed(user, projectId, "UAT"))) throw new Error("Only the project's PM can save AI-drafted test cases.");
+  if (!(await aiAssistantAllowed(user, projectId, "UAT"))) throw new UserError("Only the project's PM can save AI-drafted test cases.");
   const { releaseId, cases } = inputSchema.parse(input);
 
   const [release, milestones, existing] = await Promise.all([
@@ -43,7 +44,7 @@ export async function saveDraftUatCases(projectId: string, input: DraftUatInput)
     prisma.milestone.findMany({ where: { projectId }, select: { id: true } }),
     prisma.uatCase.findMany({ where: { projectId }, select: { title: true } }),
   ]);
-  if (releaseId && !release) throw new Error("That release isn't on this project.");
+  if (releaseId && !release) throw new UserError("That release isn't on this project.");
   const milestoneIds = new Set(milestones.map((m) => m.id));
 
   const seen = new Set(existing.map((c) => normalizeTaskTitle(c.title)));

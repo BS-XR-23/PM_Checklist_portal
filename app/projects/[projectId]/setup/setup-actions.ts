@@ -12,11 +12,12 @@ import {
   previewProjectReschedule,
   type ReschedulePreview,
 } from "@/lib/project-setup";
+import { UserError } from "@/lib/user-error";
 
 /** Setup is the PM's (or a Super Admin's) — the same people who edit the PM checklist, minus client/guest write grants. */
 async function requireSetupWrite(projectId: string): Promise<CurrentUser> {
   const user = await requireModuleWrite(projectId, "PM_CHECKLIST");
-  if (!(await isProjectPm(user, projectId))) throw new Error("Only the project's PM or a Super Admin can change its setup.");
+  if (!(await isProjectPm(user, projectId))) throw new UserError("Only the project's PM or a Super Admin can change its setup.");
   return user;
 }
 
@@ -39,8 +40,8 @@ export type DetailsInput = {
 function parseDetails(input: DetailsInput) {
   const startDate = parseDateInput(input.startDate || null);
   const endDate = parseDateInput(input.endDate || null);
-  if (startDate && endDate && endDate < startDate) throw new Error("The end date is before the start date.");
-  if (input.projectType && !isProjectType(input.projectType)) throw new Error("Unknown project type.");
+  if (startDate && endDate && endDate < startDate) throw new UserError("The end date is before the start date.");
+  if (input.projectType && !isProjectType(input.projectType)) throw new UserError("Unknown project type.");
   return { startDate, endDate, projectType: input.projectType || null, practiceArea: input.practiceArea.trim() || null, technology: input.technology.trim() || null };
 }
 

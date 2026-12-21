@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
@@ -22,6 +23,7 @@ import {
   type SizeDays,
 } from "@/lib/cr-impact-ai";
 import { crImpactTasksAction, updateChangeRequest } from "./cr-actions";
+import { errorText } from "@/lib/user-error";
 
 const cell = "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
@@ -60,7 +62,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
   const [addList, setAddList] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
-  const [saving, startSaving] = useTransition();
+  const [saving, startSaving] = useActionTransition();
   const stopped = useRef(false);
 
   if (gpu === "checking") return null;
@@ -108,7 +110,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
           : { tone: "error", text: "The AI didn't return a usable list. Try again, or edit the request." }
       );
     } catch (e) {
-      if (!stopped.current) setNotice({ tone: "error", text: e instanceof Error ? e.message : "The AI check failed." });
+      if (!stopped.current) setNotice({ tone: "error", text: errorText(e, "The AI check failed.") });
     } finally {
       setBusy(false);
     }
@@ -130,7 +132,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
         setRows(null);
         router.refresh();
       } catch (e) {
-        setNotice({ tone: "error", text: e instanceof Error ? e.message : "Saving failed." });
+        setNotice({ tone: "error", text: errorText(e, "Saving failed.") });
       }
     });
 

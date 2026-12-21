@@ -5,11 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import type { ItemStatus } from "@/lib/constants";
+import { UserError } from "@/lib/user-error";
 
 async function requirePresalesWrite() {
   const user = await requireUser();
   if (user.role !== "PM" && user.role !== "ADMIN") {
-    throw new Error("Only a PM or Admin can manage presales opportunities.");
+    throw new UserError("Only a PM or a Super Admin can manage presales opportunities.");
   }
   return user;
 }
@@ -73,7 +74,7 @@ export async function updatePresalesChecklistItem(id: string, presalesProjectId:
   // Same rule as the real checklist: renaming a fixed template item's
   // wording is Admin-only, enforced here (not just hidden in the UI).
   if (data.itemText !== undefined && !existing.isCustom && user.role !== "ADMIN") {
-    throw new Error("Only an Admin can rename a fixed checklist item's wording.");
+    throw new UserError("Only a Super Admin can rename a fixed checklist item's wording.");
   }
 
   await prisma.presalesChecklistItem.update({ where: { id }, data: toPrismaData(data) });
@@ -96,7 +97,7 @@ export async function deletePresalesChecklistItem(id: string, _presalesProjectId
   const user = await requirePresalesWrite();
 
   if (!existing.isCustom) {
-    throw new Error("Fixed template items can't be deleted — only custom items you added.");
+    throw new UserError("Fixed template items can't be deleted — only custom items you added.");
   }
 
   await prisma.presalesChecklistItem.delete({ where: { id } });

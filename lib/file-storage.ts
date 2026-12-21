@@ -10,6 +10,7 @@ import {
   storedFileKey,
   type StoredFileKind,
 } from "@/lib/file-storage-core";
+import { UserError } from "@/lib/user-error";
 
 // Where the portal keeps files (roadmap P1.5): uploaded evidence, status
 // reports and closing reports. With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
@@ -50,15 +51,15 @@ export async function putObject(key: string, bytes: Uint8Array, contentType: str
     headers: headers(cfg, { "Content-Type": contentType, "x-upsert": opts.overwrite ? "true" : "false" }),
     body: new Uint8Array(bytes), // a plain ArrayBuffer-backed copy, as fetch wants
   });
-  if (!res.ok) throw new Error(`The file couldn't be stored (${res.status}). Try again, or ask an Admin to check the storage settings.`);
+  if (!res.ok) throw new UserError(`The file couldn't be stored (${res.status}). Try again, or ask a Super Admin to check the storage settings.`);
   return true;
 }
 
 async function getObject(key: string): Promise<Buffer> {
   const cfg = storageConfig();
-  if (!cfg) throw new Error("File storage isn't configured on this server.");
+  if (!cfg) throw new UserError("File storage isn't configured on this server.");
   const res = await fetch(`${cfg.url}/storage/v1/object/authenticated/${cfg.bucket}/${key}`, { headers: headers(cfg) });
-  if (!res.ok) throw new Error(`The file couldn't be read from storage (${res.status}).`);
+  if (!res.ok) throw new UserError(`The file couldn't be read from storage (${res.status}).`);
   return Buffer.from(await res.arrayBuffer());
 }
 
@@ -79,10 +80,10 @@ export async function removeObjects(keys: (string | null | undefined)[]): Promis
 /** A stored file's bytes, from wherever it's kept. */
 export async function readStoredFile(file: { storage: string; storageKey: string | null; bytes: Uint8Array | Buffer | null }): Promise<Buffer> {
   if (file.storage === "db") {
-    if (!file.bytes) throw new Error("File content is missing.");
+    if (!file.bytes) throw new UserError("File content is missing.");
     return Buffer.from(file.bytes);
   }
-  if (!file.storageKey) throw new Error("File content is missing.");
+  if (!file.storageKey) throw new UserError("File content is missing.");
   return getObject(file.storageKey);
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { IconPencil, IconTrash } from "@/components/layout/icons";
 import { updateTemplateItem, deleteTemplateItem, moveTemplateItem } from "./template-actions";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
+import { errorText } from "@/lib/user-error";
 
 /** A role from Settings → Project roles that template items can name as their owner. */
 export type OwnerRoleOption = { key: string; name: string; isActive: boolean };
@@ -34,7 +36,7 @@ export function TemplateItemRow({
   isFirst: boolean;
   isLast: boolean;
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const itemTextRef = useRef<HTMLTableCellElement>(null);
 
   return (
@@ -124,7 +126,7 @@ const selectClass = "rounded border border-slate-200 bg-white px-1.5 py-0.5 text
  * item (lib/schedule.ts). Changes affect projects scheduled afterwards.
  */
 function ScheduleControls({ item, ownerRoles }: { item: TemplateItemRowData; ownerRoles: OwnerRoleOption[] }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [days, setDays] = useState(item.dueOffsetDays === null ? "" : String(Math.abs(item.dueOffsetDays)));
   const [direction, setDirection] = useState<"after" | "before">((item.dueOffsetDays ?? 0) < 0 ? "before" : "after");
   useEffect(() => {
@@ -137,7 +139,7 @@ function ScheduleControls({ item, ownerRoles }: { item: TemplateItemRowData; own
       try {
         await updateTemplateItem(item.id, data);
       } catch (e) {
-        window.alert(e instanceof Error ? e.message : "Couldn't save that.");
+        window.alert(errorText(e, "Couldn't save that."));
       }
     });
   const saveOffset = (rawDays: string, dir: "after" | "before") => {

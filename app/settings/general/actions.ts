@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { USD_TO_BDT_RATE_KEY, getUsdToBdtRate, parseUsdToBdtRate } from "@/lib/app-settings";
+import { UserError } from "@/lib/user-error";
 
 export async function saveUsdToBdtRate(input: string): Promise<{ ok: boolean; message: string }> {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new Error("Only a Super Admin can change portal settings.");
+  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can change portal settings.");
 
   const parsed = parseUsdToBdtRate(input);
   if (!parsed.ok) return { ok: false, message: parsed.error };

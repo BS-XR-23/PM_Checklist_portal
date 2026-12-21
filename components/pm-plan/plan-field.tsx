@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { updatePmPlanField, type PmPlanScalarField } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
@@ -25,7 +26,7 @@ export function PlanField({
   multiline?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const save = () => {
     if (draft !== value) startTransition(() => updatePmPlanField(pmPlanId, projectId, field, draft));

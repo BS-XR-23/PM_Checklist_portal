@@ -1,13 +1,13 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { setEscalation, type EscalationKind } from "@/app/projects/[projectId]/escalation-actions";
 
 export type EscalationInfo = { at: string; by: string | null; note: string | null } | null;
 
 /** "Escalated" pill, plus Escalate / De-escalate for the PM, TPM and Super Admin. */
 export function EscalationControl({ kind, id, escalation, canEscalate }: { kind: EscalationKind; id: string; escalation: EscalationInfo; canEscalate: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const when = escalation ? new Date(escalation.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 
   return (

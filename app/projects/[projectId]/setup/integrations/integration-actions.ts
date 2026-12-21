@@ -20,12 +20,13 @@ import { ensureIntegration, getIntegration, recordSync } from "@/lib/integration
 import { syncJiraProject, testJiraConnection } from "@/lib/integrations/jira-sync";
 import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
 import { syncProjectMeetings } from "@/lib/integrations/outlook-meetings";
+import { UserError } from "@/lib/user-error";
 
 export type ActionResult = { ok: boolean; message: string; secret?: string };
 
 async function requireIntegrationAdmin(projectId: string): Promise<CurrentUser> {
   const user = await requireModuleWrite(projectId, "PM_CHECKLIST");
-  if (!(await isProjectPm(user, projectId))) throw new Error("Only the project's PM or a Super Admin can change integrations.");
+  if (!(await isProjectPm(user, projectId))) throw new UserError("Only the project's PM or a Super Admin can change integrations.");
   return user;
 }
 

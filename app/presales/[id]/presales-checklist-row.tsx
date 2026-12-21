@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText, InlineDate, InlineSelect } from "@/components/ui/inline-edit";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataCard, CardFieldGrid, CardField, CardIconButton } from "@/components/ui/data-card";
@@ -38,7 +38,7 @@ export function PresalesChecklistRow({
   isAdmin: boolean;
   people: { id: string; name: string }[];
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const slipped = isSlipped(item.plannedDate, item.forecastDate, item.status);
   // A PM may reword a custom item they added; rewording a fixed template
   // item's text is Admin-only, same rule the real checklist enforces.

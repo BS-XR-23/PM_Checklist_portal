@@ -1,13 +1,13 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText, InlineNumber } from "@/components/ui/inline-edit";
 import { updateCompetency, deleteCompetency } from "./competency-actions";
 
 export type CompetencyRowData = { id: string; level: string; multiplier: number | null; peopleCount: number };
 
 export function CompetencyRow({ competency, canEdit }: { competency: CompetencyRowData; canEdit: boolean }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <tr className="border-b border-slate-50 last:border-0 align-top">

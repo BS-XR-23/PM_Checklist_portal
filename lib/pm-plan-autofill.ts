@@ -5,6 +5,7 @@ import { milestoneDueDate } from "@/lib/milestones";
 import { OWNER_ROLES, OWNER_ROLE_LABELS, isOwnerRole, type OwnerRole } from "@/lib/schedule";
 import { roleHolders } from "@/lib/staffing-core";
 import type { PmPlanScalarField } from "@/lib/pm-plan-rules";
+import { UserError } from "@/lib/user-error";
 
 // PM Plan auto-fill (PM Plan → "Auto-fill from project data"). Fills only
 // what's empty — never a field or table someone has written in — from the
@@ -65,7 +66,7 @@ export async function autofillPmPlan(projectId: string): Promise<AutofillResult>
     },
   });
   const plan = project.pmPlan;
-  if (!plan) throw new Error("This project has no PM Plan.");
+  if (!plan) throw new UserError("This project has no PM Plan.");
 
   const keyPeople = roleHolders(project.engagements.map((e) => ({ personId: e.personId, roleKey: e.role?.key ?? null, endDate: e.endDate, createdAt: e.createdAt })));
   const nameOf = (role: OwnerRole) => project.engagements.find((e) => e.personId === keyPeople[role])?.person?.name ?? null;

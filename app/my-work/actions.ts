@@ -14,22 +14,23 @@ import { updateActionItem } from "@/app/projects/[projectId]/action-items/action
 import { updateDependency } from "@/app/projects/[projectId]/dependencies/dependency-actions";
 import { updatePresalesActionItem } from "@/app/presales/[id]/action-item-actions";
 import { updatePresalesProject } from "@/app/presales/actions";
+import { UserError } from "@/lib/user-error";
 
 function checkSource(source: string): WorkSource {
   const known: readonly string[] = [...REMINDER_SOURCES, ...STEP_SOURCES];
-  if (!known.includes(source)) throw new Error("Unknown reminder type.");
+  if (!known.includes(source)) throw new UserError("Unknown reminder type.");
   return source as WorkSource;
 }
 
 function dateOnly(value: string): string {
   const d = new Date(`${value}T00:00:00`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(d.getTime())) throw new Error("Pick a date.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(d.getTime())) throw new UserError("Pick a date.");
   return value;
 }
 
 export async function markReminderDone(source: string, entityId: string) {
   const s = checkSource(source);
-  if (!canMarkDone(s)) throw new Error("This one can't be marked done from My Work.");
+  if (!canMarkDone(s)) throw new UserError("This one can't be marked done from My Work.");
   if (s === "ACTION_ITEM") {
     const a = await prisma.actionItem.findUniqueOrThrow({ where: { id: entityId }, select: { projectId: true } });
     await updateActionItem(entityId, a.projectId, { status: "Done" });
@@ -45,9 +46,9 @@ export async function markReminderDone(source: string, entityId: string) {
 
 export async function rescheduleReminder(source: string, entityId: string, date: string) {
   const s = checkSource(source);
-  if (!canReschedule(s)) throw new Error("This one can only be snoozed.");
+  if (!canReschedule(s)) throw new UserError("This one can only be snoozed.");
   const value = dateOnly(date);
-  if (value < (toDateInputValue(new Date()) ?? "")) throw new Error("Pick today or a later day.");
+  if (value < (toDateInputValue(new Date()) ?? "")) throw new UserError("Pick today or a later day.");
   if (s === "CHECKLIST") {
     await updateChecklistItem(entityId, { plannedDate: value });
   } else if (s === "ACTION_ITEM") {

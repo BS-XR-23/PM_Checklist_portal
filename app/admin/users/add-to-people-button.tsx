@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { addUserToPeople } from "./user-actions";
+import { errorText } from "@/lib/user-error";
 
 /** Portal accounts row: adds the account's owner to People (or links their existing record with the same email). */
 export function AddToPeopleButton({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <>
       <button
@@ -18,7 +20,7 @@ export function AddToPeopleButton({ userId }: { userId: string }) {
             try {
               await addUserToPeople(userId);
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Couldn't add them to People.");
+              setError(errorText(err, "Couldn't add them to People."));
             }
           })
         }

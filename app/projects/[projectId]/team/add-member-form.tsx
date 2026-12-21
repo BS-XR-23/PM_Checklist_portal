@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import type { Role } from "@prisma/client";
 import { IconUserPlus } from "@/components/layout/icons";
 import { ROLE_LABELS } from "@/lib/constants";
 import { membershipRoleAllowed } from "@/lib/user-rules";
 import { addProjectMember } from "./team-actions";
+import { errorText } from "@/lib/user-error";
 
 const ASSIGNABLE_ROLES: Role[] = ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 
@@ -21,7 +23,7 @@ export function AddMemberForm({ projectId, accounts }: { projectId: string; acco
   const [userId, setUserId] = useState("");
   const [role, setRole] = useState<Role>("PM");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const selected = accounts.find((a) => a.id === userId);
   const roles = allowedRoles(selected);
@@ -66,7 +68,7 @@ export function AddMemberForm({ projectId, accounts }: { projectId: string; acco
                 setUserId("");
                 setQuery("");
               } catch (err) {
-                setError(err instanceof Error ? err.message : "Failed to add member.");
+                setError(errorText(err, "Failed to add member."));
               }
             });
           }}

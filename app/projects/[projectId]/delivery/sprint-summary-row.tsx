@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { formatDate, toDateInputValue, compareWbsNumbers } from "@/lib/format";
 import { competencyCpi } from "@/lib/calculations";
@@ -32,6 +33,7 @@ import {
 import type { RosterPerson } from "./delivery-tasks-table";
 import { SprintGoalDraft } from "./sprint-goal-draft";
 import { SprintCpiExplain } from "./sprint-cpi-explain";
+import { errorText } from "@/lib/user-error";
 
 // Compact colored badge for the collapsed summary row's dense inline PV/EV/AV
 // bar. The modal's own SPI/CPI figures use StatTile's valueColor instead.
@@ -190,7 +192,7 @@ export type SprintSummaryData = {
 
 function AssigneeSelect({ taskId, projectId, value, roster }: { taskId: string; projectId: string; value: string; roster: RosterPerson[] }) {
   const [selected, setSelected] = useFieldDraft(value);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -208,7 +210,7 @@ function AssigneeSelect({ taskId, projectId, value, roster }: { taskId: string; 
             try {
               await updateTaskProgress(taskId, projectId, { personId: next || null });
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Failed to set assignee.");
+              setError(errorText(err, "Failed to set assignee."));
               setSelected(prev);
             }
           });
@@ -247,7 +249,7 @@ function TeamAllocationPanel({
   canWrite: boolean;
 }) {
   const [selected, setSelected] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const available = roster.filter((p) => !allocations.some((a) => a.personId === p.personId));
@@ -353,7 +355,7 @@ function TeamAllocationPanel({
                   await addSprintAllocation(sprintId, selected, projectId);
                   setSelected("");
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to add person.");
+                  setError(errorText(err, "Failed to add person."));
                 }
               })
             }
@@ -409,20 +411,20 @@ export function SprintSummaryRow({
   // collide with a task sitting in the backlog or another sprint just as
   // easily as one in the Tasks tab.
   const duplicateWbsByTaskId = useMemo(() => computeDuplicateRefs(allProjectTasks), [allProjectTasks]);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
-  const [startPending, startStartTransition] = useTransition();
+  const [startPending, startStartTransition] = useActionTransition();
   const [startError, setStartError] = useState<string | null>(null);
-  const [deletePending, startDeleteTransition] = useTransition();
+  const [deletePending, startDeleteTransition] = useActionTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [reopenPending, startReopenTransition] = useTransition();
+  const [reopenPending, startReopenTransition] = useActionTransition();
   const [reopenError, setReopenError] = useState<string | null>(null);
   const [selectedBacklogId, setSelectedBacklogId] = useState("");
-  const [importPending, startImportTransition] = useTransition();
+  const [importPending, startImportTransition] = useActionTransition();
   const [importError, setImportError] = useState<string | null>(null);
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageChoices, setTriageChoices] = useState<Record<string, string>>({});
-  const [triagePending, startTriageTransition] = useTransition();
+  const [triagePending, startTriageTransition] = useActionTransition();
   const [triageError, setTriageError] = useState<string | null>(null);
 
   // Task table filters — status/%complete apply to any task row (open or
@@ -510,7 +512,7 @@ export function SprintSummaryRow({
       try {
         await startSprint(sprint.id, projectId);
       } catch (err) {
-        setStartError(err instanceof Error ? err.message : "Failed to start sprint.");
+        setStartError(errorText(err, "Failed to start sprint."));
       }
     });
   }
@@ -523,7 +525,7 @@ export function SprintSummaryRow({
         try {
           await closeSprint(sprint.id, projectId);
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Failed to close sprint.");
+          setError(errorText(err, "Failed to close sprint."));
         }
       });
       return;
@@ -545,7 +547,7 @@ export function SprintSummaryRow({
         await closeSprintWithMoves(sprint.id, projectId, moves);
         setTriageOpen(false);
       } catch (err) {
-        setTriageError(err instanceof Error ? err.message : "Failed to close sprint.");
+        setTriageError(errorText(err, "Failed to close sprint."));
       }
     });
   }
@@ -929,7 +931,7 @@ export function SprintSummaryRow({
                               await assignTaskToSprint(selectedBacklogId, sprint.id, projectId);
                               setSelectedBacklogId("");
                             } catch (err) {
-                              setImportError(err instanceof Error ? err.message : "Failed to add task to sprint.");
+                              setImportError(errorText(err, "Failed to add task to sprint."));
                             }
                           })
                         }
@@ -986,7 +988,7 @@ export function SprintSummaryRow({
                         try {
                           await deleteSprint(sprint.id, projectId);
                         } catch (err) {
-                          setDeleteError(err instanceof Error ? err.message : "Failed to delete sprint.");
+                          setDeleteError(errorText(err, "Failed to delete sprint."));
                         }
                       })
                     }
@@ -1117,7 +1119,7 @@ export function SprintSummaryRow({
                       try {
                         await reopenSprint(sprint.id, projectId);
                       } catch (err) {
-                        setReopenError(err instanceof Error ? err.message : "Failed to reopen sprint.");
+                        setReopenError(errorText(err, "Failed to reopen sprint."));
                       }
                     })
                   }

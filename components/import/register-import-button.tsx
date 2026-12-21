@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import type { ImportPreview } from "@/lib/register-import";
 import { applyRegisterImport, previewRegisterImport } from "@/app/projects/[projectId]/import-actions";
+import { errorText } from "@/lib/user-error";
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const STATUS_STYLE = { new: "bg-emerald-50 text-emerald-700", duplicate: "bg-slate-100 text-slate-500", error: "bg-rose-50 text-rose-700" };
 const STATUS_LABEL = { new: "Will add", duplicate: "Skip", error: "Fix first" };
 
@@ -24,7 +25,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const formData = () => {
     const fd = new FormData();
@@ -40,7 +41,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
         setPreview(await previewRegisterImport(projectId, register, formData()));
       } catch (e) {
         setPreview(null);
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
   const add = () =>
@@ -54,7 +55,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
         setFile(null);
         router.refresh();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import Link from "next/link";
 import clsx from "clsx";
 import type { PresalesStage } from "@prisma/client";
@@ -12,6 +13,7 @@ import { IconSearch, IconCalendar, IconGrid, IconClipboardList } from "@/compone
 import type { SavedViewItem } from "@/lib/saved-views-core";
 import { updatePresalesProject } from "./actions";
 import { PresalesFilters, type PresalesCardData } from "./presales-filters";
+import { errorText } from "@/lib/user-error";
 
 type View = "board" | "table";
 const VIEW_KEY = "presales:view";
@@ -106,7 +108,7 @@ function PresalesBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<PresalesStage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useActionTransition();
 
   const live = useMemo(() => cards.filter((c) => c.deletedAt === null), [cards]);
   const owners = useMemo(() => {
@@ -144,7 +146,7 @@ function PresalesBoard({
           delete rest[id];
           return rest;
         });
-        setError(err instanceof Error ? err.message : "Couldn't move that deal.");
+        setError(errorText(err, "Couldn't move that deal."));
       }
     });
   };

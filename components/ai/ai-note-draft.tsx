@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
+import { errorText } from "@/lib/user-error";
 
 type Message = { role: "system" | "user" | "assistant"; content: string };
 
@@ -103,7 +104,7 @@ export function AiNoteDraft({
           : { tone: "error", text: "The draft came back empty. Try again, or write the note yourself." }
       );
     } catch (e) {
-      if (!stopped.current) setNotice({ tone: "error", text: e instanceof Error ? e.message : "The AI draft failed." });
+      if (!stopped.current) setNotice({ tone: "error", text: errorText(e, "The AI draft failed.") });
     } finally {
       setBusy(false);
     }

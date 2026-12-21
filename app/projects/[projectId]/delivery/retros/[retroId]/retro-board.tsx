@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { DEFAULT_OPEN_HOURS } from "@/lib/retro";
 import { closeRetro, deleteRetro, reopenRetro, retroCardToActionItem, rotateRetroLink, setRetroCardHidden } from "../retro-actions";
+import { errorText } from "@/lib/user-error";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; hidden: boolean; votes: number; actionItem: { status: string } | null };
 
 const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-rose-400"];
 const secondary = "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primary = "rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 export function RetroBoard({
   projectId,
@@ -45,7 +46,7 @@ export function RetroBoard({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   // Live while the team is filling it in.
   useEffect(() => {
@@ -62,7 +63,7 @@ export function RetroBoard({
         after?.();
         router.refresh();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 

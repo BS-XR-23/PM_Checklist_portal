@@ -2,6 +2,7 @@
 // from the list, the reschedule/snooze choices, and hiding snoozed items.
 // Pure (no DB) — tested in my-work.test.ts; the actions are app/my-work/actions.ts.
 import type { Role } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 /** Who has a My Work page: Management stays at the Portfolio's level, and a client or guest never sees item-level reminders. */
 export const hasMyWork = (role: Role): boolean => role === "ADMIN" || role === "TPM" || role === "PM";
@@ -55,8 +56,8 @@ export function quickDates(today: Date): { label: string; date: Date }[] {
 export function validateSnoozeUntil(until: Date, today: Date): Date {
   const u = startOfDay(until);
   const t = startOfDay(today);
-  if (Number.isNaN(u.getTime()) || u.getTime() <= t.getTime()) throw new Error("Snooze until a day after today.");
-  if (u.getTime() > t.getTime() + MAX_SNOOZE_DAYS * DAY_MS) throw new Error(`Snooze for ${MAX_SNOOZE_DAYS} days at most.`);
+  if (Number.isNaN(u.getTime()) || u.getTime() <= t.getTime()) throw new UserError("Snooze until a day after today.");
+  if (u.getTime() > t.getTime() + MAX_SNOOZE_DAYS * DAY_MS) throw new UserError(`Snooze for ${MAX_SNOOZE_DAYS} days at most.`);
   return u;
 }
 

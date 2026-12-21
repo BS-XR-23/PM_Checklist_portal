@@ -11,6 +11,7 @@ import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { REGISTERS, gridFromFile, gridFromText, isRegisterKey, previewImport, type ImportContext, type ImportPreview, type RegisterKey } from "@/lib/register-import";
 import type { ReleaseType } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ROWS = 1000;
@@ -18,7 +19,7 @@ const MAX_ROWS = 1000;
 async function readGrid(formData: FormData): Promise<string[][]> {
   const file = formData.get("file");
   if (file && typeof file === "object" && "arrayBuffer" in file && (file as File).size > 0) {
-    if ((file as File).size > MAX_BYTES) throw new Error("That file is over 5 MB.");
+    if ((file as File).size > MAX_BYTES) throw new UserError("That file is over 5 MB.");
     return gridFromFile(await (file as File).arrayBuffer());
   }
   const text = formData.get("text");
@@ -42,10 +43,10 @@ async function contextFor(projectId: string, register: RegisterKey): Promise<Imp
 }
 
 async function prepare(projectId: string, register: string, formData: FormData) {
-  if (!isRegisterKey(register)) throw new Error("Unknown register.");
+  if (!isRegisterKey(register)) throw new UserError("Unknown register.");
   const user = await requireModuleWrite(projectId, REGISTERS[register].module);
   const grid = await readGrid(formData);
-  if (grid.length > MAX_ROWS + 1) throw new Error(`Import up to ${MAX_ROWS} rows at a time.`);
+  if (grid.length > MAX_ROWS + 1) throw new UserError(`Import up to ${MAX_ROWS} rows at a time.`);
   const preview = previewImport(register, grid, await contextFor(projectId, register));
   return { user, preview };
 }

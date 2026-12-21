@@ -85,7 +85,7 @@ describe("staffing gives access", () => {
     actAs(teamUser.id);
     await expect(requireProjectAccess(project.id)).resolves.toMatchObject({ id: teamUser.id });
     await expect(requireModuleWrite(project.id, "DEV_CHECKLIST")).resolves.toMatchObject({ id: teamUser.id });
-    await expect(requireModuleWrite(project.id, "PM_CHECKLIST")).rejects.toThrow(/Not authorized/);
+    await expect(requireModuleWrite(project.id, "PM_CHECKLIST")).rejects.toThrow(/permission to change/);
     expect(await getModuleAccess(project.id, "MILESTONES")).toBe("NONE");
   });
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineDate } from "@/components/ui/inline-edit";
 import { IconSearch } from "@/components/layout/icons";
 import { formatDate, formatMonthLabel, toDateInputValue } from "@/lib/format";
 import { createDecision, updateDecision, deleteDecision } from "./decision-actions";
+import { errorText } from "@/lib/user-error";
 
 export type DecisionData = {
   id: string;
@@ -101,7 +103,7 @@ export function DecisionTimeline({ projectId, items, canWrite }: { projectId: st
 
 function DecisionEntry({ projectId, item, canWrite }: { projectId: string; item: DecisionData; canWrite: boolean }) {
   const [editing, setEditing] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const who = item.decidedByPersonName || item.decidedBy;
 
   return (
@@ -182,7 +184,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
   const [decision, setDecision] = useState("");
   const [rationale, setRationale] = useState("");
   const [decidedBy, setDecidedBy] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
@@ -196,7 +198,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
         setRationale("");
         setDecidedBy("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

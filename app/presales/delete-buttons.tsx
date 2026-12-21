@@ -1,10 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { deletePresalesProject, restorePresalesProject, permanentlyDeletePresalesProject } from "./actions";
 
 export function DeleteButton({ id }: { id: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <button
@@ -23,7 +23,7 @@ export function DeleteButton({ id }: { id: string }) {
 }
 
 export function RestoreButton({ id }: { id: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <button
@@ -41,7 +41,7 @@ export function RestoreButton({ id }: { id: string }) {
 }
 
 export function PermanentDeleteButton({ id }: { id: string }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   return (
     <button

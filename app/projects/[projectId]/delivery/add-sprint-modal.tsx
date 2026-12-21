@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createSprint } from "./delivery-actions";
+import { errorText } from "@/lib/user-error";
 
 export function AddSprintModal({ projectId, suggestedName }: { projectId: string; suggestedName: string }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(suggestedName);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   if (!open) {
@@ -77,7 +79,7 @@ export function AddSprintModal({ projectId, suggestedName }: { projectId: string
                   await createSprint(projectId, name, startDate, endDate);
                   setOpen(false);
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to add sprint.");
+                  setError(errorText(err, "Failed to add sprint."));
                 }
               })
             }

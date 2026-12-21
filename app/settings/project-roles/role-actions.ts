@@ -5,27 +5,28 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { FALLBACK_OWNER_ROLE, isProjectType } from "@/lib/schedule";
 import { roleKeyFromName } from "@/lib/staffing-core";
+import { UserError } from "@/lib/user-error";
 
 async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new Error("Only a Super Admin can change the role list.");
+  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can change the role list.");
   return user;
 }
 
 function cleanName(raw: string): string {
   const name = raw.trim().replace(/\s+/g, " ");
-  if (!name) throw new Error("Give the role a name.");
-  if (name.length > 60) throw new Error("Keep the role name under 60 characters.");
+  if (!name) throw new UserError("Give the role a name.");
+  if (name.length > 60) throw new UserError("Keep the role name under 60 characters.");
   return name;
 }
 
 async function assertNameFree(name: string, exceptId?: string) {
   const clash = await prisma.projectRole.findFirst({ where: { name: { equals: name, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) }, select: { id: true } });
-  if (clash) throw new Error(`There's already a role called "${name}".`);
+  if (clash) throw new UserError(`There's already a role called "${name}".`);
 }
 
 function cleanTypes(types: string[]): string[] {
-  if (!types.every(isProjectType)) throw new Error("Unknown project type.");
+  if (!types.every(isProjectType)) throw new UserError("Unknown project type.");
   return Array.from(new Set(types));
 }
 
@@ -52,7 +53,7 @@ export async function updateProjectRole(id: string, input: Partial<{ name: strin
   const name = input.name !== undefined ? cleanName(input.name) : undefined;
   if (name !== undefined && name !== role.name) await assertNameFree(name, id);
   // The Project Manager takes every unfilled role's checklist items, so it can't go.
-  if (input.isActive === false && role.key === FALLBACK_OWNER_ROLE) throw new Error(`${role.name} can't be retired: it takes the items of every role nobody fills.`);
+  if (input.isActive === false && role.key === FALLBACK_OWNER_ROLE) throw new UserError(`${role.name} can't be retired: it takes the items of every role nobody fills.`);
 
   await prisma.projectRole.update({
     where: { id },

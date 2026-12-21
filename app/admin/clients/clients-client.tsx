@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import { createClientAction, deleteClientAction, mergeClientsAction, removeContactAction, saveContactAction, updateClientAction } from "./actions";
+import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const buttonClass = "rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
 const quietButton = "rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50";
-const message = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong.");
 
 /** The actions return { ok, message } (see actions.ts); a refusal becomes an error shown under the form. */
 function must<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
@@ -16,7 +17,7 @@ function must<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
 }
 
 function useRun() {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const run = (fn: () => Promise<string | void>) => {
@@ -27,7 +28,7 @@ function useRun() {
         const n = await fn();
         if (n) setNote(n);
       } catch (err) {
-        setError(message(err));
+        setError(errorText(err));
       }
     });
   };

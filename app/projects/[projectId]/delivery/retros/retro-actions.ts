@@ -8,6 +8,7 @@ import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidence";
 import { DEFAULT_OPEN_HOURS, RETRO_FORMAT_BY_KEY, clampOpenHours, cleanColumns, summarizeRetro } from "@/lib/retro";
+import { UserError } from "@/lib/user-error";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -29,13 +30,13 @@ export async function createRetro(
 ): Promise<{ id: string }> {
   const user = await requireModuleWrite(projectId, "DELIVERY");
   const format = RETRO_FORMAT_BY_KEY[input.format];
-  if (!format) throw new Error("Pick a retro format.");
+  if (!format) throw new UserError("Pick a retro format.");
   const title = input.title.trim().slice(0, 120);
-  if (!title) throw new Error("Give the retro a title.");
+  if (!title) throw new UserError("Give the retro a title.");
   let sprintId: string | null = null;
   if (input.sprintId) {
     const sprint = await prisma.sprint.findFirst({ where: { id: input.sprintId, projectId }, select: { id: true } });
-    if (!sprint) throw new Error("That sprint isn't on this project.");
+    if (!sprint) throw new UserError("That sprint isn't on this project.");
     sprintId = sprint.id;
   }
 
@@ -77,10 +78,10 @@ export async function retroCardToActionItem(cardId: string, input: { description
   const card = await prisma.retroCard.findUniqueOrThrow({ where: { id: cardId } });
   const { retro } = await loadRetroForWrite(card.retroId);
   const user = await requireModuleWrite(retro.projectId, "ACTION_ITEMS");
-  if (card.actionItemId) throw new Error("This card already has an action item.");
+  if (card.actionItemId) throw new UserError("This card already has an action item.");
   const description = (input.description ?? card.text).trim().slice(0, 1000);
-  if (!description) throw new Error("Describe the action.");
-  if (input.ownerPersonId && !(await prisma.person.findUnique({ where: { id: input.ownerPersonId }, select: { id: true } }))) throw new Error("Pick someone from the list.");
+  if (!description) throw new UserError("Describe the action.");
+  if (input.ownerPersonId && !(await prisma.person.findUnique({ where: { id: input.ownerPersonId }, select: { id: true } }))) throw new UserError("Pick someone from the list.");
 
   const order = (await prisma.actionItem.aggregate({ where: { projectId: retro.projectId }, _max: { order: true } }))._max.order ?? 0;
   const item = await prisma.actionItem.create({
@@ -109,7 +110,7 @@ export async function retroCardToActionItem(cardId: string, input: { description
 /** Closes the link, keeps the summary, and logs the retro as the cadence item's evidence (QMS Q28). */
 export async function closeRetro(retroId: string) {
   const { retro, user } = await loadRetroForWrite(retroId);
-  if (retro.closedAt) throw new Error("This retro is already closed.");
+  if (retro.closedAt) throw new UserError("This retro is already closed.");
   const [cards, votes, ratings] = await Promise.all([
     prisma.retroCard.findMany({ where: { retroId } }),
     prisma.retroVote.findMany({ where: { retroId }, select: { cardId: true, voterKey: true } }),

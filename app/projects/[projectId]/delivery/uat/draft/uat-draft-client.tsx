@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import {
@@ -20,6 +21,7 @@ import {
   type UatPriority,
 } from "@/lib/uat-cases-ai";
 import { saveDraftUatCases } from "./actions";
+import { errorText } from "@/lib/user-error";
 
 type Task = { id: string; wbsNumber: string; title: string; milestoneId: string | null; milestoneName: string | null; sprintName: string | null };
 type Result = { cases: ExtractedCase[]; requirement: string };
@@ -71,7 +73,7 @@ export function UatDraftClient({
   const [rows, setRows] = useState<Row[]>([]);
   const [edited, setEdited] = useState(false);
   const [releaseId, setReleaseId] = useState(releases[0]?.id ?? "");
-  const [saving, startSaving] = useTransition();
+  const [saving, startSaving] = useActionTransition();
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -126,7 +128,7 @@ export function UatDraftClient({
         nextResults[t.id] = { cases: await draftTask(engine, t, requirement), requirement };
       } catch (e) {
         delete nextResults[t.id];
-        nextFailures.push({ taskId: t.id, label: uatTaskLabel(t), message: e instanceof Error ? e.message : "Failed" });
+        nextFailures.push({ taskId: t.id, label: uatTaskLabel(t), message: errorText(e, "Failed") });
       }
       setResults({ ...nextResults });
       setFailures([...nextFailures]);
@@ -179,7 +181,7 @@ export function UatDraftClient({
         setSaveNotice(`Saved ${r.created} case${r.created === 1 ? "" : "s"}` + (r.skipped ? `; ${r.skipped} were already in the register.` : "."));
         setEdited(false);
       } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Saving failed.");
+        setSaveError(errorText(e, "Saving failed."));
       }
     });
   }

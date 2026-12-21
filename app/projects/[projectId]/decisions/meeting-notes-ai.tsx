@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import { MAX_NOTES_CHARS, MEETING_SCHEMA, chunkNotes, meetingMessages, mergeMeetingDrafts, parseMeetingAnswer, uncoveredText, type AiMeetingDraft } from "@/lib/meeting-notes-ai";
+import { errorText } from "@/lib/user-error";
 
 /**
  * "Read with AI" in the Import meeting notes dialog (experimental, plan
@@ -95,7 +96,7 @@ export function MeetingNotesAi({
       if (merged.length === 0) setError(failed ? "The model didn't return anything usable. Try again." : "No action items, decisions or risks found.");
       else if (failed) setError(`${failed} part${failed === 1 ? "" : "s"} of the notes couldn't be read: check against the notes, or try again.`);
     } catch (e) {
-      if (!stopped.current) setError(e instanceof Error ? e.message : "Reading the notes with AI failed.");
+      if (!stopped.current) setError(errorText(e, "Reading the notes with AI failed."));
     } finally {
       setStatus(null);
       busyState(false);

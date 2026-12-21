@@ -14,6 +14,7 @@ import { isCurrentlyActive } from "@/lib/overload";
 import { ROLE_LABELS } from "@/lib/constants";
 import { isSystemActorEmail } from "@/lib/system-actor";
 import type { Role } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "TEAM_MEMBER", "LIMITED"];
 
@@ -32,24 +33,24 @@ const ROLE_TEXT_LOOKUP = new Map<string, Role>([
 // The automation's own account (lib/system-actor.ts) signs automatic changes in
 // the audit log. It can't log in, and nobody may edit, reactivate or delete it.
 function assertNotSystemUser(email: string) {
-  if (isSystemActorEmail(email)) throw new Error("This is the portal's automatic account and can't be changed.");
+  if (isSystemActorEmail(email)) throw new UserError("This is the portal's automatic account and can't be changed.");
 }
 
 async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new Error("Only an Admin can manage users.");
+  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can manage users.");
   return user;
 }
 
 export async function createUser(email: string, name: string, role: Role): Promise<{ tempPassword: string }> {
   const admin = await requireAdmin();
-  if (!ALL_ROLES.includes(role)) throw new Error(`Unknown role "${role}".`);
+  if (!ALL_ROLES.includes(role)) throw new UserError(`Unknown role "${role}".`);
   const cleanName = name.trim();
-  if (!cleanName) throw new Error("Name is required.");
+  if (!cleanName) throw new UserError("Name is required.");
 
   const normalizedEmail = normalizeEmail(email);
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-  if (existing) throw new Error(`A user with email ${normalizedEmail} already exists.`);
+  if (existing) throw new UserError(`A user with email ${normalizedEmail} already exists.`);
 
   const tempPassword = randomBytes(9).toString("base64url");
   const passwordHash = await bcrypt.hash(tempPassword, 10);
@@ -101,10 +102,10 @@ export async function importUsersCsv(formData: FormData): Promise<{
   const admin = await requireAdmin();
 
   const file = formData.get("file");
-  if (!(file instanceof Blob)) throw new Error("No file uploaded.");
+  if (!(file instanceof Blob)) throw new UserError("No file uploaded.");
   const buffer = await file.arrayBuffer();
   const rows = parseUserImportRows(buffer);
-  if (rows.length === 0) throw new Error("No rows found — check the file has Name and Email columns.");
+  if (rows.length === 0) throw new UserError("No rows found — check the file has Name and Email columns.");
 
   const existingUsers = await prisma.user.findMany({ select: { email: true } });
   const existingEmails = new Set(existingUsers.map((u) => u.email.toLowerCase()));
@@ -156,13 +157,13 @@ export async function importUsersCsv(formData: FormData): Promise<{
  */
 export async function createAccountForPerson(personId: string, email: string, role: Role): Promise<{ email: string; tempPassword: string }> {
   const admin = await requireAdmin();
-  if (!ALL_ROLES.includes(role)) throw new Error(`Unknown role "${role}".`);
+  if (!ALL_ROLES.includes(role)) throw new UserError(`Unknown role "${role}".`);
   const person = await prisma.person.findUniqueOrThrow({ where: { id: personId }, select: { id: true, name: true, userId: true } });
-  if (person.userId) throw new Error(`${person.name} already has a portal account.`);
+  if (person.userId) throw new UserError(`${person.name} already has a portal account.`);
 
   const normalizedEmail = normalizeEmail(email);
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } });
-  if (existing) throw new Error(`A portal account with email ${normalizedEmail} already exists. Link it with Edit instead.`);
+  if (existing) throw new UserError(`A portal account with email ${normalizedEmail} already exists. Link it with Edit instead.`);
 
   const tempPassword = randomBytes(9).toString("base64url");
   const passwordHash = await bcrypt.hash(tempPassword, 10);
@@ -195,10 +196,10 @@ export async function addUserToPeople(userId: string): Promise<{ personName: str
   const admin = await requireAdmin();
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, name: true, email: true, person: { select: { id: true } } } });
   assertNotSystemUser(user.email);
-  if (user.person) throw new Error(`${user.name} is already in People.`);
+  if (user.person) throw new UserError(`${user.name} is already in People.`);
 
   const sameEmail = await prisma.person.findFirst({ where: { email: { equals: user.email, mode: "insensitive" } }, select: { id: true, name: true, userId: true } });
-  if (sameEmail?.userId) throw new Error(`${sameEmail.name} in People already uses ${user.email} and is linked to another account.`);
+  if (sameEmail?.userId) throw new UserError(`${sameEmail.name} in People already uses ${user.email} and is linked to another account.`);
 
   const person = sameEmail
     ? await prisma.person.update({ where: { id: sameEmail.id }, data: { userId: user.id }, select: { id: true, name: true } })
@@ -255,13 +256,13 @@ export async function updateUserProfile(userId: string, data: Partial<{ name: st
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   assertNotSystemUser(existing.email);
 
-  if (data.name !== undefined && !data.name.trim()) throw new Error("Name can't be blank.");
+  if (data.name !== undefined && !data.name.trim()) throw new UserError("Name can't be blank.");
   let email: string | undefined;
   if (data.email !== undefined) {
     email = normalizeEmail(data.email);
     if (email !== existing.email) {
       const collision = await prisma.user.findUnique({ where: { email } });
-      if (collision) throw new Error(`A user with email ${email} already exists.`);
+      if (collision) throw new UserError(`A user with email ${email} already exists.`);
     }
   }
 
@@ -288,7 +289,7 @@ export async function updateUserProfile(userId: string, data: Partial<{ name: st
 export async function setUserActive(userId: string, isActive: boolean) {
   const admin = await requireAdmin();
   if (userId === admin.id) {
-    throw new Error("You can't deactivate your own account.");
+    throw new UserError("You can't deactivate your own account.");
   }
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
@@ -378,7 +379,7 @@ export async function getDeletionEligibility(userId: string): Promise<{
 export async function deleteUser(userId: string) {
   const admin = await requireAdmin();
   if (userId === admin.id) {
-    throw new Error("You can't delete your own account.");
+    throw new UserError("You can't delete your own account.");
   }
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
@@ -388,7 +389,7 @@ export async function deleteUser(userId: string) {
   // eligibility result — this is irreversible, unlike deactivate.
   const eligibility = await getDeletionEligibility(userId);
   if (!eligibility.eligible) {
-    throw new Error("This account has activity history and can't be permanently deleted. Deactivate it instead.");
+    throw new UserError("This account has activity history and can't be permanently deleted. Deactivate it instead.");
   }
 
   // Written with the admin as actor before the row is gone — entityId is a
@@ -405,7 +406,7 @@ async function assertNotLastActiveAdmin(userId: string, nextRole: Role) {
   const target = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (target.role !== "ADMIN" || nextRole === "ADMIN" || !target.isActive) return;
   const activeAdmins = await prisma.user.count({ where: { role: "ADMIN", isActive: true } });
-  if (activeAdmins <= 1) throw new Error("This is the only active Super Admin — make someone else Super Admin first.");
+  if (activeAdmins <= 1) throw new UserError("This is the only active Super Admin — make someone else Super Admin first.");
 }
 
 /**
@@ -425,8 +426,8 @@ export async function getRoleChangeImpact(userId: string, nextRole: Role): Promi
 
 export async function updateUserRole(userId: string, role: Role) {
   const admin = await requireAdmin();
-  if (!ALL_ROLES.includes(role)) throw new Error(`Unknown role "${role}".`);
-  if (userId === admin.id) throw new Error("You can't change your own role.");
+  if (!ALL_ROLES.includes(role)) throw new UserError(`Unknown role "${role}".`);
+  if (userId === admin.id) throw new UserError("You can't change your own role.");
   await assertNotLastActiveAdmin(userId, role);
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });

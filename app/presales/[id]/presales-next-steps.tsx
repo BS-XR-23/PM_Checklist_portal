@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { InlineText, InlineDate } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { formatDate, formatShortDate, toDateInputValue } from "@/lib/format";
 import { createPresalesActionItem, updatePresalesActionItem, deletePresalesActionItem } from "./action-item-actions";
+import { errorText } from "@/lib/user-error";
 
 export type PresalesActionItemRowData = {
   id: string;
@@ -90,7 +92,7 @@ function StepRow({
   canWrite: boolean;
   people: { id: string; name: string }[];
 }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const isDone = item.status === "Done";
   const overdue = !isDone && item.dueDate !== null && item.dueDate.getTime() < Date.now() - DAY_MS;
 
@@ -179,7 +181,7 @@ function StepRow({
 function QuickAddStep({ presalesProjectId }: { presalesProjectId: string }) {
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
@@ -192,7 +194,7 @@ function QuickAddStep({ presalesProjectId }: { presalesProjectId: string }) {
         setText("");
         setDue("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to add.");
+        setError(errorText(err, "Failed to add."));
       }
     });
   };

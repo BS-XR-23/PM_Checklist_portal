@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import { saveUsdToBdtRate } from "./actions";
+import { errorText } from "@/lib/user-error";
 
 export function FxRateForm({ current }: { current: number }) {
   const router = useRouter();
   const [value, setValue] = useState(String(current));
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   return (
@@ -22,7 +24,7 @@ export function FxRateForm({ current }: { current: number }) {
             setResult(r);
             if (r.ok) router.refresh();
           } catch (err) {
-            setResult({ ok: false, message: err instanceof Error ? err.message : "Saving failed." });
+            setResult({ ok: false, message: errorText(err, "Saving failed.") });
           }
         });
       }}

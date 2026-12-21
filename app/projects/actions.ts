@@ -12,15 +12,16 @@ import { isProjectType, type KeyPeople } from "@/lib/schedule";
 import { listProjectRoles } from "@/lib/staffing";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
 import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
+import { UserError } from "@/lib/user-error";
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can create projects.");
+    throw new UserError("Only a Super Admin can create projects.");
   }
 
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Project name is required.");
+  if (!name) throw new UserError("Project name is required.");
 
   const client = String(formData.get("client") ?? "").trim();
   const contractValue = Number(formData.get("contractValue") ?? 0);
@@ -29,14 +30,14 @@ export async function createProjectAction(formData: FormData) {
   const pmUserId = String(formData.get("pmUserId") ?? "").trim() || null;
   const pm = pmUserId ? await prisma.user.findUnique({ where: { id: pmUserId } }) : null;
   if (pmUserId && (!pm || pm.role !== "PM" || !pm.isActive)) {
-    throw new Error("The selected PM isn't an active user with the PM role.");
+    throw new UserError("The selected PM isn't an active user with the PM role.");
   }
 
   // Set-up wizard: dates, project type and key people schedule and assign
   // the checklist at creation (lib/schedule.ts). All optional.
   const startDate = parseDateInput(String(formData.get("startDate") ?? "") || null);
   const endDate = parseDateInput(String(formData.get("endDate") ?? "") || null);
-  if (startDate && endDate && endDate < startDate) throw new Error("The end date is before the start date.");
+  if (startDate && endDate && endDate < startDate) throw new UserError("The end date is before the start date.");
   const projectTypeRaw = String(formData.get("projectType") ?? "");
   const projectType = isProjectType(projectTypeRaw) ? projectTypeRaw : null;
   // Whoever the wizard put in a role starts on the staffing plan in it.
@@ -52,7 +53,7 @@ export async function createProjectAction(formData: FormData) {
   }
   const chosen = Array.from(new Set(Object.values(keyPeople).filter((id): id is string => !!id)));
   if (chosen.length && (await prisma.person.count({ where: { id: { in: chosen } } })) !== chosen.length) {
-    throw new Error("One of the selected people no longer exists — reload and pick again.");
+    throw new UserError("One of the selected people no longer exists — reload and pick again.");
   }
 
   const project = await createProject({ name, client, contractValue, startDate, endDate, projectType, keyPeople });
@@ -91,7 +92,7 @@ export async function createProjectAction(formData: FormData) {
 export async function setProjectStatus(projectId: string, status: ProjectStatus) {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can archive or unarchive a project.");
+    throw new UserError("Only a Super Admin can archive or unarchive a project.");
   }
 
   const existing = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
@@ -112,7 +113,7 @@ export async function setProjectStatus(projectId: string, status: ProjectStatus)
 export async function deleteProject(projectId: string) {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can delete a project.");
+    throw new UserError("Only a Super Admin can delete a project.");
   }
 
   const existing = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
@@ -133,7 +134,7 @@ export async function deleteProject(projectId: string) {
 export async function restoreProject(projectId: string) {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can restore a project.");
+    throw new UserError("Only a Super Admin can restore a project.");
   }
 
   const existing = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
@@ -154,7 +155,7 @@ export async function restoreProject(projectId: string) {
 export async function permanentlyDeleteProject(projectId: string) {
   const user = await requireUser();
   if (user.role !== "ADMIN") {
-    throw new Error("Only an Admin can permanently delete a project.");
+    throw new UserError("Only a Super Admin can permanently delete a project.");
   }
 
   const existing = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
@@ -162,7 +163,7 @@ export async function permanentlyDeleteProject(projectId: string) {
   // reachable from the Deleted tab (soft-delete first, trash second), so a
   // direct call bypassing that two-step path must be rejected too.
   if (!existing.deletedAt) {
-    throw new Error("Only a soft-deleted project can be permanently deleted — delete it first.");
+    throw new UserError("Only a soft-deleted project can be permanently deleted — delete it first.");
   }
 
   // Its files in Storage go too, once the rows are gone (best effort).

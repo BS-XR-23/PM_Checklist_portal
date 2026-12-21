@@ -1,16 +1,18 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { IconUpload } from "@/components/layout/icons";
 import { uploadWbsTasks, deleteWbsTask } from "./delivery-actions";
+import { errorText } from "@/lib/user-error";
 
 export function UploadWbsTasksForm({ projectId }: { projectId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [duplicateTaskIds, setDuplicateTaskIds] = useState<string[]>([]);
-  const [undoPending, startUndoTransition] = useTransition();
+  const [undoPending, startUndoTransition] = useActionTransition();
   const [undoDone, setUndoDone] = useState(false);
 
   return (
@@ -50,7 +52,7 @@ export function UploadWbsTasksForm({ projectId }: { projectId: string }) {
                 );
                 setDuplicateTaskIds(dupIds);
               } catch (err) {
-                setError(err instanceof Error ? err.message : "Failed to upload tasks.");
+                setError(errorText(err, "Failed to upload tasks."));
               } finally {
                 if (inputRef.current) inputRef.current.value = "";
               }

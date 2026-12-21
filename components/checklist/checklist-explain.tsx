@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { AI_MODELS, ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import { runNoteJob } from "@/components/ai/ai-note-draft";
 import { cleanExplanation, explainCacheKey, explainMessages, looksLikeExplanation, toExplainFacts, type ExplainFacts, type ExplainItem } from "@/lib/checklist-explain-ai";
+import { errorText } from "@/lib/user-error";
 
 const btn = "rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
@@ -127,7 +128,7 @@ function PlainWords({ facts }: { facts: ExplainFacts }) {
         setNotice({ tone: "error", text: "Nothing usable came back. Read the QMS text above, or try again." });
       }
     } catch (e) {
-      if (!stopped.current) setNotice({ tone: "error", text: e instanceof Error ? e.message : "The explanation failed." });
+      if (!stopped.current) setNotice({ tone: "error", text: errorText(e, "The explanation failed.") });
     } finally {
       setStreaming("");
       setBusy(false);

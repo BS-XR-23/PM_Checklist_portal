@@ -8,6 +8,7 @@ import { parseDateInput } from "@/lib/format";
 import { addRolesForProjectType, applyOwnershipAfterStaffingChange, loadRoleHolders } from "@/lib/staffing";
 import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
 import { accessChangeNote, syncStaffingAccess, type AccessChange } from "@/lib/staffing-access";
+import { UserError } from "@/lib/user-error";
 
 /** How many open checklist items moved, and whose portal access began or ended (lib/staffing-access.ts). */
 export type StaffingResult = { moved: number; access: AccessChange };
@@ -28,12 +29,12 @@ async function requireStaffingWrite(projectId: string) {
   const user = await requireUser();
   await requireProjectAccess(projectId); // 404 rather than reveal existence to an outsider
   if (!canManageEngagementsOnProject(user.role)) {
-    throw new Error("Only the project's PM or a Super Admin can change its staffing plan.");
+    throw new UserError("Only the project's PM or a Super Admin can change its staffing plan.");
   }
   if (user.role === "PM") {
     const membership = await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } });
     if (!membership || membership.role !== "PM") {
-      throw new Error("Only the project's PM or a Super Admin can change its staffing plan.");
+      throw new UserError("Only the project's PM or a Super Admin can change its staffing plan.");
     }
   }
   return user;
@@ -44,12 +45,12 @@ async function loadRow(rowId: string, projectId: string) {
     where: { id: rowId },
     include: { person: { select: { name: true } }, role: { select: { name: true } } },
   });
-  if (row.projectId !== projectId) throw new Error("That row isn't on this project's staffing plan.");
+  if (row.projectId !== projectId) throw new UserError("That row isn't on this project's staffing plan.");
   return row;
 }
 
 function checkDates(start: Date | null, end: Date | null) {
-  if (start && end && end < start) throw new Error("The end date is before the start date.");
+  if (start && end && end < start) throw new UserError("The end date is before the start date.");
 }
 
 const movedNote = (n: number) => (n ? `; ${n} open checklist item${n === 1 ? "" : "s"} moved to the role's owner` : "");
@@ -62,12 +63,12 @@ export async function addStaffingRow(
 ): Promise<StaffingResult> {
   const user = await requireStaffingWrite(projectId);
   const role = await prisma.projectRole.findUnique({ where: { id: input.roleId } });
-  if (!role || !role.isActive) throw new Error("Pick a role from the list.");
+  if (!role || !role.isActive) throw new UserError("Pick a role from the list.");
   const person = input.personId ? await prisma.person.findUnique({ where: { id: input.personId }, select: { id: true, name: true } }) : null;
-  if (input.personId && !person) throw new Error("That person is no longer in People. Reload and pick again.");
+  if (input.personId && !person) throw new UserError("That person is no longer in People. Reload and pick again.");
   if (person) {
     const dup = await prisma.projectEngagement.findFirst({ where: { projectId, roleId: role.id, personId: person.id }, select: { id: true } });
-    if (dup) throw new Error(`${person.name} is already ${role.name} on this project. Change their dates in the list instead.`);
+    if (dup) throw new UserError(`${person.name} is already ${role.name} on this project. Change their dates in the list instead.`);
   }
   const startDate = parseDateInput(input.startDate);
   const endDate = parseDateInput(input.endDate);
@@ -106,14 +107,14 @@ export async function updateStaffingRow(
   let roleName: string | undefined;
   if (input.roleId !== undefined && input.roleId !== existing.roleId) {
     const role = await prisma.projectRole.findUnique({ where: { id: input.roleId } });
-    if (!role || !role.isActive) throw new Error("Pick a role from the list.");
+    if (!role || !role.isActive) throw new UserError("Pick a role from the list.");
     roleName = role.name;
   }
   let personName: string | null | undefined;
   if (input.personId !== undefined && input.personId !== existing.personId) {
     if (input.personId) {
       const person = await prisma.person.findUnique({ where: { id: input.personId }, select: { name: true } });
-      if (!person) throw new Error("That person is no longer in People. Reload and pick again.");
+      if (!person) throw new UserError("That person is no longer in People. Reload and pick again.");
       personName = person.name;
     } else personName = null;
   }
@@ -121,7 +122,7 @@ export async function updateStaffingRow(
   const personId = input.personId !== undefined ? input.personId : existing.personId;
   if (personId && roleId && (roleName !== undefined || personName !== undefined)) {
     const dup = await prisma.projectEngagement.findFirst({ where: { projectId, roleId, personId, id: { not: rowId } }, select: { id: true } });
-    if (dup) throw new Error("That person already fills that role on this project.");
+    if (dup) throw new UserError("That person already fills that role on this project.");
   }
   const startDate = input.startDate !== undefined ? parseDateInput(input.startDate) : existing.startDate;
   const endDate = input.endDate !== undefined ? parseDateInput(input.endDate) : existing.endDate;
@@ -174,7 +175,7 @@ export async function removeStaffingRow(rowId: string, projectId: string): Promi
 export async function addRolesForTypeAction(projectId: string): Promise<{ added: string[] }> {
   const user = await requireStaffingWrite(projectId);
   const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { projectType: true } });
-  if (!isProjectType(project.projectType)) throw new Error("Set the project type on Setup first.");
+  if (!isProjectType(project.projectType)) throw new UserError("Set the project type on Setup first.");
   const added = await addRolesForProjectType(projectId, project.projectType);
   if (added.length) {
     await writeAudit({

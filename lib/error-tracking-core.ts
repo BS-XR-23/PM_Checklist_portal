@@ -7,7 +7,8 @@
 // addresses are sent; email addresses and database passwords in messages are
 // masked. No names or email addresses of signed-in people are attached.
 
-import type { Breadcrumb, ErrorEvent, Event } from "@sentry/nextjs";
+import type { Breadcrumb, ErrorEvent, Event, EventHint } from "@sentry/nextjs";
+import { userMessage } from "@/lib/user-error";
 
 /** The DSN, or undefined when error tracking is off. Next fills this in at build time. */
 export function errorTrackingDsn(): string | undefined {
@@ -101,7 +102,8 @@ export function sentryOptions() {
     sendDefaultPii: false,
     // No reports about dropped performance data, which isn't collected anyway.
     sendClientReports: false,
-    beforeSend: (event: ErrorEvent) => scrubEvent(event),
+    // A message written for the person (a full sprint, a missing name) isn't a portal bug.
+    beforeSend: (event: ErrorEvent, hint?: EventHint) => (userMessage(hint?.originalException) === null ? scrubEvent(event) : null),
     beforeBreadcrumb: (crumb: Breadcrumb) => scrubBreadcrumb(crumb),
     ignoreErrors: [
       // Browser noise that isn't a portal bug.

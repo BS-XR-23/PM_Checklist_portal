@@ -11,6 +11,7 @@ import { appBaseUrl } from "@/lib/email";
 import { normalizeLink } from "@/lib/checklist";
 import { LESSON_TAG_LABELS, isLessonTag } from "@/lib/lessons-core";
 import { buildClosingReportDocx, scheduleVarianceDays, type ClosingReportData } from "@/lib/closing-report";
+import { UserError } from "@/lib/user-error";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 const latest = (dates: (Date | null | undefined)[]) => dates.filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
@@ -164,7 +165,7 @@ export async function generateClosingReport(projectId: string, actor: CurrentUse
 /** The PM sent it: the report is stamped and the Q41 checklist item completes with it as evidence. */
 export async function markClosingReportSent(reportId: string, actor: CurrentUser): Promise<void> {
   const report = await prisma.closingReport.findUniqueOrThrow({ where: { id: reportId }, select: { id: true, projectId: true, sentAt: true } });
-  if (report.sentAt) throw new Error("This report is already marked as sent.");
+  if (report.sentAt) throw new UserError("This report is already marked as sent.");
   const now = new Date();
   await prisma.closingReport.update({ where: { id: reportId }, data: { sentAt: now, sentBy: actor.name } });
   const item = await closingItem(report.projectId, "Q41");

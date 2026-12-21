@@ -4,6 +4,8 @@
 // really is — "has a row" isn't "done" when every new project starts with
 // template rows.
 
+import { UserError } from "@/lib/user-error";
+
 export const PM_PLAN_SCALAR_FIELDS = [
   "preparedBy",
   "planDate",
@@ -85,21 +87,21 @@ export function cleanRowUpdate(kind: PmPlanRowKind, data: Record<string, unknown
   const allowed = PM_PLAN_ROW_FIELDS[kind] as readonly string[];
   const out: Record<string, string | null> = {};
   for (const [key, value] of Object.entries(data)) {
-    if (!allowed.includes(key)) throw new Error(`"${key}" can't be changed on this table.`);
+    if (!allowed.includes(key)) throw new UserError(`"${key}" can't be changed on this table.`);
     if (key === "personId") {
-      if (value !== null && typeof value !== "string") throw new Error("Invalid person.");
+      if (value !== null && typeof value !== "string") throw new UserError("Invalid person.");
       out.personId = (value as string | null) || null;
       continue;
     }
-    if (typeof value !== "string") throw new Error(`"${key}" must be text.`);
+    if (typeof value !== "string") throw new UserError(`"${key}" must be text.`);
     if (key === "status") {
       const statuses = kind === "gate" ? GATE_STATUSES : TIMELINE_STATUSES;
-      if (!(statuses as readonly string[]).includes(value)) throw new Error(`Unknown status "${value}".`);
+      if (!(statuses as readonly string[]).includes(value)) throw new UserError(`Unknown status "${value}".`);
     }
     if ((key === "influence" || key === "interest") && !(INFLUENCE_LEVELS as readonly string[]).includes(value)) {
-      throw new Error(`Unknown level "${value}".`);
+      throw new UserError(`Unknown level "${value}".`);
     }
-    if ((key === "start" || key === "end") && value !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Dates must be YYYY-MM-DD.");
+    if ((key === "start" || key === "end") && value !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new UserError("Dates must be YYYY-MM-DD.");
     out[key] = value;
   }
   return out;

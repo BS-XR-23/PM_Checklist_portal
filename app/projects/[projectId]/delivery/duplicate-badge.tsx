@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import { normalizeTaskTitle } from "@/lib/format";
 import { useAnchoredPosition } from "@/components/ui/use-anchored-position";
 import { deleteWbsTask } from "./delivery-actions";
+import { errorText } from "@/lib/user-error";
 
 const PANEL_WIDTH = 224; // w-56
 
@@ -64,7 +66,7 @@ export function DuplicateBadge({
   canWrite: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const coords = useAnchoredPosition(open, buttonRef, () => setOpen(false), { width: PANEL_WIDTH, estHeight: 120 });
@@ -107,7 +109,7 @@ export function DuplicateBadge({
                           await deleteWbsTask(taskId, projectId);
                           setOpen(false);
                         } catch (err) {
-                          setError(err instanceof Error ? err.message : "Failed to delete task.");
+                          setError(errorText(err, "Failed to delete task."));
                         }
                       })
                     }

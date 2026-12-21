@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { getModuleAccess, requireProjectAccess, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import type { DraftKind } from "@/lib/meeting-notes";
+import { UserError } from "@/lib/user-error";
 
 export type ConfirmedDraft = { kind: DraftKind; text: string; ownerPersonId: string | null; dueDate: string | null };
 
@@ -16,22 +17,22 @@ const MODULE: Record<DraftKind, "ACTION_ITEMS" | "DECISION_LOG" | "RISK_REGISTER
 export async function saveMeetingNotes(projectId: string, input: { meetingDate: string; title: string; drafts: ConfirmedDraft[] }): Promise<{ actions: number; decisions: number; risks: number }> {
   const user = await requireProjectAccess(projectId);
   const meetingDate = parseDateInput(input.meetingDate);
-  if (!meetingDate) throw new Error("Pick the meeting date.");
-  if (input.drafts.length === 0) throw new Error("Nothing to save.");
-  if (input.drafts.length > 200) throw new Error("Save up to 200 items at a time.");
+  if (!meetingDate) throw new UserError("Pick the meeting date.");
+  if (input.drafts.length === 0) throw new UserError("Nothing to save.");
+  if (input.drafts.length > 200) throw new UserError("Save up to 200 items at a time.");
 
   const kinds = Array.from(new Set(input.drafts.map((d) => d.kind)));
   for (const k of kinds) {
-    if (!(k in MODULE)) throw new Error("Unknown item type.");
+    if (!(k in MODULE)) throw new UserError("Unknown item type.");
     if ((await getModuleAccess(projectId, MODULE[k])) !== "WRITE") {
-      throw new Error(`You can't add ${k === "action" ? "action items" : k === "decision" ? "decisions" : "risks"} on this project. Untick those rows.`);
+      throw new UserError(`You can't add ${k === "action" ? "action items" : k === "decision" ? "decisions" : "risks"} on this project. Untick those rows.`);
     }
   }
   const personIds = Array.from(new Set(input.drafts.map((d) => d.ownerPersonId).filter((x): x is string => !!x)));
   const known = new Set((await prisma.person.findMany({ where: { id: { in: personIds } }, select: { id: true } })).map((p) => p.id));
   const clean = input.drafts.map((d) => {
     const text = d.text.trim().slice(0, 2000);
-    if (!text) throw new Error("An item has no text.");
+    if (!text) throw new UserError("An item has no text.");
     return { ...d, text, ownerPersonId: d.ownerPersonId && known.has(d.ownerPersonId) ? d.ownerPersonId : null, due: parseDateInput(d.dueDate) };
   });
   const source = `From meeting notes${input.title.trim() ? ` "${input.title.trim().slice(0, 100)}"` : ""}, ${input.meetingDate}.`;

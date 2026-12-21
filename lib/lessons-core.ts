@@ -2,6 +2,7 @@
 // suit a new project. Pure — tested in lessons-core.test.ts; lib/lessons.ts
 // loads them.
 import type { Role } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 export const LESSON_TAGS = ["ESTIMATION", "CLIENT", "TECHNICAL", "TEAM", "PROCESS"] as const;
 export type LessonTag = (typeof LESSON_TAGS)[number];
@@ -24,11 +25,11 @@ export type LessonInput = { text: string; tags: string[]; internal: boolean };
 /** Checks what the browser sent. */
 export function parseLesson(input: LessonInput): { text: string; tags: LessonTag[]; internal: boolean } {
   const text = String(input.text ?? "").trim();
-  if (!text) throw new Error("Write the lesson first.");
-  if (text.length > MAX_LESSON_LENGTH) throw new Error(`Keep a lesson under ${MAX_LESSON_LENGTH.toLocaleString("en-US")} characters, or split it in two.`);
+  if (!text) throw new UserError("Write the lesson first.");
+  if (text.length > MAX_LESSON_LENGTH) throw new UserError(`Keep a lesson under ${MAX_LESSON_LENGTH.toLocaleString("en-US")} characters, or split it in two.`);
   const given = Array.isArray(input.tags) ? input.tags : [];
   const tags = LESSON_TAGS.filter((t) => given.includes(t));
-  if (tags.length === 0) throw new Error("Pick at least one tag, so others can find it.");
+  if (tags.length === 0) throw new UserError("Pick at least one tag, so others can find it.");
   return { text, tags, internal: input.internal === true };
 }
 

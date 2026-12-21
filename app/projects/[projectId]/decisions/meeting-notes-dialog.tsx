@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { parseMeetingNotes, type DraftKind, type MeetingDraft } from "@/lib/meeting-notes";
 import type { AiMeetingDraft } from "@/lib/meeting-notes-ai";
 import { saveMeetingNotes } from "./meeting-notes-actions";
 import { MeetingNotesAi } from "./meeting-notes-ai";
+import { errorText } from "@/lib/user-error";
 
 const KIND_LABEL: Record<DraftKind, string> = { action: "Action item", decision: "Decision", risk: "Risk" };
 const KIND_STYLE: Record<DraftKind, string> = { action: "bg-blue-50 text-blue-700", decision: "bg-violet-50 text-violet-700", risk: "bg-amber-50 text-amber-700" };
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const cell = "rounded-md border border-slate-300 px-2 py-1 text-sm";
 
 type Row = MeetingDraft & { include: boolean; flags?: string[] };
@@ -45,7 +46,7 @@ export function MeetingNotesButton({
   const [aiBusy, setAiBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const read = () => {
     setError(null);
@@ -80,7 +81,7 @@ export function MeetingNotesButton({
         setText("");
         router.refresh();
       } catch (e) {
-        setError(errText(e));
+        setError(errorText(e));
       }
     });
 

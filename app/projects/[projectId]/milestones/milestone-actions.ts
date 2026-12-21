@@ -7,6 +7,7 @@ import { parseDateInput } from "@/lib/format";
 import { INVOICE_STATUSES, ITEM_STATUSES, MILESTONE_TYPES, SIGNOFF_STATUSES } from "@/lib/constants";
 import { actualDateForStatus } from "@/lib/milestones";
 import type { MilestoneType } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 // Milestones are the project's client-facing delivery commitments (MVP
 // delivered, UAT complete, Go-Live, ...) and the only thing that carries a
@@ -30,19 +31,19 @@ function revalidateMilestones(projectId: string) {
 }
 
 function checkOneOf(value: string | undefined, allowed: readonly string[], field: string) {
-  if (value !== undefined && !allowed.includes(value)) throw new Error(`${field} must be one of: ${allowed.join(", ")}.`);
+  if (value !== undefined && !allowed.includes(value)) throw new UserError(`${field} must be one of: ${allowed.join(", ")}.`);
 }
 
 /** A milestone's payment % must be 0–100%, and all of the project's together can't pass 100% of the contract. */
 async function checkPaymentPct(projectId: string, milestoneId: string | null, pct: number) {
-  if (!Number.isFinite(pct) || pct < 0 || pct > 1) throw new Error("Payment % must be between 0% and 100%.");
+  if (!Number.isFinite(pct) || pct < 0 || pct > 1) throw new UserError("Payment % must be between 0% and 100%.");
   const others = await prisma.milestonePayment.aggregate({
     where: { milestone: { projectId, ...(milestoneId ? { id: { not: milestoneId } } : {}) } },
     _sum: { paymentPct: true },
   });
   const total = (others._sum.paymentPct ?? 0) + pct;
   if (total > 1.0001) {
-    throw new Error(`That would put ${Math.round(total * 100)}% of the contract on milestones. Lower another milestone's payment first — the total can't pass 100%.`);
+    throw new UserError(`That would put ${Math.round(total * 100)}% of the contract on milestones. Lower another milestone's payment first — the total can't pass 100%.`);
   }
 }
 
@@ -52,7 +53,7 @@ export async function createMilestone(
 ) {
   const user = await requireModuleWrite(projectId, "MILESTONES");
   const name = input.name.trim();
-  if (!name) throw new Error("Give the milestone a name first.");
+  if (!name) throw new UserError("Give the milestone a name first.");
   checkOneOf(input.type, MILESTONE_TYPES, "Type");
   if (input.paymentPct) await checkPaymentPct(projectId, null, input.paymentPct);
 
@@ -106,7 +107,7 @@ export async function updateMilestone(
   const user = await requireModuleWrite(existing.projectId, "MILESTONES");
   checkOneOf(data.type, MILESTONE_TYPES, "Type");
   checkOneOf(data.status, ITEM_STATUSES, "Status");
-  if (data.name !== undefined && !data.name.trim()) throw new Error("The name can't be empty.");
+  if (data.name !== undefined && !data.name.trim()) throw new UserError("The name can't be empty.");
   // Completing stamps the actual date (if empty); reopening clears it.
   const autoActual =
     data.status !== undefined && data.actualDate === undefined
@@ -187,7 +188,7 @@ export async function deleteMilestone(id: string, _projectId: string) {
   // Deleting a milestone deletes its payment row (onDelete: Cascade) — never
   // silently throw away a tranche that's already been billed or paid.
   if (existing.payment && existing.payment.invoiceStatus !== "Not Invoiced") {
-    throw new Error(
+    throw new UserError(
       `"${existing.name}" is already ${existing.payment.invoiceStatus.toLowerCase()} — set its invoice status back to Not Invoiced first if you really mean to delete it.`
     );
   }

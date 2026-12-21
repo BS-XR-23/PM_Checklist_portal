@@ -4,6 +4,7 @@
 // which portal account a People record most likely belongs to.
 
 import type { Role } from "@prisma/client";
+import { UserError } from "@/lib/user-error";
 
 /** Deliberately loose — one @, something on each side, a dot in the domain, no spaces. */
 export function isValidEmail(value: string): boolean {
@@ -13,7 +14,7 @@ export function isValidEmail(value: string): boolean {
 /** Trimmed, lowercased email, or an error saying what's wrong with it. */
 export function normalizeEmail(value: string): string {
   const email = value.trim().toLowerCase();
-  if (!isValidEmail(email)) throw new Error(`"${value.trim()}" isn't a valid email address.`);
+  if (!isValidEmail(email)) throw new UserError(`"${value.trim()}" isn't a valid email address.`);
   return email;
 }
 

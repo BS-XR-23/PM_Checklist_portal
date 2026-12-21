@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { helpTopicFor, topicFromHref, type HelpTopic } from "@/lib/help-core";
 import { IconX } from "./icons";
+import { errorText } from "@/lib/user-error";
 
 /**
  * The "?" panel (roadmap P5.5): the user guide's section about this page, on
@@ -43,7 +44,7 @@ export function HelpPanel({ pathname, onClose }: { pathname: string; onClose: ()
       } catch (e) {
         if (abort.signal.aborted) return;
         setShown(null);
-        setError(e instanceof TypeError ? "Couldn't reach the portal. Check your connection and try again." : e instanceof Error ? e.message : "Help couldn't be opened.");
+        setError(e instanceof TypeError ? "Couldn't reach the portal. Check your connection and try again." : errorText(e, "Help couldn't be opened."));
       }
     })();
     return () => abort.abort();

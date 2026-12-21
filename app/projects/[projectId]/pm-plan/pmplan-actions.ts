@@ -7,6 +7,7 @@ import { parseDateInput } from "@/lib/format";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { isPmPlanScalarField, cleanRowUpdate, type PmPlanScalarField, type PmPlanRowKind } from "@/lib/pm-plan-rules";
 import { autofillPmPlan, type AutofillResult } from "@/lib/pm-plan-autofill";
+import { UserError } from "@/lib/user-error";
 
 export type { PmPlanScalarField } from "@/lib/pm-plan-rules";
 
@@ -75,7 +76,7 @@ export async function updatePmPlanField(pmPlanId: string, projectId: string, fie
   const { user, projectId: realProjectId } = await authorizeByPmPlanId(pmPlanId);
   // The browser picks the field name — only real plan text fields, never
   // projectId/id (which would move or break the plan).
-  if (!isPmPlanScalarField(field)) throw new Error(`"${field}" isn't a PM Plan field.`);
+  if (!isPmPlanScalarField(field)) throw new UserError(`"${field}" isn't a PM Plan field.`);
 
   if (field === "planDate") {
     await prisma.pMPlan.update({ where: { id: pmPlanId }, data: { planDate: parseDateInput(value) } });

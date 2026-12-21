@@ -1,10 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionTransition } from "@/components/ui/action-errors";
 import { createPresalesTemplateItem } from "./presales-template-actions";
 
 export function AddPresalesTemplateItemButton() {
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   return (
     <button
       onClick={() => startTransition(() => createPresalesTemplateItem())}
