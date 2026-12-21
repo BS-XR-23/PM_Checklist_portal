@@ -10,14 +10,14 @@ Each item has an ID (e.g. `P2.3`) so dependencies can point at it. Sizes are rou
 > Every schema change is verified on staging or a throwaway PGlite first, and every prod
 > migration gets a `pg_dump` backup and a dry run (see `FIX_PLAN.md` Phase 0).
 
-## Status (2026-12-18)
+## Status (2026-12-21)
 
-**13 of 39 done, 3 partly done, 23 to do.** Done means merged into `main`, not
+**14 of 39 done, 3 partly done, 22 to do.** Done means merged into `main`, not
 necessarily deployed. Each item below is ticked when its pull request is merged.
 
 Merged but waiting on the server (README and the linked docs say how):
 
-- Run update deploys #41–#51 and their migrations; take a backup first.
+- Run update deploys #41–#53 and their migrations; take a backup first.
 - Files move to Storage once `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (#46).
 - Error tracking turns on once `NEXT_PUBLIC_SENTRY_DSN` is set before a build (#38).
 - Backups run once the `backup` environment's secrets are set (#36, `docs/BACKUPS.md`).
@@ -149,7 +149,8 @@ Requires P1.1–P1.4.
   Done in #50: `/clients` and `/clients/[id]`, for the Portfolio's roles. Satisfaction scores still wait for P4.2.
 - [x] **P2.5** "Create presales lead" from a change request or a closed project, carrying over the client, context and value, linked back to its source. **S**
   Done in #51: from a CR on the CR Log, or from Reports → closing tab. A project's PM or a Super Admin starts it; one live lead per CR.
-- [ ] **P2.6** Health trends and early warnings: trend arrows on the Portfolio and Dashboard, plus an alert when SPI falls three sprints in a row or health worsens two weeks running. **M**
+- [x] **P2.6** Health trends and early warnings: trend arrows on the Portfolio and Dashboard, plus an alert when SPI falls three sprints in a row or health worsens two weeks running. **M**
+  Done in #53: arrows compare with last week's snapshot; job "health-warnings" alerts the PMs, Super Admin, Admin and Management on working days.
 
 ## Phase 3: Team management
 
@@ -182,6 +183,8 @@ can start early too, but each has a part that waits:
 - **P5.2** approvals need resource requests (P3.7), and sign-offs need client sign-off (P4.1).
 
 - [ ] **P5.1** Global search plus a Ctrl+K quick jump across projects, deals, clients, people, risks, CRs and tasks. See **A8**. **L**
+  - [ ] Ctrl+K search over projects, deals, clients and people, by role. Plain `ILIKE`: names are few enough not to need `pg_trgm`.
+  - [ ] Risks, CRs and tasks, filtered by each project's module access.
 - [ ] **P5.2** My Work as a daily home page: today / this week / waiting on me / waiting on others, plus pending approvals and sign-offs. **M**
 - [ ] **P5.3** Saved filters and views on large tables (tasks, risks, presales, people), per user. **M**
 - [ ] **P5.4** Guided first-week wizard for a new project: setup → team → milestones → PM Plan, with a progress bar. **M**

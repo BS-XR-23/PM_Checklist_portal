@@ -40,6 +40,7 @@ export function PeopleDirectory({
   competencies,
   sidebarBottom,
   canEdit,
+  initialSearch = "",
 }: {
   statCards: ReactNode;
   addPersonForm: ReactNode;
@@ -47,8 +48,10 @@ export function PeopleDirectory({
   competencies: { id: string; level: string }[];
   sidebarBottom: ReactNode;
   canEdit: boolean;
+  /** From ?q=, when opened from the global search. */
+  initialSearch?: string;
 }) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [filter, setFilter] = useState<EngagementFilter>("all");
   const [accountFilter, setAccountFilter] = useState<AccountFilter>("all");
   const [sortAsc, setSortAsc] = useState(true);

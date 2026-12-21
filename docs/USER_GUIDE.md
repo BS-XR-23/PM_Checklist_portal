@@ -128,6 +128,17 @@ Decisions, Action Items, Delivery, Dependencies hidden.
 - **No self-signup.** A Super Admin creates accounts (Admin → Portal accounts), one at
   a time or bulk-imported from CSV/XLSX.
 - **Sidebar** shows only what your role can reach.
+- **Search** from any page: press **Ctrl+K** (⌘K on a Mac), or use Search at the
+  top of the sidebar (the magnifier on a phone). Type at least 2 letters, choose
+  with the arrow keys and press Enter; Esc closes it.
+  - It finds **projects** and **deals** (by name or client), **clients** (by name,
+    industry or contact person) and **people** (by name, title or email).
+  - The words can be in any order, and all of them have to match.
+  - Archived projects and won or lost deals are included, with a tag. Deleted
+    ones aren't.
+  - You only find what you can open: clients are for Super Admin, Admin and
+    Management; deals and people also for PMs; everyone else finds just their
+    own projects.
 - **Change password** from the sidebar (needs your current password; new
   password at least 8 characters).
 - **My Work** badge — your count of overdue/due-soon items (§21). The **bell** at the top is for urgent alerts (§27).
@@ -1109,6 +1120,9 @@ affected.
   project's Team tab. A Team member (or a PM) gets it from being on the
   project's staffing plan; check their People record is linked to their
   account and their end date hasn't passed.
+- **"Search doesn't find it."** Search (§4) only lists what you can open. It
+  doesn't cover risks, change requests or tasks yet: look on the project's own
+  tabs.
 - **"The page says it doesn't exist."** The portal shows "not found" both
   for missing pages and ones you don't have access to — it doesn't reveal
   which.
