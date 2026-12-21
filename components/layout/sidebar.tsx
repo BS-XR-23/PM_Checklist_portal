@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { SignOutLink } from "@/components/ui/sign-out-link";
 import { ChangePasswordModal } from "@/components/ui/change-password-modal";
-import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding, IconSearch, IconHelp } from "./icons";
+import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconClipboardList, IconLayers, IconBell, IconTarget, IconMenu, IconX, IconSettings, IconClock, IconCheckCircle, IconRefresh, IconBadge, IconBuilding, IconSearch, IconHelp, IconFileText } from "./icons";
 import { GlobalSearch, useSearchShortcut } from "./global-search";
 import { HelpPanel } from "./help-panel";
 import { initials } from "@/lib/format";
@@ -14,6 +14,7 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { canViewPresales } from "@/lib/presales-pipeline";
 import type { Role } from "@prisma/client";
 import { canViewClientPages } from "@/lib/client-summary";
+import { canViewLessons } from "@/lib/lessons-core";
 import { canReadGuide } from "@/lib/help-core";
 
 // alsoActiveUnder: other paths that keep this item highlighted (e.g. the Admin client screens under Clients).
@@ -89,6 +90,9 @@ export function Sidebar({
   // Admin reaches the merge/edit screens (/admin/clients) from there.
   if (canViewClientPages(user.role)) {
     primaryItems.push({ href: "/clients", label: "Clients", icon: IconBuilding, alsoActiveUnder: ["/admin/clients"] });
+  }
+  if (canViewLessons(user.role)) {
+    primaryItems.push({ href: "/lessons", label: "Lessons", icon: IconFileText });
   }
   // Item-level reminders — same role scope as lib/notifications.ts
   // (PROGRAM_MANAGER stays aggregate-only, CLIENT/LIMITED never see it).

@@ -17,6 +17,8 @@ import { DeliveryProgressGauge } from "@/components/charts/delivery-progress-gau
 import { MoneyBar } from "@/components/ui/money-bar";
 import { loadFirstWeek } from "@/lib/first-week";
 import { FirstWeekBar } from "@/components/first-week/first-week-bar";
+import { loadSuggestedLessons } from "@/lib/lessons";
+import { SuggestedLessons } from "@/components/lessons/suggested-lessons";
 import { DetailedReporting } from "./detailed-reporting";
 import { loadHealthTrend } from "@/lib/health-trend";
 import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
@@ -64,12 +66,13 @@ export default async function DashboardPage({ params }: { params: { projectId: s
     : [];
 
   // A new project's first-week steps. While they show, their Team step names the unfilled roles.
-  const firstWeek = await loadFirstWeek(params.projectId);
+  const [firstWeek, lessons] = await Promise.all([loadFirstWeek(params.projectId), loadSuggestedLessons(params.projectId)]);
   const firstWeekShown = !!firstWeek && !firstWeek.hidden && !firstWeek.week.done;
 
   return (
     <div className="space-y-6">
       <FirstWeekBar projectId={data.project.id} firstWeek={firstWeek} />
+      <SuggestedLessons suggested={lessons} open={firstWeekShown} />
       {unfilledNames.length > 0 && !firstWeekShown && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           <span>

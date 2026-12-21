@@ -149,6 +149,7 @@ model Project {
   statusReports   StatusReport[]
   healthSnapshots HealthSnapshot[]
   retros          Retro[]
+  lessons         Lesson[]
   evidenceFiles   EvidenceFile[]
   closure         ProjectClosure?
   closingReports  ClosingReport[]
@@ -1444,11 +1445,27 @@ model ProjectClosure {
   projectId       String   @unique
   project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   summary         String?
-  lessonsLearned  String?
+  lessonsLearned  String? // before the lessons library: moved to Lesson, no longer read or written
   satisfaction    String?
   certificateLink String?
   updatedBy       String?
   updatedAt       DateTime @updatedAt
+}
+
+/// One lesson from a project (roadmap P5.6), written on Reports → Closing and
+/// read by every PM in the lessons library (/lessons). See lib/lessons.ts.
+model Lesson {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  text      String
+  tags      String[] // LESSON_TAGS in lib/lessons-core.ts; empty on text moved from the old closing form
+  internal  Boolean  @default(false) // left out of the closing report, which goes to the client
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, createdAt])
 }
 
 // A generated project closing report (.docx), filed on the PM checklist's

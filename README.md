@@ -183,6 +183,12 @@ No paid service is involved; everything runs in the app and its database.
   in its first 30 days. Worked out from the project's data, so there's nothing to
   store; "Hide" is a cookie for that project's pages. To add a condition, add a
   part to its step in `firstWeek`.
+- **Lessons library** (`Lesson`, `lib/lessons-core.ts`, `lib/lessons.ts`,
+  `/lessons`): written on Reports → Closing, read by Super Admin, Admin,
+  Management and PMs, and suggested on a similar new project's Dashboard.
+  `internal` keeps a lesson out of the closing report, which goes to the client.
+  The old closing form's text was copied to one untagged lesson per line;
+  `ProjectClosure.lessonsLearned` still holds the original and is no longer used.
 - **Presales hand-off**: Mark as Won also carries over the deal owner as PM,
   the start date, practice area, technology (and a guessed project type), the
   presales folder as initiation evidence, and the description as the PM Plan's

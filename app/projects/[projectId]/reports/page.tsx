@@ -18,6 +18,7 @@ import { buildClosingReportData } from "@/lib/closing-report-service";
 import { CpiReportButton, DeleteProjectReportButton, SprintReportForm, UatReportForm, type SprintOption } from "./project-reports-client";
 import { ReportTabs } from "./report-tabs";
 import { ReportCard } from "./report-card";
+import { LessonsCard } from "./lessons-card";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     : [false, false];
   if (!canView) notFound();
 
-  const [reports, closure, closingReports, closingData, projectReports, sprints, releases, project] = await Promise.all([
+  const [reports, closure, closingReports, closingData, projectReports, sprints, releases, project, lessons] = await Promise.all([
     prisma.statusReport.findMany({
       where: { projectId },
       orderBy: { createdAt: "desc" },
@@ -51,6 +52,7 @@ export default async function ReportsPage({ params }: { params: { projectId: str
     prisma.sprint.findMany({ where: { projectId }, orderBy: [{ startDate: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, startedAt: true, closedAt: true } }),
     prisma.release.findMany({ where: { projectId }, orderBy: [{ releaseDate: "desc" }, { createdAt: "desc" }], select: { id: true, version: true, name: true } }),
     prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true, client: true } }),
+    prisma.lesson.findMany({ where: { projectId }, orderBy: { createdAt: "asc" }, select: { id: true, text: true, tags: true, internal: true, createdBy: true } }),
   ]);
   // Presales leads from this project or its CRs (roadmap P2.5). Everyone who sees Reports may see presales; checked anyway.
   const [followOnLeads, canStartLead] = await Promise.all([
@@ -201,12 +203,12 @@ export default async function ReportsPage({ params }: { params: { projectId: str
           ),
           closing: (
             <div className="space-y-4">
+              <LessonsCard projectId={projectId} canWrite={canGenerate} lessons={lessons} />
               <ClosingPanel
                 projectId={projectId}
                 canWrite={canGenerate}
                 closure={{
                   summary: closure?.summary ?? "",
-                  lessonsLearned: closure?.lessonsLearned ?? "",
                   satisfaction: closure?.satisfaction ?? "",
                   certificateLink: closure?.certificateLink ?? "",
                 }}

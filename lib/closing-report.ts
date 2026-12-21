@@ -33,7 +33,10 @@ export type ClosingReportData = {
   team: { name: string; role: string | null }[];
   qms: { total: number; done: number; pct: number; evidenceMissing: number };
   closingChecklist: { text: string; status: string; date: string | null }[];
-  closure: { summary: string | null; lessonsLearned: string | null; satisfaction: string | null; certificateLink: string | null };
+  lessons: { text: string; tags: string }[];
+  /** Lessons marked internal: counted, never printed. */
+  internalLessons: number;
+  closure: { summary: string | null; satisfaction: string | null; certificateLink: string | null };
 };
 
 const DAY_MS = 86_400_000;
@@ -200,7 +203,7 @@ export function closingReportBody(d: ClosingReportData): string {
   );
 
   out.push(para("Customer satisfaction", "Heading2"), paragraphs(d.closure.satisfaction, "Survey result not recorded yet."));
-  out.push(para("Lessons learned", "Heading2"), paragraphs(d.closure.lessonsLearned, "Lessons learned not recorded yet."));
+  out.push(para("Lessons learned", "Heading2"), d.lessons.length ? d.lessons.map((l) => bullet(l.tags ? `${l.text} (${l.tags})` : l.text)).join("") : paragraphs(null, "Lessons learned not recorded yet."));
   out.push(
     para("Completion certificate", "Heading2"),
     d.closure.certificateLink ? para(d.closure.certificateLink) : para([{ text: "Not received yet.", color: "B45309" }])
@@ -215,10 +218,10 @@ export function buildClosingReportDocx(d: ClosingReportData): Buffer {
 }
 
 /** What's still missing before the report is ready to send — shown on the Reports tab. */
-export function closingGaps(d: Pick<ClosingReportData, "closure" | "uat" | "money" | "risks">): string[] {
+export function closingGaps(d: Pick<ClosingReportData, "closure" | "lessons" | "internalLessons" | "uat" | "money" | "risks">): string[] {
   const gaps: string[] = [];
   if (!d.closure.summary?.trim()) gaps.push("the summary");
-  if (!d.closure.lessonsLearned?.trim()) gaps.push("lessons learned");
+  if (d.lessons.length + d.internalLessons === 0) gaps.push("lessons learned");
   if (!d.closure.satisfaction?.trim()) gaps.push("the customer satisfaction result");
   if (!d.closure.certificateLink?.trim()) gaps.push("the completion certificate link");
   if (d.uat.openDefects > 0) gaps.push(`${d.uat.openDefects} open UAT defect(s)`);

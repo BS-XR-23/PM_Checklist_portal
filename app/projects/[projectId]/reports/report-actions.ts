@@ -52,7 +52,7 @@ export async function deleteStatusReport(reportId: string) {
 
 // --- Project closing report (Phase 3) ---
 
-export async function saveClosureForm(projectId: string, input: { summary: string; lessonsLearned: string; satisfaction: string; certificateLink: string }) {
+export async function saveClosureForm(projectId: string, input: { summary: string; satisfaction: string; certificateLink: string }) {
   const user = await requireGenerator(projectId);
   const r = await saveProjectClosure(projectId, input, user);
   revalidatePath(`/projects/${projectId}/reports`);
