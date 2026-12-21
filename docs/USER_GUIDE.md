@@ -475,9 +475,9 @@ In Progress) first, then Completed; Rejected folded away.
   open CR. It starts from the CR's title and description; edit them or paste
   the client's words. The portal shows the AI the WBS items that share words
   with the request (all of them for a WBS of up to 40 items), by number and
-  title only. The small in-browser model (the same one as **Draft from
-  SRS**) lists the affected items with what changes, plus any new work,
-  each sized S, M or L. The portal then checks the list:
+  title only. The small in-browser model (§34) lists the affected items with
+  what changes, plus any new work, each sized S, M or L. The portal then
+  checks the list:
   - WBS numbers that don't exist are left out;
   - an item whose title shares no word with the request starts unticked and
     is marked;
@@ -488,8 +488,7 @@ In Progress) first, then Completed; Rejected folded away.
     the request are added unticked, for you to consider.
 
   Tick and size the rows, and set the man-days per size (S 1, M 3, L 6 to
-  start, as in **Draft from SRS**). **Save** sets the CR's **man-days
-  planned** to the total and adds the ticked list to its description; a list
+  start). **Save** sets the CR's **man-days planned** to the total and adds the ticked list to its description; a list
   saved before is replaced. It doesn't change the WBS itself: do that on
   Delivery → Tasks, then set **WBS updated**. The AI's picks and sizes are
   rough, so check every row.
@@ -551,19 +550,10 @@ Excel, bulk select, duplicate-title warnings. **Done points** = story points
 × % complete. The sum of all story points is the project's **baseline**.
 **Views** above the active tasks keeps your filters and sorting (§31).
 
-**Draft from SRS (AI, experimental):** the project's PM and Super Admin see a
-**Draft from SRS** button here when the server has the AI assistant switched
-on. Upload the SRS as .docx (or paste its text); the page splits it by
-headings and leaves background sections (introduction, glossary,
-non-functional requirements and so on) unticked. A small AI model, running in
-your own browser, reads one section at a time and lists its features and work
-items, each sized S, M or L; mandays come from an editable size table
-(default S = 1, M = 3, L = 6). The SRS never leaves your computer. The first
-run downloads the model (about 2 GB, or 1 GB for the light one) into the
-browser, once; **Remove model** deletes it. It needs a recent Chrome or Edge
-with WebGPU. Review every row (a small model misses things and sometimes
-invents them), then **Save to the WBS** (rows with the same WBS # and title
-are skipped) or **Download .xlsx**, which the Excel import above reads.
+The WBS comes from the technical team; the PM uses it here to follow progress.
+Bring it in from Jira, by sync (§33) or a file (§31), or import the Excel the
+team sends. Everything measured on it (SPI, sprint reports, forecasts, project
+health) is as good as the points and hours it brings.
 
 ### Sprints
 Lifecycle: **Draft** (plan freely; numbers are zero) → **Open** (started;
@@ -582,9 +572,8 @@ closes. The sprint report leads with it (section 28).
 
 **Suggest a goal (AI, experimental):** when the server has the AI assistant
 switched on, the project's PM and Super Admin see **Suggest a goal** under
-the goal of a Draft or Open sprint that has tasks. The same small in-browser
-model as **Draft from SRS** reads the sprint's task titles (no points, people
-or dates) and offers up to three one-line goals. The portal drops any that
+the goal of a Draft or Open sprint that has tasks. A small in-browser
+model (§34) reads the sprint's task titles (no points, people or dates) and offers up to three one-line goals. The portal drops any that
 are too long, read as a list of features, or mention a number not in the
 titles, money, "all tasks" or a deadline. **Use** saves the one you pick, the
 same as typing it; edit it afterwards as needed, or ignore them all.
@@ -636,8 +625,7 @@ server has the AI assistant switched on. Pick up to 25 WBS tasks (a task that
 already has cases from an earlier draft says **has cases**) and, for each,
 paste its requirement from the SRS or user story. Without one the model has
 only the task title and its steps are guesses; those cases are flagged. The
-same small in-browser model as **Draft from SRS** (§11, Tasks) writes 1 to 4
-cases per task, main path first: title, preconditions, steps, expected result
+small in-browser model (§34) writes 1 to 4 cases per task, main path first: title, preconditions, steps, expected result
 and priority (High · Medium · Low). Nothing leaves your computer. Review every
 case: edit any field (one step per line), untick the ones you don't want, and
 check flagged ones (no requirement, or the same expected result as another
@@ -1361,8 +1349,8 @@ fields, **Make sprint report**. No money figures.
 
 **Draft with AI (experimental):** when the server has the AI assistant
 switched on, the project's PM and Super Admin see **Draft with AI** under the
-note. A small AI model, running in your own browser (the same one the SRS to
-WBS page uses, downloaded once), writes a short note: what the sprint
+note. A small AI model, running in your own browser (the same one the
+other AI drafts use, downloaded once), writes a short note: what the sprint
 delivered, in plain words, and what the next sprint focuses on. It sees only
 task titles, never points, hours or money, and the portal removes any sentence
 it writes about money, carry-over, or whether the work was all done or on time:
@@ -1599,8 +1587,8 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
 
   **Read with AI (experimental):** when the server has the AI assistant
   switched on, the project's PM and Super Admin also see **Read with AI** in
-  the dialog, for minutes written freely (no `Action:` lines). The same small
-  in-browser model as **Draft from SRS** lists the action items, decisions
+  the dialog, for minutes written freely (no `Action:` lines). A small
+  in-browser model (§34) lists the action items, decisions
   and risks. It reads long notes part by part, then takes a second look at
   lines that read like an item but were skipped. The portal then checks
   each item against the notes:
@@ -1744,8 +1732,7 @@ Chrome or Edge with WebGPU. The first draft downloads the model once (about
   every AI tool uses, and whether it's downloaded. **Download now** fetches it
   ahead of the first draft; **Remove model** frees the space.
 - **The tools,** each with **Open**, which goes to the page where it works:
-  - *Plan the work:* SRS to WBS (§11), Sprint goal (§11), Change request
-    impact (§9).
+  - *Plan the work:* Sprint goal (§11), Change request impact (§9).
   - *Test and track:* UAT test cases (§11), Meeting notes (§31), Explain a
     checklist item (§7), Explain CPI and SPI (§11).
   - *Report and write to the client:* Sprint report note and cover email,

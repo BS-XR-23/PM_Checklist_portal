@@ -190,7 +190,7 @@ can start early too, but each has a part that waits:
 - [x] **P5.4** Guided first-week wizard for a new project: setup → team → milestones → PM Plan, with a progress bar. **M**
 - [x] **P5.5** In-app help: a "?" on each page that opens the matching `USER_GUIDE.md` section, and the full guide at `/help`. Staff only: the guide explains how client and guest access is limited (#56). **S**
 - [x] **P5.6** Lessons-learned library: lessons tagged (estimation, client, technical, team, process) across all closed projects, searchable, and suggested when a similar project starts. **M**
-- [ ] **P5.7** Estimate benchmarks: estimate vs actual by project type and feature, from WBS and SPI history. Shown on presales deals (planned for SRS to WBS too, which is being removed: the WBS comes from the tech team or Jira). **L**
+- [ ] **P5.7** Estimate benchmarks: estimate vs actual by project type and feature, from WBS and SPI history. Shown on presales deals (not in SRS to WBS as first planned: that was removed, since the WBS comes from the tech team or Jira). **L**
 
 ## Phase 6: Platform upgrades
 

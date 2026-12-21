@@ -26,12 +26,6 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
     title: "Plan the work",
     tools: [
       {
-        title: "SRS to WBS",
-        what: "Reads an SRS (.docx or pasted text) and drafts modules, features and work items sized S/M/L, with mandays from your size table.",
-        href: "/delivery/srs-to-wbs",
-        modules: ["DELIVERY"],
-      },
-      {
         title: "Sprint goal",
         what: "Suggests three one-line goals from a sprint's task titles.",
         how: "Open a sprint, then Suggest a goal.",

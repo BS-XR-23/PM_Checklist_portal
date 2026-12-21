@@ -1,5 +1,5 @@
 // AI-drafted UAT test cases (plan section 8, item 3), against a real
-// database — same mocking as tests/srs-wbs.integration.test.ts. Only the
+// database. Only the
 // project's PM (and Super Admin) can save a draft; saving twice doesn't
 // double the register; a release or milestone from another project is
 // refused or dropped.

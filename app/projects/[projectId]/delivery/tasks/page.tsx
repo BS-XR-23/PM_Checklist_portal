@@ -9,8 +9,6 @@ import { IconClipboardList, IconFileText, IconCheckCircle, IconClock } from "@/c
 import { WbsTasksTable } from "../delivery-tasks-table";
 import { UploadWbsTasksForm } from "../upload-wbs-tasks-form";
 import { JiraImportButton } from "./jira-import-dialog";
-import Link from "next/link";
-import { aiAssistantAllowed } from "@/lib/ai-guard";
 import type { AuditLogRow } from "@/components/rbac/audit-log-table";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +24,6 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
   // access (a CLIENT could have DELIVERY read access without qualifying to
   // see who-changed-what internally).
   const canViewHistory = user.role === "ADMIN" || user.role === "TPM" || user.role === "PM";
-  // The experimental SRS to WBS assistant: Super Admin and the project's PM only.
-  const canDraftFromSrs = canWrite && (await aiAssistantAllowed(user, params.projectId));
 
   const [tasksRaw, engagements, sprints, views] = await Promise.all([
     prisma.wbsTask.findMany({ where: { projectId: params.projectId }, orderBy: { createdAt: "asc" } }),
@@ -156,14 +152,6 @@ export default async function DeliveryTasksPage({ params }: { params: { projectI
             <div className="flex flex-wrap items-center gap-3">
               <UploadWbsTasksForm projectId={params.projectId} />
               <JiraImportButton projectId={params.projectId} />
-              {canDraftFromSrs && (
-                <Link
-                  href={`/projects/${params.projectId}/delivery/srs-to-wbs`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:border-amber-300"
-                >
-                  Draft from SRS (AI, experimental)
-                </Link>
-              )}
             </div>
           ) : undefined
         }
