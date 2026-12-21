@@ -7,6 +7,8 @@ import { isRowCurrent } from "@/lib/staffing-core";
 import { listProjectRoles, loadRoleHolders } from "@/lib/staffing";
 import { FALLBACK_OWNER_ROLE, PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
 import { SubNav } from "@/components/ui/sub-nav";
+import { loadFirstWeek } from "@/lib/first-week";
+import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { StaffingPlan, type StaffingRow } from "./staffing-plan";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,7 @@ export default async function StaffingPlanPage({ params }: { params: { projectId
 
   const canEdit = isPm;
 
-  const [project, engagements, roles, people, ownedItems, holders] = await Promise.all([
+  const [project, engagements, roles, people, ownedItems, holders, firstWeek] = await Promise.all([
     prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { projectType: true } }),
     prisma.projectEngagement.findMany({
       where: { projectId },
@@ -50,6 +52,7 @@ export default async function StaffingPlanPage({ params }: { params: { projectId
       _count: { _all: true },
     }),
     loadRoleHolders(projectId),
+    loadFirstWeek(projectId),
   ]);
 
   const openItemsByRole = Object.fromEntries(ownedItems.map((g) => [g.ownerRole as string, g._count._all]));
@@ -79,6 +82,7 @@ export default async function StaffingPlanPage({ params }: { params: { projectId
   return (
     <div className="space-y-5">
       <SubNav projectId={projectId} options={subNavOptions} />
+      <FirstWeekBar projectId={projectId} firstWeek={firstWeek} current="team" />
       <div>
         <h2 className="text-base font-semibold text-slate-900">Staffing plan</h2>
         <p className="text-sm text-slate-500">

@@ -47,6 +47,18 @@ export function isPmPlanScalarField(field: string): field is PmPlanScalarField {
 /** Money in the plan — hidden from read-limited viewers like every other financial field. */
 export const PM_PLAN_FINANCIAL_FIELDS: readonly PmPlanScalarField[] = ["charterBudget"];
 
+/** The Charter section's fields. */
+export const CHARTER_FIELDS = [
+  "charterObjective",
+  "charterScopeIn",
+  "charterScopeOut",
+  "charterSuccessCriteria",
+  "charterTimeline",
+  "charterBudget",
+  "charterAssumptions",
+  "charterPmAuthority",
+] as const satisfies readonly PmPlanScalarField[];
+
 export const TIMELINE_STATUSES = ["Not Started", "In Progress", "Completed"] as const;
 export const GATE_STATUSES = ["Not Started", "In Progress", "Approved"] as const;
 export const INFLUENCE_LEVELS = ["Low", "Medium", "High"] as const;
@@ -103,6 +115,7 @@ export function statusFromCounts(filled: number, total: number): SectionStatus {
 }
 
 const filledText = (s: string | null | undefined) => !!s && s.trim() !== "";
+export const filledCount = (fields: (string | null | undefined)[]) => fields.filter(filledText).length;
 
 // New rows are created with these placeholder names — a phase still called
 // "New phase 2" hasn't really been planned yet.

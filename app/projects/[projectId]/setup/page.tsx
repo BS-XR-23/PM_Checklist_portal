@@ -7,6 +7,8 @@ import { scheduleGaps } from "@/lib/project-setup";
 import { loadRoleHolders } from "@/lib/staffing";
 import { PageGuide } from "@/components/ui/page-guide";
 import { SubNav } from "@/components/ui/sub-nav";
+import { loadFirstWeek } from "@/lib/first-week";
+import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { SetupClient } from "./setup-client";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ export default async function SetupPage({ params }: { params: { projectId: strin
   if (!(await isProjectPm(user, projectId))) notFound();
   if ((await getModuleAccess(projectId, "PM_CHECKLIST")) !== "WRITE") notFound();
 
-  const [project, roles, holders, gaps, counts, ownerCounts] = await Promise.all([
+  const [project, roles, holders, gaps, counts, ownerCounts, firstWeek] = await Promise.all([
     prisma.project.findUniqueOrThrow({
       where: { id: projectId },
       select: { name: true, startDate: true, endDate: true, projectType: true, practiceArea: true, technology: true },
@@ -32,6 +34,7 @@ export default async function SetupPage({ params }: { params: { projectId: strin
       where: { projectId, ownerRole: { not: null }, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] } },
       _count: { _all: true },
     }),
+    loadFirstWeek(projectId),
   ]);
   const holderIds = Array.from(new Set(Object.values(holders).filter((id): id is string => !!id)));
   const holderNames = new Map(
@@ -59,6 +62,7 @@ export default async function SetupPage({ params }: { params: { projectId: strin
           { href: "/setup/integrations", label: "Integrations" },
         ]}
       />
+      <FirstWeekBar projectId={projectId} firstWeek={firstWeek} current="setup" />
       <PageGuide
         id="project-setup"
         title="How Setup works"

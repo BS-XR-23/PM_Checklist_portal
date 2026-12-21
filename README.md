@@ -177,6 +177,12 @@ No paid service is involved; everything runs in the app and its database.
   **Setup** tab turn these into planned dates and owners, move not-started items
   when the dates move, mark items N/A for the project type, and copy milestones,
   WBS, risks or PM Plan text from a past project.
+- **First-week steps** (`lib/first-week-core.ts`, `lib/first-week.ts`,
+  `components/first-week/`): Setup → Team → Milestones → PM Plan with a progress
+  bar, on the Dashboard and the four pages, for the project's PM and Super Admins
+  in its first 30 days. Worked out from the project's data, so there's nothing to
+  store; "Hide" is a cookie for that project's pages. To add a condition, add a
+  part to its step in `firstWeek`.
 - **Presales hand-off**: Mark as Won also carries over the deal owner as PM,
   the start date, practice area, technology (and a guessed project type), the
   presales folder as initiation evidence, and the description as the PM Plan's
