@@ -142,6 +142,7 @@ model Project {
   dependencies    DependencyItem[]
   milestones      Milestone[]
   releases        Release[]
+  codeReviews     CodeReview[]
   uatCases        UatCase[]
   uatDefects      UatDefect[]
   notifications   Notification[]
@@ -1144,12 +1145,43 @@ model Release {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
+  // Why it goes out with failed Required code review checks: ReleaseReason in
+  // lib/code-review-core.ts.
+  codeReviewReason      Json?
+
   uatCases      UatCase[]
   uatDefects    UatDefect[]
   evidenceFiles EvidenceFile[]
+  codeReviews   CodeReview[]
 
   @@unique([projectId, version])
   @@index([projectId])
+}
+
+/// One uploaded BS23 code review checklist. Several can cover the same pull
+/// request; the newest upload counts (latestReviews in lib/code-review-core.ts).
+model CodeReview {
+  id           String        @id @default(cuid())
+  projectId    String
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  releaseId    String?
+  release      Release?      @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  // The Excel file as uploaded. Never tied to the release: clients can open a release's files.
+  fileId       String?       @unique
+  file         EvidenceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  // The sheet's header, as written.
+  pullRequest  String
+  branch       String
+  participants String
+  reviewType   String
+  reviewedOn   DateTime?     @db.Date
+  prKey        String // pullRequestKey(), or the review's own id: which reviews are of the same pull request
+  checks       Json // ReviewCheck[]
+  uploadedBy   String
+  createdAt    DateTime      @default(now())
+
+  @@index([projectId, prKey])
+  @@index([releaseId])
 }
 
 /// A UAT test scenario/case, distinct from internal QA — this is the
@@ -1398,6 +1430,7 @@ model EvidenceFile {
   bytes           Bytes?
   uploadedBy      String
   createdAt       DateTime             @default(now())
+  codeReview      CodeReview?
 
   @@index([projectId])
   @@index([checklistItemId])

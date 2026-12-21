@@ -55,6 +55,7 @@ const PROJECT_ROUTES = [
   "delivery/tasks",
   "delivery/sprints",
   "checklist/dev",
+  "delivery/code-reviews",
   "delivery/releases",
   "delivery/uat",
   "pm-plan",

@@ -32,6 +32,7 @@ const PAGE_TOPICS: [page: RegExp, topic: string][] = [
   [/^\/projects\/[^/]+\/delivery\/sprints$/, "sprints"],
   [/^\/projects\/[^/]+\/delivery\/retros(\/[^/]+)?$/, "29-sprint-retros"],
   [/^\/projects\/[^/]+\/delivery\/releases$/, "releases"],
+  [/^\/projects\/[^/]+\/delivery\/code-reviews$/, "code-reviews"],
   [/^\/projects\/[^/]+\/delivery\/uat(\/draft)?$/, "uat"],
   [/^\/projects\/[^/]+\/pm-plan$/, "13-pm-plan"],
   [/^\/projects\/[^/]+\/decisions$/, "14-decisions--action-items"],
