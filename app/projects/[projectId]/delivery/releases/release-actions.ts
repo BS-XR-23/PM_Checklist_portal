@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { syncUatSignoffItem } from "@/lib/uat-signoff";
+import { readReason, releaseReviewState } from "@/lib/code-review-core";
+import { checksOf, reviewsByRelease } from "@/lib/code-reviews";
+import { UserError } from "@/lib/user-error";
 import type { ReleaseType } from "@prisma/client";
 
 function revalidateReleases(projectId: string) {
@@ -62,6 +65,16 @@ export async function updateRelease(
   const existing = await prisma.release.findUniqueOrThrow({ where: { id } });
   const user = await requireModuleWrite(existing.projectId, "RELEASE");
 
+  // Failed Required code review checks warn: approving needs a written reason.
+  if (data.approvalStatus === "Approved" && existing.approvalStatus !== "Approved") {
+    const { failed, needsReason } = await codeReviewState(existing);
+    if (needsReason) {
+      throw new UserError(
+        `${failed} Required code review check${failed === 1 ? "" : "s"} failed for this release. Fix ${failed === 1 ? "it" : "them"} and upload a new review, or write why the release can go out anyway (Code reviews, below), then approve it.`
+      );
+    }
+  }
+
   await prisma.release.update({
     where: { id },
     data: {
@@ -116,6 +129,34 @@ export async function updateRelease(
     revalidatePath(`/projects/${existing.projectId}/dashboard`);
   }
 
+  revalidateReleases(existing.projectId);
+}
+
+const codeReviewState = async (release: { id: string; projectId: string; codeReviewReason: unknown }) =>
+  releaseReviewState(
+    ((await reviewsByRelease(release.projectId)).get(release.id) ?? []).map((r) => ({ id: r.id, checks: checksOf(r) })),
+    readReason(release.codeReviewReason)
+  );
+
+/** Why the release goes out with failed Required checks. It covers the reviews failing now; a new failing review asks again. */
+export async function saveCodeReviewReason(id: string, text: string) {
+  const existing = await prisma.release.findUniqueOrThrow({ where: { id } });
+  const user = await requireModuleWrite(existing.projectId, "RELEASE");
+  const reason = text.trim();
+  if (reason.length < 10) throw new UserError("Write the reason in a sentence: what is accepted, and until when.");
+  if (reason.length > 1000) throw new UserError("Keep the reason under 1,000 characters.");
+  const { failing } = await codeReviewState(existing);
+  if (!failing.length) throw new UserError("No Required check is failing any more, so no reason is needed. Reload the page.");
+
+  await prisma.release.update({ where: { id }, data: { codeReviewReason: { text: reason, by: user.name, at: new Date().toISOString(), reviewIds: failing } } });
+  await writeAudit({
+    actor: user,
+    projectId: existing.projectId,
+    action: "update",
+    entityType: "Release",
+    entityId: id,
+    summary: `Accepted failed code review checks for release "${existing.version}": ${reason.slice(0, 200)}`,
+  });
   revalidateReleases(existing.projectId);
 }
 

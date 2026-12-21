@@ -21,7 +21,7 @@ import {
 const isUniqueViolation = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
 
 /** The project's first PM as a Person, to own the action items the portal raises. */
-async function pmPersonId(projectId: string): Promise<string | null> {
+export async function pmPersonId(projectId: string): Promise<string | null> {
   const m = await prisma.projectMembership.findFirst({
     where: { projectId, role: "PM", user: { isActive: true, person: { isNot: null } } },
     select: { user: { select: { person: { select: { id: true } } } } },

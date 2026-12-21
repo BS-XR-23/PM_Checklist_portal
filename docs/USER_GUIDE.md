@@ -19,7 +19,7 @@ teammate without reading code.
 8. [Milestones & Payments](#8-milestones--payments)
 9. [Risk & CR](#9-risk--cr)
 10. [Dependencies](#10-dependencies)
-11. [Delivery (Tasks, Sprints, Releases, UAT)](#11-delivery)
+11. [Delivery (Tasks, Sprints, Code reviews, Releases, UAT)](#11-delivery)
 12. [Budget Tracker (removed)](#12-budget-tracker-removed)
 13. [PM Plan](#13-pm-plan)
 14. [Decisions & Action Items](#14-decisions--action-items)
@@ -522,7 +522,7 @@ received), notes.
 
 ## 11. Delivery
 
-Sub-tabs: **Overview · Tasks · Sprints · Retros · Releases · UAT.** (The Development checklist is on the Checklist tab; Retros are in §29.)
+Sub-tabs: **Overview · Tasks · Sprints · Retros · Code reviews · Releases · UAT.** (The Development checklist is on the Checklist tab; Retros are in §29.)
 
 ### Overview
 Nothing is entered here — everything is read from the other tabs.
@@ -601,6 +601,45 @@ settings). Admin and Super Admin can rename any sprint, including a closed
 one, from the **Admin — rename sprint** box. Only the name changes; a closed
 sprint's dates and frozen numbers stay as recorded. An Admin (TPM) rename is
 logged as an override in the Activity tab.
+
+### Code reviews
+BS23's code review checklist, one Excel file per pull request.
+
+1. **Download blank checklist.** It has the project's name and today's date
+   filled in, and the Guide Line tab.
+2. Fill in the pull request, branch, participants (`Author: …; Reviewers: …`),
+   review type, and a **Review Status** for each check: YES, NO, N/A, or a
+   percentage for test coverage (0% counts as NO).
+3. **Upload a review.** The portal shows what it read before anything is saved:
+   the failed checks, anything worth a second look, and the release it goes
+   into. Pick the release now or later, or leave it unlinked.
+
+What happens then:
+
+- **Each failed Required check becomes an action item** on the Decisions tab.
+  Its owner is the author, if exactly one person in People has that name,
+  otherwise the project's PM. It's due in a week, or on the release date if
+  that's sooner. Failed Recommended checks are shown but raise nothing.
+- **Upload the next review of the same pull request** after the fixes. The
+  newest upload counts and the earlier ones stay in the list. Items for checks
+  that no longer fail are marked Done; one that fails again reopens.
+- Reviews are matched by pull request number (`#12`). If the project has more
+  than one repository, put the full link in the sheet so two #12s aren't mixed
+  up.
+- **A release with failed Required checks can still go out.** The Releases tab
+  marks it, and setting its approval to Approved asks for a written reason
+  first. The reason is kept on the release and in the Activity log. A newer
+  failing review asks again. Deployment status is never held back.
+
+**Worth a look** lists what the numbers don't show: no reviewer recorded, a
+draft or unsigned review, the author as the only reviewer, only an AI tool as
+reviewer, Required checks left empty or taken out of the sheet, a NO without a
+comment, and a YES whose comment suggests otherwise ("Merged without an
+approving review"). The last one is a guess from the wording: read the comment.
+
+People who can change Delivery (the PM, Super Admin) upload, link and delete.
+Admin, Management and the project's team can read. Clients and guests can't see
+reviews or their files, whatever access they're given.
 
 ### Releases
 A shipped version/build ("1.4.0 deployed to UAT"): version, name, type
@@ -1598,6 +1637,9 @@ Automatic changes are signed **PM Portal (automatic)** in the Activity log.
 
   Each is raised once. The action items mark themselves Done when the
   dependency arrives or the payment is marked Invoiced.
+- **Action items from code reviews**, as soon as a review is uploaded: one for
+  each failed Required check. They mark themselves Done when a later review of
+  the same pull request passes the check (§11).
 - **Weekly health snapshot and early warnings**: every Thursday evening the
   portal saves each active project's health, for the trend arrows on the
   Portfolio and Dashboard (§20, §6). Each working morning it alerts when SPI

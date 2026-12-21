@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { RegisterImportButton } from "@/components/import/register-import-button";
 import { requireModuleAccess } from "@/lib/rbac";
+import { failedRequired, pullRequestLabel, readReason, releaseReviewState } from "@/lib/code-review-core";
+import { checksOf, codeReviewAccess, reviewsByRelease } from "@/lib/code-reviews";
+import { formatDate } from "@/lib/format";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
 import { IconLayers, IconCheckCircle, IconClock, IconAlertTriangle } from "@/components/layout/icons";
@@ -14,8 +17,9 @@ export default async function ReleasesPage(props: { params: Promise<{ projectId:
   const projectId = params.projectId;
   const access = await requireModuleAccess(projectId, "RELEASE", "READ_LIMITED");
   const canWrite = access === "WRITE";
+  const seesReviews = (await codeReviewAccess(projectId)) !== "NONE";
 
-  const [releases, milestones, people] = await Promise.all([
+  const [releases, milestones, people, reviews] = await Promise.all([
     prisma.release.findMany({
       where: { projectId },
       orderBy: { createdAt: "desc" },
@@ -29,7 +33,21 @@ export default async function ReleasesPage(props: { params: Promise<{ projectId:
     // milestones, never the unrelated payment-tranche-linked ones.
     prisma.milestone.findMany({ where: { projectId, payment: null }, orderBy: { plannedDate: "asc" } }),
     prisma.person.findMany({ orderBy: { name: "asc" } }),
+    seesReviews ? reviewsByRelease(projectId) : null,
   ]);
+
+  const codeReviewsOf = (r: (typeof releases)[number]) => {
+    if (!reviews) return null;
+    const linked = (reviews.get(r.id) ?? []).map((x) => ({ id: x.id, label: pullRequestLabel(x), checks: checksOf(x) }));
+    const reason = readReason(r.codeReviewReason);
+    const { failed, needsReason } = releaseReviewState(linked, reason);
+    return {
+      reviews: linked.map((x) => ({ id: x.id, label: x.label, failed: failedRequired(x.checks).map((c) => c.short) })),
+      failed,
+      needsReason,
+      reason: reason && { text: reason.text, by: reason.by, on: formatDate(reason.at) },
+    };
+  };
 
   const deployed = releases.filter((r) => r.deploymentStatus === "Deployed").length;
   const planned = releases.filter((r) => r.deploymentStatus === "Planned").length;
@@ -97,6 +115,7 @@ export default async function ReleasesPage(props: { params: Promise<{ projectId:
           uatSignoffDate: r.uatSignoffDate,
           uatFeedback: r.uatFeedback,
           files: r.evidenceFiles.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() })),
+          codeReviews: codeReviewsOf(r),
         }))}
       />
     </div>

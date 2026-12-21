@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/format";
 import { updateRelease, deleteRelease } from "./release-actions";
 import type { ReleaseType } from "@prisma/client";
 import { formatBytes } from "@/lib/evidence-files-core";
+import { ReleaseCodeReviewsPanel, type ReleaseCodeReviews } from "./release-code-reviews";
 
 export type ReleaseTableRow = {
   id: string;
@@ -41,6 +42,8 @@ export type ReleaseTableRow = {
   uatFeedback: string | null;
   /** Reports attached to this release, such as the pipeline's security scan (Phase 4). */
   files: { id: string; fileName: string; size: number; uploadedBy: string; createdAt: string }[];
+  /** null for people who can't see code reviews, such as clients. */
+  codeReviews: ReleaseCodeReviews | null;
 };
 
 function toDateInput(d: Date | null): string | null {
@@ -103,7 +106,10 @@ export function ReleasesTable({
                   >
                     {r.deploymentStatus}
                   </span>
-                  <span className="text-xs text-slate-500">{formatDate(r.releaseDate)}</span>
+                  <span className="text-xs text-slate-500">
+                    {formatDate(r.releaseDate)}
+                    {r.codeReviews?.needsReason && <span className="ml-2 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-800">Code review failed</span>}
+                  </span>
                 </div>
               </button>
               {/* Beside the row's button, not in it: a button inside a button is invalid HTML. */}
@@ -221,6 +227,12 @@ export function ReleasesTable({
                     )}
                   </Field>
                 </div>
+
+                {r.codeReviews && (
+                  <Field label="Code reviews">
+                    <ReleaseCodeReviewsPanel projectId={projectId} releaseId={r.id} canWrite={canWrite} data={r.codeReviews} />
+                  </Field>
+                )}
 
                 {r.files.length > 0 && (
                   <Field label="Evidence">

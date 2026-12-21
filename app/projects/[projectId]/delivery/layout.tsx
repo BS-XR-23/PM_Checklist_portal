@@ -1,7 +1,7 @@
 import { SubNav } from "@/components/ui/sub-nav";
 
 // Shared sub-nav for the whole Delivery workspace (Overview/Tasks/Sprints/
-// Milestones/Dev Checklist/Releases/UAT) — each sub-route still
+// Retros/Code reviews/Releases/UAT) — each sub-route still
 // independently re-checks its own module access via requireModuleAccess,
 // this is just the shared chrome. Per-module tab visibility (hiding a tab a
 // viewer has NONE access to) is intentionally not done here to keep this
@@ -23,6 +23,7 @@ export default async function DeliveryLayout(props: {
           { href: "/delivery/tasks", label: "Tasks" },
           { href: "/delivery/sprints", label: "Sprints" },
           { href: "/delivery/retros", label: "Retros" },
+          { href: "/delivery/code-reviews", label: "Code reviews" },
           { href: "/delivery/releases", label: "Releases" },
           { href: "/delivery/uat", label: "UAT" },
         ]}

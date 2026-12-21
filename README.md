@@ -11,7 +11,7 @@ Stack: Next.js 16 (App Router, React 19) + TypeScript, Prisma + Postgres (Supaba
 
 Per project: Dashboard · Checklists (PM, QA & Testing, DevOps, Creative & XR,
 Development, plus the QMS Audit view) · Milestones & Payments · Risk & CR ·
-Dependencies · Delivery (Tasks/WBS, Sprints, Retros, Releases, UAT) · PM Plan
+Dependencies · Delivery (Tasks/WBS, Sprints, Retros, Code reviews, Releases, UAT) · PM Plan
 (editable form, exports back to `.docx`) · Decisions & Action Items · Reports ·
 Team & Resourcing · Setup · Activity. Portal-wide: Projects, Presales (pipeline
 plus a dashboard at `/presales/dashboard`), Portfolio, Clients, My
@@ -280,6 +280,19 @@ Phase 2:
     sprints in a row (at two decimals; last sprint ended within 30 days), or
     health was worse two weeks running in three consecutive snapshots. Once
     per sprint and once per week; alert type `HEALTH_WARNING`.
+- **Code reviews** (Delivery → Code reviews): BS23's code review checklist, one
+  Excel file per pull request.
+  - `lib/code-review-template.ts` builds the blank file and
+    `lib/code-review-core.ts` reads a filled one, matching checks by wording,
+    not by row. A test fills the first and reads it with the second;
+  - the newest upload per pull request counts. Its failed Required checks are
+    action items (`autoKey` `code-review:<pull request>:<check>`), raised and
+    closed in `lib/code-reviews.ts`;
+  - approving a release with failed Required checks needs a written reason
+    (`Release.codeReviewReason`). Nothing blocks deploying;
+  - reading needs `READ_FULL` on Delivery, and is never open to clients or
+    guests (`codeReviewAccess`). The uploaded file is never tied to
+    its release, because clients can open a release's files.
 - **Sprint retros** (Delivery → Retros):
   - the PM picks a format (Went well/To improve/Ideas, Start/Stop/Continue, 4Ls,
     Mad/Sad/Glad) and shares a private link, `/retro/<token>`. Middleware lets
