@@ -26,6 +26,7 @@ const GLOBAL_ROUTES = [
   "/projects",
   "/presales",
   "/portfolio",
+  "/portfolio/timeline",
   "/my-work",
   "/alerts",
   "/settings",

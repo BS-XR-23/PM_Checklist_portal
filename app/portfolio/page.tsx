@@ -19,6 +19,7 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { canViewPresales, closingWithin, summarizePipeline } from "@/lib/presales-pipeline";
 import { PipelineSection, type PortfolioDeal } from "./pipeline-section";
+import { PortfolioTabs } from "./portfolio-tabs";
 import { loadLastWeekSnapshots } from "@/lib/health-trend";
 import { healthTrend } from "@/lib/health-trend-core";
 import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
@@ -103,7 +104,7 @@ export default async function PortfolioPage() {
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-3">
+      <header className="bg-white px-4 sm:px-6 pb-1 pt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 leading-tight">Portfolio</h1>
           <p className="text-sm text-slate-500 max-w-2xl">Active projects at a glance — what needs attention, what money is due, and how delivery is tracking.</p>
@@ -122,6 +123,7 @@ export default async function PortfolioPage() {
           <p className="text-[11px] text-slate-400">Last updated: {formatDateTime(generatedAt)}</p>
         </div>
       </header>
+      <PortfolioTabs active="Overview" />
 
       <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
         <PortfolioClient rows={rows} summary={summary} middleContent={middleContent} />
