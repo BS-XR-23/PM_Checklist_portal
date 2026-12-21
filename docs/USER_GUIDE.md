@@ -195,7 +195,8 @@ added as roles to fill, and items that don't apply to the project type are
 marked N/A with the reason. All of it can be set later on the Setup tab (§26). Seeds every checklist from the Checklist
 Template (the dialog shows the live item counts) and a PM Plan with default
 stakeholder/comms/RACI rows. **No milestones are created** — the PM adds
-the real client milestones on Milestones & Payments. 
+the real client milestones on Milestones & Payments. The project then opens
+with its **first-week steps** at the top of the Dashboard (§6).
 Winning a presales opportunity uses the same creation path.
 
 ## 6. Inside a project — Dashboard
@@ -233,6 +234,28 @@ status strip (health without reasons), Governance and Delivery % only.
 - **Detailed reporting** (expand): checklist stages table (done, first
   planned, last actual), the project Gantt from PM Plan → Timeline (flags
   phases still on their default names), the client milestones table, .
+
+### First-week steps
+
+A new project shows four steps to its **PM** and **Super Admins**, with a
+progress bar: at the top of the Dashboard, and on each step's own page with
+what's left there and **Back** / **Next**. Nothing is ticked by hand: a step is
+done when the project's data says so.
+
+| Step | Page | Done when |
+| --- | --- | --- |
+| **1. Setup** | Setup (§26) | the start and end dates and the project type are set, and no checklist item is waiting for a date it could get |
+| **2. Team** | Team → Staffing plan (§15) | the Project Manager role is filled, someone else is on the plan too, and no role on it is empty |
+| **3. Milestones** | Milestones & Payments (§8) | there's at least one client milestone, each has a date and an owner, and payments add up to 100% of the contract (skipped when there's no contract value) |
+| **4. PM Plan** | PM Plan (§13) | the rationale and every charter field are written, and at least one stakeholder is linked to a person. **Auto-fill from project data** does part of it |
+
+- You can do them in any order, and nothing is blocked while they're open.
+- **Hide** removes them for you, in this browser, on this project. **Show the
+  first-week steps** on the Setup tab brings them back.
+- They show for **30 days** after the project is created, and not on archived
+  projects. Projects older than that don't get them.
+- While they show, the Dashboard's "Not filled on the staffing plan" notice is
+  left out, because step 2 says the same.
 
 ## 7. Checklists
 

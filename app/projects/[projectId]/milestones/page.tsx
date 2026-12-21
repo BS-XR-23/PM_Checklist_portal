@@ -8,6 +8,8 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
 import { MoneyBar } from "@/components/ui/money-bar";
 import { IconCheckCircle, IconTarget, IconAlertCircle, IconAlertTriangle } from "@/components/layout/icons";
+import { loadFirstWeek } from "@/lib/first-week";
+import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { ContractValueField } from "./contract-value-field";
 import { MilestoneList, type MilestoneRow } from "./milestone-list";
 
@@ -23,7 +25,7 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
   // The AI delay notice: the project's PM and Super Admin, with write on milestones.
   const aiEmail = canWrite && (await aiAssistantAllowed(user, params.projectId, "MILESTONES"));
 
-  const [project, milestones, people] = await Promise.all([
+  const [project, milestones, people, firstWeek] = await Promise.all([
     prisma.project.findUniqueOrThrow({ where: { id: params.projectId }, select: { id: true, name: true, client: true, contractValue: true } }),
     prisma.milestone.findMany({
       where: { projectId: params.projectId },
@@ -34,6 +36,7 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
       orderBy: { order: "asc" },
     }),
     canWrite ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    loadFirstWeek(params.projectId),
   ]);
 
   const today = new Date();
@@ -79,6 +82,7 @@ export default async function MilestonesPage({ params }: { params: { projectId: 
 
   return (
     <div className="space-y-5">
+      <FirstWeekBar projectId={project.id} firstWeek={firstWeek} current="milestones" />
       <div>
         <h2 className="text-base font-semibold text-slate-900">Milestones & Payments</h2>
         <p className="text-sm text-slate-500">

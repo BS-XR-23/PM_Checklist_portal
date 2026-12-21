@@ -15,6 +15,8 @@ import { IconShield, IconLayers, IconDollar, IconBell, IconBadge, IconTarget, Ic
 import { SpiSparkline } from "@/components/charts/spi-sparkline";
 import { DeliveryProgressGauge } from "@/components/charts/delivery-progress-gauge";
 import { MoneyBar } from "@/components/ui/money-bar";
+import { loadFirstWeek } from "@/lib/first-week";
+import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { DetailedReporting } from "./detailed-reporting";
 import { loadHealthTrend } from "@/lib/health-trend";
 import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
@@ -61,9 +63,14 @@ export default async function DashboardPage({ params }: { params: { projectId: s
     ? (await prisma.projectRole.findMany({ where: { key: { in: unfilledKeys } }, orderBy: { order: "asc" }, select: { name: true } })).map((r) => r.name)
     : [];
 
+  // A new project's first-week steps. While they show, their Team step names the unfilled roles.
+  const firstWeek = await loadFirstWeek(params.projectId);
+  const firstWeekShown = !!firstWeek && !firstWeek.hidden && !firstWeek.week.done;
+
   return (
     <div className="space-y-6">
-      {unfilledNames.length > 0 && (
+      <FirstWeekBar projectId={data.project.id} firstWeek={firstWeek} />
+      {unfilledNames.length > 0 && !firstWeekShown && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           <span>
             <span className="font-semibold">Not filled on the staffing plan:</span> {unfilledNames.join(", ")}. Their checklist items go to the Project Manager.

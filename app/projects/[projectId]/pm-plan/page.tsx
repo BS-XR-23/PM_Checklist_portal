@@ -7,7 +7,7 @@ import type { ItemStatus } from "@/lib/constants";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
 import { IconLayers, IconCheckCircle, IconClock, IconCircle } from "@/components/layout/icons";
-import { statusFromCounts, stakeholderProgress, commsProgress, timelineProgress, deliverableProgress, resourceProgress, gateProgress } from "@/lib/pm-plan-rules";
+import { CHARTER_FIELDS, PM_PLAN_FINANCIAL_FIELDS, filledCount, statusFromCounts, stakeholderProgress, commsProgress, timelineProgress, deliverableProgress, resourceProgress, gateProgress } from "@/lib/pm-plan-rules";
 import { isDependencyOverdue } from "@/lib/dependencies";
 import { PlanHeaderMeta } from "@/components/pm-plan/plan-header-meta";
 import { PmPlanSections, type PmPlanSectionData } from "@/components/pm-plan/pm-plan-sections";
@@ -21,6 +21,8 @@ import { TimelineTable } from "@/components/pm-plan/timeline-table";
 import { ResourceTable } from "@/components/pm-plan/resource-table";
 import { GateTable } from "@/components/pm-plan/gate-table";
 import { GanttChart } from "@/components/charts/gantt-chart";
+import { loadFirstWeek } from "@/lib/first-week";
+import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { AutofillButton } from "./autofill-button";
 
 function milestoneStatusLabel(status: string): string {
@@ -56,7 +58,7 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
   const canSeeDeps = meetsLevel(depAccess, "READ_LIMITED");
   const canSeeMilestones = meetsLevel(milestonesAccess, "READ_LIMITED");
 
-  const [pmPlan, people, risks, dependencies, milestones] = await Promise.all([
+  const [pmPlan, people, risks, dependencies, milestones, firstWeek] = await Promise.all([
     prisma.pMPlan.findUniqueOrThrow({
       where: { projectId: params.projectId },
       include: {
@@ -90,21 +92,13 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
           include: { ownerPerson: { select: { name: true } } },
         })
       : Promise.resolve([]),
+    loadFirstWeek(params.projectId),
   ]);
 
   const projectId = params.projectId;
   const pmPlanId = pmPlan.id;
 
-  const charterFields = [
-    pmPlan.charterObjective,
-    pmPlan.charterScopeIn,
-    pmPlan.charterScopeOut,
-    pmPlan.charterSuccessCriteria,
-    pmPlan.charterTimeline,
-    ...(showMoney ? [pmPlan.charterBudget] : []),
-    pmPlan.charterAssumptions,
-    pmPlan.charterPmAuthority,
-  ];
+  const charterFields = CHARTER_FIELDS.filter((f) => showMoney || !PM_PLAN_FINANCIAL_FIELDS.includes(f)).map((f) => pmPlan[f]);
   const methodFields = [pmPlan.methodApproach, pmPlan.methodCadence, pmPlan.methodCeremonies, pmPlan.methodTools, pmPlan.methodRoles, pmPlan.methodChangeMgmt];
   const testFields = [
     pmPlan.testLevels,
@@ -123,7 +117,6 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
     pmPlan.deployGoliveChecklist,
     pmPlan.deployMonitoring,
   ];
-  const filledCount = (fields: (string | null)[]) => fields.filter((f) => f && f.trim() !== "").length;
   // "Has a row" isn't "done": every new project starts with template
   // stakeholder/comms/RACI rows, and seven Not Started gates aren't a
   // finished gate section (lib/pm-plan-rules.ts).
@@ -656,6 +649,7 @@ export default async function PmPlanPage({ params }: { params: { projectId: stri
 
   return (
     <div className="space-y-6">
+      <FirstWeekBar projectId={projectId} firstWeek={firstWeek} current="plan" />
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div>
