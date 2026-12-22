@@ -603,7 +603,28 @@ sprint's dates and frozen numbers stay as recorded. An Admin (TPM) rename is
 logged as an override in the Activity tab.
 
 ### Code reviews
-BS23's code review checklist, one Excel file per pull request.
+BS23's code review checklist, one per pull request. Fill it in on the portal,
+or in Excel and upload it: both end up the same.
+
+**Fill in the portal:**
+
+1. **Fill in the portal** opens the checklist as a form: the pull request (its
+   link or number), branch, author, reviewers (you, to start with), date and
+   review type (Draft or Final), then YES, NO or N/A for each check, with a
+   comment. Test coverage can also take a percentage.
+2. Answer every Required check (N/A if it doesn't apply), and say what's wrong
+   for each one that fails: that text goes on its action item.
+3. **Check** shows what the portal makes of it, the same as for an upload. Pick
+   the release, then **Save review**.
+
+A review filled in here downloads as the BS23 Excel sheet with your answers, so
+the evidence is the same as an uploaded one. It can be edited later from its
+**•••** menu, for example to change Draft to Final after the fixes. An edit
+closes the items for checks that now pass, and reopens a finished item only if
+the edit makes that check fail again. A review that came from an uploaded sheet
+isn't edited here, so it always matches its file: upload a new version instead.
+
+**Or in Excel:**
 
 1. **Download blank checklist.** It has the project's name and today's date
    filled in, and the Guide Line tab.
@@ -620,8 +641,9 @@ What happens then:
   Its owner is the author, if exactly one person in People has that name,
   otherwise the project's PM. It's due in a week, or on the release date if
   that's sooner. Failed Recommended checks are shown but raise nothing.
-- **Upload the next review of the same pull request** after the fixes. The
-  newest upload counts and the earlier ones stay in the list. Items for checks
+- **Review the same pull request again** after the fixes (a new review, or an
+  edit of one filled in here). The newest review counts and the earlier ones
+  stay in the list. Items for checks
   that no longer fail are marked Done; one that fails again reopens.
 - Reviews are matched by pull request number (`#12`). If the project has more
   than one repository, put the full link in the sheet so two #12s aren't mixed
@@ -637,7 +659,9 @@ reviewer, Required checks left empty or taken out of the sheet, a NO without a
 comment, and a YES whose comment suggests otherwise ("Merged without an
 approving review"). The last one is a guess from the wording: read the comment.
 
-People who can change Delivery (the PM, Super Admin) upload, link and delete.
+People who can change Delivery (the PM, Super Admin, and anyone the PM gives
+write access to Delivery, such as the tech lead) fill in, upload, edit, link and
+delete.
 Admin, Management and the project's team can read. Clients and guests can't see
 reviews or their files, whatever access they're given.
 

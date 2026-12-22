@@ -4,8 +4,9 @@ import { useState } from "react";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { IconChevronDown } from "@/components/layout/icons";
-import type { ReviewCheck, countChecks } from "@/lib/code-review-core";
+import type { ReviewCheck, ReviewForm, countChecks } from "@/lib/code-review-core";
 import { deleteCodeReview, setCodeReviewRelease } from "./code-review-actions";
+import { ReviewFormDialog, type CheckDef } from "./review-form-dialog";
 
 export type ReviewRow = {
   id: string;
@@ -26,6 +27,8 @@ export type ReviewRow = {
   counts: ReturnType<typeof countChecks>;
   flags: string[];
   checks: ReviewCheck[];
+  /** Filled in on the portal (no uploaded file): editable, as this form. */
+  form: ReviewForm | null;
 };
 
 const ANSWER_CLASS: Record<ReviewCheck["answer"], string> = {
@@ -46,13 +49,27 @@ export function ResultPill({ counts }: { counts: ReviewRow["counts"] }) {
   );
 }
 
-export function CodeReviewsTable({ projectId, canWrite, releases, rows }: { projectId: string; canWrite: boolean; releases: { id: string; version: string; name: string }[]; rows: ReviewRow[] }) {
+export function CodeReviewsTable({
+  projectId,
+  canWrite,
+  releases,
+  rows,
+  checks,
+}: {
+  projectId: string;
+  canWrite: boolean;
+  releases: { id: string; version: string; name: string }[];
+  rows: ReviewRow[];
+  checks: CheckDef[];
+}) {
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ReviewRow | null>(null);
   if (!rows.length) {
-    return <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">No code reviews yet. Download the blank checklist, fill it in for a pull request, then upload it here.</p>;
+    return <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">No code reviews yet. Fill one in on the portal, or download the blank checklist, fill it in Excel and upload it.</p>;
   }
   return (
     <div className="space-y-2">
+      {editing?.form && <ReviewFormDialog projectId={projectId} checks={checks} releases={releases} initial={editing.form} editing={{ id: editing.id, label: editing.label }} onClose={() => setEditing(null)} />}
       {rows.map((r) => {
         const isOpen = open === r.id;
         return (
@@ -83,11 +100,12 @@ export function CodeReviewsTable({ projectId, canWrite, releases, rows }: { proj
                 <div className="pr-4">
                   <RowActionsMenu
                     actions={[
+                      ...(r.form ? [{ label: "Edit review", onClick: async () => setEditing(r) }] : []),
                       {
                         label: "Delete review",
                         pendingLabel: "Deleting...",
                         danger: true,
-                        confirmMessage: `Delete the review of ${r.label} and its Excel file? Its action items close, or go back to what the earlier review said.`,
+                        confirmMessage: `Delete the review of ${r.label}${r.fileId ? " and its Excel file" : ""}? Its action items close, or go back to what the earlier review said.`,
                         onClick: () => deleteCodeReview(r.id),
                       },
                     ]}
@@ -143,16 +161,12 @@ function Details({ projectId, canWrite, releases, r }: { projectId: string; canW
             (r.releaseVersion ?? "Not linked")
           )}
         </Fact>
-        <Fact label="Uploaded">
+        <Fact label={r.fileId ? "Uploaded" : "Filled in on the portal"}>
           {r.uploaded}
-          {r.fileId && (
-            <>
-              {" · "}
-              <a href={`/api/projects/${projectId}/files/${r.fileId}`} className="text-indigo-700 underline">
-                Download the Excel file
-              </a>
-            </>
-          )}
+          {" · "}
+          <a href={r.fileId ? `/api/projects/${projectId}/files/${r.fileId}` : `/api/projects/${projectId}/code-reviews/${r.id}/excel`} className="text-indigo-700 underline">
+            Download the Excel file
+          </a>
         </Fact>
       </div>
 

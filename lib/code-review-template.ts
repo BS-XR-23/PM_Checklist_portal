@@ -1,8 +1,9 @@
-// BS23's code review checklist as a blank Excel file, in the layout and colours
-// of the original: the checklist to fill in, and its Guide Line tab. Pure —
-// tested in code-review-template.test.ts. lib/code-review-core.ts reads it back.
+// BS23's code review checklist as an Excel file, in the layout and colours of
+// the original: the checklist and its Guide Line tab. Blank to fill in, or
+// filled with a review someone completed in the portal. Pure — tested in
+// code-review-template.test.ts. lib/code-review-core.ts reads it back.
 
-import { STANDARD_CHECKS } from "@/lib/code-review-core";
+import { STANDARD_CHECKS, type ReviewFacts } from "@/lib/code-review-core";
 import { buildStyledWorkbook, type Cell, type Sheet } from "@/lib/xlsx-writer";
 
 const FEATURE_COLORS: Record<string, string> = {
@@ -104,14 +105,17 @@ function featureMerges(rows: { feature: string; row: number; last: number }[]): 
   return merges;
 }
 
-function checklistSheet(input: { projectName: string; date: string }): Sheet {
+type TemplateInput = { projectName: string; date: string; review?: ReviewFacts };
+
+function checklistSheet(input: TemplateInput): Sheet {
   const h = (v: string, s = HEAD_VALUE): Cell => ({ v, s });
   const label = (v: string) => h(v, HEAD_LABEL);
+  const r = input.review;
   const rows: Cell[][] = [
     [],
-    [label("Project Name"), h(input.projectName), label("Git Branch"), h(""), h("")],
-    [label("Date"), h(input.date), label("Pull Request"), h(""), h("")],
-    [label("Participants"), h("Author: ; Reviewers: "), label("Review Type"), h(""), h("")],
+    [label("Project Name"), h(input.projectName), label("Git Branch"), h(r?.branch ?? ""), h("")],
+    [label("Date"), h(r?.reviewedOn ?? input.date), label("Pull Request"), h(r?.pullRequest ?? ""), h("")],
+    [label("Participants"), h(r?.participants ?? "Author: ; Reviewers: "), label("Review Type"), h(r?.reviewType ?? ""), h("")],
     [],
     ["Feature", "Checklist", "Preference", "Review Status", "Review Comment"].map((v) => ({ v, s: HEADING })),
   ];
@@ -121,10 +125,20 @@ function checklistSheet(input: { projectName: string; date: string }): Sheet {
   for (const c of STANDARD_CHECKS) {
     const row = rows.length + 1;
     const lines = c.key === "formatting" ? 3 : 1; // three rows for its comment, as in the original
+    const answered = r?.checks.find((x) => x.key === c.key);
     for (let i = 0; i < lines; i++) {
       const v = (text: string) => (i === 0 ? text : "");
-      rows.push([{ v: v(c.feature), s: styleOf(c.feature, 0) }, { v: v(c.question), s: styleOf(c.feature, 1) }, { v: v(c.required ? "Required" : "Recommended"), s: styleOf(c.feature, 2) }, { v: "", s: styleOf(c.feature, 2) }, { v: "", s: COMMENT }]);
-      rowHeights[row + i] = lines > 1 ? 20 : c.question.length > 75 ? 34 : 30;
+      rows.push([
+        { v: v(c.feature), s: styleOf(c.feature, 0) },
+        { v: v(c.question), s: styleOf(c.feature, 1) },
+        { v: v(c.required ? "Required" : "Recommended"), s: styleOf(c.feature, 2) },
+        { v: v(answered?.value ?? ""), s: styleOf(c.feature, 2) },
+        { v: v(answered?.comment ?? ""), s: COMMENT },
+      ]);
+      const base = lines > 1 ? 20 : c.question.length > 75 ? 34 : 30;
+      // Excel doesn't grow a row for a long comment it didn't type itself.
+      const commentLines = i === 0 && answered?.comment ? answered.comment.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 62)), 0) : 0;
+      rowHeights[row + i] = Math.max(base, 15.5 * commentLines);
     }
     if (lines > 1) merges.push(...["B", "C", "D"].map((col) => `${col}${row}:${col}${row + lines - 1}`));
     spans.push({ feature: c.feature, row, last: row + lines - 1 });
@@ -170,6 +184,6 @@ function guideSheet(): Sheet {
   return { name: "Guide Line", rows, merges: featureMerges(spans), colWidths: [22, 48, 48, 16, 56], rowHeights, fitWidth: true };
 }
 
-export function buildCodeReviewTemplate(input: { projectName: string; date: string }): Buffer {
+export function buildCodeReviewTemplate(input: TemplateInput): Buffer {
   return buildStyledWorkbook([checklistSheet(input), guideSheet()], STYLES);
 }
