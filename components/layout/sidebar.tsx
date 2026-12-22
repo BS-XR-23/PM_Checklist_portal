@@ -17,7 +17,7 @@ import { canViewLessons } from "@/lib/lessons-core";
 import { canReadGuide } from "@/lib/help-core";
 import { hasMyWork } from "@/lib/my-work";
 
-// alsoActiveUnder: other paths that keep this item highlighted (e.g. the Admin client screens under Clients).
+// alsoActiveUnder: other paths that keep this item highlighted.
 type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number; alsoActiveUnder?: string[] };
 
 export function Sidebar({
@@ -92,9 +92,9 @@ export function Sidebar({
     primaryItems.push({ href: "/portfolio", label: "Portfolio", icon: IconChart });
   }
   // Client pages: same audience as the Portfolio (lib/client-summary.ts). Super
-  // Admin reaches the merge/edit screens (/admin/clients) from there.
+  // Admin also adds, edits and merges clients there.
   if (canViewClientPages(user.role)) {
-    primaryItems.push({ href: "/clients", label: "Clients", icon: IconBuilding, alsoActiveUnder: ["/admin/clients"] });
+    primaryItems.push({ href: "/clients", label: "Clients", icon: IconBuilding });
   }
   if (canViewLessons(user.role)) {
     primaryItems.push({ href: "/lessons", label: "Lessons", icon: IconFileText });

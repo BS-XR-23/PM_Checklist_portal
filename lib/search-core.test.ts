@@ -8,8 +8,8 @@ describe("searchableTypes", () => {
     for (const role of ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const) {
       expect(searchableTypes(role)).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
     }
-    // A PM sees deals and people, but not the client pages.
-    expect(searchableTypes("PM")).toEqual(["project", "deal", "person", "risk", "cr", "task"]);
+    // A PM opens the client pages too (with money for their own projects only).
+    expect(searchableTypes("PM")).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
   });
   it("gives clients, guests and team members only projects and what is in them", () => {
     for (const role of ["CLIENT", "LIMITED", "TEAM_MEMBER"] as const) expect(searchableTypes(role)).toEqual(["project", "risk", "cr", "task"]);

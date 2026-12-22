@@ -873,7 +873,7 @@ who, role, action, and summary. TPM overrides are tagged distinctly.
 ## 18. Presales pipeline
 
 Deals that aren't projects yet. Visible to Super Admin, PM, Admin,
-Management; only Super Admin and PM edit.
+Management; Super Admin, Admin and PM add and edit them (Management only reads).
 
 - **Tiles:** Open pipeline, **Weighted forecast** (each deal's value × its
   stage's win probability), Closing in 30 days, **Needs attention**, Win
@@ -889,7 +889,7 @@ Management; only Super Admin and PM edit.
 - **Board view** (default): one column per stage with its count, value and
   win %. Each card shows value, owner, close date (red when past), the next
   step, and badges for Past close date, Idle Nd, On hold, forecast and POC.
-  Super Admin and PM drag a card to another column to change its stage.
+  Super Admin, Admin and PM drag a card to another column to change its stage.
   Won and Lost deals are under **Closed deals**, with the lost reason and the
   date each closed. **Table view** has the
   Open / Won / Lost / All / Deleted filters, stage and owner filters, and
@@ -949,7 +949,7 @@ Management; only Super Admin and PM edit.
   PM Plan's in-scope text. A BDT value becomes USD at the portal's dollar rate of that day; a later rate change doesn't alter it. **Mark as Lost** asks why: a reason
   (Price, Timeline, Competitor, Scope, No decision or Other, required) and
   optional details. A deal lost before reasons existed shows **Not recorded**;
-  Super Admin and PM can pick one under Why it was lost. **Reopen** reverses
+  Super Admin, Admin and PM can pick one under Why it was lost. **Reopen** reverses
   it and clears the reason. Delete is soft; Permanent Delete is Super Admin only.
 
 ### Presales dashboard
@@ -1122,30 +1122,71 @@ ends together, what slips, and which month is full of releases.
 
 ### Clients
 
-**Clients** in the sidebar. The same people who see the Portfolio can see it:
-Super Admin, Admin and Management. A client's name in the Portfolio table
-opens its page.
+**Clients** in the sidebar, for Super Admin, Admin, Management and PMs. A
+client's name in the Portfolio table opens its page.
 
-- **The list** shows every client with its industry, its projects (and how
-  many are active), contract value, collected, outstanding (invoiced, not
-  paid yet) and open deals. Search by name or industry.
+**A PM sees every client** and all its deals, but projects and money only for
+the projects they manage. On the list, contract value, collected and
+outstanding count only those projects (a note says so); the projects count and
+open deals count everything. On a client's page the money card reads
+**Contract value, your projects**, and the projects they don't manage are left
+out, with a line saying how many there are.
+
+- **The list:**
+  - **Totals** at the top for the clients shown: how many, contract value,
+    collected, outstanding (invoiced, not paid yet) and the open pipeline.
+  - **Search** by name or industry as you type, and **filters**: All,
+    **Active clients** (a live project), **Prospects** (open deals, no
+    project yet) and **Money outstanding**. Each shows how many it has.
+  - Each client shows its industry, projects (active / all), contract value
+    with how much is collected, outstanding, open pipeline and when anything
+    of it last changed. Prospects, past clients and clients with no work yet
+    are badged. Click a column heading to sort by it; click again to reverse.
+  - The address keeps the search, filter and sort, so a filtered list can be
+    shared.
 - **A client's page:**
-  - **Tiles:** contract value of all its projects, past and current;
-    collected; outstanding; not invoiced yet; and the open pipeline with its
-    weighted value.
-  - **Projects:** current ones first, then archived. Each shows stage,
-    health (current projects only), PM, dates, and its contract value,
-    collected, outstanding and not invoiced. The money comes from each
-    project's Milestones & Payments, worked out the same way as on the
-    Portfolio.
-  - **Open deals:** stage and win %, owner, expected close date (red when
-    past), value and weighted value. Won and lost totals and the win rate
-    sit above them, and **Closed deals** lists each one, with the project a
-    won deal became or the reason one was lost.
-  - **Contacts** and **notes**.
-- Deleted projects and deals aren't counted. Super Admin edits, merges and
-  deletes clients through **Manage clients** (the list) or **Edit client** (a
-  client's page). Both open the Admin screens described in §22.
+  - **The badge** says what the client is to us: Active client, Past client,
+    Prospect or No work yet.
+  - **Money** (clients with projects): contract value of all its projects,
+    past and current, collected and outstanding, and a bar of the whole
+    contract: collected, invoiced and awaiting payment, on milestones but not
+    invoiced, and not on any milestone.
+  - **Pipeline:** open deals and their weighted value, the next expected
+    close (with "in 5 days" or "12 days overdue"), and won and lost so far with
+    the win rate. For a prospect it's the top of the page.
+  - **Projects:** current ones first, then archived. Stage, health (current
+    projects only), PM, next milestone, dates and money. A money column that is
+    zero on every project is left out.
+  - **Presales deals:** **Open** with stage and win %, owner, expected close,
+    value and weighted value; **Won & lost** with the project a won deal became
+    or the reason one was lost.
+  - **Contacts** (people at the client, not portal accounts) and **notes**.
+- Deleted projects and deals aren't counted.
+
+**Super Admin, Admin and PMs** add clients and keep their contacts and notes;
+only a **Super Admin** renames, merges or deletes a client. Management only
+reads. Every change is in the Audit Log.
+
+- **Add client** on the list. As you type the name it lists existing clients
+  that look like it: a typo ("Akij Ceramic" for "Akij Ceramics"), initials
+  ("DED" for "Dubai Economic Department"), or the same words with more or fewer
+  ("Northwind" and "Northwind Rail"). Click one to open it instead. To add the
+  new name anyway, tick **It's a different company**. A name that is the same
+  as one that exists, apart from case, punctuation or Ltd/Limited, can't be
+  added. Usually not needed: typing a client on a new project or deal suggests
+  the existing ones, says when the name is new, and offers "Did you mean …?"
+  when it looks like one that exists, with the same matching.
+- **Possibly the same client** (Super Admin, on the list when there are any) groups names
+  that differ only in case, punctuation or words like Ltd and Limited ("Acme",
+  "ACME Ltd."). Pick the name to keep and merge: the others' projects, deals and
+  contacts move to it, and they all show that name from then on, in reports
+  too. Different companies with similar names? Leave them.
+- On a client's page: **+ Add contact**, **Edit** and **Remove** on each
+  contact, and **Edit notes**, work in place. For a Super Admin, **Edit**
+  changes the name and industry (a rename shows on all its projects and
+  deals), and the **⋯** menu has **Merge
+  another client into this…** and, for a client with no projects or deals,
+  **Delete client**.
 
 ### Lessons library
 
@@ -1156,7 +1197,7 @@ written any, whether it's finished or not, except deleted ones.
 - **Search** looks in the lesson, the project's name and its technology. Filter
   by **tag** and by **project type**.
 - The project's name is a link when you can open its reports. The client is
-  shown to Super Admin, Admin and Management, and to a PM on their own projects.
+  shown to everyone who can open the client pages: Super Admin, Admin, Management and PMs.
 - Lessons are written and changed on the project's **Reports → Closing** (§32).
 - **No tag yet** finds lessons that came over from the old closing form, one
   for each line. Edit them on their project to add a tag.
@@ -1319,24 +1360,6 @@ the last 100 runs, and **Send me a test email**.
 
 Every write across the portal, filterable by project,
 actor, and action.
-
-### Manage clients
-
-Super Admin only, opened with **Manage clients** on the Clients list (§20).
-Every client company, with how many projects, deals and contacts each has.
-
-- **Possibly the same client** lists names that differ only in case,
-  punctuation or words like Ltd and Limited ("Acme", "ACME Ltd."). Pick the
-  name to keep and merge: the others' projects, deals and contacts move to
-  it, and they all show that name from then on, in reports too. Different
-  companies with similar names? Leave them.
-- A client's page has its name, industry and notes, its **contacts** (people
-  at the client, not portal accounts), its projects and deals, and **Merge
-  another client into this one**. Renaming a client renames it on all its
-  projects and deals. A client with no projects or deals can be deleted.
-- Clients are added by themselves: typing a client on a new project or
-  deal suggests the existing ones, says when the name is new, and offers
-  "Did you mean …?" when it looks like one that exists.
 
 ### Integrations
 

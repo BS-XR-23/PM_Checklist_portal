@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit, type CurrentUser } from "@/lib/rbac";
-import { CLIENT_NAME_MAX, cleanClientName, clientNameKey, mergedNotes, validateClientName, validateContact, type ContactInput } from "@/lib/client-core";
+import { CLIENT_NAME_MAX, cleanClientName, clientNameKey, mergedNotes, similarClientNames, validateClientName, validateContact, type ContactInput } from "@/lib/client-core";
 import { UserError } from "@/lib/user-error";
 
 // Client records (roadmap P1.1, ROADMAP_PLAN.md A1). Projects and presales
@@ -44,11 +44,20 @@ async function syncCopies(db: Db, clientIds: string[], name: string, targetId: s
   return { projects: projects.count, deals: deals.count };
 }
 
-export async function createClient(input: { name: string; industry: string }, actor: CurrentUser): Promise<{ id: string }> {
+/**
+ * Adds a client. A name that looks like an existing client ("Akij Ceramic"
+ * when "Akij Ceramics" exists) is refused until the person confirms it's a
+ * different company (`differentCompany`).
+ */
+export async function createClient(input: { name: string; industry: string; differentCompany?: boolean }, actor: CurrentUser): Promise<{ id: string }> {
   const name = validateClientName(input.name);
   const nameKey = clientNameKey(name);
   const existing = await prisma.client.findUnique({ where: { nameKey }, select: { name: true } });
   if (existing) throw new UserError(`There's already a client called "${existing.name}".`);
+  if (!input.differentCompany) {
+    const similar = similarClientNames(name, await clientNames());
+    if (similar.length) throw new UserError(`This looks like ${similar.map((n) => `"${n}"`).join(" or ")}. Use that client, or tick "It's a different company" to add it anyway.`);
+  }
   const row = await prisma.client.create({ data: { name, nameKey, industry: cleanClientName(input.industry) || null }, select: { id: true } });
   await writeAudit({ actor, action: "create", entityType: "Client", entityId: row.id, summary: `Added client "${name}"` });
   return row;

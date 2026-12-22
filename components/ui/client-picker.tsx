@@ -3,15 +3,16 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
-import { clientNameKey, looseClientKey } from "@/lib/client-core";
+import { clientNameKey, similarClientNames } from "@/lib/client-core";
 import { errorText } from "@/lib/user-error";
 
 // The client field on the new-project and new-deal forms and the deal page
 // (roadmap P1.1). Suggests the existing clients as you type; a name that
 // isn't one of them adds a new client when saved (lib/clients.ts
 // linkClient), and one that looks like an existing client ("ACME Ltd" when
-// "Acme" exists) offers that client instead, so duplicates aren't made by
-// accident.
+// "Acme" exists, "Akij Ceramic" for "Akij Ceramics", "Intl" for
+// "International") offers that client instead (similarClientNames), so
+// duplicates aren't made by accident.
 
 function useClientMatch(value: string, names: string[]) {
   return useMemo(() => {
@@ -19,9 +20,7 @@ function useClientMatch(value: string, names: string[]) {
     if (!key) return { kind: "empty" as const };
     const exact = names.find((n) => clientNameKey(n) === key);
     if (exact) return { kind: "existing" as const, name: exact };
-    const loose = looseClientKey(value);
-    const similar = loose ? names.filter((n) => looseClientKey(n) === loose).slice(0, 3) : [];
-    return { kind: "new" as const, similar };
+    return { kind: "new" as const, similar: similarClientNames(value, names) };
   }, [value, names]);
 }
 

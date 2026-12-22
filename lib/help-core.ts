@@ -61,7 +61,7 @@ const PAGE_TOPICS: [page: RegExp, topic: string][] = [
   [/^\/settings\/project-roles$/, "project-roles"],
   [/^\/settings\/jobs$/, "jobs--email"],
   [/^\/settings\/audit-log$/, "audit-log"],
-  [/^\/admin\/clients(\/|$)/, "manage-clients"],
+  [/^\/admin\/clients(\/|$)/, "clients"], // the old Manage clients screens: redirects
   [/^\/settings\/integrations$/, "integrations"],
   [/^\/settings\/general$/, "general-settings"],
 ];

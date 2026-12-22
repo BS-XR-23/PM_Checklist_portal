@@ -4,11 +4,18 @@
 import type { Role } from "@prisma/client";
 import { contractMoneySplit, summarizeMilestones, type MilestoneLike, type MoneySplit } from "@/lib/milestones";
 
-// The Portfolio's audience: these roles already see every project's contract
-// value and payments there, and all of them may see presales deals. A PM,
-// Client, Guest or Team member never sees cross-project money.
-export const CLIENT_PAGE_ROLES: readonly Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER"];
+// Who opens the client pages: the Portfolio's audience, who see every
+// project's money there, and PMs, who see every client and its deals but
+// money only for the projects they manage (seesAllClientMoney). Client,
+// Guest and Team members never see the client pages.
+export const CLIENT_PAGE_ROLES: readonly Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"];
 export const canViewClientPages = (role: Role) => CLIENT_PAGE_ROLES.includes(role);
+/** Every project's money on the client pages; a PM sees their own projects' only. */
+export const seesAllClientMoney = (role: Role) => role !== "PM";
+/** Add clients and keep their contacts and notes: Super Admin, Admin and PM. */
+export const canEditClients = (role: Role) => role === "ADMIN" || role === "TPM" || role === "PM";
+/** Rename, merge and delete clients, which change every project and deal of the client: Super Admin only. */
+export const canManageClients = (role: Role) => role === "ADMIN";
 
 export type ProjectMoneyInput = { contractValue: number; milestones: MilestoneLike[] };
 
