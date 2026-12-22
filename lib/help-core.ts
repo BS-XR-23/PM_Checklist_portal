@@ -47,7 +47,8 @@ const PAGE_TOPICS: [page: RegExp, topic: string][] = [
   [/^\/presales(\/|$)/, "18-presales-pipeline"],
   [/^\/portfolio$/, "20-portfolio"],
   [/^\/portfolio\/timeline$/, "timeline"],
-  [/^\/portfolio\/presales$/, "presales-tab"],
+  [/^\/portfolio\/summary$/, "summary"],
+  [/^\/portfolio\/presales$/, "presales-dashboard"], // the old Presales tab: a redirect
   [/^\/clients(\/|$)/, "clients"],
   [/^\/lessons$/, "lessons-library"],
   [/^\/my-work$/, "21-my-work"],

@@ -209,9 +209,18 @@ No paid service is involved; everything runs in the app and its database.
   source, lead type, practice area, industry, owner and client, lost reasons,
   time in each stage and deal ageing. Built from the stage history
   (`PresalesStateChange`); the period filter is a `?period=` link (6, 12 or 24
-  months, or all time). The pure calculations are unit-tested. The Portfolio's
-  Presales tab (`/portfolio/presales`) shows the same component
-  (`app/presales/dashboard/dashboard-view.tsx`), so the numbers can't differ.
+  months, or all time). The pure calculations are unit-tested.
+- **Portfolio Summary** (`/portfolio/summary`, `lib/portfolio-summary*.ts`):
+  a period report (this or last month, this or last quarter, or a custom range
+  up to a year) against the period before: health from the weekly snapshots,
+  milestones met, late and missed, releases, payment tranches, presales in
+  brief, new high risks, escalations, code reviews, and the projects that got
+  worse. Same roles as the Portfolio; the presales part follows
+  `canViewPresales`. Prints cleanly and downloads as Excel
+  (`/api/portfolio/summary/export`, same query). It replaces the Portfolio's
+  copy of the presales dashboard; `/portfolio/presales` now redirects to
+  `/presales/dashboard`. The calculations are pure and unit-tested
+  (`portfolio-summary-core.ts`).
 - **PM Plan auto-fill**: fills only empty fields and tables from the team,
   dates, milestones and sprints plus BS23's standard text.
 

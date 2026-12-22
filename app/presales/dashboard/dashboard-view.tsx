@@ -44,10 +44,8 @@ function CardTitle({ title, note }: { title: string; note?: string }) {
 
 /**
  * Presales dashboard (roadmap P2.1): how the pipeline converts, where the value
- * sits, and what's stuck. One view for the Presales page and the Portfolio's
- * Presales tab, so the two always show the same numbers. The page around it
- * checks who may see it (canViewPresales) and gives its own address for the
- * period links.
+ * sits, and what's stuck. The page around it checks who may see it
+ * (canViewPresales) and gives its own address for the period links.
  */
 export async function PresalesDashboardView({ period: chosen, basePath }: { period: string | undefined; basePath: string }) {
   const period = parsePeriod(chosen);
