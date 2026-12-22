@@ -17,6 +17,8 @@ export type PmPlanSectionData = {
   itemCountLabel?: string;
   view: React.ReactNode;
   edit?: React.ReactNode; // omitted entirely for a read-only viewer
+  /** Shown above the section's content, in view and edit alike (the Charter's AI draft). */
+  tools?: React.ReactNode;
 };
 
 function StatusPill({ status }: { status: PmPlanSectionStatus }) {
@@ -129,6 +131,7 @@ export function PmPlanSections({ sections, canWrite }: { sections: PmPlanSection
               {expanded && (
                 <div className="border-t border-slate-100 px-4 py-4">
                   {s.hint && <p className="text-xs text-slate-500 mb-3">{s.hint}</p>}
+                  {s.tools}
 
                   {canWrite && s.edit && (
                     <div className="flex justify-end mb-3">

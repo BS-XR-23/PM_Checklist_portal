@@ -697,6 +697,21 @@ staffing plan, and
 builds Timeline phases from the dated client milestones. Run it again any time;
 it never changes what's written.
 
+**Draft from a brief (AI, experimental):** when the server has the AI assistant
+switched on, the project's PM and Super Admin see this link at the top of the
+**Charter** section. Paste a brief (the RFP summary, proposal, kickoff notes or
+the client's email, up to 5,000 characters) and **Draft**. The model drafts the
+Objective, Scope (In), Scope (Out), Success Criteria, and Assumptions &
+Constraints. It leaves Timeline, Budget and PM Authority alone, because those
+come from the contract (Auto-fill covers Timeline and Budget). Code checks every
+line against the brief. A line mostly in words the brief doesn't use, or with a
+number the brief doesn't give, is flagged and starts unticked, and so is a Scope
+(Out) line that's also in Scope (In). Edit or untick any line, and add your own.
+An empty field is filled if you leave **Fill this field** ticked. A field that
+already has text is kept unless you choose **Add below what's written** or
+**Replace what's written**. Nothing is saved until **Save to the charter**, and
+the result is ordinary charter text you can edit afterwards.
+
 1. Rationale · 2. Stakeholders & Access (with influence/interest) ·
 3. Charter · 4. Scope & Deliverables Baseline · 5. **Milestones** (read-only —
 from Milestones & Payments) · 6. Timeline (phases with start/end) ·
@@ -1885,7 +1900,8 @@ Chrome or Edge with WebGPU. The first draft downloads the model once (about
   every AI tool uses, and whether it's downloaded. **Download now** fetches it
   ahead of the first draft; **Remove model** frees the space.
 - **The tools,** each with **Open**, which goes to the page where it works:
-  - *Plan the work:* Sprint goal (§11), Change request impact (§9).
+  - *Plan the work:* PM Plan charter (§13), Sprint goal (§11), Change request
+    impact (§9).
   - *Test and track:* UAT test cases (§11), Meeting notes (§31), Explain a
     checklist item (§7), Explain CPI and SPI (§11).
   - *Report and write to the client:* Sprint report note and cover email,

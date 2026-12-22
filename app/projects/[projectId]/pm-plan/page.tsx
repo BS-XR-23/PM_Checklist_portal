@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { toDateInputValue, formatShortDate, parseDateInput } from "@/lib/format";
-import { requireModuleAccess, getModuleAccess, meetsLevel } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess, meetsLevel, requireUser } from "@/lib/rbac";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
+import { CHARTER_DRAFT_FIELDS, plainText, type CharterDraftField } from "@/lib/pm-plan-ai";
 import { riskScore } from "@/lib/calculations";
 import { STATUS_COLORS } from "@/lib/colors";
 import type { ItemStatus } from "@/lib/constants";
@@ -24,6 +26,7 @@ import { GanttChart } from "@/components/charts/gantt-chart";
 import { loadFirstWeek } from "@/lib/first-week";
 import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { AutofillButton } from "./autofill-button";
+import { CharterAiDraft } from "./charter-ai-draft";
 
 function milestoneStatusLabel(status: string): string {
   return STATUS_COLORS[status as ItemStatus]?.label ?? status;
@@ -98,6 +101,10 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
 
   const projectId = params.projectId;
   const pmPlanId = pmPlan.id;
+  // "Draft from a brief" on the Charter: the project's PM or a Super Admin, with the AI assistant on.
+  const aiCharter = canWrite && (await aiAssistantAllowed(await requireUser(), projectId, "PM_PLAN"));
+  const projectName = aiCharter ? ((await prisma.project.findUnique({ where: { id: projectId }, select: { name: true } }))?.name ?? "") : "";
+  const charterFilled = Object.fromEntries(CHARTER_DRAFT_FIELDS.map((d) => [d.field, plainText(pmPlan[d.field]) !== ""])) as Record<CharterDraftField, boolean>;
 
   const charterFields = CHARTER_FIELDS.filter((f) => showMoney || !PM_PLAN_FINANCIAL_FIELDS.includes(f)).map((f) => pmPlan[f]);
   const methodFields = [pmPlan.methodApproach, pmPlan.methodCadence, pmPlan.methodCeremonies, pmPlan.methodTools, pmPlan.methodRoles, pmPlan.methodChangeMgmt];
@@ -195,6 +202,7 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
     required: true,
     status: statusFromCounts(filledCount(charterFields), charterFields.length),
     itemCountLabel: `${filledCount(charterFields)}/${charterFields.length} fields`,
+    tools: aiCharter ? <CharterAiDraft projectId={projectId} projectName={projectName} filled={charterFilled} /> : undefined,
     view: (
       <div className="space-y-3">
         <ReadOnlyField label="Objective" value={pmPlan.charterObjective} rich />
@@ -652,14 +660,14 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
     <div className="space-y-6">
       <FirstWeekBar projectId={projectId} firstWeek={firstWeek} current="plan" />
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-64">
             <h2 className="text-base font-semibold text-slate-900">Project Management Plan</h2>
             <p className="text-sm text-slate-500 mt-0.5">
               Comprehensive plan that defines how the project will be executed, monitored, and controlled to deliver the intended outcomes.
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap gap-2">
             {canWrite && <AutofillButton projectId={projectId} />}
             <a
               href={`/api/projects/${projectId}/pm-plan/export`}
