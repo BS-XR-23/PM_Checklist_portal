@@ -1,5 +1,6 @@
 import type { PresalesCurrency, PresalesOutcome, PresalesStage, Role } from "@prisma/client";
 import { PRESALES_STALE_DAYS, STAGE_ORDER, usdEquivalent } from "@/lib/presales-stage";
+import { can } from "@/lib/access-core";
 
 const DAY_MS = 86_400_000;
 
@@ -7,11 +8,9 @@ const DAY_MS = 86_400_000;
 // the Portfolio's pipeline section): the deal team (Super Admin, PM) plus
 // leadership (TPM, Program Manager), read-only for the latter. Never Client,
 // Guest or Team member.
-export const PRESALES_VIEW_ROLES: readonly Role[] = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"];
-export const canViewPresales = (role: Role) => PRESALES_VIEW_ROLES.includes(role);
+export const canViewPresales = (role: Role) => can(role, "presales.view");
 /** Who adds and works deals (stages, next steps, checklist, decisions, won/lost): Super Admin, Admin and PM. */
-export const PRESALES_WRITE_ROLES: readonly Role[] = ["ADMIN", "TPM", "PM"];
-export const canWritePresales = (role: Role) => PRESALES_WRITE_ROLES.includes(role);
+export const canWritePresales = (role: Role) => can(role, "presales.write");
 
 // Win probability is derived from stage, never stored (schema comment on
 // PresalesStage) — one fixed lookup so the board, table, detail page, and

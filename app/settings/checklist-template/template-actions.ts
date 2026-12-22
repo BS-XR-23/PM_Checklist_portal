@@ -6,10 +6,11 @@ import { requireUser, writeAudit } from "@/lib/rbac";
 import type { ChecklistType } from "@/lib/checklist-types";
 import { defaultRuleFor, isDueAnchor, isProjectType } from "@/lib/schedule";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "settings.manage")) {
     throw new UserError("Only a Super Admin can edit the checklist template.");
   }
   return user;

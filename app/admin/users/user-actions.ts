@@ -15,6 +15,7 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { isSystemActorEmail } from "@/lib/system-actor";
 import type { Role } from "@prisma/client";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "TEAM_MEMBER", "LIMITED"];
 
@@ -38,7 +39,7 @@ function assertNotSystemUser(email: string) {
 
 async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can manage users.");
+  if (!can(user, "users.manage")) throw new UserError("Only a Super Admin can manage users.");
   return user;
 }
 

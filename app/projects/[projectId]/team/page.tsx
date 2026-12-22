@@ -8,6 +8,7 @@ import { IconUsers } from "@/components/layout/icons";
 import { ROLE_LABELS, SYSTEM_ACTOR_EMAIL } from "@/lib/constants";
 import { AddMemberForm } from "./add-member-form";
 import { MemberCard } from "./member-card";
+import { can } from "@/lib/access-core";
 
 export default async function TeamPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
@@ -16,12 +17,12 @@ export default async function TeamPage(props: { params: Promise<{ projectId: str
 
   // Admin edits; TPM, Program Manager, and the project's own PM can see who has access.
   const isPm = await isProjectPm(user, params.projectId);
-  if (user.role !== "TPM" && user.role !== "PROGRAM_MANAGER" && !isPm) {
+  if (!can(user, "projects.viewTeam") && !isPm) {
     // 404 like every other RBAC denial (existence isn't revealed) — a throw
     // here surfaced as a 500 for Guest/Management.
     notFound();
   }
-  const canEdit = user.role === "ADMIN";
+  const canEdit = can(user, "projects.assignPeople");
 
   const subNavOptions = [
     { href: "/team", label: "Portal access" },

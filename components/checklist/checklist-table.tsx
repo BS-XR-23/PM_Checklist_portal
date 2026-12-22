@@ -31,6 +31,7 @@ import { TpmOverrideChecklistModal } from "@/components/rbac/tpm-override-checkl
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import type { AccessLevel, Role } from "@prisma/client";
 import { errorText } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 export type ChecklistTableItem = {
   id: string;
@@ -97,7 +98,7 @@ export function ChecklistTable({
   const canWrite = access === "WRITE";
   const explainType = aiExplain ? checklistType : null;
   const notesHidden = access === "READ_LIMITED";
-  const canOverride = viewerRole === "TPM" && access === "READ_FULL";
+  const canOverride = can(viewerRole, "projects.override") && access === "READ_FULL";
   const showQms = canViewQms(viewerRole);
   const today = new Date();
 
@@ -691,7 +692,7 @@ function ChecklistItemRow({
   const [explaining, setExplaining] = useState(false);
   // A PM may reword an item they added themselves; rewording a fixed
   // template item's text is Admin-only (enforced server-side too).
-  const canEditText = item.isCustom ? canWrite : viewerRole === "ADMIN";
+  const canEditText = item.isCustom ? canWrite : can(viewerRole, "templates.reword");
   const save = (data: Parameters<typeof updateChecklistItem>[1]) => updateChecklistItem(item.id, data);
 
   return (

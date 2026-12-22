@@ -5,13 +5,14 @@ import { requireUser } from "@/lib/rbac";
 import { formatMoney, formatPct } from "@/lib/format";
 import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
 import { canViewPresales } from "@/lib/presales-pipeline";
-import { loadSummary, SUMMARY_ROLES } from "@/lib/portfolio-summary";
+import { loadSummary } from "@/lib/portfolio-summary";
 import { HEALTH_ORDER, SUMMARY_PERIODS, lastDay, periodQuery, summarySections, type SummaryFigure, type SummaryReport, type SummarySection } from "@/lib/portfolio-summary-core";
 import { AppShell } from "@/components/layout/app-shell";
 import { SectionHeader } from "@/components/ui/section-header";
 import { PrintButton } from "@/components/ui/print-button";
 import { IconAlertTriangle, IconCalendar, IconCheckCircle, IconDollar, IconDownload, IconLayers, IconShield, IconTarget } from "@/components/layout/icons";
 import { PortfolioTabs } from "../portfolio-tabs";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ function Health({ report, prevLabel }: { report: SummaryReport; prevLabel: strin
 export default async function PortfolioSummaryPage(props: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
   const query = await props.searchParams;
   const user = await requireUser();
-  if (!(SUMMARY_ROLES as readonly string[]).includes(user.role)) redirect("/projects");
+  if (!can(user, "portfolio.view")) redirect("/projects");
 
   const { period, report, todayYmd } = await loadSummary(query, canViewPresales(user.role));
   const sections = summarySections(report);

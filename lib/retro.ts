@@ -4,6 +4,8 @@
 // without logging in.
 
 import { UserError } from "@/lib/user-error";
+import type { Role } from "@prisma/client";
+import { can } from "@/lib/access-core";
 
 export type RetroFormat = { key: string; label: string; columns: string[]; hint: string };
 
@@ -102,6 +104,6 @@ export function isRetroSummary(value: unknown): value is RetroSummary {
 }
 
 /** Retros are the team's own space: the deal team and management see them, the client and guests don't. */
-export function canViewRetros(role: string): boolean {
-  return role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER" || role === "PM";
+export function canViewRetros(role: Role): boolean {
+  return can(role, "retros.view");
 }

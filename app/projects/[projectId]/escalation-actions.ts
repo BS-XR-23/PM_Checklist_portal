@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireModuleWrite, requireProjectAccess, writeAudit, type CurrentUser } from "@/lib/rbac";
 import { notify, personUserId, projectPmUserIds } from "@/lib/notify";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 // Escalation is a flag on a risk/issue or an action item (Cleanup M7) — the
 // TPM's write path, and the PM's too. It replaced the separate Escalations
@@ -14,8 +15,8 @@ export type EscalationKind = "risk" | "action";
 
 async function authorize(projectId: string, kind: EscalationKind): Promise<CurrentUser> {
   const user = await requireProjectAccess(projectId);
-  if (user.role === "ADMIN" || user.role === "TPM") return user;
-  if (user.role === "PM") return requireModuleWrite(projectId, kind === "risk" ? "RISK_REGISTER" : "ACTION_ITEMS");
+  if (can(user, "projects.oversee")) return user;
+  if (can(user, "projects.lead")) return requireModuleWrite(projectId, kind === "risk" ? "RISK_REGISTER" : "ACTION_ITEMS");
   throw new UserError("Only the project's PM, an Admin or a Super Admin can escalate.");
 }
 

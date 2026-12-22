@@ -2,6 +2,7 @@
 // this is safe to import from a plain Node test (lib/rbac.test.ts) as well
 // as from lib/rbac.ts (which re-exports everything here for app code).
 import type { Role, ModuleName, AccessLevel } from "@prisma/client";
+import { allProjectsAccess, can } from "@/lib/access-core";
 
 const ACCESS_RANK: Record<AccessLevel, number> = {
   NONE: 0,
@@ -21,30 +22,23 @@ export type MembershipLike = {
 
 /** Coarse gate: does this user get into the project's route tree at all? */
 export function computeProjectAccess(userRole: Role, membership: MembershipLike): boolean {
-  // ADMIN/TPM/PROGRAM_MANAGER all read every project regardless of
-  // membership — PROGRAM_MANAGER (Management) drills into projects
-  // read-only, same blanket rule as TPM
-  // (that table is organizational bookkeeping only, never consulted here).
-  if (userRole === "ADMIN" || userRole === "TPM" || userRole === "PROGRAM_MANAGER") return true;
-  // PM / TEAM_MEMBER / CLIENT / LIMITED: only via an explicit membership row
-  return membership != null;
+  // Super Admin, Admin and Management read every project regardless of
+  // membership; everyone else only through an explicit membership row.
+  return can(userRole, "projects.viewAll") || membership != null;
 }
 
 /** Fine-grained, per-module access. Absence of a permission row means NONE. */
 export function computeModuleAccess(userRole: Role, membership: MembershipLike, module: ModuleName): AccessLevel {
-  if (userRole === "ADMIN") return "WRITE";
-  if (userRole === "TPM") return "READ_FULL"; // never WRITE through the normal path — see performTpmOverride
-  // PROGRAM_MANAGER (Management): read-only drill-down into every project's
-  // delivery modules, except Decision Log/Action Items — those stay off
-  // limits, same exclusion as Activity (hardcoded elsewhere).
-  if (userRole === "PROGRAM_MANAGER") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_FULL";
+  // Super Admin writes, Admin and Management read every project (lib/access-core.ts).
+  const blanket = allProjectsAccess(userRole, module);
+  if (blanket) return blanket;
 
   if (!membership) return "NONE";
   // A project PM membership writes only while the person is still a PM
   // globally — demoting someone to Client/Guest must cut their write access
   // even if a membership row still says PM (it then grants only whatever
   // explicit per-module rows it has, normally none).
-  if (membership.role === "PM") return userRole === "PM" ? "WRITE" : (membership.permissions.find((p) => p.module === module)?.access ?? "NONE");
+  if (membership.role === "PM") return can(userRole, "projects.lead") ? "WRITE" : (membership.permissions.find((p) => p.module === module)?.access ?? "NONE");
 
   // TEAM_MEMBER / CLIENT / LIMITED: explicit per-module rows only, secure-by-default.
   const perm = membership.permissions.find((p) => p.module === module);

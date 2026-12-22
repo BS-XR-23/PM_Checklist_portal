@@ -12,6 +12,7 @@ import { errorTrackingHost } from "@/lib/error-tracking-core";
 import { WORKER_HEARTBEAT_KEY, parseHeartbeat, schedulerStatus } from "@/lib/jobs/worker-status";
 import { RunJobButton, TestEmailButton, TestErrorButton } from "./job-buttons";
 import { SettingsSection } from "../settings-section";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default async function JobsPage() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") redirect("/settings");
+  if (!can(user, "settings.manage")) redirect("/settings");
 
   const [runs, workerRow, files] = await Promise.all([
     prisma.jobRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 }),

@@ -16,6 +16,7 @@ import { canViewClientPages } from "@/lib/client-summary";
 import { canViewLessons } from "@/lib/lessons-core";
 import { canReadGuide } from "@/lib/help-core";
 import { hasMyWork } from "@/lib/my-work";
+import { can } from "@/lib/access-core";
 
 // alsoActiveUnder: other paths that keep this item highlighted.
 type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number; alsoActiveUnder?: string[] };
@@ -88,7 +89,7 @@ export function Sidebar({
   if (canViewPresales(user.role)) {
     primaryItems.push({ href: "/presales", label: "Presales", icon: IconTarget });
   }
-  if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER") {
+  if (can(user, "portfolio.view")) {
     primaryItems.push({ href: "/portfolio", label: "Portfolio", icon: IconChart });
   }
   // Client pages: same audience as the Portfolio (lib/client-summary.ts). Super
@@ -107,7 +108,7 @@ export function Sidebar({
   if (oversees) {
     primaryItems.push({ href: "/my-projects", label: "My projects", icon: IconLayers });
   }
-  if ((user.role === "LIMITED" || user.role === "TEAM_MEMBER" || hasLinkedPerson) && user.role !== "PROGRAM_MANAGER") {
+  if ((can(user, "engagement.always") || hasLinkedPerson) && can(user, "engagement.view")) {
     primaryItems.push({ href: "/my-engagement", label: "My Engagement", icon: IconUser });
   }
 
@@ -116,10 +117,10 @@ export function Sidebar({
   // only, never Users — matches the page-level guards on each route exactly.
   // The rest of the Super Admin's tools are tabs in Settings (lib/settings-sections.ts).
   const adminItems: NavItem[] = [];
-  if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PM") {
+  if (can(user, "users.view")) {
     adminItems.push({ href: "/admin/users", label: "Portal accounts", icon: IconUsers });
   }
-  if (user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER" || user.role === "PM") {
+  if (can(user, "people.view")) {
     adminItems.push({ href: "/admin/people", label: "People", icon: IconIdCard });
   }
 
@@ -226,7 +227,7 @@ export function Sidebar({
           {adminItems.length > 0 && (
             <div>
               <p className="px-2 mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                {user.role === "ADMIN" ? "Admin" : "Directory"}
+                {can(user, "settings.manage") ? "Admin" : "Directory"}
               </p>
               <NavGroup items={adminItems} pathname={pathname} />
             </div>

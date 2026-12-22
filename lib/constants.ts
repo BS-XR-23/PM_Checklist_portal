@@ -5,7 +5,7 @@ import type { Role } from "@prisma/client";
 
 // Display names only — the underlying Role enum values (ADMIN, TPM,
 // PROGRAM_MANAGER, CLIENT, PM, LIMITED) are unchanged everywhere else in
-// the app (every `role === "ADMIN"` check, the DB column, AuditLog rows).
+// the app (lib/access-core.ts, the DB column, AuditLog rows).
 // Renaming the enum itself would be a data migration on every existing row
 // in a live, shared-with-production database — this map exists so the UI
 // can show new names without that risk.

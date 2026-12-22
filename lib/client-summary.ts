@@ -3,19 +3,19 @@
 // so a client's totals are exactly the sum of what each project shows.
 import type { Role } from "@prisma/client";
 import { contractMoneySplit, summarizeMilestones, type MilestoneLike, type MoneySplit } from "@/lib/milestones";
+import { can } from "@/lib/access-core";
 
 // Who opens the client pages: the Portfolio's audience, who see every
 // project's money there, and PMs, who see every client and its deals but
 // money only for the projects they manage (seesAllClientMoney). Client,
 // Guest and Team members never see the client pages.
-export const CLIENT_PAGE_ROLES: readonly Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"];
-export const canViewClientPages = (role: Role) => CLIENT_PAGE_ROLES.includes(role);
+export const canViewClientPages = (role: Role) => can(role, "clients.view");
 /** Every project's money on the client pages; a PM sees their own projects' only. */
-export const seesAllClientMoney = (role: Role) => role !== "PM";
+export const seesAllClientMoney = (role: Role) => can(role, "money.seeAll");
 /** Add clients and keep their contacts and notes: Super Admin, Admin and PM. */
-export const canEditClients = (role: Role) => role === "ADMIN" || role === "TPM" || role === "PM";
+export const canEditClients = (role: Role) => can(role, "clients.edit");
 /** Rename, merge and delete clients, which change every project and deal of the client: Super Admin only. */
-export const canManageClients = (role: Role) => role === "ADMIN";
+export const canManageClients = (role: Role) => can(role, "clients.manage");
 
 export type ProjectMoneyInput = { contractValue: number; milestones: MilestoneLike[] };
 

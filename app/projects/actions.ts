@@ -13,10 +13,11 @@ import { listProjectRoles } from "@/lib/staffing";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
 import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "projects.manage")) {
     throw new UserError("Only a Super Admin can create projects.");
   }
 
@@ -29,7 +30,7 @@ export async function createProjectAction(formData: FormData) {
   // tab. Same rule as addProjectMember — the user must hold the global PM role.
   const pmUserId = String(formData.get("pmUserId") ?? "").trim() || null;
   const pm = pmUserId ? await prisma.user.findUnique({ where: { id: pmUserId } }) : null;
-  if (pmUserId && (!pm || pm.role !== "PM" || !pm.isActive)) {
+  if (pmUserId && (!pm || !can(pm, "projects.lead") || !pm.isActive)) {
     throw new UserError("The selected PM isn't an active user with the PM role.");
   }
 
@@ -91,7 +92,7 @@ export async function createProjectAction(formData: FormData) {
 
 export async function setProjectStatus(projectId: string, status: ProjectStatus) {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "projects.manage")) {
     throw new UserError("Only a Super Admin can archive or unarchive a project.");
   }
 
@@ -112,7 +113,7 @@ export async function setProjectStatus(projectId: string, status: ProjectStatus)
 
 export async function deleteProject(projectId: string) {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "projects.manage")) {
     throw new UserError("Only a Super Admin can delete a project.");
   }
 
@@ -133,7 +134,7 @@ export async function deleteProject(projectId: string) {
 
 export async function restoreProject(projectId: string) {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "projects.manage")) {
     throw new UserError("Only a Super Admin can restore a project.");
   }
 
@@ -154,7 +155,7 @@ export async function restoreProject(projectId: string) {
 
 export async function permanentlyDeleteProject(projectId: string) {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "delete.permanent")) {
     throw new UserError("Only a Super Admin can permanently delete a project.");
   }
 

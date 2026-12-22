@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit, type CurrentUser } from "@/lib/rbac";
 import { notify, projectPmUserIds } from "@/lib/notify";
@@ -9,6 +9,7 @@ import { buildSprintReportDocx, splitSprintTasks, sprintReportFileName, sprintSu
 import { buildUatReportDocx, uatReportFileName, type UatReportData } from "@/lib/uat-report";
 import { buildCpiReportXlsx, cpiReportFileName, workingDaysBetween, type CpiReportData } from "@/lib/cpi-report";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 // The sprint, UAT and CPI reports (next-release plan, step D). Each report
 // stores the data it was made from (ProjectReport.data), so its history
@@ -287,7 +288,7 @@ export const KIND_LABEL: Record<ProjectReportKind, string> = { SPRINT: "Sprint r
 /** Builds the file for a stored report. Competency multipliers go only into a Super Admin's CPI report. */
 export function renderProjectReport(
   report: { kind: string; data: unknown },
-  viewer: { role: string }
+  viewer: { role: Role }
 ): { body: Buffer; fileName: string; contentType: string } {
   if (report.kind === "SPRINT") {
     const d = report.data as SprintReportData;
@@ -299,7 +300,7 @@ export function renderProjectReport(
   }
   if (report.kind === "CPI") {
     const d = report.data as CpiReportData;
-    return { body: buildCpiReportXlsx(d, { showMultipliers: viewer.role === "ADMIN" }), fileName: cpiReportFileName(d.projectName), contentType: XLSX };
+    return { body: buildCpiReportXlsx(d, { showMultipliers: can(viewer, "rates.competency") }), fileName: cpiReportFileName(d.projectName), contentType: XLSX };
   }
   throw new UserError(`Unknown report kind ${report.kind}`);
 }

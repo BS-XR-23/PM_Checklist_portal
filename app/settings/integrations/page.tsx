@@ -6,6 +6,7 @@ import { SettingsSection } from "../settings-section";
 import { appBaseUrl } from "@/lib/email";
 import { microsoftSettings } from "@/lib/integrations/msgraph";
 import { KIND_LABELS, type IntegrationKind } from "@/lib/integrations/core";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ const STATUS_STYLE: Record<string, string> = { SUCCESS: "bg-emerald-50 text-emer
  */
 export default async function AdminIntegrationsPage() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") redirect("/settings");
+  if (!can(user, "settings.manage")) redirect("/settings");
 
   const [rows, failures] = await Promise.all([
     prisma.projectIntegration.findMany({ include: { project: { select: { id: true, name: true, deletedAt: true } } }, orderBy: [{ kind: "asc" }, { updatedAt: "desc" }] }),

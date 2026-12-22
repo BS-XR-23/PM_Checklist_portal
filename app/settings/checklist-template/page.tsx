@@ -8,12 +8,13 @@ import { PresalesTemplateItemRow } from "./presales-template-item-row";
 import { AddPresalesTemplateItemButton } from "./add-presales-template-item-button";
 import { ExportTemplatesMenu } from "./export-templates-menu";
 import { SettingsSection } from "../settings-section";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
 export default async function ChecklistTemplatePage() {
   const currentUser = await requireUser();
-  if (currentUser.role !== "ADMIN") redirect("/settings");
+  if (!can(currentUser, "settings.manage")) redirect("/settings");
 
   const [items, presalesItems] = await Promise.all([
     prisma.checklistTemplateItem.findMany({ orderBy: [{ type: "asc" }, { order: "asc" }] }),

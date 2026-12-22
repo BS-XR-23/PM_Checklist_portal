@@ -5,9 +5,7 @@ import { deliveryIndices } from "@/lib/project-health";
 import { snapshotWeekOf } from "@/lib/health-snapshot-core";
 import { dayKey, notify, projectPmUserIds } from "@/lib/notify";
 import { healthWorseAlert, previousWeekOf, spiFallingAlert, spiFallingStreak, worsenedTwoWeeksRunning } from "@/lib/health-trend-core";
-
-/** The Portfolio's roles: they watch every project, so they hear early warnings too. */
-const PORTFOLIO_ROLES = ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const;
+import { rolesWith } from "@/lib/access-core";
 
 /**
  * Early warnings (roadmap P2.6), daily: alerts a project's PMs and the
@@ -30,7 +28,7 @@ export async function runHealthWarnings(now: Date = new Date(), timeZone?: strin
         healthSnapshots: { where: { weekOf: { gte: since } }, select: { weekOf: true, rag: true, reasons: true } },
       },
     }),
-    prisma.user.findMany({ where: { isActive: true, role: { in: [...PORTFOLIO_ROLES] } }, select: { id: true } }),
+    prisma.user.findMany({ where: { isActive: true, role: { in: rolesWith("portfolio.view") } }, select: { id: true } }),
   ]);
   const watcherIds = watchers.map((u) => u.id);
 

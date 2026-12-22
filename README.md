@@ -92,6 +92,9 @@ every module).
 `lib/rbac.ts` is the single authorization module every page and server action goes
 through — `Admin > Users` sets a user's global role; a project's `Team` tab assigns
 them to specific projects and (for Client/Limited) configures per-module access.
+What a global role allows across the portal is one table in `lib/access-core.ts`:
+code asks `can(user, "presales.write")` and never compares a role's name (step 1
+of `docs/USER_ACCESS_PLAN.md`; `lib/access-core.test.ts` pins each role's list).
 Presales data (the `/presales` pages, its sidebar link and the Portfolio's
 pipeline section) is limited to Super Admin, PM, Admin and Management by
 `canViewPresales` in `lib/presales-pipeline.ts`; Super Admin, Admin and PM

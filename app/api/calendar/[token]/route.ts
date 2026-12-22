@@ -3,6 +3,7 @@ import { buildCalendar, type IcsEvent } from "@/lib/ics";
 import { appBaseUrl } from "@/lib/email";
 import { isMilestoneDone, milestoneDueDate } from "@/lib/milestones";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
 
   const activeProject = { status: "ACTIVE" as const, deletedAt: null };
   const pmProjectIds =
-    user.role === "PM"
+    can(user, "projects.lead")
       ? (await prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM", project: activeProject }, select: { projectId: true } })).map((m) => m.projectId)
       : [];
   const personId = user.person?.id ?? null;

@@ -8,6 +8,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { IconDownload, IconClipboardList, IconAlertTriangle, IconAlertCircle, IconUsers, IconFilter, IconX } from "@/components/layout/icons";
 import type { Prisma } from "@prisma/client";
 import { SettingsSection } from "../settings-section";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function GlobalAuditLogPage(props: {
 }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
-  if (user.role !== "ADMIN") redirect("/settings");
+  if (!can(user, "settings.manage")) redirect("/settings");
 
   const page = Math.max(1, Number(searchParams.page ?? "1") || 1);
   const projectId = searchParams.projectId || undefined;

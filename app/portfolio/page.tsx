@@ -23,6 +23,7 @@ import { PortfolioTabs } from "./portfolio-tabs";
 import { loadLastWeekSnapshots } from "@/lib/health-trend";
 import { healthTrend } from "@/lib/health-trend-core";
 import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function PortfolioPage() {
   // item-level data lives inside each project's own modules — this page
   // links a viewer *to* a project's Dashboard, but never inlines that
   // module-level detail here itself.
-  if (user.role !== "ADMIN" && user.role !== "TPM" && user.role !== "PROGRAM_MANAGER") {
+  if (!can(user, "portfolio.view")) {
     redirect("/projects");
   }
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/rbac";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
 import type { Prisma } from "@prisma/client";
+import { can } from "@/lib/access-core";
 
 // Safety valve on a shared DB pool — well beyond anything a real filtered
 // export needs day-to-day; an unfiltered pull just gets truncated to the
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   // Same role scope as app/settings/audit-log/page.tsx — guessable URL, so
   // re-check here rather than trusting that only an authorized nav link reaches it.
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") {
+  if (!user || !can(user, "settings.manage")) {
     return new NextResponse("Not found", { status: 404 });
   }
 

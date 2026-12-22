@@ -7,6 +7,7 @@ import { requireUser, writeAudit } from "@/lib/rbac";
 import type { ItemStatus } from "@/lib/constants";
 import { UserError } from "@/lib/user-error";
 import { canWritePresales } from "@/lib/presales-pipeline";
+import { can } from "@/lib/access-core";
 
 async function requirePresalesWrite() {
   const user = await requireUser();
@@ -74,7 +75,7 @@ export async function updatePresalesChecklistItem(id: string, presalesProjectId:
 
   // Same rule as the real checklist: renaming a fixed template item's
   // wording is Admin-only, enforced here (not just hidden in the UI).
-  if (data.itemText !== undefined && !existing.isCustom && user.role !== "ADMIN") {
+  if (data.itemText !== undefined && !existing.isCustom && !can(user, "templates.reword")) {
     throw new UserError("Only a Super Admin can rename a fixed checklist item's wording.");
   }
 

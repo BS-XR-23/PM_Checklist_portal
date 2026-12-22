@@ -2,13 +2,14 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isProjectPm, requireUser, requireProjectAccess } from "@/lib/rbac";
 import { AuditLogTable } from "@/components/rbac/audit-log-table";
+import { can } from "@/lib/access-core";
 
 export default async function ActivityPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
   const user = await requireUser();
   await requireProjectAccess(params.projectId);
 
-  if (user.role !== "TPM" && !(await isProjectPm(user, params.projectId))) {
+  if (!can(user, "projects.oversee") && !(await isProjectPm(user, params.projectId))) {
     // 404 like every other RBAC denial (existence isn't revealed) — a throw
     // here surfaced as a 500 for Guest/Management.
     notFound();

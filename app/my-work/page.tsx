@@ -9,6 +9,7 @@ import { HeaderBar } from "@/components/ui/header-bar";
 import { DayView } from "./day-view";
 import { ReminderFilters } from "./reminder-filters";
 import { SnoozedList } from "./quick-actions";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function MyWorkPage(props: { searchParams: Promise<{ view?:
   if (!hasMyWork(user.role)) redirect("/projects");
   const all = searchParams.view === "all";
   // An Admin (TPM) reads everything but changes nothing here, so they can only snooze.
-  const canEdit = user.role !== "TPM";
+  const canEdit = can(user, "myWork.act");
 
   return (
     <AppShell user={user}>
@@ -29,7 +30,7 @@ export default async function MyWorkPage(props: { searchParams: Promise<{ view?:
             ? "Everything overdue or due in the next 7 days on your projects and on open deals, whoever owns it."
             : "Your day: what to do, who's waiting for you, and who to chase."
         }
-        activityHref={user.role === "ADMIN" ? "/settings/audit-log" : undefined}
+        activityHref={can(user, "settings.manage") ? "/settings/audit-log" : undefined}
       />
       <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
         <nav aria-label="View" className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">

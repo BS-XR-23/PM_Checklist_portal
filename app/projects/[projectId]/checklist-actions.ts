@@ -11,6 +11,7 @@ import { Prisma, type ChecklistItem } from "@prisma/client";
 import { isAutoSnapshot } from "@/lib/checklist-rules-core";
 import { removeEvidenceFile, saveEvidenceFile } from "@/lib/evidence-files";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 // Every action authorizes against the type stored on the item itself, never
 // one the browser sends — otherwise edit rights on one checklist (say
@@ -82,7 +83,7 @@ export async function updateChecklistItem(itemId: string, data: ChecklistUpdateD
   // Renaming wording: a PM may only rename an item they added themselves;
   // renaming a fixed template item's text is Admin-only, enforced here (not
   // just hidden in the UI) so a crafted request can't bypass it.
-  if (data.itemText !== undefined && !existing.isCustom && user.role !== "ADMIN") {
+  if (data.itemText !== undefined && !existing.isCustom && !can(user, "templates.reword")) {
     throw new UserError("Only a Super Admin can rename a fixed checklist item's wording.");
   }
 

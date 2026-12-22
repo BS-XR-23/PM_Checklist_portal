@@ -10,6 +10,7 @@ import { WbsTasksTable } from "../delivery-tasks-table";
 import { UploadWbsTasksForm } from "../upload-wbs-tasks-form";
 import { JiraImportButton } from "./jira-import-dialog";
 import type { AuditLogRow } from "@/components/rbac/audit-log-table";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function DeliveryTasksPage(props: { params: Promise<{ proje
   // the project's own Activity page, regardless of a viewer's DELIVERY
   // access (a CLIENT could have DELIVERY read access without qualifying to
   // see who-changed-what internally).
-  const canViewHistory = user.role === "ADMIN" || user.role === "TPM" || user.role === "PM";
+  const canViewHistory = can(user, "delivery.history");
 
   const [tasksRaw, engagements, sprints, views] = await Promise.all([
     prisma.wbsTask.findMany({ where: { projectId: params.projectId }, orderBy: { createdAt: "asc" } }),

@@ -1,13 +1,14 @@
 // Which part of the user guide (docs/USER_GUIDE.md) explains which page: the
 // "?" in the sidebar (components/layout/help-panel.tsx, roadmap P5.5).
 import type { Role } from "@prisma/client";
+import { can } from "@/lib/access-core";
 
 /**
  * The guide is written for BS23 staff: it explains how clients' and guests'
  * access is limited, competency figures and the internal reports. Clients and
  * guests are outside people, so they don't get it.
  */
-export const canReadGuide = (role: Role) => role !== "CLIENT" && role !== "LIMITED";
+export const canReadGuide = (role: Role) => can(role, "internal.read");
 
 /** Shown when a page has no section of its own. */
 export const DEFAULT_HELP_TOPIC = "4-getting-started";

@@ -16,6 +16,7 @@ import { canViewClientPages } from "@/lib/client-summary";
 import { guessProjectType } from "@/lib/schedule";
 import { EstimateCheck } from "./estimate-check";
 import { AddPresalesChecklistItemButton } from "./add-presales-checklist-item-button";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
   if (!canViewPresales(user.role)) redirect("/projects");
 
   const canWrite = canWritePresales(user.role);
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = can(user, "templates.reword");
 
   const [presales, people, usdToBdtRate, clients] = await Promise.all([
     prisma.presalesProject.findUnique({
@@ -108,7 +109,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
                 {checklistItems.length === 0 && (
                   <p className="text-sm text-slate-400">
                     No playbook steps on this deal yet.{" "}
-                    {isAdmin ? (
+                    {can(user, "settings.manage") ? (
                       <>
                         Set the standard steps once in{" "}
                         <Link href="/settings/checklist-template" className="font-medium text-blue-600 hover:underline">
