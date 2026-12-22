@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { countChecks, latestReviews, pullRequestLabel, pullRequestUrl, readParticipants, reviewFlags } from "@/lib/code-review-core";
+import { PERCENT_CHECKS, STANDARD_CHECKS, countChecks, formOf, latestReviews, pullRequestLabel, pullRequestUrl, readParticipants, reviewFlags } from "@/lib/code-review-core";
 import { codeReviewAccess, factsOf } from "@/lib/code-reviews";
-import { formatDate } from "@/lib/format";
+import { formatDate, toDateInputValue } from "@/lib/format";
+import { getCurrentUser } from "@/lib/rbac";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
 import { IconAlertTriangle, IconCheckCircle, IconClock, IconLayers } from "@/components/layout/icons";
 import { CodeReviewsTable, type ReviewRow } from "./code-reviews-table";
 import { UploadReviewButton } from "./upload-review-dialog";
+import { FillReviewButton, type CheckDef } from "./review-form-dialog";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +43,11 @@ export default async function CodeReviewsPage(props: { params: Promise<{ project
       counts: countChecks(facts.checks),
       flags: reviewFlags(facts),
       checks: facts.checks,
+      form: canWrite && !r.fileId ? formOf(facts) : null,
     };
   });
+  const checks: CheckDef[] = STANDARD_CHECKS.map((c) => ({ ...c, percent: PERCENT_CHECKS.includes(c.key) }));
+  const user = canWrite ? await getCurrentUser() : null;
   const current = rows.filter((r) => r.current);
 
   return (
@@ -50,9 +55,10 @@ export default async function CodeReviewsPage(props: { params: Promise<{ project
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl">
           <h2 className="text-base font-semibold text-slate-900">Delivery: Code reviews</h2>
-          <p className="text-sm text-slate-500">BS23&apos;s code review checklist for each pull request, filled in Excel and uploaded here. Clients and guests can&apos;t see this page.</p>
+          <p className="text-sm text-slate-500">BS23&apos;s code review checklist for each pull request, filled in here or in Excel and uploaded. Clients and guests can&apos;t see this page.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canWrite && <FillReviewButton projectId={projectId} checks={checks} releases={releases} today={toDateInputValue(new Date())!} reviewer={user?.name ?? ""} />}
           <a href={`/api/projects/${projectId}/code-review-template`} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Download blank checklist
           </a>
@@ -64,8 +70,12 @@ export default async function CodeReviewsPage(props: { params: Promise<{ project
         id="delivery-code-reviews"
         title="How this works"
         points={[
-          <>Download the blank checklist, fill it in for one pull request, and upload it. The portal reads it and shows what it found before saving.</>,
-          <>Each failed <strong>Required</strong> check becomes an action item. Fix it, review again and upload the new sheet: the item closes by itself when the check passes.</>,
+          <>
+            One review per pull request. <strong>Fill in the portal</strong> answers the checklist here; or download the blank checklist, fill it in Excel and upload it. Either way the portal shows what it found before saving, and keeps an Excel copy.
+          </>,
+          <>
+            Each failed <strong>Required</strong> check becomes an action item. Fix it and review again (a new review, or edit one filled in here): the item closes by itself when the check passes.
+          </>,
           <>Link the review to its release. A release with failed Required checks can still be approved, with a written reason.</>,
           <>Put the full pull request link in the sheet if the project has more than one repository, so #12 in one isn&apos;t taken for #12 in the other.</>,
         ]}
@@ -78,7 +88,7 @@ export default async function CodeReviewsPage(props: { params: Promise<{ project
         <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="Reviews to look at" value={String(current.filter((r) => r.flags.length).length)} />
       </div>
 
-      <CodeReviewsTable projectId={projectId} canWrite={canWrite} releases={releases} rows={rows} />
+      <CodeReviewsTable projectId={projectId} canWrite={canWrite} releases={releases} rows={rows} checks={checks} />
     </div>
   );
 }

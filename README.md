@@ -281,7 +281,11 @@ Phase 2:
     health was worse two weeks running in three consecutive snapshots. Once
     per sprint and once per week; alert type `HEALTH_WARNING`.
 - **Code reviews** (Delivery → Code reviews): BS23's code review checklist, one
-  Excel file per pull request.
+  per pull request, uploaded as Excel or filled in on the portal's form.
+  - the form (`readReviewForm` in `lib/code-review-core.ts`) makes the same
+    review an upload does, without a file; its Excel copy is built on download
+    (`/api/projects/[id]/code-reviews/[reviewId]/excel`). Only form reviews are
+    edited in place, and an edit reopens only the items for checks it newly fails;
   - `lib/code-review-template.ts` builds the blank file and
     `lib/code-review-core.ts` reads a filled one, matching checks by wording,
     not by row. A test fills the first and reads it with the second;

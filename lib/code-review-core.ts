@@ -372,3 +372,101 @@ export function releaseReviewState(latest: { id: string; checks: ReviewCheck[] }
 /** ActionItem.autoKey for one check of one pull request: a second failure reuses the same item. */
 export const reviewActionPrefix = (prKey: string) => `code-review:${prKey}:`;
 export const reviewActionKey = (prKey: string, checkKey: string) => `${reviewActionPrefix(prKey)}${checkKey}`;
+
+// ---------------------------------------------------------------------------
+// Filling the checklist in the portal
+// ---------------------------------------------------------------------------
+
+export const REVIEW_TYPES = ["Draft", "Final"] as const;
+/** Checks that take a coverage percentage as well as YES, NO or N/A. */
+export const PERCENT_CHECKS: readonly string[] = ["unit-tests", "integration-tests"];
+
+/** The portal's form: the sheet's header, and an answer and comment per standard check. */
+export type ReviewForm = {
+  pullRequest: string;
+  branch: string;
+  author: string;
+  reviewers: string;
+  reviewType: string;
+  /** yyyy-mm-dd */
+  reviewedOn: string;
+  checks: { key: string; value: string; comment: string }[];
+};
+
+/** What the form writes under Participants, so the sheet and an upload read the same. */
+export const participantsText = (author: string, reviewers: string) =>
+  `Author: ${author.trim()}; Reviewers: ${reviewers
+    .split(/[,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(", ")}`;
+
+const FORM_VALUE = /^(YES|NO|N\/A)$/;
+const PERCENT_VALUE = /^(\d{1,3}(?:\.\d)?)%$/;
+
+/**
+ * The form as a review, checked the way a careful reviewer would fill the
+ * sheet: a date (not in the future), the pull request or at least the branch,
+ * the author and a reviewer, every Required check answered, and a comment
+ * saying what's wrong for each failed Required check (it becomes the action
+ * item's note). `today` is yyyy-mm-dd. Throws a UserError naming what's missing.
+ */
+export function readReviewForm(form: ReviewForm, today: string): ReviewFacts {
+  const text = (v: unknown, max: number, what: string) => {
+    const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+    if (s.length > max) throw new UserError(`${what} is too long (at most ${max} characters).`);
+    return s;
+  };
+  const pullRequest = text(form.pullRequest, 300, "The pull request");
+  const branch = text(form.branch, 300, "The branch");
+  const author = text(form.author, 150, "The author");
+  const reviewers = text(form.reviewers, 300, "The reviewers");
+  const reviewType = text(form.reviewType, 20, "The review type");
+  const reviewedOn = typeof form.reviewedOn === "string" ? form.reviewedOn.trim() : "";
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reviewedOn) || Number.isNaN(Date.parse(`${reviewedOn}T00:00:00Z`)) || new Date(`${reviewedOn}T00:00:00Z`).toISOString().slice(0, 10) !== reviewedOn)
+    throw new UserError("Give the date of the review.");
+  if (reviewedOn > today) throw new UserError("The review date can't be in the future.");
+  if (!pullRequest && !branch) throw new UserError("Give the pull request (its link or number), or at least the branch.");
+  if (!author) throw new UserError("Name the author of the code.");
+  if (!readParticipants(participantsText(author, reviewers)).reviewers.length) throw new UserError("Name at least one reviewer.");
+  if (!(REVIEW_TYPES as readonly string[]).includes(reviewType)) throw new UserError("Choose Draft or Final as the review type.");
+
+  const given = new Map<string, { value: string; comment: string }>();
+  for (const c of Array.isArray(form.checks) ? form.checks : []) {
+    if (!STANDARD_CHECKS.some((s) => s.key === c?.key)) throw new UserError("The form has a check the portal doesn't know. Reload the page.");
+    const value = typeof c.value === "string" ? c.value.trim().toUpperCase() : "";
+    const pct = PERCENT_VALUE.exec(value);
+    if (value && !FORM_VALUE.test(value) && !(pct && PERCENT_CHECKS.includes(c.key) && Number(pct[1]) <= 100)) throw new UserError("Answer each check with YES, NO or N/A (or a percentage for test coverage).");
+    given.set(c.key, { value, comment: text(c.comment, 2000, "A comment") });
+  }
+  const checks: ReviewCheck[] = STANDARD_CHECKS.map((s) => {
+    const g = given.get(s.key);
+    return { ...s, ...readAnswer(g?.value ?? ""), comment: g?.comment ?? "" };
+  });
+  const unanswered = checks.filter((c) => c.required && c.answer === "BLANK");
+  if (unanswered.length) throw new UserError(`Answer every Required check (N/A if it doesn't apply): ${list(unanswered)}.`);
+  const unexplained = failedRequired(checks).filter((c) => !c.comment);
+  if (unexplained.length) throw new UserError(`Say what's wrong for each failed Required check: ${list(unexplained)}.`);
+  return { reviewedOn, participants: participantsText(author, reviewers), branch, pullRequest, reviewType, checks };
+}
+
+/** A saved review back in the form, for editing. Checks the form doesn't have are left out. */
+export function formOf(r: ReviewFacts): ReviewForm {
+  const { author, reviewers } = readParticipants(r.participants);
+  return {
+    pullRequest: r.pullRequest,
+    branch: r.branch,
+    author: author ?? "",
+    reviewers: reviewers.join(", "),
+    reviewType: (REVIEW_TYPES as readonly string[]).includes(r.reviewType) ? r.reviewType : "",
+    reviewedOn: r.reviewedOn ?? "",
+    checks: STANDARD_CHECKS.map((s) => {
+      const c = r.checks.find((x) => x.key === s.key);
+      return { key: s.key, value: c && c.answer !== "BLANK" && c.answer !== "OTHER" ? c.value : "", comment: c?.comment ?? "" };
+    }),
+  };
+}
+
+/** The Required checks that fail in `now` but didn't in `before`: an edit reopens only those items. */
+export const newlyFailed = (before: ReviewCheck[], now: ReviewCheck[]) => failedRequired(now).filter((c) => !failedRequired(before).some((b) => b.key === c.key));

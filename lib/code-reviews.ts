@@ -8,16 +8,20 @@ import { removeEvidenceFile, saveEvidenceFile } from "@/lib/evidence-files";
 import {
   failedRequired,
   latestReviews,
+  newlyFailed,
   parseCodeReview,
   pullRequestKey,
   pullRequestLabel,
   readParticipants,
+  readReviewForm,
   reviewActionKey,
   reviewActionPrefix,
   type ParsedReview,
   type ReviewCheck,
   type ReviewFacts,
+  type ReviewForm,
 } from "@/lib/code-review-core";
+import { toDateInputValue } from "@/lib/format";
 import { UserError } from "@/lib/user-error";
 
 // Saving BS23 code review checklists. The rules are in lib/code-review-core.ts.
@@ -87,15 +91,25 @@ async function ownerFor(projectId: string, participants: string): Promise<string
 }
 
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** The review's own date (stored as UTC midnight), or the day it was saved. */
+const whenOf = (r: { reviewedOn: Date | null; createdAt: Date }) =>
+  r.reviewedOn ? r.reviewedOn.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : day(r.createdAt);
 
 type SyncResult = { raised: number; closed: number };
 
 /**
- * Brings one pull request's action items in line with its newest review: one per
- * failed Required check, Done once a later review passes it. `uploaded` is the
- * review just saved; only a new review reopens an item someone marked Done.
+ * Which Done items a save may reopen: every failing check for a new review
+ * (`keys` null), only the checks an edit newly failed, or none (a deletion).
+ * `what` names the save in the item's note.
  */
-async function syncActions(db: Db, projectId: string, prKey: string, uploaded: CodeReview | null, ownerPersonId: string | null, due: Date): Promise<SyncResult> {
+type Reopen = { what: string; keys: string[] | null } | null;
+
+/**
+ * Brings one pull request's action items in line with its newest review: one per
+ * failed Required check, Done once a later review passes it. An item someone
+ * marked Done reopens only as `reopen` allows.
+ */
+async function syncActions(db: Db, projectId: string, prKey: string, reopen: Reopen, ownerPersonId: string | null, due: Date): Promise<SyncResult> {
   const reviews = await db.codeReview.findMany({ where: { projectId, prKey }, orderBy: { createdAt: "desc" }, take: 1 });
   const latest = reviews[0] ?? null;
   const failing = latest ? failedRequired(checksOf(latest)) : [];
@@ -119,62 +133,117 @@ async function syncActions(db: Db, projectId: string, prKey: string, uploaded: C
         },
       });
       result.raised++;
-    } else if (item.status === "Done" && uploaded) {
-      await db.actionItem.update({ where: { id: item.id }, data: { status: "Open", dueDate: due, notes: [item.notes, `Failed again in the review uploaded on ${day(uploaded.createdAt)}.${c.comment ? ` ${c.comment}` : ""}`].filter(Boolean).join("\n") } });
+    } else if (item.status === "Done" && reopen && (reopen.keys === null || reopen.keys.includes(c.key))) {
+      await db.actionItem.update({ where: { id: item.id }, data: { status: "Open", dueDate: due, notes: [item.notes, `Failed again in ${reopen.what}.${c.comment ? ` ${c.comment}` : ""}`].filter(Boolean).join("\n") } });
       result.raised++;
     }
   }
   for (const item of existing) {
     if (item.status === "Done" || failing.some((c) => item.autoKey === reviewActionKey(prKey, c.key))) continue;
-    const why = latest ? `Closed automatically: the check no longer fails in the review uploaded on ${day(latest.createdAt)}.` : "Closed automatically: the code review was deleted.";
+    const why = latest ? `Closed automatically: the check no longer fails in the review of ${whenOf(latest)}.` : "Closed automatically: the code review was deleted.";
     await db.actionItem.update({ where: { id: item.id }, data: { status: "Done", notes: [item.notes, why].filter(Boolean).join("\n") } });
     result.closed++;
   }
   return result;
 }
 
-export async function saveCodeReview(input: { actor: CurrentUser; projectId: string; formData: FormData; releaseId: string | null }): Promise<{ id: string } & SyncResult> {
-  const { actor, projectId } = input;
-  const { file, parsed } = await readReviewFile(input.formData);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const outcome = (facts: ReviewFacts, r: SyncResult) => {
+  const failed = failedRequired(facts.checks).length;
+  return `${failed ? `${plural(failed, "Required check")} failed` : "no Required check failed"}${r.raised ? `, ${plural(r.raised, "action item")} raised` : ""}${r.closed ? `, ${r.closed} closed` : ""}`;
+};
+const reviewDate = (facts: ReviewFacts) => (facts.reviewedOn ? new Date(`${facts.reviewedOn}T00:00:00Z`) : null);
+const keyFor = (facts: ReviewFacts, id: string) => pullRequestKey(facts) ?? `review:${id}`;
+
+/** A new review, from an uploaded sheet (with its file) or the portal's form (without one). */
+async function createReview(input: { actor: CurrentUser; projectId: string; facts: ReviewFacts; releaseId: string | null; file?: File }): Promise<{ id: string; release: { version: string } | null } & SyncResult> {
+  const { actor, projectId, facts } = input;
   const release = await requireRelease(projectId, input.releaseId);
-  const ownerPersonId = await ownerFor(projectId, parsed.participants);
-  const stored = await saveEvidenceFile({ projectId, file, uploadedBy: actor.name });
+  const ownerPersonId = await ownerFor(projectId, facts.participants);
+  const stored = input.file ? await saveEvidenceFile({ projectId, file: input.file, uploadedBy: actor.name }) : null;
   const id = randomUUID();
-  let result: SyncResult;
   try {
-    result = await prisma.$transaction(async (db) => {
+    const result = await prisma.$transaction(async (db) => {
       const saved = await db.codeReview.create({
         data: {
           id,
           projectId,
           releaseId: release?.id ?? null,
-          fileId: stored.id,
-          pullRequest: parsed.pullRequest,
-          branch: parsed.branch,
-          participants: parsed.participants,
-          reviewType: parsed.reviewType,
-          reviewedOn: parsed.reviewedOn ? new Date(`${parsed.reviewedOn}T00:00:00Z`) : null,
-          prKey: pullRequestKey(parsed) ?? `review:${id}`,
-          checks: parsed.checks as unknown as Prisma.InputJsonValue,
+          fileId: stored?.id ?? null,
+          pullRequest: facts.pullRequest,
+          branch: facts.branch,
+          participants: facts.participants,
+          reviewType: facts.reviewType,
+          reviewedOn: reviewDate(facts),
+          prKey: keyFor(facts, id),
+          checks: facts.checks as unknown as Prisma.InputJsonValue,
           uploadedBy: actor.name,
         },
       });
-      return syncActions(db, projectId, saved.prKey, saved, ownerPersonId, dueDate(release?.releaseDate ?? null));
+      return syncActions(db, projectId, saved.prKey, { what: `the review of ${whenOf(saved)}`, keys: null }, ownerPersonId, dueDate(release?.releaseDate ?? null));
     });
+    return { id, release, ...result };
   } catch (err) {
-    await removeEvidenceFile(stored.id).catch(() => {});
+    if (stored) await removeEvidenceFile(stored.id).catch(() => {});
     throw err;
   }
-  const failed = failedRequired(parsed.checks).length;
+}
+
+export async function saveCodeReview(input: { actor: CurrentUser; projectId: string; formData: FormData; releaseId: string | null }): Promise<{ id: string } & SyncResult> {
+  const { file, parsed } = await readReviewFile(input.formData);
+  const { id, release, raised, closed } = await createReview({ ...input, facts: parsed, file });
+  await writeAudit({ actor: input.actor, projectId: input.projectId, action: "create", entityType: "CodeReview", entityId: id, summary: `Uploaded the code review of ${pullRequestLabel(parsed)}${release ? ` for release ${release.version}` : ""}: ${outcome(parsed, { raised, closed })}` });
+  return { id, raised, closed };
+}
+
+const todayYmd = () => toDateInputValue(new Date())!;
+
+/** A review filled in on the portal's form. */
+export async function saveCodeReviewForm(input: { actor: CurrentUser; projectId: string; form: ReviewForm; releaseId: string | null }): Promise<{ id: string } & SyncResult> {
+  const facts = readReviewForm(input.form, todayYmd());
+  const { id, release, raised, closed } = await createReview({ ...input, facts });
+  await writeAudit({ actor: input.actor, projectId: input.projectId, action: "create", entityType: "CodeReview", entityId: id, summary: `Filled in the code review of ${pullRequestLabel(facts)}${release ? ` for release ${release.version}` : ""}: ${outcome(facts, { raised, closed })}` });
+  return { id, raised, closed };
+}
+
+/**
+ * Changes a review filled in on the portal (Draft to Final after fixes, a
+ * corrected answer). One from an uploaded sheet isn't edited here, so it never
+ * drifts from its file: upload a new version instead. Only checks this edit
+ * newly fails reopen items someone marked Done. A new pull request moves the
+ * review: the old one's items follow whatever review it has left.
+ */
+export async function editCodeReviewForm(actor: CurrentUser, review: CodeReview, form: ReviewForm): Promise<SyncResult> {
+  if (review.fileId) throw new UserError("This review came from an uploaded sheet. Upload a new version of the sheet instead.");
+  const facts = readReviewForm(form, todayYmd());
+  const prKey = keyFor(facts, review.id);
+  const release = await requireRelease(review.projectId, review.releaseId).catch(() => null);
+  const ownerPersonId = await ownerFor(review.projectId, facts.participants);
+  const before = checksOf(review);
+  const result = await prisma.$transaction(async (db) => {
+    const saved = await db.codeReview.update({
+      where: { id: review.id },
+      data: { pullRequest: facts.pullRequest, branch: facts.branch, participants: facts.participants, reviewType: facts.reviewType, reviewedOn: reviewDate(facts), prKey, checks: facts.checks as unknown as Prisma.InputJsonValue },
+    });
+    const moved = prKey !== review.prKey;
+    const what = `the edited review of ${whenOf(saved)}`;
+    const r = await syncActions(db, review.projectId, prKey, { what, keys: moved ? null : newlyFailed(before, facts.checks).map((c) => c.key) }, ownerPersonId, dueDate(release?.releaseDate ?? null));
+    if (moved) {
+      const left = await syncActions(db, review.projectId, review.prKey, null, ownerPersonId, dueDate(null));
+      r.closed += left.closed;
+    }
+    return r;
+  });
   await writeAudit({
     actor,
-    projectId,
-    action: "create",
+    projectId: review.projectId,
+    action: "update",
     entityType: "CodeReview",
-    entityId: id,
-    summary: `Uploaded the code review of ${pullRequestLabel(parsed)}${release ? ` for release ${release.version}` : ""}: ${failed ? `${failed} Required check(s) failed` : "no Required check failed"}${result.raised ? `, ${result.raised} action item(s) raised` : ""}${result.closed ? `, ${result.closed} closed` : ""}`,
+    entityId: review.id,
+    summary: `Edited the code review of ${pullRequestLabel(facts)}: ${outcome(facts, result)}`,
+    diff: { before: factsOf(review), after: facts },
   });
-  return { id, ...result };
+  return result;
 }
 
 export async function linkCodeReview(actor: CurrentUser, review: CodeReview, releaseId: string | null): Promise<void> {
