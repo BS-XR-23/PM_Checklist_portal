@@ -23,11 +23,12 @@ import {
 } from "@/lib/code-review-core";
 import { toDateInputValue } from "@/lib/format";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 // Saving BS23 code review checklists. The rules are in lib/code-review-core.ts.
 
 /** Reviews name the weak spots in the code, so they're for BS23 only, even when a client or guest was given the whole Delivery tab. */
-const isOutside = (user: CurrentUser) => user.role === "CLIENT" || user.role === "LIMITED";
+const isOutside = (user: CurrentUser) => !can(user, "internal.read");
 
 /** NONE, READ_FULL or WRITE: full read access to Delivery, and not a client or guest. */
 export async function codeReviewAccess(projectId: string): Promise<AccessLevel> {

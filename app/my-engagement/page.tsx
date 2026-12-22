@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/rbac";
 import { isCurrentlyActive } from "@/lib/overload";
 import { formatDate } from "@/lib/format";
 import { AppShell } from "@/components/layout/app-shell";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function MyEngagementPage() {
   const user = await requireUser();
   // Management (Program Manager) is deliberately excluded — a portfolio-wide
   // read role, not meant to be chasing its own personal staffing here.
-  if (user.role === "PROGRAM_MANAGER") redirect("/projects");
+  if (!can(user, "engagement.view")) redirect("/projects");
 
   // Resolved by linked Person, not ProjectMembership — a resourcing-only
   // person (typically LIMITED) may have no membership row at all, and this

@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { avatarColorFromString, tagPillStyle } from "@/lib/colors";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/constants";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
   const currentUser = await requireUser();
   // Super Admin edits; Admin (TPM) and PM can view read-only — Management
   // (PROGRAM_MANAGER) gets no access to this admin screen at all.
-  if (currentUser.role !== "ADMIN" && currentUser.role !== "TPM" && currentUser.role !== "PM") redirect("/projects");
+  if (!can(currentUser, "users.view")) redirect("/projects");
 
   const targetUser = await prisma.user.findUnique({
     where: { id: params.userId },

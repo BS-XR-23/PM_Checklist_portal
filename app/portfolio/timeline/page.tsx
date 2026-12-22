@@ -6,13 +6,14 @@ import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioRow } from "@/lib/portfolio-da
 import { toTimelineProject } from "@/lib/portfolio-timeline-core";
 import { PortfolioTabs } from "../portfolio-tabs";
 import { TimelineView } from "./timeline-view";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
 /** Every active project's dates on one axis (roadmap P3.8). Same audience as the Portfolio. */
 export default async function PortfolioTimelinePage() {
   const user = await requireUser();
-  if (user.role !== "ADMIN" && user.role !== "TPM" && user.role !== "PROGRAM_MANAGER") redirect("/projects");
+  if (!can(user, "portfolio.view")) redirect("/projects");
 
   const today = new Date();
   const projects = await prisma.project.findMany({

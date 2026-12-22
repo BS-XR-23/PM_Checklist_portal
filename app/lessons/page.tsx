@@ -7,6 +7,7 @@ import { canViewLessons, isLessonTag } from "@/lib/lessons-core";
 import { MAX_LESSONS } from "@/lib/lessons";
 import { isProjectType } from "@/lib/schedule";
 import { LessonsLibrary, type LibraryLesson } from "./lessons-library";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ q?: s
       select: { id: true, text: true, tags: true, createdAt: true, projectId: true, project: { select: { name: true, client: true, projectType: true, technology: true } } },
     }),
     prisma.lesson.count({ where }),
-    user.role === "PM" ? prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM" }, select: { projectId: true } }) : Promise.resolve([]),
+    !can(user, "projects.viewAll") ? prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM" }, select: { projectId: true } }) : Promise.resolve([]),
   ]);
   const ownIds = new Set(own.map((m) => m.projectId));
   // Everyone who opens the client pages, PMs included, sees which client a lesson came from.
@@ -41,7 +42,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ q?: s
     technology: l.project.technology,
     clientName: showClient || ownIds.has(l.projectId) ? l.project.client : null,
     // Where it's written and edited: only for those who can open that project's Reports.
-    href: user.role !== "PM" || ownIds.has(l.projectId) ? `/projects/${l.projectId}/reports#closing` : null,
+    href: can(user, "projects.viewAll") || ownIds.has(l.projectId) ? `/projects/${l.projectId}/reports#closing` : null,
   }));
   const { q, tag, type } = searchParams;
 

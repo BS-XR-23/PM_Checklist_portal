@@ -1,4 +1,5 @@
 import type { AccessLevel, Role } from "@prisma/client";
+import { can } from "@/lib/access-core";
 
 // Who gets the experimental AI assistant (plan section 8). It drafts work for
 // the PM to review, so only the people who write the project's plan get it:
@@ -12,5 +13,5 @@ export function aiAssistantEnabled(env: Record<string, string | undefined> = pro
 }
 
 export function canUseAiAssistant(role: Role, isProjectPm: boolean, moduleAccess: AccessLevel): boolean {
-  return (role === "ADMIN" || (role === "PM" && isProjectPm)) && moduleAccess === "WRITE";
+  return (can(role, "projects.writeAll") || (can(role, "projects.lead") && isProjectPm)) && moduleAccess === "WRITE";
 }

@@ -8,9 +8,6 @@ import { dealAgeing } from "@/lib/presales-dashboard";
 import { failedRequired, type ReviewCheck } from "@/lib/code-review-core";
 import { buildSummaryReport, summaryPeriod, type SummaryInput, type SummaryPeriod, type SummaryReport } from "@/lib/portfolio-summary-core";
 
-/** Who sees the Portfolio, and so its Summary (same as app/portfolio/page.tsx). */
-export const SUMMARY_ROLES = ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const;
-
 /** Today in the app's time zone, yyyy-mm-dd. */
 export const appToday = () => localParts(new Date(), process.env.APP_TIME_ZONE || DEFAULT_TIME_ZONE).date;
 

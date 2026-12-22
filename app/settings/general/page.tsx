@@ -5,13 +5,14 @@ import { formatBDT, formatMoney } from "@/lib/format";
 import { DEFAULT_USD_TO_BDT_RATE, USD_TO_BDT_RATE_KEY, getUsdToBdtRate } from "@/lib/app-settings";
 import { FxRateForm } from "./fx-rate-form";
 import { SettingsSection } from "../settings-section";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
 /** Super Admin settings that apply to the whole portal (roadmap P1.3). */
 export default async function GeneralSettingsPage() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") redirect("/settings");
+  if (!can(user, "settings.manage")) redirect("/settings");
 
   const [rate, row] = await Promise.all([
     getUsdToBdtRate(),

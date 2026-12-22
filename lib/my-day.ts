@@ -4,6 +4,7 @@ import { cache, type CurrentUser } from "@/lib/rbac";
 import { loadReminders } from "@/lib/notifications";
 import { applySnoozes, hasMyWork } from "@/lib/my-work";
 import { WEEK_DAYS, buildDayItems, isForToday, myReminders, splitDay, type DayItem, type DayProject, type MyDay, type StepData, type Viewer } from "@/lib/my-day-core";
+import { can } from "@/lib/access-core";
 
 // The page and its sidebar badge ask for the same things: read them once per request.
 const reminders = cache(loadReminders);
@@ -13,12 +14,12 @@ const loadScope = cache(async (user: CurrentUser): Promise<{ me: Viewer; project
   const [person, rows] = await Promise.all([
     prisma.person.findUnique({ where: { userId: user.id }, select: { id: true } }),
     prisma.project.findMany({
-      where: { status: "ACTIVE", deletedAt: null, ...(user.role === "PM" ? { memberships: { some: { userId: user.id, role: "PM" } } } : {}) },
+      where: { status: "ACTIVE", deletedAt: null, ...(!can(user, "projects.viewAll") ? { memberships: { some: { userId: user.id, role: "PM" } } } : {}) },
       select: { id: true, name: true, client: true, memberships: { where: { role: "PM" }, orderBy: { createdAt: "asc" }, select: { userId: true, user: { select: { name: true } } } } },
     }),
   ]);
   const projects = rows.map((p): [string, DayProject] => [p.id, { id: p.id, name: p.name, client: p.client, pmName: p.memberships[0]?.user.name ?? null, mine: p.memberships.some((m) => m.userId === user.id) }]);
-  return { me: { personId: person?.id ?? null, name: user.name, oversees: user.role !== "PM" }, projects: new Map(projects) };
+  return { me: { personId: person?.id ?? null, name: user.name, oversees: can(user, "projects.viewAll") }, projects: new Map(projects) };
 });
 
 async function loadSteps(projectIds: string[], today: Date): Promise<StepData> {

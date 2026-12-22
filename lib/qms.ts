@@ -5,6 +5,7 @@
 import type { Role } from "@prisma/client";
 import { safeHref } from "@/lib/checklist";
 import { QMS_CRITERIA, QMS_CR_CRITERIA, QMS_TOPICS, type QmsCriterion } from "@/lib/qms-criteria";
+import { can } from "@/lib/access-core";
 
 export type QmsStatus = "NOT_STARTED" | "IN_PROGRESS" | "EVIDENCE_MISSING" | "DONE" | "NOT_APPLICABLE" | "NOT_LINKED";
 
@@ -19,7 +20,7 @@ export const QMS_STATUS_LABEL: Record<QmsStatus, string> = {
 
 /** QMS shows internal evidence links, so it's for the delivery organisation only. */
 export function canViewQms(role: Role): boolean {
-  return role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER" || role === "PM";
+  return can(role, "qms.view");
 }
 
 export type QmsItem = {

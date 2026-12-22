@@ -16,6 +16,7 @@ import {
   type MembershipLike,
 } from "@/lib/rbac-core";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 export {
   meetsLevel,
@@ -100,8 +101,8 @@ const getMembership = cache(async (userId: string, projectId: string): Promise<M
  * a PM membership makes them that project's PM.
  */
 export async function isProjectPm(user: CurrentUser, projectId: string): Promise<boolean> {
-  if (user.role === "ADMIN") return true;
-  if (user.role !== "PM") return false;
+  if (can(user, "projects.writeAll")) return true;
+  if (!can(user, "projects.lead")) return false;
   return (await getMembership(user.id, projectId))?.role === "PM";
 }
 
@@ -206,7 +207,7 @@ export async function performTpmOverride<T>(input: {
   mutate: () => Promise<T>;
 }): Promise<T> {
   const user = await requireUser();
-  if (user.role !== "TPM" && user.role !== "ADMIN") {
+  if (!can(user, "projects.override")) {
     throw new UserError("Only an Admin or a Super Admin can override a checklist item.");
   }
   if (!input.reason.trim()) {

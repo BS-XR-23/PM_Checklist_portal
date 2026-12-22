@@ -8,6 +8,7 @@ import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { canViewReports } from "@/lib/report-access";
 import { aiAssistantEnabled } from "@/lib/ai-access";
 import { CHECKLIST_TYPES, CHECKLIST_TYPE_BY_KEY } from "@/lib/checklist-types";
+import { can } from "@/lib/access-core";
 
 type Tab = { href: string; label: string; matchHrefs?: string[] };
 
@@ -32,15 +33,15 @@ export default async function ProjectLayout(props: {
   // A global PM who is only a Team member here (staffing plan) isn't this
   // project's PM: Team, Activity and Setup need the PM membership.
   const isPm = await isProjectPm(user, params.projectId);
-  const canSeeTeam = user.role === "TPM" || isPm;
-  const canSeeActivity = user.role === "TPM" || isPm;
+  const canSeeTeam = can(user, "projects.oversee") || isPm;
+  const canSeeActivity = can(user, "projects.oversee") || isPm;
   const canSeeResourcing = canViewResourcing(user.role);
   // Same ADMIN/TPM/PM scope as canSeeTeam/canSeeActivity above — never
   // CLIENT/LIMITED, who have no access to the opportunity this would link
   // to. PROGRAM_MANAGER is omitted too — it can open projects read-only
   // (computeProjectAccess, lib/rbac-core.ts) but the presales pipeline link
   // stays a deal-team (ADMIN/TPM/PM) affordance.
-  const canSeePresalesOrigin = user.role === "TPM" || isPm;
+  const canSeePresalesOrigin = can(user, "projects.oversee") || isPm;
 
   // Checklist / Risk & CR / Team are each a merge of two modules that used
   // to be separate tabs — visible if EITHER half is; the page itself (via

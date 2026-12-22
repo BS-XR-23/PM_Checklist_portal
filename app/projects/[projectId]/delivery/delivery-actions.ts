@@ -15,6 +15,7 @@ import { CADENCE, logAutoOccurrenceSafely, projectUrl } from "@/lib/auto-evidenc
 import { makeSprintReportOnClose } from "@/lib/project-reports";
 import { assignTaskToSprintAs, createSprintAs, updateSprintDatesAs, updateTaskProgressAs, updateWbsTaskAs } from "@/lib/delivery-core";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 /**
  * Reopening a closed sprint — the one sprint action still restricted to the
@@ -27,7 +28,7 @@ import { UserError } from "@/lib/user-error";
  */
 async function requireSprintAdmin(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!can(user, "sprints.reopen")) {
     throw new UserError("Only a Super Admin can reopen a closed sprint.");
   }
   return user;
@@ -367,7 +368,7 @@ export async function setSprintGoal(id: string, _projectId: string, goal: string
 export async function renameSprint(id: string, _projectId: string, name: string) {
   const existing = await prisma.sprint.findUniqueOrThrow({ where: { id } });
   const current = await requireUser();
-  const canRenameAny = current.role === "ADMIN" || current.role === "TPM";
+  const canRenameAny = can(current, "projects.oversee");
   const user = canRenameAny ? await requireProjectAccess(existing.projectId) : await requireModuleWrite(existing.projectId, "DELIVERY");
 
   if (existing.closedAt && !canRenameAny) {
@@ -387,7 +388,7 @@ export async function renameSprint(id: string, _projectId: string, name: string)
     entityId: id,
     summary: `Renamed sprint "${existing.name}" to "${trimmed}"${existing.closedAt ? " (closed sprint)" : ""}`,
     diff: { before: { name: existing.name }, changes: { name: trimmed } },
-    isOverride: user.role === "TPM",
+    isOverride: canRenameAny && !can(user, "projects.writeAll"),
   });
 
   revalidateDelivery(existing.projectId);

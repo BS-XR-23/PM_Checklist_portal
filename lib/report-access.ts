@@ -1,4 +1,5 @@
 import type { AccessLevel, Role } from "@prisma/client";
+import { can } from "@/lib/access-core";
 
 // Who sees and who makes a project's reports. Reports are drafts the PM
 // reviews before sending, so the client and guests don't see them here. A
@@ -7,10 +8,10 @@ import type { AccessLevel, Role } from "@prisma/client";
 // its reports. Pure — tested in report-access.test.ts.
 
 export function canViewReports(role: Role, isProjectPm: boolean): boolean {
-  return role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER" || (role === "PM" && isProjectPm);
+  return can(role, "projects.viewAll") || (can(role, "projects.lead") && isProjectPm);
 }
 
 /** The project's PM (with write access to the PM checklist) and Super Admin. */
 export function canGenerateReports(role: Role, isProjectPm: boolean, pmChecklistAccess: AccessLevel): boolean {
-  return (role === "ADMIN" || (role === "PM" && isProjectPm)) && pmChecklistAccess === "WRITE";
+  return (can(role, "projects.writeAll") || (can(role, "projects.lead") && isProjectPm)) && pmChecklistAccess === "WRITE";
 }

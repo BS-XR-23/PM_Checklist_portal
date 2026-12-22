@@ -5,12 +5,13 @@ import { RAG_LABELS } from "@/lib/rag";
 import { formatShortDate } from "@/lib/format";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
 import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData } from "@/lib/portfolio-data";
+import { can } from "@/lib/access-core";
 
 export async function GET(_req: NextRequest) {
   // Same role scope as app/portfolio/page.tsx — guessable URL, so re-check
   // here rather than trusting that only an authorized nav link reaches it.
   const user = await getCurrentUser();
-  if (!user || (user.role !== "ADMIN" && user.role !== "TPM" && user.role !== "PROGRAM_MANAGER")) {
+  if (!user || !can(user, "portfolio.view")) {
     return new NextResponse("Not found", { status: 404 });
   }
 

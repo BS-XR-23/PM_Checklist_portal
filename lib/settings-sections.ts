@@ -1,4 +1,5 @@
 import type { Role } from "@prisma/client";
+import { can } from "@/lib/access-core";
 
 /**
  * The sections of the one Settings page (app/settings). Everyone has their own
@@ -17,4 +18,4 @@ export const SETTINGS_SECTIONS: { href: string; label: string; superAdminOnly: b
   { href: "/settings/audit-log", label: "Audit Log", superAdminOnly: true },
 ];
 
-export const settingsSectionsFor = (role: Role) => SETTINGS_SECTIONS.filter((s) => !s.superAdminOnly || role === "ADMIN");
+export const settingsSectionsFor = (role: Role) => SETTINGS_SECTIONS.filter((s) => !s.superAdminOnly || can(role, "settings.manage"));

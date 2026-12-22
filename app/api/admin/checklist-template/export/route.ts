@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/rbac";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
 import { CHECKLIST_TYPES, templateStagesFor } from "@/lib/checklist-types";
 import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
+import { can } from "@/lib/access-core";
 
 function xlsxResponse(buffer: Buffer, filename: string): NextResponse {
   return new NextResponse(new Uint8Array(buffer), {
@@ -19,7 +20,7 @@ function xlsxResponse(buffer: Buffer, filename: string): NextResponse {
 // model — no stages, no milestone column).
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") {
+  if (!user || !can(user, "settings.manage")) {
     return new NextResponse("Not found", { status: 404 });
   }
 

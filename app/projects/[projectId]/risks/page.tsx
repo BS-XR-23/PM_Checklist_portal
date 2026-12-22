@@ -8,6 +8,7 @@ import { IconAlertTriangle, IconAlertCircle, IconCheckCircle, IconTarget, IconSh
 import { summarizeRisks, sortRisks } from "@/lib/risks";
 import { loadSavedViews } from "@/lib/saved-views";
 import { RiskList } from "./risk-list";
+import { can } from "@/lib/access-core";
 
 export default async function RiskRegisterPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
@@ -18,7 +19,7 @@ export default async function RiskRegisterPage(props: { params: Promise<{ projec
   ]);
   const canWrite = access === "WRITE";
   // Escalating is the TPM's write path, and the PM's and Super Admin's.
-  const canEscalate = user.role === "TPM" || ((user.role === "ADMIN" || user.role === "PM") && canWrite);
+  const canEscalate = can(user, "projects.oversee") || (can(user, "projects.lead") && canWrite);
   // Read Limited hides Notes (docs/USER_GUIDE.md §3) — stripped here, not
   // just hidden in the browser.
   const notesHidden = access === "READ_LIMITED";

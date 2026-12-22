@@ -9,6 +9,7 @@ import { loadChecklistItems } from "@/lib/checklist-items";
 import { requireModuleAccess, getCurrentUser } from "@/lib/rbac";
 import { canViewQms } from "@/lib/qms";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
+import { can } from "@/lib/access-core";
 
 // Retired route segments — "engineering" and "qa" were two separate
 // checklist types/tabs until they merged into "delivery-qa" (see
@@ -29,7 +30,7 @@ export default async function ChecklistPage(props: { params: Promise<{ projectId
   const [visibleItems, subNavOptions, people, aiExplain] = await Promise.all([
     loadChecklistItems(params.projectId, active.key, access),
     checklistSubNavOptions(params.projectId),
-    access === "WRITE" || (user?.role === "TPM" && access === "READ_FULL") ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    access === "WRITE" || (can(user, "projects.override") && access === "READ_FULL") ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     // "Explain" on QMS-linked items (AI, experimental): the project's PM and Admin.
     user ? aiAssistantAllowed(user, params.projectId, active.moduleName) : Promise.resolve(false),
   ]);

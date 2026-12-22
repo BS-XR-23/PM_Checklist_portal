@@ -19,6 +19,7 @@ import { CpiReportButton, DeleteProjectReportButton, SprintReportForm, UatReport
 import { ReportTabs } from "./report-tabs";
 import { ReportCard } from "./report-card";
 import { LessonsCard } from "./lessons-card";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -196,7 +197,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
             <ReportCard
               title="CPI reports"
               note={`Internal only (Excel): hours, effort and the cost and schedule indices, one block per sprint, newest first.${
-                user.role === "ADMIN" ? " Your copy includes the competency multipliers." : " Competency multipliers appear only in a Super Admin's copy."
+                can(user, "rates.competency") ? " Your copy includes the competency multipliers." : " Competency multipliers appear only in a Super Admin's copy."
               }`}
               form={canGenerate && <CpiReportButton projectId={projectId} />}
               history={historyOf("CPI", "Download .xlsx")}

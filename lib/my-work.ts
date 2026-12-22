@@ -3,9 +3,10 @@
 // Pure (no DB) — tested in my-work.test.ts; the actions are app/my-work/actions.ts.
 import type { Role } from "@prisma/client";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 /** Who has a My Work page: Management stays at the Portfolio's level, and a client or guest never sees item-level reminders. */
-export const hasMyWork = (role: Role): boolean => role === "ADMIN" || role === "TPM" || role === "PM";
+export const hasMyWork = (role: Role): boolean => can(role, "myWork.view");
 
 export const REMINDER_SOURCES = ["CHECKLIST", "ACTION_ITEM", "DEPENDENCY", "PRESALES_OPPORTUNITY", "PRESALES_ACTION_ITEM", "PRESALES_STALE"] as const;
 export type ReminderSource = (typeof REMINDER_SOURCES)[number];

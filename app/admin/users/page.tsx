@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { IconShield, IconIdCard, IconChart, IconUsers, IconUser, IconLayers, IconClock, IconAlertCircle } from "@/components/layout/icons";
 import { UsersPageClient } from "./users-page-client";
 import type { RoleGroupData } from "./users-directory";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -105,8 +106,8 @@ export default async function AdminUsersPage() {
   const currentUser = await requireUser();
   // Super Admin edits; Admin (TPM) and PM see the same directory read-only —
   // Management (PROGRAM_MANAGER) and everyone else still has no access here.
-  if (currentUser.role !== "ADMIN" && currentUser.role !== "TPM" && currentUser.role !== "PM") redirect("/projects");
-  const canEdit = currentUser.role === "ADMIN";
+  if (!can(currentUser, "users.view")) redirect("/projects");
+  const canEdit = can(currentUser, "users.manage");
 
   // The automation's own account (lib/system-actor.ts) is hidden: it can't log in or be edited.
   const users = await prisma.user.findMany({ where: { email: { not: SYSTEM_ACTOR_EMAIL } }, orderBy: { createdAt: "asc" }, include: { person: true } });

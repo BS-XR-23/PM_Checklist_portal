@@ -17,6 +17,7 @@ import type { Role, ModuleName, AccessLevel } from "@prisma/client";
 import { membershipRoleAllowed } from "@/lib/user-rules";
 import { ROLE_LABELS } from "@/lib/constants";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 const ASSIGNABLE_ROLES: Role[] = ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 
@@ -31,7 +32,7 @@ async function requireAccessTuner(membershipId: string, projectId: string) {
   const membership = await prisma.projectMembership.findUniqueOrThrow({ where: { id: membershipId } });
   if (membership.projectId !== projectId) throw new UserError("Membership does not belong to this project.");
   if (membership.role === "PM") throw new UserError("A PM sees and edits every area; there's nothing to set per area.");
-  if (user.role === "ADMIN") return { user, membership };
+  if (can(user, "projects.assignPeople")) return { user, membership };
   if (membership.role === "TEAM_MEMBER" && (await isProjectPm(user, projectId))) return { user, membership };
   throw new UserError(
     membership.role === "TEAM_MEMBER"
@@ -49,7 +50,7 @@ async function requireTeamAdmin(projectId: string) {
   // Only Admin edits membership; enforced here (not just in the UI).
   const user = await requireUser();
   await requireProjectAccess(projectId); // 404 rather than reveal existence to an outsider
-  if (user.role !== "ADMIN") {
+  if (!can(user, "projects.assignPeople")) {
     throw new UserError("Only a Super Admin can manage project team membership.");
   }
   return user;
@@ -76,7 +77,7 @@ export async function addProjectMember(projectId: string, userId: string, role: 
   // project and never take a membership.
   if (!membershipRoleAllowed(targetUser.role, role)) {
     throw new UserError(
-      ["ADMIN", "TPM", "PROGRAM_MANAGER"].includes(targetUser.role)
+      can(targetUser, "projects.viewAll")
         ? `${targetUser.email} is ${ROLE_LABELS[targetUser.role]} and already sees every project.`
         : `${targetUser.email} is a ${ROLE_LABELS[targetUser.role]} globally, so they can't be ${ROLE_LABELS[role]} on a project. Change their role on Portal accounts first.`
     );

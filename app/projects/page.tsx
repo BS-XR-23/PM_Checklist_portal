@@ -11,17 +11,18 @@ import { NewProjectDialog } from "./new-project-form";
 import { clientNames } from "@/lib/clients";
 import { OWNER_ROLES } from "@/lib/schedule";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
+import { can, rolesWith } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
   const user = await requireUser();
 
-  const canSeeAll = user.role === "ADMIN" || user.role === "TPM" || user.role === "PROGRAM_MANAGER";
-  const isAdmin = user.role === "ADMIN";
+  const canSeeAll = can(user, "projects.viewAll");
+  const isAdmin = can(user, "projects.manage");
   // Client/Guest viewers get name, health, stage and progress only — no
   // risk reasons, money, or milestone details (see ProjectFilters).
-  const showInternals = user.role !== "CLIENT" && user.role !== "LIMITED" && user.role !== "TEAM_MEMBER";
+  const showInternals = can(user, "projects.internals");
   // Independent of each other — fetched concurrently instead of as
   // serialized round trips. The PM list and template counts only feed the
   // Super-Admin-only New Project dialog.
@@ -41,7 +42,7 @@ export default async function ProjectsPage() {
     // already scoped to this viewer's role/projects (empty for Client/Limited/
     // Program Manager), so the card tag below never leaks it to a Client.
     getReminderItems(user),
-    isAdmin ? prisma.user.findMany({ where: { role: "PM", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    isAdmin ? prisma.user.findMany({ where: { role: { in: rolesWith("projects.lead") }, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     isAdmin ? prisma.checklistTemplateItem.groupBy({ by: ["type"], _count: true }) : Promise.resolve([]),
     // Key people pickers in the New Project wizard.
     isAdmin ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, title: true } }) : Promise.resolve([]),

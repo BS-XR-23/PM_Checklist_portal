@@ -9,6 +9,7 @@ import { IconLayers, IconClock, IconCheckCircle, IconClipboardList } from "@/com
 import { AddSprintModal } from "../add-sprint-modal";
 import { SprintPlaybookModal } from "../sprint-playbook-modal";
 import { SprintSummaryRow, type SprintSummaryData } from "../sprint-summary-row";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,8 @@ export default async function DeliverySprintsPage(props: { params: Promise<{ pro
   // Reopening a closed sprint is Super-Admin-only (requireSprintAdmin in
   // delivery-actions.ts). Renaming any sprint — running or closed — is open
   // to Super Admin and Admin (TPM); PMs rename only while it's open.
-  const isAdmin = user.role === "ADMIN";
-  const canRenameAny = user.role === "ADMIN" || user.role === "TPM";
+  const isAdmin = can(user, "sprints.reopen");
+  const canRenameAny = can(user, "projects.oversee");
   const ai = canWrite && (await aiAssistantAllowed(user, params.projectId));
 
   const [sprints, engagements, backlog] = await Promise.all([

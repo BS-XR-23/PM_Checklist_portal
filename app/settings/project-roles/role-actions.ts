@@ -6,10 +6,11 @@ import { requireUser, writeAudit } from "@/lib/rbac";
 import { FALLBACK_OWNER_ROLE, isProjectType } from "@/lib/schedule";
 import { roleKeyFromName } from "@/lib/staffing-core";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can change the role list.");
+  if (!can(user, "settings.manage")) throw new UserError("Only a Super Admin can change the role list.");
   return user;
 }
 

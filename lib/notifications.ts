@@ -5,23 +5,22 @@ import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types
 import { PRESALES_STALE_DAYS } from "@/lib/presales-stage";
 import { isDependencyOverdue } from "@/lib/dependencies";
 import type { CurrentUser } from "@/lib/rbac";
-import type { Role } from "@prisma/client";
 import { applySnoozes, type ReminderSource as ReminderKind } from "@/lib/my-work";
+import { can } from "@/lib/access-core";
 
 // Item-level reminders are deliberately scoped to the roles that own or
-// directly manage checklist work. Not PROGRAM_MANAGER — that role's
-// Portfolio view is kept at the aggregate level with no drill-down into
-// item-level data (see app/portfolio/page.tsx). Not CLIENT/LIMITED — an
-// overdue-item list is a PM-facing safety net, not something to surface
-// outward.
-const REMINDER_ROLES: Role[] = ["ADMIN", "TPM", "PM"];
+// directly manage checklist work ("reminders.receive" in lib/access-core.ts).
+// Not Management — their Portfolio view is kept at the aggregate level with
+// no drill-down into item-level data (see app/portfolio/page.tsx). Not
+// clients or guests — an overdue-item list is a PM-facing safety net, not
+// something to surface outward.
 
 const DAY_MS = 86400000;
 
 async function visibleActiveProjectIds(user: CurrentUser): Promise<string[]> {
-  if (!REMINDER_ROLES.includes(user.role)) return [];
-  // A PM's reminders cover the projects they manage, not ones they're only staffed on as a Team member.
-  const where = user.role === "PM" ? { memberships: { some: { userId: user.id, role: "PM" as const } } } : {};
+  if (!can(user, "reminders.receive")) return [];
+  // Without every project, reminders cover the projects they manage, not ones they're only staffed on as a Team member.
+  const where = !can(user, "projects.viewAll") ? { memberships: { some: { userId: user.id, role: "PM" as const } } } : {};
   const projects = await prisma.project.findMany({
     where: { ...where, status: "ACTIVE", deletedAt: null },
     select: { id: true },
@@ -129,7 +128,7 @@ function fetchStalePresalesOpportunities() {
 }
 
 async function fetchReminderSource(user: CurrentUser): Promise<ReminderSource> {
-  if (!REMINDER_ROLES.includes(user.role)) {
+  if (!can(user, "reminders.receive")) {
     return { checklistItems: [], actionItems: [], dependencies: [], presalesOpportunities: [], presalesActionItems: [], stalePresalesOpportunities: [] };
   }
   const projectIds = await visibleActiveProjectIds(user);

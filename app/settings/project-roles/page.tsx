@@ -5,13 +5,14 @@ import { listProjectRoles } from "@/lib/staffing";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 import { ProjectRolesClient, type RoleRow } from "./roles-client";
 import { SettingsSection } from "../settings-section";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
 /** The roles a project can need (Settings → Project roles). Super Admin only. */
 export default async function ProjectRolesPage() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") redirect("/settings");
+  if (!can(user, "settings.manage")) redirect("/settings");
 
   const [roles, templateOwners, staffed] = await Promise.all([
     listProjectRoles({ includeRetired: true }),

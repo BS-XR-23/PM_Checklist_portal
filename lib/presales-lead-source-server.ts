@@ -5,6 +5,7 @@
 import { prisma } from "@/lib/prisma";
 import { isProjectPm, type CurrentUser } from "@/lib/rbac";
 import { leadFromChangeRequest, leadFromProject, type LeadPrefill, type SourceProject } from "@/lib/presales-lead-source";
+import { can } from "@/lib/access-core";
 
 export type LeadSource = {
   projectId: string;
@@ -21,7 +22,7 @@ export type LoadedLeadSource =
 
 /** Creating a lead from a source is for presales writers who run that project: Super Admin, or the project's PM. */
 export async function canStartLeadFrom(user: CurrentUser, projectId: string): Promise<boolean> {
-  if (user.role !== "ADMIN" && user.role !== "PM") return false;
+  if (!can(user, "projects.writeAll") && !can(user, "projects.lead")) return false;
   return isProjectPm(user, projectId);
 }
 

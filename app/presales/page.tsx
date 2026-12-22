@@ -11,6 +11,7 @@ import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, canViewPresales, canWritePres
 import { loadSavedViews } from "@/lib/saved-views";
 import { PresalesPipeline } from "./presales-pipeline";
 import type { PresalesCardData } from "./presales-filters";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -145,7 +146,7 @@ export default async function PresalesPage() {
             </p>
           </div>
         ) : (
-          <PresalesPipeline cards={cards} byStage={summary.byStage} canWrite={canWrite} isAdmin={user.role === "ADMIN"} people={people} views={views} />
+          <PresalesPipeline cards={cards} byStage={summary.byStage} canWrite={canWrite} isAdmin={can(user, "delete.permanent")} people={people} views={views} />
         )}
       </main>
     </AppShell>

@@ -10,6 +10,7 @@ import { SubNav } from "@/components/ui/sub-nav";
 import { loadFirstWeek } from "@/lib/first-week";
 import { FirstWeekBar } from "@/components/first-week/first-week-bar";
 import { StaffingPlan, type StaffingRow } from "./staffing-plan";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,10 @@ export default async function StaffingPlanPage(props: { params: Promise<{ projec
   if (!canViewResourcing(user.role)) redirect(`/projects/${projectId}/dashboard`);
 
   const membership =
-    user.role === "PM" ? await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } }) : null;
+    can(user, "projects.lead") ? await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } }) : null;
   // Same as the Team page: a PM who is only a Team member here doesn't manage it.
-  const isPm = user.role === "ADMIN" || (user.role === "PM" && membership?.role === "PM");
-  const canSeeTeamTab = user.role === "TPM" || user.role === "PROGRAM_MANAGER" || isPm;
+  const isPm = can(user, "projects.writeAll") || (can(user, "projects.lead") && membership?.role === "PM");
+  const canSeeTeamTab = can(user, "projects.viewTeam") || isPm;
   const subNavOptions = [
     ...(canSeeTeamTab ? [{ href: "/team", label: "Portal access" }] : []),
     { href: "/resourcing", label: "Staffing plan" },

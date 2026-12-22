@@ -6,10 +6,11 @@ import { findJob, runJob, type RunOutcome } from "@/lib/jobs/runner";
 import { sendEmail, appBaseUrl, isEmailConfigured } from "@/lib/email";
 import { sendTestError as sendTestErrorEvent } from "@/lib/error-tracking";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 async function requireSuperAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new UserError("Only a Super Admin can run background jobs.");
+  if (!can(user, "settings.manage")) throw new UserError("Only a Super Admin can run background jobs.");
   return user;
 }
 

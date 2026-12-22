@@ -6,6 +6,7 @@ import { getModuleAccess, requireUser } from "@/lib/rbac";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { ActionItemsList } from "./action-items-list";
 import { DecisionTimeline } from "./decision-timeline";
+import { can } from "@/lib/access-core";
 
 /**
  * Decisions & action items on one page — they come out of the same calls
@@ -25,7 +26,7 @@ export default async function DecisionsPage(props: { params: Promise<{ projectId
   const canWriteDecisions = decisionAccess === "WRITE";
   const canWriteActions = actionAccess === "WRITE";
   // Escalating is the TPM's write path, and the PM's and Super Admin's.
-  const canEscalate = user.role === "TPM" || ((user.role === "ADMIN" || user.role === "PM") && canWriteActions);
+  const canEscalate = can(user, "projects.oversee") || (can(user, "projects.lead") && canWriteActions);
 
   const [rawDecisions, rawActions, people] = await Promise.all([
     decisionAccess !== "NONE"

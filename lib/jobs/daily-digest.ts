@@ -5,11 +5,8 @@ import { reminderBand } from "@/lib/calculations";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
 import { digestEmail, type DigestEntry } from "@/lib/email-templates";
 import { appBaseUrl, isEmailConfigured, sendEmail } from "@/lib/email";
-import type { Role } from "@prisma/client";
 import { digestDefaultOn } from "@/lib/digest-prefs";
-
-const REMINDER_ROLES: Role[] = ["ADMIN", "TPM", "PM"];
-
+import { can } from "@/lib/access-core";
 
 /** Overdue and due-soon checklist and action items owned by one Person, on active projects. */
 async function ownedEntries(personId: string, today: Date): Promise<DigestEntry[]> {
@@ -57,7 +54,7 @@ export async function runDailyDigest(today: Date = new Date()): Promise<string> 
     if (!on) continue;
 
     const entries: DigestEntry[] = [];
-    if (REMINDER_ROLES.includes(u.role)) {
+    if (can(u, "reminders.receive")) {
       const reminders = await getReminderItems({ id: u.id, email: u.email, name: u.name, role: u.role });
       entries.push(...reminders.map((r) => ({ band: r.band, contextLabel: r.contextLabel, itemText: r.itemText, context: r.context, plannedDate: r.plannedDate, href: r.href })));
     }

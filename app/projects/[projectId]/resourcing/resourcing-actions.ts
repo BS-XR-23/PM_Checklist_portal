@@ -9,6 +9,7 @@ import { addRolesForProjectType, applyOwnershipAfterStaffingChange, loadRoleHold
 import { PROJECT_TYPE_LABELS, isProjectType } from "@/lib/schedule";
 import { accessChangeNote, syncStaffingAccess, type AccessChange } from "@/lib/staffing-access";
 import { UserError } from "@/lib/user-error";
+import { can } from "@/lib/access-core";
 
 /** How many open checklist items moved, and whose portal access began or ended (lib/staffing-access.ts). */
 export type StaffingResult = { moved: number; access: AccessChange };
@@ -31,7 +32,7 @@ async function requireStaffingWrite(projectId: string) {
   if (!canManageEngagementsOnProject(user.role)) {
     throw new UserError("Only the project's PM or a Super Admin can change its staffing plan.");
   }
-  if (user.role === "PM") {
+  if (can(user, "projects.lead")) {
     const membership = await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } });
     if (!membership || membership.role !== "PM") {
       throw new UserError("Only the project's PM or a Super Admin can change its staffing plan.");
