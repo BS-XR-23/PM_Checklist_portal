@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanClientName, clientNameKey, likelyDuplicates, looseClientKey, mergedNotes, validateClientName, validateContact } from "@/lib/client-core";
+import { cleanClientName, clientNameKey, clientSimilarity, likelyDuplicates, looseClientKey, mergedNotes, similarClientNames, validateClientName, validateContact } from "@/lib/client-core";
 
 describe("client names", () => {
   it("cleans and keys names the way the backfill does", () => {
@@ -54,5 +54,48 @@ describe("mergedNotes", () => {
   it("keeps the target's notes and adds each merged client's under its name", () => {
     expect(mergedNotes({ notes: "Main" }, [{ name: "ACME Ltd", notes: "Pays late" }, { name: "Acme BD", notes: null }])).toBe("Main\n\nFrom ACME Ltd:\nPays late");
     expect(mergedNotes({ notes: null }, [])).toBeNull();
+  });
+});
+
+describe("similar client names", () => {
+  const NAMES = ["Akij Ceramics", "Glenrich International School", "Dubai Economic Department", "Atlas Museum", "Atlas VR Tour", "Northwind Rail", "ACME Ltd."];
+
+  it("scores the same name apart from Ltd, case and punctuation highest", () => {
+    expect(clientSimilarity("Acme", "ACME Ltd.")).toBe(3);
+    expect(clientSimilarity("akij ceramics limited", "Akij Ceramics")).toBe(3);
+  });
+
+  it("catches typos, short forms and initials", () => {
+    expect(clientSimilarity("Akij Ceramic", "Akij Ceramics")).toBe(2);
+    expect(clientSimilarity("Akij Ceremics", "Akij Ceramics")).toBe(2);
+    expect(clientSimilarity("Atlas Musuem", "Atlas Museum")).toBe(2);
+    expect(clientSimilarity("Atlas Mueusm", "Atlas Museum")).toBe(0);
+    expect(clientSimilarity("Glenrich Intl School", "Glenrich International School")).toBe(2);
+    expect(clientSimilarity("Glenrich Intl. School", "Glenrich International School")).toBe(2);
+    expect(clientSimilarity("DED", "Dubai Economic Department")).toBe(2);
+    expect(clientSimilarity("Nortwind Rail", "Northwind Rail")).toBe(2);
+  });
+
+  it("catches one name inside the other", () => {
+    expect(clientSimilarity("Akij", "Akij Ceramics")).toBe(1);
+    expect(clientSimilarity("Glenrich School", "Glenrich International School")).toBe(1);
+  });
+
+  it("leaves different companies alone", () => {
+    expect(clientSimilarity("Atlas Museum", "Atlas VR Tour")).toBe(0);
+    expect(clientSimilarity("Northwind Rail", "Southwind Rail")).toBe(0);
+    expect(clientSimilarity("Akij Foods", "Akij Ceramics")).toBe(0);
+    expect(clientSimilarity("Ltd", "ACME Ltd.")).toBe(0);
+    expect(clientSimilarity("", "Akij Ceramics")).toBe(0);
+  });
+
+  it("lists the closest first, never the exact same name, at most three", () => {
+    expect(similarClientNames("Atlas", NAMES)).toEqual(["Atlas Museum", "Atlas VR Tour"]);
+    expect(similarClientNames("Akij Ceramic", NAMES)).toEqual(["Akij Ceramics"]);
+    expect(similarClientNames("akij ceramics", NAMES)).toEqual([]); // that's the client itself
+    expect(similarClientNames("acme limited", NAMES)).toEqual(["ACME Ltd."]);
+    expect(similarClientNames("Brand New Co", NAMES)).toEqual([]);
+    expect(similarClientNames("A", ["Ab One", "Ab Two", "Ab Three", "Ab Four"])).toEqual([]);
+    expect(similarClientNames("Abc", ["Abc One", "Abc Two", "Abc Three", "Abc Four"])).toHaveLength(3);
   });
 });

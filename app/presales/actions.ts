@@ -16,6 +16,7 @@ import { escapeHtml } from "@/lib/email-templates";
 import { loadLeadSource } from "@/lib/presales-lead-source-server";
 import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 import { UserError } from "@/lib/user-error";
+import { canWritePresales } from "@/lib/presales-pipeline";
 
 // Presales isn't a module of a project — it's its own entity — so
 // authorization here is a plain role check, the same shape the top-level
@@ -23,8 +24,8 @@ import { UserError } from "@/lib/user-error";
 // requireModuleWrite/ModuleName machinery.
 async function requirePresalesWrite(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (user.role !== "PM" && user.role !== "ADMIN") {
-    throw new UserError("Only a PM or a Super Admin can manage presales opportunities.");
+  if (!canWritePresales(user.role)) {
+    throw new UserError("Only a PM, an Admin or a Super Admin can manage presales opportunities.");
   }
   return user;
 }

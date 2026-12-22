@@ -7,7 +7,7 @@ import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/ui/stat-tile";
 import { IconTarget, IconDollar, IconCalendar, IconBadge, IconAlertTriangle } from "@/components/layout/icons";
-import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, canViewPresales, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
+import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, canViewPresales, canWritePresales, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
 import { loadSavedViews } from "@/lib/saved-views";
 import { PresalesPipeline } from "./presales-pipeline";
 import type { PresalesCardData } from "./presales-filters";
@@ -22,7 +22,7 @@ export default async function PresalesPage() {
   const user = await requireUser();
   if (!canViewPresales(user.role)) redirect("/projects");
 
-  const canWrite = user.role === "ADMIN" || user.role === "PM";
+  const canWrite = canWritePresales(user.role);
 
   const [opportunities, people, usdToBdtRate, views] = await Promise.all([
     prisma.presalesProject.findMany({

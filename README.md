@@ -24,11 +24,18 @@ projects and presales deals point at a client record through `clientId`. Their
 own `client` text keeps a copy of its name, which reports, exports, emails and
 lists still read, so their output didn't change. Everything that sets a client
 goes through `linkClient` (one record per name, ignoring case and spacing), and
-a rename or merge in Admin → Clients (Super Admin) rewrites the copies. The
+a rename or merge on the client pages (Super Admin) rewrites the copies. The
 migration made one record per distinct name; merging "Acme" and "ACME Ltd" is
 left to an Admin. A later release can switch readers to the record and drop the
 text column. The client pages (`/clients`, roadmap P2.4) show each client's
-projects, money and deals to the Portfolio's roles (`lib/client-summary.ts`).
+projects, money and deals to the Portfolio's roles and to PMs, who see money
+and projects only for the projects they manage (`lib/client-summary.ts`).
+One list and one page per client: the list's search, filters, sorting and
+totals are `lib/client-list-core.ts` (unit-tested). Super Admin, Admin and PM
+add clients and keep contacts and notes; only Super Admin renames, merges and
+deletes (`app/clients/actions.ts`). A new name that looks like an existing
+client (typo, initials, extra words: `similarClientNames` in
+`lib/client-core.ts`) must be confirmed as a different company. The old `/admin/clients` screens redirect.
 
 Every new project gets a fresh copy of each checklist from the Admin-editable
 Checklist Template. Two concepts are kept deliberately separate (see
@@ -86,7 +93,8 @@ through — `Admin > Users` sets a user's global role; a project's `Team` tab as
 them to specific projects and (for Client/Limited) configures per-module access.
 Presales data (the `/presales` pages, its sidebar link and the Portfolio's
 pipeline section) is limited to Super Admin, PM, Admin and Management by
-`canViewPresales` in `lib/presales-pipeline.ts`. Every write is recorded in
+`canViewPresales` in `lib/presales-pipeline.ts`; Super Admin, Admin and PM
+add and edit deals (`canWritePresales`). Every write is recorded in
 `AuditLog`, visible per-project (`Activity` tab) and globally (`Settings → Audit Log`).
 
 ```bash

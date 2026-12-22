@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
-import { canViewPresales, dealFlags } from "@/lib/presales-pipeline";
+import { canViewPresales, canWritePresales, dealFlags } from "@/lib/presales-pipeline";
 import { PresalesHero, PresalesDetails } from "./presales-overview";
 import { clientNames } from "@/lib/clients";
 import { PresalesNextSteps } from "./presales-next-steps";
@@ -24,7 +24,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
   const user = await requireUser();
   if (!canViewPresales(user.role)) redirect("/projects");
 
-  const canWrite = user.role === "ADMIN" || user.role === "PM";
+  const canWrite = canWritePresales(user.role);
   const isAdmin = user.role === "ADMIN";
 
   const [presales, people, usdToBdtRate, clients] = await Promise.all([

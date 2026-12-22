@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { NewPresalesForm } from "../new-presales-form";
 import { clientNames } from "@/lib/clients";
-import { canViewPresales } from "@/lib/presales-pipeline";
+import { canViewPresales, canWritePresales } from "@/lib/presales-pipeline";
 import { loadLeadSource } from "@/lib/presales-lead-source-server";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function NewPresalesPage(props: { searchParams: Promise<{ f
   const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!canViewPresales(user.role)) redirect("/projects");
-  if (user.role !== "ADMIN" && user.role !== "PM") redirect("/presales");
+  if (!canWritePresales(user.role)) redirect("/presales");
 
   const fromSource = Boolean(searchParams.fromCr || searchParams.fromProject);
   const [people, clients, loaded] = await Promise.all([

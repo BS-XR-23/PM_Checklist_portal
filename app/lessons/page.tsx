@@ -28,7 +28,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ q?: s
     user.role === "PM" ? prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM" }, select: { projectId: true } }) : Promise.resolve([]),
   ]);
   const ownIds = new Set(own.map((m) => m.projectId));
-  // Whether PMs may see other projects' clients is still open (roadmap P2.4), so the name isn't sent to them.
+  // Everyone who opens the client pages, PMs included, sees which client a lesson came from.
   const showClient = canViewClientPages(user.role);
 
   const rows: LibraryLesson[] = lessons.map((l) => ({

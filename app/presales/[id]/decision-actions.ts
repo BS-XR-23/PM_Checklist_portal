@@ -5,11 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { parseDateInput } from "@/lib/format";
 import { requireUser, writeAudit } from "@/lib/rbac";
 import { UserError } from "@/lib/user-error";
+import { canWritePresales } from "@/lib/presales-pipeline";
 
 async function requirePresalesWrite() {
   const user = await requireUser();
-  if (user.role !== "PM" && user.role !== "ADMIN") {
-    throw new UserError("Only a PM or a Super Admin can manage presales opportunities.");
+  if (!canWritePresales(user.role)) {
+    throw new UserError("Only a PM, an Admin or a Super Admin can manage presales opportunities.");
   }
   return user;
 }

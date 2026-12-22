@@ -9,6 +9,9 @@ const DAY_MS = 86_400_000;
 // Guest or Team member.
 export const PRESALES_VIEW_ROLES: readonly Role[] = ["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"];
 export const canViewPresales = (role: Role) => PRESALES_VIEW_ROLES.includes(role);
+/** Who adds and works deals (stages, next steps, checklist, decisions, won/lost): Super Admin, Admin and PM. */
+export const PRESALES_WRITE_ROLES: readonly Role[] = ["ADMIN", "TPM", "PM"];
+export const canWritePresales = (role: Role) => PRESALES_WRITE_ROLES.includes(role);
 
 // Win probability is derived from stage, never stored (schema comment on
 // PresalesStage) — one fixed lookup so the board, table, detail page, and

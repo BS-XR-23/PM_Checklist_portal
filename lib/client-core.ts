@@ -62,6 +62,92 @@ export function likelyDuplicates<T extends { id: string; name: string }>(clients
     .sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name));
 }
 
+// ---------------------------------------------------------------------------
+// "Is this an existing client?" while a name is typed
+// ---------------------------------------------------------------------------
+
+/** Edit distance, capped: stops counting once it passes `max`. */
+function distanceWithin(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  // Edits, with two swapped neighbouring letters ("Musuem") counting as one.
+  let before: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], before[j - 2] + 1);
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    before = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** "intl" for "international", "dept" for "department": same first letter, the rest in order. */
+function isShortForm(short: string, long: string): boolean {
+  if (short.length < 3 || short.length >= long.length || short[0] !== long[0]) return false;
+  let i = 0;
+  for (const ch of long) if (ch === short[i]) i++;
+  return i === short.length;
+}
+
+/** Two words that probably mean the same: equal, one starts the other, a short form, or a one-letter slip. */
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (s.length >= 3 && l.startsWith(s)) return true;
+  if (isShortForm(s, l)) return true;
+  return s.length >= 4 && distanceWithin(s, l, 1) <= 1;
+}
+
+/**
+ * How much a typed name looks like an existing client, 0 (not at all) to 3:
+ * 3 the same apart from Ltd, punctuation and case ("ACME Ltd." / "Acme");
+ * 2 a typo or short form of every word ("Akij Ceramic" / "Akij Ceramics",
+ * "Glenrich Intl School" / "Glenrich International School") or initials
+ * ("DED" / "Dubai Economic Department");
+ * 1 all of one name's words in the other ("Akij" / "Akij Ceramics").
+ */
+export function clientSimilarity(typed: string, existing: string): number {
+  const a = looseClientKey(typed);
+  const b = looseClientKey(existing);
+  if (!a || !b) return 0;
+  if (a === b) return 3;
+  const wa = a.split(" ");
+  const wb = b.split(" ");
+  const [short, long] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
+  // Initials: one short word against the first letters of a longer name.
+  if (short.length === 1 && long.length >= 2 && short[0].length >= 2 && short[0] === long.map((w) => w[0]).join("")) return 2;
+  // Every word of the shorter name matched by a different word of the longer one.
+  const used = new Set<number>();
+  for (const w of short) {
+    const i = long.findIndex((x, k) => !used.has(k) && sameWord(w, x));
+    if (i < 0) return 0;
+    used.add(i);
+  }
+  // A single short word inside a longer name only counts when it's distinctive enough.
+  if (short.length === 1 && long.length > 1 && short[0].length < 3) return 0;
+  if (short.length === long.length) return 2;
+  return 1;
+}
+
+/** The existing clients a typed name looks like, closest first (at most `max`); never the exact same name. */
+export function similarClientNames(typed: string, names: string[], max = 3): string[] {
+  const key = clientNameKey(typed);
+  if (!key) return [];
+  return names
+    .filter((n) => clientNameKey(n) !== key)
+    .map((n) => ({ n, score: clientSimilarity(typed, n) }))
+    .filter((x) => x.score > 0)
+    .sort((x, y) => y.score - x.score || x.n.localeCompare(y.n))
+    .slice(0, max)
+    .map((x) => x.n);
+}
+
 export type ContactInput = { name: string; role: string; email: string; phone: string };
 
 /** Checks a client contact; returns the cleaned values (empty ones as null). Throws a message for the person. */
