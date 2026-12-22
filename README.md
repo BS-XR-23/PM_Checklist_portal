@@ -52,7 +52,8 @@ points), **SPI** (earned ÷ committed story points), and a Red/Amber/Green
 rating from open high risks, SPI, and overdue milestones — or a grey **No
 data yet** when there's no started sprint, milestone, or risk to judge. Recurring cadence
 checklist items are excluded from progress. Full formulas:
-`docs/USER_GUIDE.md` §24. Audit fixes and their status: `docs/FIX_PLAN.md`.
+`docs/USER_GUIDE.md` §24. Audit fixes and their status: `docs/FIX_PLAN.md`. The planned
+redesign of user levels and project roles: `docs/USER_ACCESS_PLAN.md`.
 
 ## Resourcing (People & Engagements)
 

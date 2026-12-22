@@ -1,0 +1,250 @@
+# User Access Plan
+
+**Status:** draft for agreement (2026-12-22). Nothing is built yet.
+
+**Decided so far:**
+- Admins see money by default.
+- PMs still add presales deals and clients.
+- Guests and clients only read.
+
+The open decisions are in §11.
+
+Related: roadmap decision **A2** (cap clients at Read) is answered by decision 3, and **P4.1** is affected by decision 8 (`docs/ROADMAP_PLAN.md`).
+
+## 1. The recommendation in short
+
+Who can do what is set in two layers:
+
+1. **Portal level, one per person.** It decides what they see across the portal and how many projects. There are five levels: **Super Admin**, **Admin**, **Management**, **Project user** and **Guest**.
+2. **Project role, one per person per project.** It decides what they do inside that project. There are four roles: **PM**, **Tech Lead**, **Member** and **Viewer**.
+
+Three **ticks** can be added to a person: **Sees money**, **Presales & clients** and **View all projects**.
+
+That is the whole system. There are no custom portal roles and no exceptions for individual people.
+
+What a Super Admin can change without a code change:
+- the name of every level and project role
+- what each project role may do in each project area
+- which powers Admins have
+
+The code checks **what someone may do** ("can this person add a deal?") and never a role's name.
+
+## 2. Portal users and people
+
+These are two lists, linked where they overlap. The portal already works this way (`User` and `Person`, linked by `Person.userId`); this plan keeps it.
+
+| | **People** (`Person`) | **Portal users** (`User`) |
+|---|---|---|
+| Who | Everyone who works on projects, including people who never log in | Everyone who logs in |
+| Used for | Staffing, allocation, owners of checklist items, risks and actions | Access: what they see and change |
+| Linked | To at most one portal user | To at most one person |
+
+Adding a person to a project's staffing never creates a login. Giving someone a login doesn't put them on staffing.
+
+## 3. How it works today
+
+**Seven global roles** (`Role` in `prisma/schema.prisma`):
+
+| Role | Shown as | Access |
+|---|---|---|
+| `ADMIN` | Super Admin | Everything |
+| `TPM` | Admin | Reads every project; changes project data only through an override with a reason (`performTpmOverride`); writes presales and clients |
+| `PROGRAM_MANAGER` | Management | Reads every project, with money; no Decision Log or Action Items |
+| `PM` | PM | Writes the projects where their membership says PM; presales and clients |
+| `TEAM_MEMBER` | Team member | Per-module access on projects they're on, mostly from staffing (`lib/staffing-access-core.ts`) |
+| `CLIENT` | Client | Per-module access on their projects; Standard Client preset |
+| `LIMITED` | Guest | Per-module access on their projects |
+
+**Per-project access already exists.** A `ProjectMembership` holds `ModulePermission` rows: 16 project areas (`ModuleName`), each set to `NONE`, `READ_LIMITED`, `READ_FULL` or `WRITE`.
+- `READ_LIMITED` hides money and Notes. That is how money is hidden inside a project today.
+- `accessCustomized` marks a membership whose access was changed by hand.
+
+**Role names are checked directly in code:** about 130 `role === "…"` checks in 78 files under `app/`, `lib/` and `components/`. That's why renaming a role or changing its access needs a code change today.
+
+## 4. Layer 1: portal level
+
+| Level | Projects they see | What they can change across the portal | Money by default |
+|---|---|---|---|
+| **Super Admin** | All | Everything | Yes (always) |
+| **Admin** | All | Runs projects and people, within the powers a Super Admin gives Admins (§6) | Yes |
+| **Management** | All | Nothing (read only) | Yes, can be turned off per person |
+| **Project user** | Only the projects they're on (all with **View all projects**) | Depends on their project role (§5) and ticks | Only on projects where they're PM |
+| **Guest** | Only the projects they're on, only the areas picked for them there | Nothing | No |
+
+### The three ticks
+
+| Tick | What it adds | Who has it by default |
+|---|---|---|
+| **Sees money** | Contract value, payments, rates, budgets and deal values on every project and page they can see | Super Admin (fixed), Admin, Management |
+| **Presales & clients** | Add and work presales deals; add clients and keep their contacts and notes | Super Admin (fixed). Given automatically when someone is first made PM on a project. Given by hand to BAs and project owners |
+| **View all projects** | Read every project, without money unless **Sees money** is also ticked | Nobody (Management and Admin see all projects anyway) |
+
+A Super Admin or Admin can untick **Presales & clients** for a PM who shouldn't have it. Giving it at the first PM assignment is stored as a normal tick, not a hidden rule, so the person's page always shows what they have.
+
+**Client pages:** Super Admin, Admin, Management and anyone with **Presales & clients** see them.
+- Money there follows **Sees money**.
+- Without it, a person sees money only for the projects where they're PM. That's how the client pages work today (#75).
+
+**Management without money:**
+- Inside projects, they read every area as `READ_LIMITED` instead of `READ_FULL`.
+- On the Portfolio, Presales and client pages, money figures are hidden. Counts, stages and dates stay.
+
+## 5. Layer 2: project role
+
+Set on the project's Team tab, separately for each project. A project role is a starting set of `ModulePermission` rows, so it builds on what exists.
+
+| Project area | **PM** (owner) | **Tech Lead** (co-owner) | **Member** | **Viewer** |
+|---|---|---|---|---|
+| Dashboard | Write | Read full | Read full | Picked per guest |
+| PM checklist, PM Plan | Write | Read limited (no money) | Read limited | Picked per guest |
+| Dev, DevOps, QA, Creative XR checklists | Write | Write | Write on the checklists their staffing roles own; read the rest | Picked per guest |
+| Delivery (tasks, sprints, code reviews) | Write | Write | Write own tasks | Picked per guest |
+| Releases, UAT, Dependencies | Write | Write | Read full | Picked per guest |
+| Risks, Action Items | Write | Write | Read full | Picked per guest |
+| Change requests, Decision Log | Write | Read limited | – | Picked per guest |
+| Milestones & payments | Write | Read limited (dates, no money) | – | Picked per guest |
+| Team, Setup, Activity tabs | Write | Read | – | – |
+
+**Rules:**
+- **PM and Tech Lead are the owners.** There can be more than one of each on a project.
+- **Member** is today's staffing default (what a lead needs to read, write on the checklists their roles own). Staffing keeps creating Member memberships. A Super Admin or Admin changes someone to Tech Lead by hand.
+- **Viewer** is for Guests. It never writes. A Super Admin, or an Admin if switched on, picks which areas a Viewer sees (today's per-module screen and presets, with Write removed).
+- **Money inside a project:** **Sees money** turns any "Read limited" into "Read full" for that person. A PM always sees their own project's money.
+- **The level limits the role.** A Guest can only be a Viewer. If a PM is moved to Guest, their PM memberships stop giving write access, as today.
+- **Changing a role's access:** a Super Admin edits this table in Settings. It applies to new memberships and to existing ones that weren't changed by hand (`accessCustomized`).
+
+## 6. Admin: powers a Super Admin switches on or off
+
+What Admins should do isn't settled, so each power is a switch in **Settings → Roles**. Turning one on or off applies to every Admin.
+
+| Admin power | Default |
+|---|---|
+| Create and archive projects | On |
+| Add people to a project and set their project role | On |
+| Pick a Viewer's areas on a project | On |
+| Override a project item with a reason (today's override) | On |
+| Give **Presales & clients** or **View all projects** | On |
+| Add and edit presales deals and clients themselves | On |
+| Create portal accounts as Project user or Guest; change someone between those two | On |
+| Give or remove **Sees money** | Off |
+
+An Admin can never:
+- make someone Admin or Super Admin
+- change an Admin's or Super Admin's access
+- change settings, rename levels or roles, or edit the project-role table
+- permanently delete anything
+
+## 7. Who can give what
+
+| Action | Super Admin | Admin |
+|---|---|---|
+| Set someone's level | Any level | Project user or Guest (if switched on) |
+| Give the three ticks | ✓ | Per §6 |
+| Add people to a project, set PM / Tech Lead / Member / Viewer | ✓ | If switched on |
+| Pick a Viewer's areas | ✓ | If switched on |
+| Rename levels and roles, edit the project-role table, switch Admin powers | ✓ | – |
+
+Today only a Super Admin manages a project's team (`app/projects/[projectId]/team/team-actions.ts`). Staffing still adds Members by itself. Whether a project's PM may also add people to their own project is decision 9 (§11).
+
+**Guardrails:**
+- There must always be at least one active Super Admin. A Super Admin can't remove their own level.
+- Nobody can give a power they don't have themselves.
+- Every change of level, tick, project role or Admin power is written to the Audit Log.
+- Money, permanent delete and user management are always separate powers. Write on an area never includes them.
+
+## 8. Renaming
+
+Every level and project role has a fixed key in the code and a name you choose in **Settings → Roles**:
+
+| Key (never changes) | Default name |
+|---|---|
+| `SUPER_ADMIN` | Super Admin |
+| `ADMIN` | Admin |
+| `MANAGEMENT` | Management |
+| `PROJECT_USER` | Project user |
+| `GUEST` | Guest |
+| `PM` | PM |
+| `TECH_LEAD` | Tech Lead |
+| `MEMBER` | Member |
+| `VIEWER` | Viewer |
+
+The new names show in the sidebar, the user list, the Team tab, the in-app help and exports. The User Guide refers to the default names.
+
+## 9. How people fit
+
+| Person | Level | Ticks | Project role |
+|---|---|---|---|
+| Portal owner | Super Admin | – | – |
+| Admin (runs projects and assignments) | Admin | Sees money | – |
+| Top management | Management | Sees money, or not | – |
+| Project manager | Project user | Presales & clients (given at first PM assignment) | PM on their projects |
+| Tech lead | Project user | – | Tech Lead on their projects |
+| BA / project owner | Project user | Presales & clients | PM where they also manage the project |
+| General user, own projects | Project user | – | Member |
+| General user, all projects with limits | Project user | View all projects | Member on their own |
+| Client or outside guest | Guest | – | Viewer, with areas picked per project |
+
+## 10. Moving from today, and the build order
+
+### What each person becomes
+
+| Today | Becomes | Ticks | Their memberships |
+|---|---|---|---|
+| `ADMIN` | Super Admin | all (fixed) | unchanged |
+| `TPM` | Admin | Sees money, Presales & clients | unchanged |
+| `PROGRAM_MANAGER` | Management | Sees money | unchanged |
+| `PM` | Project user | Presales & clients | `PM` → PM; others → Member |
+| `TEAM_MEMBER` | Project user | – | → Member, keeping their module rows |
+| `CLIENT`, `LIMITED` | Guest | – | → Viewer, keeping their module rows; any `WRITE` row becomes `READ_FULL` |
+
+After the move, everyone sees and does exactly what they do today, with three intended exceptions:
+- Guests lose any write access (decided: guests only read).
+- Management loses nothing; Decision Log and Action Items stay hidden from them, as today.
+- A Tech Lead doesn't exist until someone is made one.
+
+Before running the move on production, count the Client and Guest `WRITE` rows on a copy of the production data. Tell the affected PMs if there are any.
+
+### Three PRs, each releasable on its own
+
+**PR 1: "can" checks, no visible change.**
+- A new pure module `lib/access-core.ts` answers questions such as `can(user, "presales.write")`, `can(user, "project.create")` and `seesMoney(user, project)`, worked out from today's roles.
+- The ~130 role checks are replaced by these questions. `computeModuleAccess` and `computeProjectAccess` in `lib/rbac-core.ts` stay the entry points.
+- Tests: a table test that, for every role and every question, the answer equals what the code allowed before. `scripts/smoke-roles.mjs` gives the same results. All existing tests pass unchanged.
+
+**PR 2: levels, ticks and project roles.**
+- Migration:
+  - `User` gets `level`, `seesMoney`, `presalesAccess` and `viewAllProjects`.
+  - `ProjectMembership` gets `projectRole`.
+  - A `ProjectRoleAccess` table holds §5's table.
+  - The columns are backfilled per §10. The old `role` column stays, read only, for one release.
+- `lib/access-core.ts` switches to the new columns. Admin user screens and the Team tab show levels, ticks and project roles. Tech Lead becomes available.
+- Tests: migration dry run on a restored copy of the production data, with counts before and after. Database tests for each level, tick and project role. A browser check for every level.
+
+**PR 3: Settings → Roles.**
+- Rename levels and project roles.
+- Edit the project-role table, with "apply to memberships not changed by hand".
+- Switch Admin powers.
+- Every change goes to the Audit Log, and the User Guide and in-app help are updated.
+
+A later cleanup PR removes the old `role` column once PR 2 has run in production for a release.
+
+## 11. Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | Admins see money by default | **Decided:** yes |
+| 2 | PMs still add presales deals and clients | **Decided:** yes, through the **Presales & clients** tick, given at the first PM assignment |
+| 3 | Guests and clients only read | **Decided:** yes; Viewer never writes |
+| 4 | Exactly which powers Admins have | **Open:** §6 defaults; each is a switch, so it can change later |
+| 5 | Tech Lead and money | **Open:** proposed none (dates, no money), or effort and budget but not contract and payments |
+| 6 | Do clients see milestone payment amounts? Today's Standard Client preset gives Milestones `READ_FULL`, which shows money | **Open:** proposed `READ_LIMITED` for new clients (dates, status, sign-off) |
+| 7 | Management without money also loses deal values on Presales | **Open:** proposed yes (counts, stages and dates stay) |
+| 8 | Roadmap P4.1 (client sign-off in the portal) | **Open:** needs a "can sign off" switch on Viewer if built, an exception to decision 3 |
+| 9 | May a project's PM add people to their own project and set their roles? | **Open:** proposed no (Super Admin and Admin only, as today) |
+
+## 12. Not in this plan
+
+- Custom portal levels beyond the five. Use ticks and project roles instead.
+- Per-person exceptions beyond the three ticks and per-project Viewer areas.
+- Single sign-on and account self-service.
+- Changing who appears on staffing, or how staffing creates Member memberships.
