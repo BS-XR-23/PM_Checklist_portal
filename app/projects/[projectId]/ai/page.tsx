@@ -26,6 +26,13 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
     title: "Plan the work",
     tools: [
       {
+        title: "PM Plan charter",
+        what: "Drafts the objective, scope in and out, success criteria and assumptions from a brief you paste.",
+        how: "Open the Charter section, then Draft from a brief.",
+        href: "/pm-plan",
+        modules: ["PM_PLAN"],
+      },
+      {
         title: "Sprint goal",
         what: "Suggests three one-line goals from a sprint's task titles.",
         how: "Open a sprint, then Suggest a goal.",

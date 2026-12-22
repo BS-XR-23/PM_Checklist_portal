@@ -8,6 +8,8 @@ import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { isPmPlanScalarField, cleanRowUpdate, type PmPlanScalarField, type PmPlanRowKind } from "@/lib/pm-plan-rules";
 import { autofillPmPlan, type AutofillResult } from "@/lib/pm-plan-autofill";
 import { UserError } from "@/lib/user-error";
+import { aiAssistantAllowed } from "@/lib/ai-guard";
+import { CHARTER_DRAFT_FIELDS, isCharterDraftField, mergeDraft, plainText, type CharterDraftField, type DraftMode } from "@/lib/pm-plan-ai";
 
 export type { PmPlanScalarField } from "@/lib/pm-plan-rules";
 
@@ -395,4 +397,38 @@ export async function autofillPmPlanAction(projectId: string): Promise<AutofillR
   });
   revalidatePmPlan(projectId);
   return result;
+}
+
+/**
+ * Saves the AI charter draft ("Draft from a brief", lib/pm-plan-ai.ts) the
+ * PM reviewed: each field is filled, added below what's written, or
+ * replaced, worked out here against the stored text so a page opened
+ * earlier can't wipe a newer edit. The project's PM or a Super Admin only,
+ * like every AI draft. Returns the fields changed.
+ */
+export async function applyCharterDraft(projectId: string, parts: { field: string; html: string; mode: string }[]): Promise<number> {
+  const user = await requireModuleWrite(projectId, "PM_PLAN");
+  if (!(await aiAssistantAllowed(user, projectId, "PM_PLAN"))) throw new UserError("The AI assistant isn't available here.");
+  if (!Array.isArray(parts) || parts.length === 0) throw new UserError("Tick at least one line to save.");
+  const pmPlan = await prisma.pMPlan.findUnique({ where: { projectId } });
+  if (!pmPlan) throw new UserError("This project has no PM Plan yet.");
+
+  const data: Partial<Record<CharterDraftField, string | null>> = {};
+  for (const p of parts) {
+    if (!isCharterDraftField(p.field)) throw new UserError(`"${p.field}" isn't a charter field the AI drafts.`);
+    if (p.mode !== "replace" && p.mode !== "add") throw new UserError("Choose whether the draft replaces or adds to what's written.");
+    if (typeof p.html !== "string" || p.html.length > 20000) throw new UserError("The draft for one field is too long.");
+    const html = sanitizeRichText(p.html);
+    if (!plainText(html)) continue;
+    const merged = mergeDraft(pmPlan[p.field], html, p.mode as DraftMode);
+    data[p.field] = sanitizeRichText(merged) || null;
+  }
+  const changed = Object.keys(data) as CharterDraftField[];
+  if (changed.length === 0) throw new UserError("Tick at least one line to save.");
+
+  await prisma.pMPlan.update({ where: { id: pmPlan.id }, data });
+  const labels = CHARTER_DRAFT_FIELDS.filter((d) => changed.includes(d.field)).map((d) => d.label);
+  await writeAudit({ actor: user, projectId, action: "update", entityType: "PMPlan", entityId: pmPlan.id, summary: `Saved an AI charter draft: ${labels.join(", ")}` });
+  revalidatePmPlan(projectId);
+  return changed.length;
 }
