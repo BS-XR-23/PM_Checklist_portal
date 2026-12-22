@@ -13,7 +13,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /**
  * Presales in short on the Portfolio's Overview (roadmap P2.2): open deals,
  * their value and weighted value, and what's expected to be won in the next 90
- * days. The Presales tab has the rest. The page renders it only for roles that
+ * days. The Presales dashboard has the rest. The page renders it only for roles that
  * may see presales (canViewPresales).
  */
 export function PipelineSection({ summary, closing }: { summary: PipelineSummary; closing: ClosingWindow<PipelineDeal> }) {
@@ -31,8 +31,8 @@ export function PipelineSection({ summary, closing }: { summary: PipelineSummary
           </span>
         }
         action={
-          <Link href="/portfolio/presales" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap">
-            Open the Presales tab →
+          <Link href="/presales/dashboard" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap">
+            Presales dashboard →
           </Link>
         }
       />

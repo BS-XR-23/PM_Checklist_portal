@@ -1010,8 +1010,9 @@ and PM accounts (§3); a Guest account doesn't get it.
 
 ## 20. Portfolio
 
-Super Admin, Admin, and Management. **Every figure is for active projects
-only** (archived projects appear only under the table's "All" tab).
+Super Admin, Admin, and Management. Three tabs: **Overview** (below),
+**Timeline** and **Summary**. On the Overview, **every figure is for active
+projects only** (archived projects appear only under the table's "All" tab).
 
 - **Headline:** Active projects (health split: critical · at risk · no data
   yet · healthy) · **Needs attention** (Critical + At Risk) · Contract value
@@ -1040,7 +1041,7 @@ only** (archived projects appear only under the table's "All" tab).
     full value. Deals on hold are included.
   - Deals past their expected close date, or with none, aren't in the 90-day
     figure; an amber note counts them.
-  - **Open the Presales tab** shows the rest (below).
+  - **Presales dashboard** shows the rest (§18).
 - **Project table** — opens on Active; tabs for Needs attention, **Worse than
   last week**, Critical, At Risk, No data yet, Healthy, Completed, and All
   (incl. archived). Stage, health (hover for reasons) with its **trend arrow**,
@@ -1056,12 +1057,41 @@ only** (archived projects appear only under the table's "All" tab).
 - **Delivery trend** — portfolio average SPI and Effort Index by closed
   sprint (shown once there are at least two), and active projects by stage.
 
-### Presales tab
+### Summary
 
-The **Presales** tab shows the whole presales dashboard inside the Portfolio, for
-Super Admin, Admin and Management. It's the same page as **Dashboard** on the
-pipeline, with the same numbers: see [Presales dashboard](#presales-dashboard)
-for what each part means. **Open pipeline** goes to the deals themselves.
+The **Summary** tab is a report for a period, against the period before: what
+to send or present at the end of a month or a quarter. The Overview is the live
+picture; the Summary says what happened. Super Admin, Admin and Management.
+
+- **Period:** This month (the default), Last month, This quarter, Last quarter,
+  or a **Custom range** of up to a year. A period that hasn't ended says "so
+  far". Each figure shows the period before under it, e.g. "3 in November
+  2026".
+- **Got worse** (at the top, when there are any): active projects whose health
+  is worse at the end of the period than at the end of the one before.
+- **Headline:** active projects, projects started, projects planned to end, and
+  health: for a period that hasn't ended, today's; for a past one, its last
+  weekly snapshot. Before snapshots exist for a period, it can't be compared,
+  and a note says so.
+- **Delivery:** milestones due by their **planned** date, and how many were done
+  on time, done late, or missed (not done, date passed); how many are still to
+  come and how many were re-forecast later; releases deployed, and how many went
+  to production. **Coming up** lists the next 30 days' milestones.
+- **Money:** payment tranches due in the period, and earned (milestone done in
+  the period), with how much of that is invoiced or paid; ready to invoice and
+  awaiting payment today. The portal keeps no invoice dates, so money earned is
+  counted on the date the milestone was done.
+- **Presales** (for roles that see presales): new leads, won and lost with
+  their value, win rate, the top lost reason, and today's open, weighted and
+  expected value and stuck deals. **Presales dashboard** has the rest.
+- **Risk & quality:** new high risks (score 6 or more), escalations of risks and
+  action items, overdue action items today, pull requests reviewed and those
+  whose newest review fails a required check, and average governance.
+- **Print** prints the page, or saves it as a PDF, without the menu; **Excel**
+  downloads the same figures, with what's coming up and what got worse.
+
+The Portfolio used to have a **Presales** tab, a copy of the presales dashboard.
+Old links to it now open the [Presales dashboard](#presales-dashboard).
 
 ### Timeline
 

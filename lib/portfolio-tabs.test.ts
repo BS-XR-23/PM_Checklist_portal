@@ -3,9 +3,9 @@ import { portfolioTabsFor } from "./portfolio-tabs";
 
 describe("portfolioTabsFor", () => {
   it("gives Super Admin, Admin and Management all three tabs", () => {
-    for (const role of ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const) expect(portfolioTabsFor(role).map((t) => t.label)).toEqual(["Overview", "Timeline", "Presales"]);
+    for (const role of ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const) expect(portfolioTabsFor(role).map((t) => t.label)).toEqual(["Overview", "Timeline", "Summary"]);
   });
-  it("gives nobody else the Portfolio, though a PM sees presales", () => {
+  it("gives nobody else the Portfolio", () => {
     for (const role of ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"] as const) expect(portfolioTabsFor(role)).toEqual([]);
   });
 });

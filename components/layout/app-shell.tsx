@@ -34,7 +34,9 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-slate-50">
-      <Sidebar user={user} reminderCount={reminderCount} alertCount={alertCount} hasLinkedPerson={!!person} oversees={(person?._count.engagements ?? 0) > 0} />
+      <div className="contents print:hidden">
+        <Sidebar user={user} reminderCount={reminderCount} alertCount={alertCount} hasLinkedPerson={!!person} oversees={(person?._count.engagements ?? 0) > 0} />
+      </div>
       <div className="flex-1 min-w-0">{children}</div>
     </div>
   );
