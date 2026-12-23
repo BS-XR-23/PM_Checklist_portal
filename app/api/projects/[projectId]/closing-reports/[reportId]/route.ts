@@ -2,15 +2,15 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { readStoredFile } from "@/lib/file-storage";
 import { DOCX_TYPE } from "@/lib/file-storage-core";
-import { reportDownloader } from "@/lib/report-guard";
+import { reportDownloader, seesProjectMoney } from "@/lib/report-guard";
 import { closingReportFileName } from "@/lib/closing-report";
 
 export const dynamic = "force-dynamic";
 
-/** Downloads a stored closing report (.docx). Same audience as the Reports tab. */
+/** Downloads a stored closing report (.docx). Same audience as the Reports tab, with money on the project: the report has the contract and payments. */
 export async function GET(_req: Request, ctx: { params: Promise<{ projectId: string; reportId: string }> }) {
   const params = await ctx.params;
-  if (!(await reportDownloader(params.projectId))) {
+  if (!(await reportDownloader(params.projectId)) || !(await seesProjectMoney(params.projectId))) {
     return new NextResponse("Not found", { status: 404 });
   }
   const report = await prisma.closingReport.findFirst({

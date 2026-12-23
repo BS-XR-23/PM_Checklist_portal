@@ -88,10 +88,13 @@ export function PortfolioClient({
   rows,
   summary,
   middleContent,
+  showMoney,
 }: {
   rows: PortfolioRow[];
   summary: PortfolioSummary;
   middleContent: React.ReactNode;
+  /** The viewer has Sees money; without it the rows and summary arrive with money taken out. */
+  showMoney: boolean;
 }) {
   // Same default scope as every headline figure: active projects.
   const [tab, setTab] = useState<Tab>("ACTIVE");
@@ -156,7 +159,7 @@ export function PortfolioClient({
   return (
     <>
       {/* Headline — active projects only, each figure once */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className={clsx("grid grid-cols-2 gap-3", showMoney ? "lg:grid-cols-5" : "lg:grid-cols-3")}>
         <KpiCard onClick={() => selectTab("ACTIVE")} active={tab === "ACTIVE"}>
           <StatTile
             icon={<IconTarget />}
@@ -178,6 +181,8 @@ export function PortfolioClient({
             subtitle={attention ? `${summary.critical} critical · ${summary.atRisk} at risk` : "None critical or at risk"}
           />
         </KpiCard>
+        {showMoney && (
+        <>
         <KpiCard onClick={() => document.getElementById("billing")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           <StatTile
             icon={<IconDollar />}
@@ -203,6 +208,8 @@ export function PortfolioClient({
             }
           />
         </KpiCard>
+        </>
+        )}
         <div className="col-span-2 lg:col-span-1">
           <StatTile
             icon={<IconCheckCircle />}
@@ -243,13 +250,15 @@ export function PortfolioClient({
             <FilterSelect label="PM" value={pmFilter} onChange={setPmFilter} options={pmOptions} />
             <FilterSelect label="Client" value={clientFilter} onChange={setClientFilter} options={clientOptions} />
             <FilterSelect label="Stage" value={stageFilter} onChange={setStageFilter} options={stageOptions} />
-            <FilterSelect
-              label="Financial"
-              value={financialFilter}
-              onChange={(v) => setFinancialFilter(v as "ALL" | FinancialStatus)}
-              options={["NOT_INVOICED", "OUTSTANDING", "PAID"]}
-              renderOption={(v) => FINANCIAL_STATUS_LABEL[v as FinancialStatus]}
-            />
+            {showMoney && (
+              <FilterSelect
+                label="Financial"
+                value={financialFilter}
+                onChange={(v) => setFinancialFilter(v as "ALL" | FinancialStatus)}
+                options={["NOT_INVOICED", "OUTSTANDING", "PAID"]}
+                renderOption={(v) => FINANCIAL_STATUS_LABEL[v as FinancialStatus]}
+              />
+            )}
             <FilterSelect
               label="Risk"
               value={riskFilter}
@@ -303,7 +312,7 @@ export function PortfolioClient({
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">Stage</th>
                   <SortableHeader label="Health" sortKey="health" sort={sort} setSort={setSort} />
                   <SortableHeader label="Progress" sortKey="progress" sort={sort} setSort={setSort} />
-                  <SortableHeader label="Contract Value" sortKey="contractValue" sort={sort} setSort={setSort} />
+                  {showMoney && <SortableHeader label="Contract Value" sortKey="contractValue" sort={sort} setSort={setSort} />}
                   <SortableHeader label="SPI" sortKey="spi" sort={sort} setSort={setSort} />
                   <SortableHeader label="Effort" sortKey="effort" sort={sort} setSort={setSort} />
                   <SortableHeader label="Risks" sortKey="risks" sort={sort} setSort={setSort} />
@@ -314,7 +323,7 @@ export function PortfolioClient({
               </thead>
               <tbody>
                 {sorted.map((r) => (
-                  <ProjectRow key={r.id} row={r} />
+                  <ProjectRow key={r.id} row={r} showMoney={showMoney} />
                 ))}
               </tbody>
             </table>
@@ -369,7 +378,7 @@ function SortableHeader({
   );
 }
 
-function ProjectRow({ row: r }: { row: PortfolioRow }) {
+function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boolean }) {
   const ragColor = RAG_COLORS[r.rag];
   const spiColor = r.latestSpi != null ? INDEX_BAND_COLORS[indexBand(r.latestSpi)] : null;
   const effortColor = r.effortIndex != null ? INDEX_BAND_COLORS[indexBand(r.effortIndex)] : null;
@@ -443,7 +452,7 @@ function ProjectRow({ row: r }: { row: PortfolioRow }) {
           <span className="text-xs text-slate-500 shrink-0 w-8 text-right">{r.deliveryPct != null ? `${Math.round(r.deliveryPct * 100)}%` : "—"}</span>
         </div>
       </td>
-      <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{formatMoney(r.contractValue)}</td>
+      {showMoney && <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{formatMoney(r.contractValue)}</td>}
       <td className="px-3 py-2.5 whitespace-nowrap font-medium" style={{ color: spiColor?.text }}>
         {r.latestSpi != null ? r.latestSpi.toFixed(2) : "—"}
       </td>

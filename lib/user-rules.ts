@@ -47,37 +47,57 @@ export function accessRoleAfterLevelChange(nextLevel: PortalLevel, accessRole: P
   return accessRoleAllowed(nextLevel, accessRole) ? null : "VIEWER";
 }
 
-export type Tick = "presalesAccess" | "viewAllProjects";
+export type Tick = "presalesAccess" | "viewAllProjects" | "seesMoney";
 export type Ticks = Record<Tick, boolean>;
+export const ALL_TICKS: Tick[] = ["presalesAccess", "viewAllProjects", "seesMoney"];
 
 /**
  * The ticks that can be set by hand at a level. A Super Admin has Presales &
- * clients fixed on; View all projects only means something for a Project
- * user (the levels above see every project already); a Guest has none.
+ * clients and Sees money fixed on; View all projects only means something for
+ * a Project user (the levels above see every project already); a Guest has
+ * none.
  */
 export function ticksFor(level: PortalLevel): Tick[] {
-  if (level === "PROJECT_USER") return ["presalesAccess", "viewAllProjects"];
-  if (level === "ADMIN" || level === "MANAGEMENT") return ["presalesAccess"];
+  if (level === "PROJECT_USER") return ["presalesAccess", "viewAllProjects", "seesMoney"];
+  if (level === "ADMIN" || level === "MANAGEMENT") return ["presalesAccess", "seesMoney"];
+  return [];
+}
+
+/**
+ * The ticks this person may set on someone else. Sees money stays with a
+ * Super Admin: giving it is an Admin power that's off until Settings → Roles
+ * (docs/USER_ACCESS_PLAN.md §6).
+ */
+export function ticksGivableBy(actorLevel: PortalLevel): Tick[] {
+  if (actorLevel === "SUPER_ADMIN") return ALL_TICKS;
+  if (actorLevel === "ADMIN") return ["presalesAccess", "viewAllProjects"];
   return [];
 }
 
 /**
  * The ticks after a level change: each level's defaults (§4: Admins get
- * Presales & clients, Management doesn't), except that a Project user keeps
- * what they had. A Guest has none.
+ * Presales & clients and money, Management gets money), except that someone
+ * made a Project user keeps Presales & clients and View all projects but not
+ * money, which a Super Admin gives on purpose. A Guest has none.
  */
 export function ticksAfterLevelChange(nextLevel: PortalLevel, current: Ticks): Ticks {
   switch (nextLevel) {
     case "SUPER_ADMIN":
     case "ADMIN":
-      return { presalesAccess: true, viewAllProjects: false };
+      return { presalesAccess: true, viewAllProjects: false, seesMoney: true };
     case "MANAGEMENT":
-      return { presalesAccess: false, viewAllProjects: false };
+      return { presalesAccess: false, viewAllProjects: false, seesMoney: true };
     case "PROJECT_USER":
-      return current;
+      return { ...current, seesMoney: false };
     case "GUEST":
-      return { presalesAccess: false, viewAllProjects: false };
+      return { presalesAccess: false, viewAllProjects: false, seesMoney: false };
   }
+}
+
+/** The ticks a new account at this level starts with. */
+export function ticksForNewAccount(level: PortalLevel, presalesAccess = false): Ticks {
+  const defaults = ticksAfterLevelChange(level, { presalesAccess, viewAllProjects: false, seesMoney: false });
+  return level === "PROJECT_USER" ? { ...defaults, presalesAccess } : defaults;
 }
 
 /** The levels this person may give: a Super Admin any; an Admin only Project user and Guest (§7). */

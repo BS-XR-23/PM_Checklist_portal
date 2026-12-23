@@ -7,7 +7,8 @@
 // docs/USER_ACCESS_PLAN.md: step 1 put every question here; step 2a answers
 // them from the portal level, the "Presales & clients" tick and whether the
 // person is PM on a project, instead of the old global role; step 2b adds the
-// "View all projects" tick and lets Admins assign people.
+// "View all projects" tick and lets Admins assign people; step 2c adds the
+// "Sees money" tick.
 //
 // Not here: what someone does inside one project through a membership (its
 // project role and ModulePermission rows, lib/rbac-core.ts), and the
@@ -19,8 +20,10 @@ export type AccessSubject = {
   level: PortalLevel;
   /** The "Presales & clients" tick. */
   presalesAccess: boolean;
-  /** The "View all projects" tick: a Project user reads every project, without money. */
+  /** The "View all projects" tick: a Project user reads every project, without money unless they also see money. */
   viewAllProjects: boolean;
+  /** The "Sees money" tick. A Super Admin always sees money and a Guest never does, whatever it says. */
+  seesMoney: boolean;
   /** PM on at least one project that isn't deleted. */
   leadsProjects: boolean;
 };
@@ -36,7 +39,13 @@ export const LEADS_PROJECTS = { accessRole: "PM", project: { deletedAt: null } }
  */
 export function subjectFromOldRole(role: Role, leadsProjects = role === "PM"): AccessSubject {
   const level: Record<Role, PortalLevel> = { ADMIN: "SUPER_ADMIN", TPM: "ADMIN", PROGRAM_MANAGER: "MANAGEMENT", PM: "PROJECT_USER", TEAM_MEMBER: "PROJECT_USER", CLIENT: "GUEST", LIMITED: "GUEST" };
-  return { level: level[role], presalesAccess: role === "ADMIN" || role === "TPM" || role === "PM", viewAllProjects: false, leadsProjects };
+  return {
+    level: level[role],
+    presalesAccess: role === "ADMIN" || role === "TPM" || role === "PM",
+    viewAllProjects: false,
+    seesMoney: role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER",
+    leadsProjects,
+  };
 }
 
 /** Just the fields access is decided from, for passing to client components. */
@@ -44,6 +53,7 @@ export const accessSubjectOf = (who: AccessSubject): AccessSubject => ({
   level: who.level,
   presalesAccess: who.presalesAccess,
   viewAllProjects: who.viewAllProjects,
+  seesMoney: who.seesMoney,
   leadsProjects: who.leadsProjects,
 });
 
@@ -66,6 +76,8 @@ const deliveryOrg = either(leadership, leadsAProject);
 /** Ticks never give a Guest anything: guests only read. */
 const presalesTick: Rule = (s) => s.level !== "GUEST" && s.presalesAccess;
 const viewAllTick: Rule = (s) => s.level === "PROJECT_USER" && s.viewAllProjects;
+/** Money: always for a Super Admin, never for a Guest, otherwise the Sees money tick. */
+const moneyTick: Rule = (s) => s.level === "SUPER_ADMIN" || (s.level !== "GUEST" && s.seesMoney);
 
 /** Every question, with who may. Keep the comment on each: it's what the question means. */
 const RULES = {
@@ -76,7 +88,7 @@ const RULES = {
   "users.view": either(levels("SUPER_ADMIN", "ADMIN"), leadsAProject),
   /** Create, change, deactivate and delete any portal account, and reset passwords. */
   "users.manage": superAdmin,
-  /** Create Project user and Guest accounts, move accounts between those two, and set their ticks (lib/user-rules.ts mayChangeAccount). */
+  /** Create Project user and Guest accounts, move accounts between those two, and set their Presales & clients and View all projects ticks (lib/user-rules.ts mayChangeAccount). */
   "users.assign": levels("SUPER_ADMIN", "ADMIN"),
   /** Open the People registry (rates and competencies hidden). */
   "people.view": deliveryOrg,
@@ -126,8 +138,10 @@ const RULES = {
   "staffing.manage": either(superAdmin, leadsAProject),
 
   // ── Money ──
-  /** Money on every project and client they can see, not only the projects they lead. */
-  "money.seeAll": leadership,
+  /** Money on every project and client they can see, not only the projects they lead: the Sees money tick. */
+  "money.seeAll": moneyTick,
+  /** Give or take away the Sees money tick. An Admin power that stays off until Settings → Roles (§6). */
+  "money.give": superAdmin,
   /** The competency multipliers in the CPI report. */
   "rates.competency": superAdmin,
 
@@ -136,6 +150,8 @@ const RULES = {
   "portfolio.view": leadership,
   /** The presales pipeline and dashboard. */
   "presales.view": either(leadership, presalesTick),
+  /** Deal values (estimated value, pipeline totals): with Sees money, or for those who work deals. */
+  "presales.money": either(moneyTick, presalesTick),
   /** Add and work presales deals. */
   "presales.write": either(superAdmin, presalesTick),
   /** The client pages. */
@@ -203,18 +219,31 @@ export function usersWhoCan(capability: LevelOnlyCapability): Prisma.UserWhereIn
  */
 export function allProjectsAccess(who: AccessSubject, module: ModuleName): AccessLevel | null {
   if (who.level === "SUPER_ADMIN") return "WRITE";
+  // Without Sees money they read every area with money hidden (§4).
+  const read: AccessLevel = moneyTick(who) ? "READ_FULL" : "READ_LIMITED";
   // Never WRITE through the normal path: changes go through performTpmOverride (lib/rbac.ts).
-  if (who.level === "ADMIN") return "READ_FULL";
-  if (who.level === "MANAGEMENT") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_FULL";
+  if (who.level === "ADMIN") return read;
+  if (who.level === "MANAGEMENT") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : read;
   return null;
 }
 
 /**
  * What the View all projects tick gives on every project: what Management
- * reads, without money (Read limited). Null without the tick. On their own
- * projects, whichever is higher of this and their membership applies.
+ * reads, so Read limited without Sees money and Read full with it. Null
+ * without the tick. On their own projects, whichever is higher of this and
+ * their membership applies.
  */
 export function viewAllAccess(who: AccessSubject, module: ModuleName): AccessLevel | null {
   if (!viewAllTick(who)) return null;
-  return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_LIMITED";
+  if (module === "DECISION_LOG" || module === "ACTION_ITEMS") return "NONE";
+  return moneyTick(who) ? "READ_FULL" : "READ_LIMITED";
+}
+
+/**
+ * Inside a project, Sees money turns Read limited (money and notes hidden)
+ * into Read full on every area a membership gives (§5). A PM's membership
+ * writes everything anyway.
+ */
+export function withMoney(who: AccessSubject, access: AccessLevel): AccessLevel {
+  return access === "READ_LIMITED" && moneyTick(who) ? "READ_FULL" : access;
 }

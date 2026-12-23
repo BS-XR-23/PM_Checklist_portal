@@ -83,6 +83,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     level: user.level,
     presalesAccess: user.presalesAccess,
     viewAllProjects: user.viewAllProjects,
+    seesMoney: user.seesMoney,
     leadsProjects: user._count.memberships > 0,
   };
 });

@@ -28,8 +28,9 @@ a rename or merge on the client pages (Super Admin) rewrites the copies. The
 migration made one record per distinct name; merging "Acme" and "ACME Ltd" is
 left to an Admin. A later release can switch readers to the record and drop the
 text column. The client pages (`/clients`, roadmap P2.4) show each client's
-projects, money and deals to the Portfolio's roles and to PMs, who see money
-and projects only for the projects they manage (`lib/client-summary.ts`).
+projects, money and deals to the Portfolio's roles and to PMs. Without the Sees
+money tick a viewer sees money and projects only for the projects they manage
+(`lib/client-summary.ts`).
 One list and one page per client: the list's search, filters, sorting and
 totals are `lib/client-list-core.ts` (unit-tested). Super Admin, Admin and PM
 add clients and keep contacts and notes; only Super Admin renames, merges and
@@ -99,6 +100,15 @@ The answers come from:
 - the `User.viewAllProjects` tick (step 2b): a Project user reads every project like
   Management without money — `READ_LIMITED` everywhere, Decisions and Action items
   hidden (`viewAllAccess`), the higher of that and their membership on their own projects;
+- the `User.seesMoney` tick (step 2c, `money.seeAll`): always on for a Super Admin, never
+  for a Guest; Admin and Management start with it and a Super Admin may take it away
+  (`money.give`). Without it, Admin, Management and View all projects read every project
+  at `READ_LIMITED`; with it, `withMoney` lifts any `READ_LIMITED` a membership gives to
+  `READ_FULL`. The Portfolio, its Summary and their exports leave money out
+  (`withoutMoney`, `summaryWithoutMoney`, `SummaryView`), the projects list shows money
+  only on projects the viewer is PM of, and the closing report download needs Read full
+  on the Dashboard (`seesProjectMoney`). Deal values follow `presales.money`: Sees money
+  or the Presales & clients tick;
 - whether the user is PM on at least one non-deleted project (`ProjectMembership.accessRole`
   = `PM`, the `LEADS_PROJECTS` filter), which opens My Work, Lessons, People, QMS and the
   other PM pages.

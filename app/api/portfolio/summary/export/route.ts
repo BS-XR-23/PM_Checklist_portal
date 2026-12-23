@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   const q = req.nextUrl.searchParams;
   const { period, report } = await loadSummary({ period: q.get("period") ?? undefined, from: q.get("from") ?? undefined, to: q.get("to") ?? undefined }, canViewPresales(user));
-  const buffer = buildXlsxWorkbook(summarySheets(period, report));
+  const buffer = buildXlsxWorkbook(summarySheets(period, report, { money: can(user, "money.seeAll"), dealValues: can(user, "presales.money") }));
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {

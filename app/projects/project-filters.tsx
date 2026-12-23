@@ -21,7 +21,11 @@ export type ProjectCardData = PortfolioRow & {
 export type ProjectStats = {
   activeCount: number;
   health: Record<Rag, number>; // active projects only
-  contractValue: number; // active projects only
+  contractValue: number; // active projects only, those whose money the viewer sees
+  /** Some active project's money is shown to the viewer. */
+  moneyShown: boolean;
+  /** Some active project's money is hidden from the viewer, so the total covers only the projects they're PM of. */
+  moneyPartial: boolean;
   paid: number;
   overdueItems: number;
   avgDelivery: number | null; // mean Delivery % across active projects that have WBS points
@@ -167,7 +171,7 @@ export function ProjectFilters({
 
   return (
     <div className="space-y-5">
-      <div className={clsx("grid grid-cols-1 sm:grid-cols-2 gap-4", showInternals ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+      <div className={clsx("grid grid-cols-1 sm:grid-cols-2 gap-4", showInternals && stats.moneyShown ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
         <StatTile
           icon={<IconLayers />}
           iconWrapClass="bg-blue-100 text-blue-700"
@@ -193,12 +197,12 @@ export function ProjectFilters({
             }
           />
         </button>
-        {showInternals && (
+        {showInternals && stats.moneyShown && (
           <StatTile
             icon={<IconDollar />}
             iconWrapClass="bg-violet-100 text-violet-700"
             accentColor="#8b5cf6"
-            label="Contract value in flight"
+            label={stats.moneyPartial ? "Contract value, projects you lead" : "Contract value in flight"}
             value={formatMoney(stats.contractValue)}
             subtitle={stats.contractValue ? `${formatMoney(stats.paid)} paid (${formatPct(stats.paid / stats.contractValue)})` : "No contract values set"}
           />
@@ -413,6 +417,7 @@ function NextMilestone({ m, compact }: { m: ProjectCardData["nextMilestone"]; co
 }
 
 function Money({ p }: { p: ProjectCardData }) {
+  if (p.moneyHidden) return <span className="text-slate-400" title="Money is shown to the project's PM and to people with Sees money">—</span>;
   if (p.contractValue <= 0) return <span className="text-slate-400">—</span>;
   return (
     <span className="block">

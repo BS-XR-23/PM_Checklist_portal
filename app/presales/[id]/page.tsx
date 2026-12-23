@@ -26,6 +26,8 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
   if (!canViewPresales(user)) redirect("/projects");
 
   const canWrite = canWritePresales(user);
+  // Deal values: with Sees money or Presales & clients (everyone who can edit the deal has them).
+  const showValues = can(user, "presales.money");
   const isAdmin = can(user, "templates.reword");
 
   const [presales, people, usdToBdtRate, clients] = await Promise.all([
@@ -78,7 +80,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
       </header>
 
       <main className="p-4 sm:p-6 space-y-6">
-        <PresalesHero data={presales} flags={flags} canWrite={canWrite} usdToBdtRate={usdToBdtRate} />
+        <PresalesHero data={showValues ? presales : { ...presales, estimatedValue: null, valuesHidden: true }} flags={flags} canWrite={canWrite} usdToBdtRate={usdToBdtRate} />
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
           <div className="space-y-6 xl:col-span-3">
@@ -130,7 +132,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
           </div>
 
           <div className="space-y-6 xl:col-span-2">
-            <PresalesDetails data={presales} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} clientNames={clients} />
+            <PresalesDetails data={showValues ? presales : { ...presales, estimatedValue: null, valuesHidden: true }} canWrite={canWrite} people={people} usdToBdtRate={usdToBdtRate} clientNames={clients} />
             {estimates && (
               <EstimateCheck
                 benchmarks={estimates.benchmarks}

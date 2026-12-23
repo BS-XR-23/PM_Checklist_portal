@@ -20,7 +20,7 @@ export const ACCESS_ROLE_LABELS: Record<ProjectAccessRole, string> = {
   VIEWER: "Viewer",
 };
 
-export const TICK_LABELS = { presalesAccess: "Presales & clients", viewAllProjects: "View all projects" } as const;
+export const TICK_LABELS = { presalesAccess: "Presales & clients", viewAllProjects: "View all projects", seesMoney: "Sees money" } as const;
 
 // The old global roles, still named in the audit log (AuditLog.actorRole).
 // Display names only — the underlying Role enum values (ADMIN, TPM,

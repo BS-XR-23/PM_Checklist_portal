@@ -109,6 +109,9 @@ model User {
   presalesAccess Boolean @default(false)
   // The "View all projects" tick: a Project user reads every project, without money.
   viewAllProjects Boolean @default(false)
+  // The "Sees money" tick: contract values, payments, rates and deal values on
+  // everything they can see. Always on for a Super Admin, never for a Guest.
+  seesMoney    Boolean  @default(false)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 

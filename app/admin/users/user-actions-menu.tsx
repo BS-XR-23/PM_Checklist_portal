@@ -6,13 +6,14 @@ import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import type { PortalLevel } from "@prisma/client";
 import { ACCESS_ROLE_LABELS, LEVEL_LABELS, TICK_LABELS } from "@/lib/constants";
-import { ticksFor, type Ticks } from "@/lib/user-rules";
+import { ticksFor, type Tick, type Ticks } from "@/lib/user-rules";
 import { setUserActive, updateUserLevel, getDeactivationImpact, getDeletionEligibility, deleteUser, getLevelChangeImpact, setUserTick } from "./user-actions";
 import { errorText } from "@/lib/user-error";
 
 const TICK_HINTS = {
   presalesAccess: "Add and work presales deals; add clients and keep their contacts and notes.",
-  viewAllProjects: "Read every project, without money.",
+  viewAllProjects: "Read every project, without money unless they also see money.",
+  seesMoney: "Contract values, payments, rates and deal values on everything they can see.",
 } as const;
 const PANEL_WIDTH = 288; // matches w-72
 const GAP = 4;
@@ -67,7 +68,7 @@ function DeletionBlockedLines({ eligibility }: { eligibility: DeletionEligibilit
 
 /**
  * `canManage`: a Super Admin (deactivate, reactivate, delete). `canChange`:
- * may set this account's level and ticks, to one of `levels`.
+ * may set this account's level and ticks, to one of `levels` and `givableTicks`.
  */
 export function UserActionsMenu({
   userId,
@@ -75,6 +76,7 @@ export function UserActionsMenu({
   level,
   ticks,
   levels,
+  givableTicks,
   canChange,
   canManage,
   isActive,
@@ -85,6 +87,7 @@ export function UserActionsMenu({
   level: PortalLevel;
   ticks: Ticks;
   levels: PortalLevel[];
+  givableTicks: Tick[];
   canChange: boolean;
   canManage: boolean;
   isActive: boolean;
@@ -320,7 +323,7 @@ export function UserActionsMenu({
                       </option>
                     ))}
                   </select>
-                  {ticksFor(level).map((t) => (
+                  {ticksFor(level).filter((t) => givableTicks.includes(t)).map((t) => (
                     <label key={t} className="flex items-start gap-2 px-1 pb-2 text-xs text-slate-700" title={TICK_HINTS[t]}>
                       <input
                         type="checkbox"

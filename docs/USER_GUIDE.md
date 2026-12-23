@@ -97,12 +97,21 @@ and on each project they're on, their **project role** there.
 | **Guest** | Only the projects they're added to, only the areas picked for them | Nothing: guests only read | Clients and other outside people. The staffing plan never gives a Guest access. Sees My Engagement (§19). |
 
 **Ticks** add to a level. A Super Admin, or an Admin for Project user and
-Guest accounts, sets them on Portal accounts (§22):
+Guest accounts, sets them on Portal accounts (§22); only a Super Admin gives
+or takes away **Sees money**:
 
 | Tick | What it adds | Who can have it |
 |---|---|---|
 | **Presales & clients** | Add and work presales deals (§18); add clients and keep their contacts and notes (§20) | Admin, Management, Project user. Fixed on for Super Admin. Ticked automatically the first time a Project user is made PM on a project; untick it if they shouldn't have it. |
-| **View all projects** | Read every project, like Management: every area **Read Limited** (money and Notes hidden), Decisions and Action items hidden. On their own projects they keep whichever is higher, this or their project role. | Project user (the levels above see every project already) |
+| **View all projects** | Read every project, like Management: every area **Read Limited** (money and Notes hidden; **Read Full** with **Sees money**), Decisions and Action items hidden. On their own projects they keep whichever is higher, this or their project role. | Project user (the levels above see every project already) |
+| **Sees money** | Contract values, payments, rates and deal values on everything they can see: the Portfolio and its Summary, the projects list, client pages, the closing report, and inside projects (every **Read Limited** area becomes **Read Full**). | Admin and Management start with it; Project user. Always on for Super Admin, never for a Guest. A PM sees their own project's money without it. |
+
+**Without Sees money:**
+- Admin and Management read every project at **Read Limited**: money and Notes hidden.
+- The Portfolio, its Summary and the Excel exports leave money out. Counts, health, stages and dates stay.
+- The projects list and client pages show money only for the projects they're PM of.
+- Presales deal values (and pipeline totals) stay for anyone with **Presales & clients**, who works deals. Without either tick, Presales and the client pages show deal counts instead.
+- The closing report (Reports) can't be downloaded: it has the contract and payments.
 
 **Project roles**, set on each project's Team tab (§15):
 
@@ -906,6 +915,8 @@ who, role, action, and summary. TPM overrides are tagged distinctly.
 
 Deals that aren't projects yet. Visible to Super Admin, PM, Admin,
 Management; Super Admin, Admin and PM add and edit them (Management only reads).
+Deal values show to anyone with **Sees money** or **Presales & clients** (§3);
+others see counts, stages and dates.
 
 - **Tiles:** Open pipeline, **Weighted forecast** (each deal's value × its
   stage's win probability), Closing in 30 days, **Needs attention**, Win
@@ -1045,6 +1056,9 @@ accounts (§3); a Guest account doesn't get it.
 Super Admin, Admin, and Management. Three tabs: **Overview** (below),
 **Timeline** and **Summary**. On the Overview, **every figure is for active
 projects only** (archived projects appear only under the table's "All" tab).
+Without **Sees money** (§3) the money tiles, the billing section, the Contract
+Value column and the Financial filter are left out, and so is the Summary's
+Money section and the money in both Excel downloads.
 
 - **Headline:** Active projects (health split: critical · at risk · no data
   yet · healthy) · **Needs attention** (Critical + At Risk) · Contract value
@@ -1308,10 +1322,13 @@ views read-only.
   them a Viewer on every project they're on, restarted at Standard Client,
   and takes away their ticks. Making someone a Project user gives them the
   projects they're on the staffing plan of; moving them to any other level
-  ends that. Moving to Admin ticks **Presales & clients**; moving to
-  Management unticks it.
-- **Ticks** (Presales & clients, View all projects) are on the same menu,
-  each with a line on what it adds; the row shows the ones that are on.
+  ends that. Moving to Admin ticks **Presales & clients** and **Sees
+  money**; moving to Management ticks **Sees money** and unticks Presales &
+  clients; moving to Project user takes **Sees money** away (a Super Admin
+  gives it back on purpose).
+- **Ticks** (Presales & clients, View all projects, Sees money) are on the
+  same menu, each with a line on what it adds; the row shows the ones that
+  are on. An Admin's menu doesn't offer **Sees money**.
 - An Admin can't change a Super Admin's, an Admin's or Management's account,
   or make anyone Admin or Super Admin. Nobody can change their own level or
   deactivate themselves, and the last active Super Admin can't be moved down.
@@ -1912,7 +1929,9 @@ the library.
    - the customer satisfaction result;
    - the completion certificate link. Saving the link also completes "Obtain
      the formal completion certificate" with it as evidence.
-2. **Generate closing report.** The Word document covers:
+2. **Generate closing report.** Because it has the money, only people who see
+   the project's money (its PM, or **Sees money**) can download it. The Word
+   document covers:
    - planned against actual start and end, and the variance;
    - scope delivered (tasks and story points) and approved change requests;
    - milestones with client sign-off and payment;

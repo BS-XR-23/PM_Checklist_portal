@@ -59,17 +59,34 @@ function Contract({ r }: { r: ClientListRow }) {
 const Outstanding = ({ r }: { r: ClientListRow }) =>
   r.money.awaiting > 0 ? <span className="rounded bg-amber-50 px-1.5 py-0.5 font-medium tabular-nums text-amber-800">{formatMoney(r.money.awaiting)}</span> : <span className="text-slate-300">—</span>;
 
-const Pipeline = ({ r }: { r: ClientListRow }) =>
+const Pipeline = ({ r, dealValues }: { r: ClientListRow; dealValues: boolean }) =>
   r.openDeals > 0 ? (
     <span className="tabular-nums text-slate-900">
-      {formatMoney(r.openValue)} <span className="text-xs text-slate-500">· {plural(r.openDeals, "deal")}</span>
+      {dealValues ? (
+        <>
+          {formatMoney(r.openValue)} <span className="text-xs text-slate-500">· {plural(r.openDeals, "deal")}</span>
+        </>
+      ) : (
+        plural(r.openDeals, "deal")
+      )}
     </span>
   ) : (
     <span className="text-slate-300">—</span>
   );
 
 /** The Clients list: live search, filters, sortable columns and totals for what's shown. */
-export function ClientsTable({ rows, initial, ownMoneyOnly = false }: { rows: ClientListRow[]; initial: { q: string; show: ClientFilter; sort: { key: ClientSort; dir: SortDir } }; ownMoneyOnly?: boolean }) {
+export function ClientsTable({
+  rows,
+  initial,
+  ownMoneyOnly = false,
+  dealValues = true,
+}: {
+  rows: ClientListRow[];
+  initial: { q: string; show: ClientFilter; sort: { key: ClientSort; dir: SortDir } };
+  ownMoneyOnly?: boolean;
+  /** presales.money: without it open deals show as a count, their values taken out on the server. */
+  dealValues?: boolean;
+}) {
   const router = useRouter();
   const [q, setQ] = useState(initial.q);
   const [show, setShow] = useState<ClientFilter>(initial.show);
@@ -107,7 +124,7 @@ export function ClientsTable({ rows, initial, ownMoneyOnly = false }: { rows: Cl
         {stat("Contract value", formatMoney(totals.contract))}
         {stat("Collected", formatMoney(totals.collected), totals.contract ? `${formatPct(totals.collected / totals.contract)} of the contract value` : undefined)}
         {stat("Outstanding", formatMoney(totals.outstanding), "invoiced, not paid yet")}
-        <div className="col-span-2 md:col-span-1">{stat("Open pipeline", formatMoney(totals.openValue), plural(totals.openDeals, "open deal"))}</div>
+        <div className="col-span-2 md:col-span-1">{dealValues ? stat("Open pipeline", formatMoney(totals.openValue), plural(totals.openDeals, "open deal")) : stat("Open deals", String(totals.openDeals))}</div>
       </div>
       {ownMoneyOnly && (
         <p className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900">
@@ -175,7 +192,7 @@ export function ClientsTable({ rows, initial, ownMoneyOnly = false }: { rows: Cl
                       {r.money.awaiting > 0 && <span className="font-medium text-amber-800">{formatMoney(r.money.awaiting)} outstanding</span>}
                       {r.openDeals > 0 && (
                         <span>
-                          {formatMoney(r.openValue)} in {plural(r.openDeals, "open deal")}
+                          {dealValues ? `${formatMoney(r.openValue)} in ${plural(r.openDeals, "open deal")}` : plural(r.openDeals, "open deal")}
                         </span>
                       )}
                     </div>
@@ -199,7 +216,7 @@ export function ClientsTable({ rows, initial, ownMoneyOnly = false }: { rows: Cl
                           className={clsx("px-4 py-2 text-xs font-medium uppercase tracking-wide text-slate-500", c.right ? "text-right" : "text-left", c.className)}
                         >
                           <button type="button" onClick={() => sortBy(c.key)} className={clsx("inline-flex items-center gap-1 uppercase hover:text-slate-800", active && "text-slate-900")}>
-                            {c.label}
+                            {c.key === "pipeline" && !dealValues ? "Open deals" : c.label}
                             <span aria-hidden className={active ? "" : "text-slate-300"}>
                               {active ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
                             </span>
@@ -238,7 +255,7 @@ export function ClientsTable({ rows, initial, ownMoneyOnly = false }: { rows: Cl
                         <Outstanding r={r} />
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Pipeline r={r} />
+                        <Pipeline r={r} dealValues={dealValues} />
                       </td>
                       <td className="hidden whitespace-nowrap px-4 py-3 text-right text-xs text-slate-500 xl:table-cell">{agoLabel(r.lastUpdated, now) ?? <span className="text-slate-300">—</span>}</td>
                     </tr>
@@ -250,7 +267,7 @@ export function ClientsTable({ rows, initial, ownMoneyOnly = false }: { rows: Cl
         )}
       </div>
       <p className="text-xs text-slate-500">
-        Outstanding = invoiced, not paid yet. Open pipeline = open presales deals, in USD at the portal&apos;s dollar rate. Deleted projects and deals aren&apos;t counted; projects and deals with no client
+        Outstanding = invoiced, not paid yet. {dealValues ? <>Open pipeline = open presales deals, in USD at the portal&apos;s dollar rate. </> : null}Deleted projects and deals aren&apos;t counted; projects and deals with no client
         named aren&apos;t on this list.
       </p>
     </div>

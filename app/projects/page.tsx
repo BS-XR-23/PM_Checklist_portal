@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { memberProjectWhere } from "@/lib/project-visibility";
 import { getReminderItems } from "@/lib/notifications";
-import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData } from "@/lib/portfolio-data";
+import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, withoutMoney } from "@/lib/portfolio-data";
 import { summarizeMilestones } from "@/lib/milestones";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
 import { AppShell } from "@/components/layout/app-shell";
@@ -26,7 +26,10 @@ export default async function ProjectsPage() {
   // Independent of each other — fetched concurrently instead of as
   // serialized round trips. The PM list and template counts only feed the
   // Super-Admin-only New Project dialog.
-  const [projects, reminderItems, pmUsers, templateCounts, people, wizardRoles, clientList] = await Promise.all([
+  // Money shows on the projects whose money they see: all with Sees money,
+  // otherwise only those they're PM of.
+  const seesAllMoney = can(user, "money.seeAll");
+  const [projects, reminderItems, pmUsers, templateCounts, people, wizardRoles, clientList, pmOf] = await Promise.all([
     prisma.project.findMany({
       where: canSeeAll
         ? {}
@@ -57,7 +60,9 @@ export default async function ProjectsPage() {
       : Promise.resolve([]),
     // The wizard's client picker.
     isAdmin ? clientNames() : Promise.resolve([]),
+    seesAllMoney ? Promise.resolve([]) : prisma.projectMembership.findMany({ where: { userId: user.id, accessRole: "PM" }, select: { projectId: true } }),
   ]);
+  const moneyOn = new Set(pmOf.map((m) => m.projectId));
   const overdueCounts = new Map<string, number>();
   for (const r of reminderItems) {
     if (r.band === "OVERDUE" && r.projectId) overdueCounts.set(r.projectId, (overdueCounts.get(r.projectId) ?? 0) + 1);
@@ -68,7 +73,7 @@ export default async function ProjectsPage() {
   // `/portfolio` uses (lib/portfolio-data.ts), so a project's health reads
   // identically on both pages. `projects` includes soft-deleted rows
   // (Admin's Deleted tab needs them), so the stats below filter explicitly.
-  const { rows } = buildPortfolioData(projects);
+  const rows = buildPortfolioData(projects).rows.map((r) => (seesAllMoney || moneyOn.has(r.id) ? r : withoutMoney(r)));
 
   const extrasById = new Map(
     projects.map((p) => {
@@ -94,6 +99,8 @@ export default async function ProjectsPage() {
       NONE: active.filter((c) => c.rag === "NONE").length,
     },
     contractValue: active.reduce((sum, c) => sum + c.contractValue, 0),
+    moneyShown: active.some((c) => !c.moneyHidden),
+    moneyPartial: active.some((c) => c.moneyHidden),
     paid: active.reduce((sum, c) => sum + c.paidAmount, 0),
     overdueItems: active.reduce((sum, c) => sum + c.overdueCount, 0),
     avgDelivery: withWbs.length ? withWbs.reduce((sum, c) => sum + (c.deliveryPct as number), 0) / withWbs.length : null,

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/rbac";
-import { reportRights } from "@/lib/report-guard";
+import { reportRights, seesProjectMoney } from "@/lib/report-guard";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { defaultPeriod, fmtDate, ragText, type StatusReportData } from "@/lib/status-report";
 import { toDateInputValue } from "@/lib/format";
@@ -27,7 +27,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
   const params = await props.params;
   const projectId = params.projectId;
   const user = await requireProjectAccess(projectId);
-  const { canView, canGenerate } = await reportRights(user, projectId);
+  const [{ canView, canGenerate }, closingDownload] = await Promise.all([reportRights(user, projectId), seesProjectMoney(projectId)]);
   // The experimental AI draft of the sprint report note: Super Admin and the project's PM.
   const [aiDraft, aiUatDraft] = canGenerate
     ? await Promise.all([aiAssistantAllowed(user, projectId), aiAssistantAllowed(user, projectId, "UAT")])
@@ -209,6 +209,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
               <ClosingPanel
                 projectId={projectId}
                 canWrite={canGenerate}
+                canDownload={closingDownload}
                 closure={{
                   summary: closure?.summary ?? "",
                   satisfaction: closure?.satisfaction ?? "",

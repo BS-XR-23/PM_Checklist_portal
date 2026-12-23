@@ -13,6 +13,7 @@ import { LOST_REASON_LABELS } from "@/lib/presales-stage";
 import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioRow } from "@/lib/portfolio-data";
 import { STAGE_WIN_PROBABILITY, closeCountdownLabel, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
 import { canEditClients, canManageClients, canViewClientPages, projectMoney, projectOrder, seesAllClientMoney, sumMoney } from "@/lib/client-summary";
+import { can } from "@/lib/access-core";
 import { CLIENT_KIND_LABELS, clientKind, moneyColumns } from "@/lib/client-list-core";
 import { ClientMenu, ContactLine, ContactsPanel, EditClientButton, NotesEditor } from "../client-editors";
 import { DealTabs } from "./deal-tabs";
@@ -52,6 +53,8 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
   const canManage = canManageClients(user);
   const canEdit = canEditClients(user);
   const allMoney = seesAllClientMoney(user);
+  // Deal values: with Sees money or Presales & clients.
+  const dealValues = can(user, "presales.money");
 
   const today = new Date();
   const [client, rate, others, mine] = await Promise.all([
@@ -94,7 +97,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
   const activeCount = projects.filter((p) => p.status === "ACTIVE").length;
   const cols = moneyColumns(projects);
 
-  const deals = client.presalesProjects.map(({ _count, ...d }) => ({ ...d, openActionCount: _count.actionItems, valueUsd: dealValueUsd(d, rate) }));
+  const deals = client.presalesProjects.map(({ _count, ...d }) => ({ ...d, openActionCount: _count.actionItems, valueUsd: dealValues ? dealValueUsd(d, rate) : 0 }));
   const pipeline = summarizePipeline(deals, rate, today);
   const openDeals = deals
     .filter((d) => d.outcome === "OPEN")
@@ -109,7 +112,11 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
 
   const pipelineFigures = (
     <>
-      <Figure label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} sub={pipeline.openCount ? `${plural(pipeline.openCount, "open deal")} · weighted ${formatMoney(pipeline.weightedValueUsd)}` : "no open deals"} />
+      {dealValues ? (
+        <Figure label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} sub={pipeline.openCount ? `${plural(pipeline.openCount, "open deal")} · weighted ${formatMoney(pipeline.weightedValueUsd)}` : "no open deals"} />
+      ) : (
+        <Figure label="Open deals" value={String(pipeline.openCount)} sub="deal values need Sees money" />
+      )}
       <Figure
         label="Next expected close"
         value={nextClose ? formatShortDate(nextClose.expectedCloseDate) : "—"}
@@ -126,7 +133,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
       <Figure
         label="Won & lost"
         value={pipeline.wonCount + pipeline.lostCount ? `${pipeline.wonCount} won · ${pipeline.lostCount} lost` : "—"}
-        sub={pipeline.winRate !== null ? `${formatMoney(pipeline.wonValueUsd)} won · win rate ${formatPct(pipeline.winRate)}` : "nothing closed yet"}
+        sub={pipeline.winRate !== null ? `${dealValues ? `${formatMoney(pipeline.wonValueUsd)} won · ` : ""}win rate ${formatPct(pipeline.winRate)}` : "nothing closed yet"}
       />
     </>
   );
@@ -300,8 +307,8 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                           <th className={th}>Stage</th>
                           <th className={th}>Owner</th>
                           <th className={th}>Expected close</th>
-                          <th className={thRight}>Value</th>
-                          <th className={thRight}>Weighted</th>
+                          {dealValues && <th className={thRight}>Value</th>}
+                          {dealValues && <th className={thRight}>Weighted</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50">
@@ -329,8 +336,8 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                                   <span className="text-slate-400">No date</span>
                                 )}
                               </td>
-                              <td className={money}>{formatMoney(d.valueUsd)}</td>
-                              <td className={`${money} text-slate-500`}>{formatMoney(d.valueUsd * STAGE_WIN_PROBABILITY[d.stage])}</td>
+                              {dealValues && <td className={money}>{formatMoney(d.valueUsd)}</td>}
+                              {dealValues && <td className={`${money} text-slate-500`}>{formatMoney(d.valueUsd * STAGE_WIN_PROBABILITY[d.stage])}</td>}
                             </tr>
                           );
                         })}
@@ -369,8 +376,8 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                           </span>
                         </span>
                         <span className="shrink-0 text-xs tabular-nums text-slate-500">
-                          {formatMoney(d.valueUsd)}
-                          {d.closedAt ? ` · ${formatDate(d.closedAt)}` : ""}
+                          {dealValues && formatMoney(d.valueUsd)}
+                          {d.closedAt ? `${dealValues ? " · " : ""}${formatDate(d.closedAt)}` : ""}
                         </span>
                       </li>
                     ))}

@@ -9,6 +9,7 @@ import {
   subjectFromOldRole,
   usersWhoCan,
   viewAllAccess,
+  withMoney,
   type AccessSubject,
   type Capability,
   type LevelOnlyCapability,
@@ -22,21 +23,23 @@ import { ALL_MODULES } from "./rbac-core";
 // ("projects.pmCandidate"), and a former Client sees My Engagement before
 // their account is linked, like every Guest. Step 2b lets Admins assign
 // people to projects and set Project user and Guest accounts
-// ("projects.assignPeople", "users.assign").
+// ("projects.assignPeople", "users.assign"). Step 2c adds Sees money, which
+// the levels that saw money start with ("money.seeAll"), and deal values for
+// whoever sees money or works deals ("presales.money").
 const TODAY: Record<Role, Capability[]> = {
   ADMIN: ALL_CAPABILITIES.filter((c) => c !== "projects.lead" && c !== "projects.pmCandidate" && c !== "engagement.always"),
   TPM: [
     "users.view", "users.assign", "people.view", "internal.read", "projects.viewAll", "projects.readAll", "projects.oversee", "projects.override", "projects.viewTeam", "projects.assignPeople",
     "projects.internals", "delivery.history", "retros.view", "qms.view", "resourcing.view", "money.seeAll", "portfolio.view",
-    "presales.view", "presales.write", "clients.view", "clients.edit", "lessons.view", "myWork.view", "reminders.receive", "engagement.view",
+    "presales.view", "presales.money", "presales.write", "clients.view", "clients.edit", "lessons.view", "myWork.view", "reminders.receive", "engagement.view",
   ],
   PROGRAM_MANAGER: [
     "people.view", "internal.read", "projects.viewAll", "projects.readAll", "projects.viewTeam", "projects.internals", "retros.view", "qms.view",
-    "resourcing.view", "money.seeAll", "portfolio.view", "presales.view", "clients.view", "lessons.view",
+    "resourcing.view", "money.seeAll", "portfolio.view", "presales.view", "presales.money", "clients.view", "lessons.view",
   ],
   PM: [
     "users.view", "people.view", "internal.read", "projects.lead", "projects.pmCandidate", "projects.internals", "delivery.history",
-    "retros.view", "qms.view", "resourcing.view", "staffing.manage", "presales.view", "presales.write", "clients.view", "clients.edit",
+    "retros.view", "qms.view", "resourcing.view", "staffing.manage", "presales.view", "presales.money", "presales.write", "clients.view", "clients.edit",
     "lessons.view", "myWork.view", "myWork.act", "reminders.receive", "engagement.view",
   ],
   TEAM_MEMBER: ["internal.read", "projects.pmCandidate", "engagement.view", "engagement.always"],
@@ -58,28 +61,50 @@ describe("can", () => {
       expect(can(notYet, c)).toBe(false);
     }
     // The tick still gives presales and clients, and they can still be made a PM.
-    expect(allowed(notYet)).toEqual(["clients.edit", "clients.view", "engagement.always", "engagement.view", "internal.read", "presales.view", "presales.write", "projects.pmCandidate"]);
+    expect(allowed(notYet)).toEqual(["clients.edit", "clients.view", "engagement.always", "engagement.view", "internal.read", "presales.money", "presales.view", "presales.write", "projects.pmCandidate"]);
   });
 
   it("gives presales and clients by the tick, not by level", () => {
-    const ba: AccessSubject = { level: "PROJECT_USER", presalesAccess: true, viewAllProjects: false, leadsProjects: false };
+    const ba: AccessSubject = { level: "PROJECT_USER", presalesAccess: true, viewAllProjects: false, seesMoney: false, leadsProjects: false };
     expect(["presales.view", "presales.write", "clients.view", "clients.edit"].every((c) => can(ba, c as Capability))).toBe(true);
-    const admin: AccessSubject = { level: "ADMIN", presalesAccess: false, viewAllProjects: false, leadsProjects: false };
+    const admin: AccessSubject = { level: "ADMIN", presalesAccess: false, viewAllProjects: false, seesMoney: true, leadsProjects: false };
     expect(can(admin, "presales.view")).toBe(true);
     expect(can(admin, "presales.write")).toBe(false);
   });
 
   it("never lets a Guest lead, read internal material or use a tick, whatever the flags say", () => {
-    const g: AccessSubject = { level: "GUEST", presalesAccess: true, viewAllProjects: true, leadsProjects: true };
+    const g: AccessSubject = { level: "GUEST", presalesAccess: true, viewAllProjects: true, seesMoney: true, leadsProjects: true };
     expect(can(g, "projects.lead")).toBe(false);
     expect(can(g, "internal.read")).toBe(false);
     expect(can(g, "presales.write")).toBe(false);
     expect(can(g, "clients.view")).toBe(false);
     expect(can(g, "projects.readAll")).toBe(false);
+    expect(can(g, "money.seeAll")).toBe(false);
+    expect(can(g, "presales.money")).toBe(false);
+  });
+
+  it("gives money by the Sees money tick, always to a Super Admin", () => {
+    const base = { presalesAccess: false, viewAllProjects: false, leadsProjects: false };
+    expect(can({ ...base, level: "SUPER_ADMIN", seesMoney: false }, "money.seeAll")).toBe(true);
+    for (const level of ["ADMIN", "MANAGEMENT", "PROJECT_USER"] as const) {
+      expect([level, can({ ...base, level, seesMoney: true }, "money.seeAll")]).toEqual([level, true]);
+      expect([level, can({ ...base, level, seesMoney: false }, "money.seeAll")]).toEqual([level, false]);
+    }
+    // Only a Super Admin gives it (an Admin power that stays off for now).
+    expect(LEVELS.filter((level) => can({ ...base, level, seesMoney: true }, "money.give"))).toEqual(["SUPER_ADMIN"]);
+  });
+
+  it("shows deal values to those who see money or work deals", () => {
+    const base = { viewAllProjects: false, leadsProjects: false };
+    expect(can({ ...base, level: "MANAGEMENT", presalesAccess: false, seesMoney: false }, "presales.money")).toBe(false);
+    expect(can({ ...base, level: "MANAGEMENT", presalesAccess: false, seesMoney: false }, "presales.view")).toBe(true);
+    expect(can({ ...base, level: "MANAGEMENT", presalesAccess: true, seesMoney: false }, "presales.money")).toBe(true);
+    expect(can({ ...base, level: "PROJECT_USER", presalesAccess: true, seesMoney: false }, "presales.money")).toBe(true);
+    expect(can({ ...base, level: "PROJECT_USER", presalesAccess: false, seesMoney: true }, "presales.money")).toBe(true);
   });
 
   it("View all projects lets a Project user read every project, and nothing more", () => {
-    const viewer: AccessSubject = { level: "PROJECT_USER", presalesAccess: false, viewAllProjects: true, leadsProjects: false };
+    const viewer: AccessSubject = { level: "PROJECT_USER", presalesAccess: false, viewAllProjects: true, seesMoney: false, leadsProjects: false };
     expect(allowed(viewer)).toEqual([...TODAY.TEAM_MEMBER, "projects.readAll"].sort());
     // It isn't overseeing: no all-projects My Work, portfolio or money.
     expect(can(viewer, "projects.viewAll")).toBe(false);
@@ -99,7 +124,9 @@ describe("level-only questions", () => {
         for (const presalesAccess of [true, false]) {
           for (const leadsProjects of [true, false]) {
             for (const viewAllProjects of [true, false]) {
-              expect([cap, level, can({ level, presalesAccess, viewAllProjects, leadsProjects }, cap)]).toEqual([cap, level, canByLevel({ level }, cap)]);
+              for (const seesMoney of [true, false]) {
+                expect([cap, level, can({ level, presalesAccess, viewAllProjects, seesMoney, leadsProjects }, cap)]).toEqual([cap, level, canByLevel({ level }, cap)]);
+              }
             }
           }
         }
@@ -115,14 +142,14 @@ describe("level-only questions", () => {
 
 describe("subjectFromOldRole", () => {
   it("maps each old role as the migration does", () => {
-    expect(ROLES.map((r) => [r, subjectFromOldRole(r).level, subjectFromOldRole(r).presalesAccess])).toEqual([
-      ["ADMIN", "SUPER_ADMIN", true],
-      ["TPM", "ADMIN", true],
-      ["PROGRAM_MANAGER", "MANAGEMENT", false],
-      ["PM", "PROJECT_USER", true],
-      ["TEAM_MEMBER", "PROJECT_USER", false],
-      ["CLIENT", "GUEST", false],
-      ["LIMITED", "GUEST", false],
+    expect(ROLES.map((r) => [r, subjectFromOldRole(r).level, subjectFromOldRole(r).presalesAccess, subjectFromOldRole(r).seesMoney])).toEqual([
+      ["ADMIN", "SUPER_ADMIN", true, true],
+      ["TPM", "ADMIN", true, true],
+      ["PROGRAM_MANAGER", "MANAGEMENT", false, true],
+      ["PM", "PROJECT_USER", true, false],
+      ["TEAM_MEMBER", "PROJECT_USER", false, false],
+      ["CLIENT", "GUEST", false, false],
+      ["LIMITED", "GUEST", false, false],
     ]);
   });
 });
@@ -142,6 +169,14 @@ describe("allProjectsAccess", () => {
     expect(ALL_MODULES.filter((x) => m[x] === "READ_FULL")).toHaveLength(ALL_MODULES.length - 2);
   });
 
+  it("reads with money hidden (Read limited) for an Admin or Management without Sees money", () => {
+    const noMoney = (role: Role) => ({ ...subjectFromOldRole(role), seesMoney: false });
+    expect(new Set(ALL_MODULES.map((m) => allProjectsAccess(noMoney("TPM"), m)))).toEqual(new Set(["READ_LIMITED"]));
+    expect(new Set(ALL_MODULES.map((m) => allProjectsAccess(noMoney("PROGRAM_MANAGER"), m)))).toEqual(new Set(["READ_LIMITED", "NONE"]));
+    // A Super Admin writes whatever the tick says.
+    expect(allProjectsAccess(noMoney("ADMIN"), "MILESTONES")).toBe("WRITE");
+  });
+
   it("gives Project users and Guests nothing without a membership", () => {
     for (const role of ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"] as const) {
       expect(new Set(Object.values(access(role)))).toEqual(new Set([null]));
@@ -150,7 +185,7 @@ describe("allProjectsAccess", () => {
 });
 
 describe("viewAllAccess", () => {
-  const subject = (level: PortalLevel, viewAllProjects: boolean): AccessSubject => ({ level, presalesAccess: false, viewAllProjects, leadsProjects: false });
+  const subject = (level: PortalLevel, viewAllProjects: boolean, seesMoney = false): AccessSubject => ({ level, presalesAccess: false, viewAllProjects, seesMoney, leadsProjects: false });
 
   it("reads like Management without money: Read limited, Decision Log and Action Items hidden", () => {
     const v = Object.fromEntries(ALL_MODULES.map((m) => [m, viewAllAccess(subject("PROJECT_USER", true), m)])) as Record<ModuleName, unknown>;
@@ -159,8 +194,28 @@ describe("viewAllAccess", () => {
     expect(ALL_MODULES.filter((x) => v[x] === "READ_LIMITED")).toHaveLength(ALL_MODULES.length - 2);
   });
 
+  it("reads with money (Read full) when they also see money", () => {
+    expect(viewAllAccess(subject("PROJECT_USER", true, true), "MILESTONES")).toBe("READ_FULL");
+    expect(viewAllAccess(subject("PROJECT_USER", true, true), "DECISION_LOG")).toBe("NONE");
+  });
+
   it("gives nothing without the tick, or to a Guest with it", () => {
     expect(viewAllAccess(subject("PROJECT_USER", false), "DASHBOARD")).toBeNull();
     expect(viewAllAccess(subject("GUEST", true), "DASHBOARD")).toBeNull();
+  });
+});
+
+describe("withMoney", () => {
+  const who = (level: PortalLevel, seesMoney: boolean): AccessSubject => ({ level, presalesAccess: false, viewAllProjects: false, seesMoney, leadsProjects: false });
+
+  it("turns Read limited into Read full for someone who sees money, and nothing else", () => {
+    expect(withMoney(who("PROJECT_USER", true), "READ_LIMITED")).toBe("READ_FULL");
+    expect(withMoney(who("PROJECT_USER", false), "READ_LIMITED")).toBe("READ_LIMITED");
+    expect(withMoney(who("PROJECT_USER", true), "NONE")).toBe("NONE");
+    expect(withMoney(who("PROJECT_USER", true), "WRITE")).toBe("WRITE");
+  });
+
+  it("never lifts a Guest", () => {
+    expect(withMoney(who("GUEST", true), "READ_LIMITED")).toBe("READ_LIMITED");
   });
 });

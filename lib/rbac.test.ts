@@ -137,6 +137,25 @@ describe("computeModuleAccess — role x module matrix", () => {
     expect(computeModuleAccess(asRole("TEAM_MEMBER"), tl, "MILESTONES")).toBe("READ_LIMITED");
   });
 
+  it("Sees money turns Read limited into Read full on a membership and with View all projects", () => {
+    const tl: MembershipLike = { accessRole: "TECH_LEAD", permissions: TECH_LEAD_PERMISSIONS };
+    const withTick = { ...asRole("TEAM_MEMBER"), seesMoney: true };
+    expect(computeModuleAccess(withTick, tl, "MILESTONES")).toBe("READ_FULL");
+    expect(computeModuleAccess(withTick, tl, "DELIVERY")).toBe("WRITE");
+    expect(computeModuleAccess(withTick, tl, "DEPENDENCIES")).toBe("WRITE");
+    expect(computeModuleAccess({ ...withTick, viewAllProjects: true }, null, "MILESTONES")).toBe("READ_FULL");
+    // Areas they don't have stay hidden, and a Guest never gets money.
+    expect(computeModuleAccess(withTick, membership("TEAM_MEMBER", []), "MILESTONES")).toBe("NONE");
+    const guestViewer: MembershipLike = { accessRole: "VIEWER", permissions: [{ module: "MILESTONES", access: "READ_LIMITED" }] };
+    expect(computeModuleAccess({ ...asRole("LIMITED"), seesMoney: true }, guestViewer, "MILESTONES")).toBe("READ_LIMITED");
+  });
+
+  it("Management and Admin without Sees money read every area with money hidden", () => {
+    expect(computeModuleAccess({ ...asRole("PROGRAM_MANAGER"), seesMoney: false }, null, "MILESTONES")).toBe("READ_LIMITED");
+    expect(computeModuleAccess({ ...asRole("TPM"), seesMoney: false }, null, "DASHBOARD")).toBe("READ_LIMITED");
+    expect(computeModuleAccess(asRole("PROGRAM_MANAGER"), null, "MILESTONES")).toBe("READ_FULL");
+  });
+
   it("a global CLIENT/LIMITED/PM role with no membership on THIS project is NONE everywhere (isolation)", () => {
     // This is the crux of the Project-A-vs-Project-B isolation guarantee:
     // holding a role globally means nothing without a membership row for

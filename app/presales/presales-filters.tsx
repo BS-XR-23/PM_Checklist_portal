@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useDealValues } from "./deal-values";
 import Link from "next/link";
 import clsx from "clsx";
 import { formatShortDate, formatDate, formatPct } from "@/lib/format";
@@ -99,6 +100,7 @@ export function PresalesFilters({
   people: { id: string; name: string }[];
   views: SavedViewItem<"presales">[];
 }) {
+  const showValues = useDealValues();
   // Deleted deals are for the Super Admin: a view from when this person was one shows the rest.
   const allowed = (v: ViewStates["presales"]) => (v.outcome === "DELETED" && !isAdmin ? { ...v, outcome: "ALL" as const } : v);
   const [view, setView] = useState(() => allowed(openingView(views)?.state ?? STANDARD_VIEWS.presales));
@@ -204,7 +206,7 @@ export function PresalesFilters({
             className="rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-600"
           >
             <option value="updatedAt">Sort by: Last Updated</option>
-            <option value="value">Sort by: Value</option>
+            {showValues && <option value="value">Sort by: Value</option>}
             <option value="closeDate">Sort by: Close Date</option>
             <option value="name">Sort by: Name</option>
           </select>
@@ -233,7 +235,7 @@ export function PresalesFilters({
                   <InfoTooltip text={STAGE_LEGEND} placement="top" />
                 </span>
               </th>
-              <th className="px-4 py-2.5 font-medium whitespace-nowrap">Value</th>
+              <th className="px-4 py-2.5 font-medium whitespace-nowrap">{showValues ? "Value" : "Win chance"}</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">Close Date</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">Next Step</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap text-right">Actions</th>
@@ -318,6 +320,7 @@ function PresalesRow({
   isAdmin: boolean;
   people: { id: string; name: string }[];
 }) {
+  const showValues = useDealValues();
   const isDeleted = p.deletedAt !== null;
   const badge = OUTCOME_BADGE[p.outcome];
   const showClient = p.client && p.client.trim().toLowerCase() !== p.name.trim().toLowerCase();
@@ -391,7 +394,7 @@ function PresalesRow({
         )}
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">
-        <span className="font-medium text-slate-800">{p.estimatedValue ? formatByCurrency(p.estimatedValue, p.estimatedValueCurrency) : "—"}</span>
+        {showValues && <span className="font-medium text-slate-800">{p.estimatedValue ? formatByCurrency(p.estimatedValue, p.estimatedValueCurrency) : "—"}</span>}
         {p.outcome === "OPEN" && !isDeleted && <span className="block text-[11px] text-slate-400">{formatPct(p.winProbability)} win</span>}
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">

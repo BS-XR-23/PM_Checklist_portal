@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { canViewPresales } from "@/lib/presales-pipeline";
 import { PresalesDashboardView } from "./dashboard-view";
+import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function PresalesDashboardPage(props: { searchParams: Promi
         <p className="text-sm text-slate-500">How deals move through the pipeline, where the value sits and what&apos;s stuck. Values in USD at the portal rate.</p>
       </header>
       <main className="p-4 sm:p-6">
-        <PresalesDashboardView period={period} basePath="/presales/dashboard" />
+        <PresalesDashboardView period={period} basePath="/presales/dashboard" showValues={can(user, "presales.money")} />
       </main>
     </AppShell>
   );

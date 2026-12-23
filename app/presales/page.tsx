@@ -24,6 +24,9 @@ export default async function PresalesPage() {
   if (!canViewPresales(user)) redirect("/projects");
 
   const canWrite = canWritePresales(user);
+  // Deal values: with Sees money or Presales & clients. Without, they're taken
+  // out here so they never reach the browser; counts, stages and dates stay.
+  const showValues = can(user, "presales.money");
 
   const [opportunities, people, usdToBdtRate, views] = await Promise.all([
     prisma.presalesProject.findMany({
@@ -54,8 +57,9 @@ export default async function PresalesPage() {
     const deal = { ...o, openActionCount: _count.actionItems };
     return {
       ...o,
+      ...(showValues ? {} : { estimatedValue: null }),
       openActionCount: _count.actionItems,
-      valueUsd: dealValueUsd(o, usdToBdtRate),
+      valueUsd: showValues ? dealValueUsd(o, usdToBdtRate) : 0,
       winProbability: STAGE_WIN_PROBABILITY[o.stage],
       flags: dealFlags(deal, today),
     };
@@ -93,29 +97,42 @@ export default async function PresalesPage() {
       </header>
 
       <main className="p-4 sm:p-6 space-y-6">
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-          <StatTile
-            icon={<IconDollar />}
-            iconWrapClass="bg-indigo-50 text-indigo-600"
-            label="Open pipeline"
-            value={formatMoney(summary.openValueUsd)}
-            subtitle={`${summary.openCount} open deal${summary.openCount === 1 ? "" : "s"}`}
-            nowrap
-          />
-          <StatTile
-            icon={<IconTarget />}
-            iconWrapClass="bg-blue-50 text-blue-600"
-            label="Weighted forecast"
-            value={formatMoney(summary.weightedValueUsd)}
-            subtitle="value × stage win %"
-            nowrap
-          />
+        <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${showValues ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+          {showValues ? (
+            <>
+              <StatTile
+                icon={<IconDollar />}
+                iconWrapClass="bg-indigo-50 text-indigo-600"
+                label="Open pipeline"
+                value={formatMoney(summary.openValueUsd)}
+                subtitle={`${summary.openCount} open deal${summary.openCount === 1 ? "" : "s"}`}
+                nowrap
+              />
+              <StatTile
+                icon={<IconTarget />}
+                iconWrapClass="bg-blue-50 text-blue-600"
+                label="Weighted forecast"
+                value={formatMoney(summary.weightedValueUsd)}
+                subtitle="value × stage win %"
+                nowrap
+              />
+            </>
+          ) : (
+            <StatTile
+              icon={<IconTarget />}
+              iconWrapClass="bg-blue-50 text-blue-600"
+              label="Open deals"
+              value={String(summary.openCount)}
+              subtitle="deal values need Sees money"
+              nowrap
+            />
+          )}
           <StatTile
             icon={<IconCalendar />}
             iconWrapClass="bg-amber-50 text-amber-600"
             label={`Closing in ${CLOSING_SOON_DAYS} days`}
             value={String(summary.closingSoonCount)}
-            subtitle={summary.closingSoonCount ? formatMoney(summary.closingSoonValueUsd) : "nothing due"}
+            subtitle={summary.closingSoonCount ? (showValues ? formatMoney(summary.closingSoonValueUsd) : `${summary.closingSoonCount} deal${summary.closingSoonCount === 1 ? "" : "s"}`) : "nothing due"}
             nowrap
           />
           <StatTile
@@ -133,7 +150,7 @@ export default async function PresalesPage() {
               iconWrapClass="bg-emerald-50 text-emerald-600"
               label="Win rate"
               value={summary.winRate === null ? "—" : formatPct(summary.winRate)}
-              subtitle={`${summary.wonCount} won · ${summary.lostCount} lost${summary.wonCount ? ` · ${formatMoney(summary.wonValueUsd)} won` : ""}`}
+              subtitle={`${summary.wonCount} won · ${summary.lostCount} lost${summary.wonCount && showValues ? ` · ${formatMoney(summary.wonValueUsd)} won` : ""}`}
             />
           </div>
         </div>
@@ -146,9 +163,22 @@ export default async function PresalesPage() {
             </p>
           </div>
         ) : (
-          <PresalesPipeline cards={cards} byStage={summary.byStage} canWrite={canWrite} isAdmin={can(user, "delete.permanent")} people={people} views={views} />
+          <PresalesPipeline
+            cards={cards}
+            byStage={showValues ? summary.byStage : stageCountsOnly(summary.byStage)}
+            canWrite={canWrite}
+            isAdmin={can(user, "delete.permanent")}
+            people={people}
+            views={views}
+            showValues={showValues}
+          />
         )}
       </main>
     </AppShell>
   );
+}
+
+/** The stage totals with their values taken out, for a viewer who doesn't see deal values. */
+function stageCountsOnly<S extends string>(byStage: Record<S, { count: number; valueUsd: number }>): Record<S, { count: number; valueUsd: number }> {
+  return Object.fromEntries(Object.entries<{ count: number; valueUsd: number }>(byStage).map(([k, v]) => [k, { count: v.count, valueUsd: 0 }])) as Record<S, { count: number; valueUsd: number }>;
 }
