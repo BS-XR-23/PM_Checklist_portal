@@ -112,6 +112,9 @@ model User {
   // The "Sees money" tick: contract values, payments, rates and deal values on
   // everything they can see. Always on for a Super Admin, never for a Guest.
   seesMoney    Boolean  @default(false)
+  // Set by Reset password: the next sign-in must choose a new password
+  // (/change-password) before anything else opens. Cleared when they do.
+  mustChangePassword Boolean @default(false)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 

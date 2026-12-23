@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { rowsFromUpload } from "@/lib/upload-rows";
 import { requireUser, writeAudit, type CurrentUser } from "@/lib/rbac";
 import { clearLoginPause } from "@/lib/login-limit";
+import { resetPasswordFrom } from "@/lib/password-reset-core";
 import {
   normalizeEmail,
   isValidEmail,
@@ -267,20 +268,32 @@ export async function changePassword(currentPassword: string, newPassword: strin
   return { ok: true, message: "Password changed." };
 }
 
-export async function resetUserPassword(userId: string): Promise<{ tempPassword: string }> {
+/**
+ * Sets the default reset password (DEFAULT_RESET_PASSWORD on the server) or,
+ * without one, a random password; either way they must choose a new one at
+ * their next sign-in. The default never goes back to the browser:
+ * tempPassword is null when it was used.
+ */
+export async function resetUserPassword(userId: string): Promise<{ tempPassword: string | null }> {
   const admin = await requireAdmin();
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   assertNotSystemUser(existing.email);
-  const tempPassword = randomBytes(9).toString("base64url");
-  const passwordHash = await bcrypt.hash(tempPassword, 10);
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  const { password, isDefault } = resetPasswordFrom(process.env.DEFAULT_RESET_PASSWORD);
+  const passwordHash = await bcrypt.hash(password, 10);
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash, mustChangePassword: true } });
   await clearLoginPause(existing.email);
 
-  await writeAudit({ actor: admin, action: "update", entityType: "User", entityId: userId, summary: `Reset password for ${existing.email}` });
+  await writeAudit({
+    actor: admin,
+    action: "update",
+    entityType: "User",
+    entityId: userId,
+    summary: `Reset password for ${existing.email} to ${isDefault ? "the default" : "a temporary one"}; they choose a new one at sign-in`,
+  });
 
   revalidatePath("/admin/users");
-  return { tempPassword };
+  return { tempPassword: isDefault ? null : password };
 }
 
 export async function updateUserProfile(userId: string, data: Partial<{ name: string; email: string }>) {

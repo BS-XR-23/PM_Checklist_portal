@@ -521,6 +521,14 @@ is tuned for serverless. If you'd rather use the Transaction pooler (port 6543) 
 `DATABASE_URL`, add `?pgbouncer=true` to it and keep `DIRECT_URL` on a non-pgbouncer
 connection — `prisma migrate` needs that.
 
+**Default reset password.** Put `DEFAULT_RESET_PASSWORD` in the server's
+`.env` (or `.env.production.local`) and restart with `pm2 restart <app> --update-env`.
+Reset password (Admin → Portal accounts) then sets it instead of a random
+password, and never shows it in the browser. Either way the account must choose
+its own password at the next sign-in (`User.mustChangePassword`; every page,
+action and API route sends it to `/change-password` until then). Keep the value
+out of every committed file.
+
 **Database connections.** Each copy of the app (every pm2 instance, every
 `npm run dev`) keeps its own pool. All copies share Supabase's session
 pooler, which refuses new sessions once its pool size is reached

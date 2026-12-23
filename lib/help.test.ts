@@ -14,7 +14,7 @@ const pages = (readdirSync("app", { recursive: true }) as string[])
   .map((f) => "/" + f.replace(/\/?page\.tsx$/, "").replace(/\[[^\]]+\]/g, "x"));
 
 // No sidebar, so no "?"; and the guide itself.
-const WITHOUT_TOPIC = ["/", "/login", "/retro/x", "/help"];
+const WITHOUT_TOPIC = ["/", "/login", "/change-password", "/retro/x", "/help"];
 
 describe("the page to guide map", () => {
   it.each(pages.filter((p) => !WITHOUT_TOPIC.includes(p)))("%s has its own section, and the guide has it", (page) => {
