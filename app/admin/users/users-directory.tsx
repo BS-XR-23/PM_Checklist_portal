@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { PortalLevel } from "@prisma/client";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/format";
-import { needsPersonLink } from "@/lib/user-rules";
+import { needsPersonLink, type Tick } from "@/lib/user-rules";
 import { TICK_LABELS } from "@/lib/constants";
 import { ResetPasswordButton } from "./reset-password-button";
 import { UserActiveToggle } from "./user-active-toggle";
@@ -20,6 +20,7 @@ export type UserRow = {
   level: PortalLevel;
   presalesAccess: boolean;
   viewAllProjects: boolean;
+  seesMoney: boolean;
   /** The viewer may set this account's level and ticks (lib/user-rules.ts mayChangeAccount). */
   canChange: boolean;
   isActive: boolean;
@@ -45,6 +46,7 @@ export function RoleGroupSection({
   currentUserId,
   canEdit,
   levels,
+  givableTicks,
 }: {
   group: RoleGroupData;
   currentUserId: string;
@@ -52,6 +54,8 @@ export function RoleGroupSection({
   canEdit: boolean;
   /** The levels the viewer may give. */
   levels: PortalLevel[];
+  /** The ticks the viewer may set. */
+  givableTicks: Tick[];
 }) {
   const [collapsed, setCollapsed] = useState(false);
   if (group.users.length === 0) return null;
@@ -88,7 +92,7 @@ export function RoleGroupSection({
             </thead>
             <tbody>
               {group.users.map((u) => (
-                <UserRowView key={u.id} u={u} isSelf={u.id === currentUserId} canEdit={canEdit} levels={levels} avatarClass={group.avatarClass} />
+                <UserRowView key={u.id} u={u} isSelf={u.id === currentUserId} canEdit={canEdit} levels={levels} givableTicks={givableTicks} avatarClass={group.avatarClass} />
               ))}
             </tbody>
           </table>
@@ -98,7 +102,7 @@ export function RoleGroupSection({
   );
 }
 
-function UserRowView({ u, isSelf, canEdit, levels, avatarClass }: { u: UserRow; isSelf: boolean; canEdit: boolean; levels: PortalLevel[]; avatarClass: string }) {
+function UserRowView({ u, isSelf, canEdit, levels, givableTicks, avatarClass }: { u: UserRow; isSelf: boolean; canEdit: boolean; levels: PortalLevel[]; givableTicks: Tick[]; avatarClass: string }) {
   // Name/email stay plain text until "Edit" — always-live text boxes meant a
   // stray keystroke could change someone's login email.
   const [editing, setEditing] = useState(false);
@@ -115,10 +119,11 @@ function UserRowView({ u, isSelf, canEdit, levels, avatarClass }: { u: UserRow; 
           </div>
           {isSelf && <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">You</span>}
         </div>
-        {u.level !== "SUPER_ADMIN" && (u.presalesAccess || u.viewAllProjects) && (
+        {u.level !== "SUPER_ADMIN" && u.level !== "GUEST" && (u.presalesAccess || u.viewAllProjects || u.seesMoney) && (
           <div className="mt-1 flex flex-wrap gap-1 pl-9">
             {u.presalesAccess && <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">{TICK_LABELS.presalesAccess}</span>}
             {u.viewAllProjects && <span className="rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{TICK_LABELS.viewAllProjects}</span>}
+            {u.seesMoney && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">{TICK_LABELS.seesMoney}</span>}
           </div>
         )}
       </td>
@@ -170,8 +175,9 @@ function UserRowView({ u, isSelf, canEdit, levels, avatarClass }: { u: UserRow; 
             userId={u.id}
             email={u.email}
             level={u.level}
-            ticks={{ presalesAccess: u.presalesAccess, viewAllProjects: u.viewAllProjects }}
+            ticks={{ presalesAccess: u.presalesAccess, viewAllProjects: u.viewAllProjects, seesMoney: u.seesMoney }}
             levels={levels}
+            givableTicks={givableTicks}
             canChange={u.canChange}
             canManage={canEdit}
             isActive={u.isActive}

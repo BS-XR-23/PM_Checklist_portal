@@ -14,9 +14,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * Presales in short on the Portfolio's Overview (roadmap P2.2): open deals,
  * their value and weighted value, and what's expected to be won in the next 90
  * days. The Presales dashboard has the rest. The page renders it only for roles that
- * may see presales (canViewPresales).
+ * may see presales (canViewPresales). Without `showValues` (presales.money) it
+ * shows counts only.
  */
-export function PipelineSection({ summary, closing }: { summary: PipelineSummary; closing: ClosingWindow<PipelineDeal> }) {
+export function PipelineSection({ summary, closing, showValues }: { summary: PipelineSummary; closing: ClosingWindow<PipelineDeal>; showValues: boolean }) {
   return (
     <div id="pipeline" className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
       <SectionHeader
@@ -39,6 +40,15 @@ export function PipelineSection({ summary, closing }: { summary: PipelineSummary
 
       {summary.openCount === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-200 p-4 text-sm text-slate-400">No open deals on the presales pipeline.</p>
+      ) : !showValues ? (
+        <div>
+          <div className="grid grid-cols-3 gap-3">
+            <Figure label="Open deals" value={String(summary.openCount)} detail="deal values hidden" />
+            <Figure label="Closing soon" value={String(closing.count)} detail={`next ${EXPECTED_WINS_DAYS} days`} />
+            <Figure label="Past their close date" value={String(closing.pastDueCount)} detail={closing.noDateCount ? `${plural(closing.noDateCount, "deal")} with no date` : "every deal has a date"} />
+          </div>
+          <p className="mt-3 text-[11px] text-slate-400">Deal values need Sees money or Presales &amp; clients.</p>
+        </div>
       ) : (
         <div>
           <div className="grid grid-cols-3 gap-3">

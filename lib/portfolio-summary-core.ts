@@ -390,7 +390,11 @@ export const HEALTH_ORDER = ["GREEN", "AMBER", "RED", "NONE"] as const;
 const HEALTH_NAMES: Record<Rag, string> = { GREEN: "Healthy", AMBER: "At Risk", RED: "Critical", NONE: "No data yet" };
 
 /** The report as labelled figures, section by section (presales only when the report has it). */
-export function summarySections(report: SummaryReport): SummarySection[] {
+/** What the viewer may see: money (the Sees money tick) and deal values (presales.money). */
+export type SummaryView = { money: boolean; dealValues: boolean };
+const FULL_VIEW: SummaryView = { money: true, dealValues: true };
+
+export function summarySections(report: SummaryReport, view: SummaryView = FULL_VIEW): SummarySection[] {
   const { headline: h, delivery: d, money: m, presales: p, risk: r } = report;
   const sections: SummarySection[] = [
     {
@@ -417,8 +421,8 @@ export function summarySections(report: SummaryReport): SummarySection[] {
         cmp("Of which to production", d.productionReleases),
       ],
     },
-    {
-      id: "money",
+    ...(view.money ? [{
+      id: "money" as const,
       title: "Money",
       figures: [
         cmp("Tranches due", m.planned, "money", "Milestones planned in the period"),
@@ -427,13 +431,13 @@ export function summarySections(report: SummaryReport): SummarySection[] {
         one("Ready to invoice", m.readyToInvoice.amount, "money", `Today: ${m.readyToInvoice.count} milestone${m.readyToInvoice.count === 1 ? "" : "s"} done, not invoiced`),
         one("Invoiced, awaiting payment", m.awaitingPayment, "money", "Today"),
       ],
-    },
+    }] : []),
   ];
   if (p) {
     sections.push({
       id: "presales",
       title: "Presales",
-      figures: [
+      figures: ([
         cmp("New leads", p.newLeads),
         cmp("Won", p.won),
         cmp("Won value", p.wonValue, "money", "USD"),
@@ -446,7 +450,7 @@ export function summarySections(report: SummaryReport): SummarySection[] {
         one("Weighted value", p.weightedValueUsd, "money", "Today: value × stage win probability"),
         one("Expected wins, next 90 days", p.expectedWins.weightedUsd, "money", `Weighted, ${p.expectedWins.count} deal${p.expectedWins.count === 1 ? "" : "s"}`),
         one("Stuck deals", p.stuck, "count", "Today"),
-      ],
+      ] satisfies SummaryFigure[]).filter((f) => view.dealValues || f.format !== "money"),
     });
   }
   sections.push({
@@ -467,8 +471,8 @@ export function summarySections(report: SummaryReport): SummarySection[] {
 const cell = (v: number | string | null | undefined, format: FigureFormat) => (v === null || v === undefined ? "" : format === "pct" && typeof v === "number" ? Math.round(v * 100) : format === "money" && typeof v === "number" ? Math.round(v) : v);
 
 /** The Excel download: one sheet of figures, then what's coming up and who needs attention. */
-export function summarySheets(period: SummaryPeriod, report: SummaryReport): { name: string; rows: Record<string, unknown>[] }[] {
-  const figures = summarySections(report).flatMap((s) =>
+export function summarySheets(period: SummaryPeriod, report: SummaryReport, view: SummaryView = FULL_VIEW): { name: string; rows: Record<string, unknown>[] }[] {
+  const figures = summarySections(report, view).flatMap((s) =>
     s.figures.map((f) => ({
       Section: s.title,
       Figure: f.format === "pct" ? `${f.label} (%)` : f.format === "money" ? `${f.label} (USD)` : f.label,

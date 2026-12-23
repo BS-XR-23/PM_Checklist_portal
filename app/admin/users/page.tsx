@@ -3,7 +3,7 @@ import type { PortalLevel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { LEVEL_LABELS, SYSTEM_ACTOR_EMAIL, TICK_LABELS } from "@/lib/constants";
-import { levelsGivableBy, mayChangeAccount, needsPersonLink } from "@/lib/user-rules";
+import { levelsGivableBy, mayChangeAccount, needsPersonLink, ticksGivableBy } from "@/lib/user-rules";
 import { AppShell } from "@/components/layout/app-shell";
 import { IconShield, IconIdCard, IconChart, IconUsers, IconUser, IconLayers, IconClock, IconAlertCircle } from "@/components/layout/icons";
 import { UsersPageClient } from "./users-page-client";
@@ -84,6 +84,7 @@ export default async function AdminUsersPage() {
   if (!can(currentUser, "users.view")) redirect("/projects");
   const canEdit = can(currentUser, "users.manage");
   const levels = can(currentUser, "users.assign") ? levelsGivableBy(currentUser.level) : [];
+  const givableTicks = can(currentUser, "users.assign") ? ticksGivableBy(currentUser.level) : [];
 
   // The automation's own account (lib/system-actor.ts) is hidden: it can't log in or be edited.
   const users = await prisma.user.findMany({ where: { email: { not: SYSTEM_ACTOR_EMAIL } }, orderBy: { createdAt: "asc" }, include: { person: true } });
@@ -115,6 +116,7 @@ export default async function AdminUsersPage() {
         level: u.level,
         presalesAccess: u.presalesAccess,
         viewAllProjects: u.viewAllProjects,
+        seesMoney: u.seesMoney,
         canChange: levels.length > 0 && mayChangeAccount(currentUser, u),
         isActive: u.isActive,
         personName: u.person?.name ?? null,
@@ -157,7 +159,13 @@ export default async function AdminUsersPage() {
             automatically with someone&apos;s first PM project.
           </p>
           <p>
-            <span className="font-semibold text-slate-700">{TICK_LABELS.viewAllProjects}</span>: a Project user reads every project, without money.
+            <span className="font-semibold text-slate-700">{TICK_LABELS.viewAllProjects}</span>: a Project user reads every project, without money
+            unless they also see money.
+          </p>
+          <p>
+            <span className="font-semibold text-slate-700">{TICK_LABELS.seesMoney}</span>: contract values, payments, rates and deal values on
+            everything they can see. Admin and Management start with it; only a Super Admin gives or takes it away. A PM always sees their own
+            project&apos;s money.
           </p>
         </div>
       </div>
@@ -166,7 +174,7 @@ export default async function AdminUsersPage() {
 
   return (
     <AppShell user={currentUser}>
-      <UsersPageClient groups={groups} currentUserId={currentUser.id} sidebar={sidebar} canEdit={canEdit} levels={levels} />
+      <UsersPageClient groups={groups} currentUserId={currentUser.id} sidebar={sidebar} canEdit={canEdit} levels={levels} givableTicks={givableTicks} />
     </AppShell>
   );
 }

@@ -351,4 +351,19 @@ describe("summarySections and summarySheets", () => {
     expect(sheets[1].rows).toEqual([{ Due: "", Project: "No milestones due in the next 30 days", Milestone: "" }]);
     expect(sheets[2].rows).toEqual([{ Project: "No project got worse", Was: "", Now: "", Reasons: "" }]);
   });
+
+  it("leaves money out without Sees money, and deal values without presales money", () => {
+    const withPresales = buildSummaryReport(
+      input({ presales: { deals: [], openCount: 2, openValueUsd: 100, weightedValueUsd: 10, expectedWins: { count: 0, weightedUsd: 0 }, stuck: 0 } })
+    );
+    const noMoney = summarySections(withPresales, { money: false, dealValues: false });
+    expect(noMoney.map((s) => s.id)).toEqual(["headline", "delivery", "presales", "risk"]);
+    expect(noMoney.flatMap((s) => s.figures).filter((f) => f.format === "money")).toEqual([]);
+    expect(noMoney.find((s) => s.id === "presales")?.figures.map((f) => f.label)).toContain("Open deals");
+    // Someone who works deals but doesn't see project money keeps deal values.
+    const dealsOnly = summarySections(withPresales, { money: false, dealValues: true });
+    expect(dealsOnly.find((s) => s.id === "presales")?.figures.map((f) => f.label)).toContain("Open value");
+    const sheet = summarySheets(summaryPeriod({}, TODAY), withPresales, { money: false, dealValues: false })[0].rows;
+    expect(sheet.some((x) => String(x.Figure).endsWith("(USD)"))).toBe(false);
+  });
 });

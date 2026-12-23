@@ -2,6 +2,7 @@
 // ticks (a Super Admin any, an Admin only Project users and Guests), the Team
 // tab sets project roles (an Admin may too), a first PM project gives the
 // Presales & clients tick, and View all projects opens every project read-only.
+// Step 2c: Sees money, given only by a Super Admin, lifts Read limited.
 // Same mocking as tests/portal-levels.integration.test.ts.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PortalLevel } from "@prisma/client";
@@ -34,7 +35,7 @@ describe("portal accounts and project roles", () => {
   const stamp = Date.now();
   const userIds: string[] = [];
   let projectId = "";
-  const newUser = async (key: string, level: PortalLevel, extra: { presalesAccess?: boolean; viewAllProjects?: boolean } = {}) => {
+  const newUser = async (key: string, level: PortalLevel, extra: { presalesAccess?: boolean; viewAllProjects?: boolean; seesMoney?: boolean } = {}) => {
     const u = await prisma.user.create({ data: { email: `test-pa-${key}-${stamp}@example.test`, name: `[TEST] pa ${key}`, passwordHash: "", level, ...extra } });
     userIds.push(u.id);
     return u;
@@ -45,10 +46,10 @@ describe("portal accounts and project roles", () => {
   const users: Record<string, string> = {};
 
   beforeAll(async () => {
-    users.sa = (await newUser("sa", "SUPER_ADMIN", { presalesAccess: true })).id;
-    users.admin = (await newUser("admin", "ADMIN", { presalesAccess: true })).id;
-    users.admin2 = (await newUser("admin2", "ADMIN", { presalesAccess: true })).id;
-    users.mgmt = (await newUser("mgmt", "MANAGEMENT")).id;
+    users.sa = (await newUser("sa", "SUPER_ADMIN", { presalesAccess: true, seesMoney: true })).id;
+    users.admin = (await newUser("admin", "ADMIN", { presalesAccess: true, seesMoney: true })).id;
+    users.admin2 = (await newUser("admin2", "ADMIN", { presalesAccess: true, seesMoney: true })).id;
+    users.mgmt = (await newUser("mgmt", "MANAGEMENT", { seesMoney: true })).id;
     users.pu = (await newUser("pu", "PROJECT_USER")).id;
     users.lead = (await newUser("lead", "PROJECT_USER")).id;
     users.guest = (await newUser("guest", "GUEST")).id;
@@ -70,12 +71,12 @@ describe("portal accounts and project roles", () => {
     as(users.sa);
     await createUser(`test-pa-new-m-${stamp}@example.test`, "[TEST] pa new m", "MANAGEMENT");
     const m = await prisma.user.findUniqueOrThrow({ where: { email: `test-pa-new-m-${stamp}@example.test` } });
-    expect([m.level, m.presalesAccess, m.role]).toEqual(["MANAGEMENT", false, "PROGRAM_MANAGER"]);
+    expect([m.level, m.presalesAccess, m.seesMoney, m.role]).toEqual(["MANAGEMENT", false, true, "PROGRAM_MANAGER"]);
 
     as(users.admin);
     await createUser(`test-pa-new-p-${stamp}@example.test`, "[TEST] pa new p", "PROJECT_USER");
     const p = await prisma.user.findUniqueOrThrow({ where: { email: `test-pa-new-p-${stamp}@example.test` } });
-    expect([p.level, p.presalesAccess, p.role]).toEqual(["PROJECT_USER", false, "TEAM_MEMBER"]);
+    expect([p.level, p.presalesAccess, p.seesMoney, p.role]).toEqual(["PROJECT_USER", false, false, "TEAM_MEMBER"]);
     await expect(createUser(`test-pa-new-a-${stamp}@example.test`, "[TEST] pa new a", "ADMIN")).rejects.toThrow(/Only a Super Admin/);
 
     as(users.mgmt);
@@ -96,6 +97,8 @@ describe("portal accounts and project roles", () => {
     await expect(setUserTick(users.guest, "presalesAccess", true)).rejects.toThrow(/can't have/);
     await expect(setUserTick(users.admin2, "presalesAccess", false)).rejects.toThrow(/Only a Super Admin/);
     await expect(setUserTick(users.admin, "presalesAccess", false)).rejects.toThrow(/your own/);
+    // Sees money stays with a Super Admin.
+    await expect(setUserTick(users.pu, "seesMoney", true)).rejects.toThrow(/Only a Super Admin can give or take away Sees money/);
     const audit = await prisma.auditLog.findMany({ where: { actorId: users.admin, entityId: users.pu } });
     expect(audit.map((a) => a.summary)).toContain(`Gave View all projects to test-pa-pu-${stamp}@example.test`);
   });
@@ -168,6 +171,31 @@ describe("portal accounts and project roles", () => {
     expect(await getModuleAccess(projectId, "DECISION_LOG")).toBe("NONE");
     as(users.mgmt);
     expect(await getModuleAccess(projectId, "MILESTONES")).toBe("READ_FULL");
+    as(null);
+  });
+
+  it("a Super Admin gives and takes Sees money, which lifts or hides money everywhere they read", async () => {
+    const { setUserTick, updateUserLevel } = await accounts();
+    const { getModuleAccess } = await import("@/lib/rbac");
+    as(users.sa);
+    await setUserTick(users.viewer, "seesMoney", true);
+    await setUserTick(users.mgmt, "seesMoney", false);
+    as(users.viewer);
+    expect(await getModuleAccess(projectId, "MILESTONES")).toBe("READ_FULL");
+    expect(await getModuleAccess(projectId, "DECISION_LOG")).toBe("NONE");
+    as(users.mgmt);
+    expect(await getModuleAccess(projectId, "MILESTONES")).toBe("READ_LIMITED");
+
+    as(users.sa);
+    const audit = await prisma.auditLog.findMany({ where: { actorId: users.sa, entityId: { in: [users.viewer, users.mgmt] } } });
+    expect(audit.map((a) => a.summary).sort()).toEqual([`Gave Sees money to test-pa-viewer-${stamp}@example.test`, `Took away Sees money from test-pa-mgmt-${stamp}@example.test`].sort());
+    // A Guest can't have it, and moving someone to Project user doesn't carry money over.
+    await expect(setUserTick(users.guest, "seesMoney", true)).rejects.toThrow(/can't have/);
+    await updateUserLevel(users.admin2, "PROJECT_USER");
+    const moved = await prisma.user.findUniqueOrThrow({ where: { id: users.admin2 } });
+    expect([moved.level, moved.presalesAccess, moved.seesMoney]).toEqual(["PROJECT_USER", true, false]);
+    await updateUserLevel(users.admin2, "MANAGEMENT");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: users.admin2 } })).seesMoney).toBe(true);
     as(null);
   });
 });

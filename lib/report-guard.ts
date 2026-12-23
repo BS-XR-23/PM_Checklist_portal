@@ -13,6 +13,15 @@ export async function reportRights(user: CurrentUser, projectId: string): Promis
   };
 }
 
+/**
+ * The closing report carries the contract value and payments, so it needs
+ * money on the project: Read full on the Dashboard (Sees money, or the
+ * project's PM), the same rule the Dashboard's money follows.
+ */
+export async function seesProjectMoney(projectId: string): Promise<boolean> {
+  return meetsLevel(await getModuleAccess(projectId, "DASHBOARD"), "READ_FULL");
+}
+
 /** For download routes: the user, or null (the route answers 404) if they can't see this project's reports. */
 export async function reportDownloader(projectId: string): Promise<CurrentUser | null> {
   const user = await getCurrentUser();

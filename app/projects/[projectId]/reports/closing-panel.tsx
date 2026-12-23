@@ -17,7 +17,22 @@ type ReportRow = { id: string; createdAt: string; createdBy: string; sentAt: str
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-export function ClosingPanel({ projectId, canWrite, closure, reports, gaps }: { projectId: string; canWrite: boolean; closure: Closure; reports: ReportRow[]; gaps: string[] }) {
+export function ClosingPanel({
+  projectId,
+  canWrite,
+  canDownload,
+  closure,
+  reports,
+  gaps,
+}: {
+  projectId: string;
+  canWrite: boolean;
+  /** The report has the contract and payments: only for those who see this project's money. */
+  canDownload: boolean;
+  closure: Closure;
+  reports: ReportRow[];
+  gaps: string[];
+}) {
   const router = useRouter();
   const [values, setValues] = useState<Closure>(closure);
   const [message, setMessage] = useState<string | null>(null);
@@ -103,9 +118,15 @@ export function ClosingPanel({ projectId, canWrite, closure, reports, gaps }: { 
               )}
             </span>
             <span className="flex items-center gap-3">
-              <a href={`/api/projects/${projectId}/closing-reports/${r.id}`} className="font-medium text-blue-700 hover:underline">
-                Download .docx
-              </a>
+              {canDownload ? (
+                <a href={`/api/projects/${projectId}/closing-reports/${r.id}`} className="font-medium text-blue-700 hover:underline">
+                  Download .docx
+                </a>
+              ) : (
+                <span className="text-xs text-slate-400" title="The closing report has the contract value and payments">
+                  Has money: needs Sees money
+                </span>
+              )}
               {canWrite && !r.sentAt && (
                 <>
                   <button

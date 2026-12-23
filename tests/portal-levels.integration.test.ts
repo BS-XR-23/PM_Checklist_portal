@@ -56,7 +56,7 @@ describe("portal levels", () => {
     for (const role of ROLES) {
       const u = await newUser(role.toLowerCase(), role);
       const expected = subjectFromOldRole(role);
-      expect([role, u.level, u.presalesAccess]).toEqual([role, expected.level, expected.presalesAccess]);
+      expect([role, u.level, u.presalesAccess, u.seesMoney]).toEqual([role, expected.level, expected.presalesAccess, expected.seesMoney]);
     }
     // The screens set the level now; a role change on its own moves nothing.
     const changed = await prisma.user.update({ where: { id: userIds[3] }, data: { role: "LIMITED" } });

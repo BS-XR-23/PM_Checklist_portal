@@ -13,7 +13,7 @@ import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { TrendBar } from "@/components/ui/trend-bar";
 import { SpiCpiChart } from "@/components/charts/spi-cpi-chart";
 import { IconLayers, IconClock, IconDownload, IconAlertTriangle, IconDollar, IconCheckCircle } from "@/components/layout/icons";
-import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, type PortfolioRow, type PortfolioSummary } from "@/lib/portfolio-data";
+import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, summaryWithoutMoney, withoutMoney, type PortfolioRow, type PortfolioSummary } from "@/lib/portfolio-data";
 import { PortfolioClient } from "./portfolio-table";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { getUsdToBdtRate } from "@/lib/app-settings";
@@ -53,7 +53,12 @@ export default async function PortfolioPage() {
     showPipeline ? loadPipeline(generatedAt) : Promise.resolve(null),
   ]);
 
-  const { rows: builtRows, summary, upcomingMilestones, trendPoints } = buildPortfolioData(projects);
+  // Without Sees money, the figures are taken out here so they never reach the browser.
+  const showMoney = can(user, "money.seeAll");
+  const built = buildPortfolioData(projects);
+  const { upcomingMilestones, trendPoints } = built;
+  const builtRows = showMoney ? built.rows : built.rows.map(withoutMoney);
+  const summary = showMoney ? built.summary : summaryWithoutMoney(built.summary);
   // Live health against last week's snapshot, for active projects (roadmap P2.6).
   const lastWeek = await loadLastWeekSnapshots(
     builtRows.filter((r) => r.status === "ACTIVE").map((r) => r.id),
@@ -95,9 +100,9 @@ export default async function PortfolioPage() {
         </div>
       )}
 
-      <BillingSection summary={summary} />
+      {showMoney && <BillingSection summary={summary} />}
 
-      {pipeline && <PipelineSection summary={pipeline.summary} closing={pipeline.closing} />}
+      {pipeline && <PipelineSection summary={pipeline.summary} closing={pipeline.closing} showValues={can(user, "presales.money")} />}
     </>
   );
 
@@ -108,7 +113,9 @@ export default async function PortfolioPage() {
       <header className="bg-white px-4 sm:px-6 pb-1 pt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 leading-tight">Portfolio</h1>
-          <p className="text-sm text-slate-500 max-w-2xl">Active projects at a glance — what needs attention, what money is due, and how delivery is tracking.</p>
+          <p className="text-sm text-slate-500 max-w-2xl">
+            {showMoney ? "Active projects at a glance — what needs attention, what money is due, and how delivery is tracking." : "Active projects at a glance — what needs attention and how delivery is tracking. Money is hidden: it needs Sees money."}
+          </p>
         </div>
         <div className="shrink-0 flex flex-col items-end gap-1.5">
           <div className="flex items-center gap-2">
@@ -127,7 +134,7 @@ export default async function PortfolioPage() {
       <PortfolioTabs active="Overview" viewer={user} />
 
       <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-        <PortfolioClient rows={rows} summary={summary} middleContent={middleContent} />
+        <PortfolioClient rows={rows} summary={summary} middleContent={middleContent} showMoney={showMoney} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           {/* Upcoming Milestones */}

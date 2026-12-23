@@ -16,14 +16,15 @@ const LIST_ROWS = 8;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Open deals expected to close in the next 90 days, and what they're likely worth (roadmap P2.2). */
-export function ClosingSoon({ closing, today }: { closing: ClosingWindow<ClosingDeal>; today: Date }) {
+export function ClosingSoon({ closing, today, showValues = true }: { closing: ClosingWindow<ClosingDeal>; today: Date; showValues?: boolean }) {
   const windowEnd = new Date(today.getTime() + EXPECTED_WINS_DAYS * 86_400_000);
   return (
     <>
       <h2 className="text-sm font-semibold text-slate-900">Expected to close in the next {EXPECTED_WINS_DAYS} days</h2>
       <p className="mb-3 mt-0.5 text-xs text-slate-500">
         By {formatShortDate(windowEnd)}, soonest first.{" "}
-        {closing.count > 0 && (
+        {closing.count > 0 && !showValues && <>{plural(closing.count, "deal")}.</>}
+        {closing.count > 0 && showValues && (
           <>
             {plural(closing.count, "deal")} worth {formatMoney(closing.valueUsd)}; <strong className="font-semibold text-slate-700">expected wins {formatMoney(closing.weightedUsd)}</strong> (value × stage win %).
           </>
@@ -43,10 +44,12 @@ export function ClosingSoon({ closing, today }: { closing: ClosingWindow<Closing
                     {[d.client, d.dealOwnerPerson?.name ?? "No owner", `${PRESALES_STAGE_COLORS[d.stage].label} ${formatPct(STAGE_WIN_PROBABILITY[d.stage])}`, d.onHold && "On hold"].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <span className="shrink-0 text-right text-xs">
-                  <span className="block font-semibold text-slate-800">{formatMoney(d.valueUsd)}</span>
-                  <span className="block text-slate-400">weighted {formatMoney(d.weightedUsd)}</span>
-                </span>
+                {showValues && (
+                  <span className="shrink-0 text-right text-xs">
+                    <span className="block font-semibold text-slate-800">{formatMoney(d.valueUsd)}</span>
+                    <span className="block text-slate-400">weighted {formatMoney(d.weightedUsd)}</span>
+                  </span>
+                )}
               </Link>
             </li>
           ))}
@@ -60,19 +63,19 @@ export function ClosingSoon({ closing, today }: { closing: ClosingWindow<Closing
           </Link>
         </p>
       )}
-      <NotInWindow closing={closing} />
+      <NotInWindow closing={closing} showValues={showValues} />
     </>
   );
 }
 
 /** Counts the open deals the 90-day figure leaves out, so a low figure isn't a surprise. */
-export function NotInWindow({ closing }: { closing: ClosingWindow<PipelineDeal> }) {
+export function NotInWindow({ closing, showValues = true }: { closing: ClosingWindow<PipelineDeal>; showValues?: boolean }) {
   if (closing.pastDueCount === 0 && closing.noDateCount === 0) return null;
   return (
     <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
       Not in the {EXPECTED_WINS_DAYS}-day figure:{" "}
       {[
-        closing.pastDueCount > 0 && `${plural(closing.pastDueCount, "deal")} past the expected close date (${formatMoney(closing.pastDueValueUsd)})`,
+        closing.pastDueCount > 0 && `${plural(closing.pastDueCount, "deal")} past the expected close date${showValues ? ` (${formatMoney(closing.pastDueValueUsd)})` : ""}`,
         closing.noDateCount > 0 && `${plural(closing.noDateCount, "deal")} with no close date`,
       ]
         .filter(Boolean)

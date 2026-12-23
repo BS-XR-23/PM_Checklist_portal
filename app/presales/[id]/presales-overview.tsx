@@ -35,6 +35,8 @@ export type PresalesOverviewData = {
   description: string | null;
   estimatedValue: number | null;
   estimatedValueCurrency: PresalesCurrency;
+  /** The viewer doesn't see deal values (presales.money): estimatedValue arrives null. */
+  valuesHidden?: boolean;
   expectedCloseDate: Date | null;
   outcome: PresalesOutcome;
   stage: PresalesStage;
@@ -119,7 +121,11 @@ export function PresalesHero({
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Metric label="Estimated value">
-            <p className="text-2xl font-bold text-slate-900">{data.estimatedValue ? formatByCurrency(data.estimatedValue, data.estimatedValueCurrency) : "—"}</p>
+            {data.valuesHidden ? (
+              <p className="text-sm text-slate-400">Needs Sees money</p>
+            ) : (
+              <p className="text-2xl font-bold text-slate-900">{data.estimatedValue ? formatByCurrency(data.estimatedValue, data.estimatedValueCurrency) : "—"}</p>
+            )}
             {data.estimatedValue != null && (
               <p className="text-xs text-slate-400">
                 ≈{" "}
@@ -477,9 +483,9 @@ export function PresalesDetails({
                 />
               </div>
             ) : (
-              <ReadValue>{data.estimatedValue ? formatByCurrency(data.estimatedValue, data.estimatedValueCurrency) : null}</ReadValue>
+              <ReadValue>{data.valuesHidden ? "Needs Sees money" : data.estimatedValue ? formatByCurrency(data.estimatedValue, data.estimatedValueCurrency) : null}</ReadValue>
             )}
-            <p className="mt-0.5 text-[11px] text-slate-400">1 USD = {usdToBdtRate} BDT</p>
+            {!data.valuesHidden && <p className="mt-0.5 text-[11px] text-slate-400">1 USD = {usdToBdtRate} BDT</p>}
           </Field>
           <Field label="Lead type">
             {canWrite ? (

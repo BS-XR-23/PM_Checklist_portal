@@ -47,7 +47,7 @@ function CardTitle({ title, note }: { title: string; note?: string }) {
  * sits, and what's stuck. The page around it checks who may see it
  * (canViewPresales) and gives its own address for the period links.
  */
-export async function PresalesDashboardView({ period: chosen, basePath }: { period: string | undefined; basePath: string }) {
+export async function PresalesDashboardView({ period: chosen, basePath, showValues }: { period: string | undefined; basePath: string; showValues: boolean }) {
   const period = parsePeriod(chosen);
   const today = new Date();
   const start = periodStart(period, today);
@@ -89,7 +89,8 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
 
   const deals: DashboardDeal[] = rows.map((r) => ({
     ...r,
-    valueUsd: dealValueUsd(r, rate),
+    // Without deal values every value is 0, so groups order by count instead.
+    valueUsd: showValues ? dealValueUsd(r, rate) : 0,
     ownerName: r.dealOwnerPerson?.name ?? null,
     changes: r.stateChanges,
   }));
@@ -127,9 +128,15 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
         <span className="text-xs text-slate-400">Open pipeline, forecast and ageing are as of today.</span>
       </nav>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        <StatTile icon={<IconDollar />} iconWrapClass="bg-indigo-50 text-indigo-600" label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} subtitle={`${pipeline.openCount} open deal${pipeline.openCount === 1 ? "" : "s"}`} nowrap />
-        <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Weighted forecast" value={formatMoney(pipeline.weightedValueUsd)} subtitle="value × stage win %" nowrap />
+      <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${showValues ? "lg:grid-cols-5" : "lg:grid-cols-3"}`}>
+        {showValues ? (
+          <>
+            <StatTile icon={<IconDollar />} iconWrapClass="bg-indigo-50 text-indigo-600" label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} subtitle={`${pipeline.openCount} open deal${pipeline.openCount === 1 ? "" : "s"}`} nowrap />
+            <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Weighted forecast" value={formatMoney(pipeline.weightedValueUsd)} subtitle="value × stage win %" nowrap />
+          </>
+        ) : (
+          <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Open deals" value={String(pipeline.openCount)} subtitle="deal values need Sees money" nowrap />
+        )}
         <StatTile
           icon={<IconBadge />}
           iconWrapClass="bg-emerald-50 text-emerald-600"
@@ -138,6 +145,7 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
           subtitle={`${head.wonCount} won · ${head.lostCount} lost, ${periodLabel}`}
           nowrap
         />
+        {showValues && (
         <StatTile
           icon={<IconCalendar />}
           iconWrapClass="bg-amber-50 text-amber-600"
@@ -146,6 +154,7 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
           subtitle={head.avgOpenUsd === null ? "no open deals" : `open deals average ${formatMoney(head.avgOpenUsd)}`}
           nowrap
         />
+        )}
         <div className="col-span-2 lg:col-span-1">
           <StatTile
             icon={<IconClock />}
@@ -183,16 +192,18 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
         </section>
       </div>
 
-      <section className={card}>
-        <CardTitle
-          title="Forecast by expected close month"
-          note="Open deals' full value by the month they're expected to close, split by the owner's forecast on the deal page. The weighted value (value × stage win %) is in the tooltip and table."
-        />
-        <ForecastChart data={forecast} />
-      </section>
+      {showValues && (
+        <section className={card}>
+          <CardTitle
+            title="Forecast by expected close month"
+            note="Open deals' full value by the month they're expected to close, split by the owner's forecast on the deal page. The weighted value (value × stage win %) is in the tooltip and table."
+          />
+          <ForecastChart data={forecast} />
+        </section>
+      )}
 
       <section className={card}>
-        <ClosingSoon closing={closing} today={today} />
+        <ClosingSoon closing={closing} today={today} showValues={showValues} />
       </section>
 
       <section>
@@ -203,14 +214,18 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
               <CardTitle title={dim.label} />
               <BarList
                 empty="No open deals."
-                rows={valueBy(deals, dim.key, stageLabel).map((r) => ({
-                  key: r.key,
-                  label: r.label,
-                  value: r.valueUsd,
-                  figure: formatMoney(r.valueUsd),
-                  detail: `${r.count} deal${r.count === 1 ? "" : "s"} · weighted ${formatMoney(r.weightedUsd)}`,
-                  muted: r.key === "" || r.key === "__other",
-                }))}
+                rows={valueBy(deals, dim.key, stageLabel).map((r) =>
+                  showValues
+                    ? {
+                        key: r.key,
+                        label: r.label,
+                        value: r.valueUsd,
+                        figure: formatMoney(r.valueUsd),
+                        detail: `${r.count} deal${r.count === 1 ? "" : "s"} · weighted ${formatMoney(r.weightedUsd)}`,
+                        muted: r.key === "" || r.key === "__other",
+                      }
+                    : { key: r.key, label: r.label, value: r.count, figure: `${r.count} deal${r.count === 1 ? "" : "s"}`, muted: r.key === "" || r.key === "__other" }
+                )}
               />
             </div>
           ))}
@@ -226,7 +241,7 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
               key: r.key,
               label: r.label,
               value: r.count,
-              figure: `${r.count} · ${formatMoney(r.valueUsd)}`,
+              figure: showValues ? `${r.count} · ${formatMoney(r.valueUsd)}` : String(r.count),
               muted: r.key === "NONE",
             }))}
           />
@@ -261,7 +276,7 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
                   <th className="px-2 py-2 font-medium">Deal</th>
                   <th className="px-2 py-2 font-medium">Stage</th>
                   <th className="px-2 py-2 font-medium">Owner</th>
-                  <th className="px-2 py-2 font-medium text-right">Value</th>
+                  {showValues && <th className="px-2 py-2 font-medium text-right">Value</th>}
                   <th className="px-2 py-2 font-medium text-right">In stage</th>
                   <th className="px-2 py-2 font-medium text-right">Stage average</th>
                 </tr>
@@ -279,7 +294,7 @@ export async function PresalesDashboardView({ period: chosen, basePath }: { peri
                       </td>
                       <td className="px-2 py-2 text-slate-700">{stageLabel(a.stage)}</td>
                       <td className="px-2 py-2 text-slate-600">{a.ownerName ?? "—"}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{formatMoney(a.valueUsd)}</td>
+                      {showValues && <td className="px-2 py-2 text-right tabular-nums">{formatMoney(a.valueUsd)}</td>}
                       <td className="px-2 py-2 text-right tabular-nums">
                         {a.stuck ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">

@@ -48,11 +48,13 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
     level: targetUser.level,
     presalesAccess: targetUser.presalesAccess,
     viewAllProjects: targetUser.viewAllProjects,
+    seesMoney: targetUser.seesMoney,
     leadsProjects: targetUser.memberships.some((m) => m.accessRole === "PM" && !m.project.deletedAt),
   };
 
   const levelPill = tagPillStyle(LEVEL_LABELS[targetUser.level]);
-  const ticks = targetUser.level === "SUPER_ADMIN" ? [] : (["presalesAccess", "viewAllProjects"] as const).filter((t) => targetUser[t]);
+  const ticks = targetUser.level === "SUPER_ADMIN" || targetUser.level === "GUEST" ? [] : (["presalesAccess", "viewAllProjects", "seesMoney"] as const).filter((t) => targetUser[t]);
+  const noMoney = targetUser.seesMoney ? "" : " Without Sees money, money is hidden: every area is Read limited.";
 
   // Super Admin, Admin and Management get their access from the level alone —
   // computeProjectAccess/computeModuleAccess never consult membership rows
@@ -61,9 +63,9 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
     targetUser.level === "SUPER_ADMIN"
       ? "Full write access on every project and every module — the only level that manages settings, deletes for good, and changes Admins' and Super Admins' accounts."
       : targetUser.level === "ADMIN"
-        ? "Read-only on every project, for every project — no membership row needed. Changes project data only by escalating risks, issues and action items, and through the audited Override on checklist items. Adds people to projects, sets their project roles and areas, and sets Project user and Guest accounts on Portal accounts."
+        ? "Read-only on every project, for every project — no membership row needed. Changes project data only by escalating risks, issues and action items, and through the audited Override on checklist items. Adds people to projects, sets their project roles and areas, and sets Project user and Guest accounts on Portal accounts." + noMoney
         : targetUser.level === "MANAGEMENT"
-          ? "Read-only drill-down into every project, except Decision Log and Action Items (off limits, same as Activity) — no membership row needed. Also read-only on People, but no access to Portal accounts at all."
+          ? "Read-only drill-down into every project, except Decision Log and Action Items (off limits, same as Activity) — no membership row needed. Also read-only on People, but no access to Portal accounts at all." + noMoney
           : null;
 
   return (
@@ -117,7 +119,8 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
                   ? "The projects they're on the staffing plan of (as a Member), plus any they were added to by hand with a project role — exactly what each project's Team tab shows."
                   : "Exactly what's configured on each project's Team tab, read only — nothing until an Admin adds a row."}
                 {targetSubject.viewAllProjects &&
-                  " With View all projects they also read every other project, without money (Decision Log and Action Items hidden)."}
+                  ` With View all projects they also read every other project${targetSubject.seesMoney ? "" : ", without money"} (Decision Log and Action Items hidden).`}
+                {targetSubject.seesMoney && " Sees money turns Read limited into Read full on every project they're on."}
               </p>
             </div>
             {targetUser.memberships.length === 0 ? (

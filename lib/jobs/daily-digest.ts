@@ -43,7 +43,7 @@ export async function runDailyDigest(today: Date = new Date()): Promise<string> 
 
   const users = await prisma.user.findMany({
     where: { isActive: true },
-    select: { id: true, email: true, name: true, role: true, level: true, presalesAccess: true, viewAllProjects: true, emailDigest: true, person: { select: { id: true } }, _count: { select: { memberships: { where: LEADS_PROJECTS } } } },
+    select: { id: true, email: true, name: true, role: true, level: true, presalesAccess: true, viewAllProjects: true, seesMoney: true, emailDigest: true, person: { select: { id: true } }, _count: { select: { memberships: { where: LEADS_PROJECTS } } } },
   });
 
   let sent = 0;
@@ -56,7 +56,7 @@ export async function runDailyDigest(today: Date = new Date()): Promise<string> 
 
     const entries: DigestEntry[] = [];
     if (can(u, "reminders.receive")) {
-      const reminders = await getReminderItems({ id: u.id, email: u.email, name: u.name, role: u.role, level: u.level, presalesAccess: u.presalesAccess, viewAllProjects: u.viewAllProjects, leadsProjects: u.leadsProjects });
+      const reminders = await getReminderItems({ id: u.id, email: u.email, name: u.name, role: u.role, level: u.level, presalesAccess: u.presalesAccess, viewAllProjects: u.viewAllProjects, seesMoney: u.seesMoney, leadsProjects: u.leadsProjects });
       entries.push(...reminders.map((r) => ({ band: r.band, contextLabel: r.contextLabel, itemText: r.itemText, context: r.context, plannedDate: r.plannedDate, href: r.href })));
     }
     if (u.person) {

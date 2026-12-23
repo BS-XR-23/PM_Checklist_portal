@@ -72,7 +72,18 @@ export type PortfolioRow = {
   issues: AttentionIssue[]; // sorted most-severe first
   /** Health against last week's snapshot (roadmap P2.6); added by the Portfolio page. */
   trend?: HealthTrend | null;
+  /** The money above was taken out (withoutMoney): the viewer doesn't see this project's money. */
+  moneyHidden?: boolean;
 };
+
+/**
+ * A row with its money taken out, for a viewer who doesn't see this project's
+ * money (docs/USER_ACCESS_PLAN.md §4: the Sees money tick, or PM on the
+ * project). Done on the server, so the figures never reach the browser.
+ */
+export function withoutMoney<R extends PortfolioRow>(row: R): R {
+  return { ...row, contractValue: 0, paidAmount: 0, invoicedAmount: 0, nextPaymentAmount: 0, financialStatus: "NOT_INVOICED", moneyHidden: true };
+}
 
 export type MilestoneEvent = {
   projectId: string;
@@ -277,6 +288,20 @@ export type PortfolioSummary = {
   spiProjects: number;
   billing: BillingForecast;
 };
+
+const NO_BUCKET = { amount: 0, items: [] };
+
+/** The summary with its money taken out, for a viewer without Sees money. Counts and health stay. */
+export function summaryWithoutMoney(s: PortfolioSummary): PortfolioSummary {
+  return {
+    ...s,
+    totalContractValue: 0,
+    collected: 0,
+    outstanding: 0,
+    invoicedTotal: 0,
+    billing: { ready: NO_BUCKET, overdue: NO_BUCKET, months: [], later: NO_BUCKET, undated: NO_BUCKET, unallocated: { amount: 0, projects: [] }, dueSoonAmount: 0, dueSoonCount: 0 },
+  };
+}
 
 export type PortfolioData = {
   rows: PortfolioRow[];

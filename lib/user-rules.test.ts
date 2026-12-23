@@ -6,6 +6,8 @@ import {
   accessRoleAfterLevelChange,
   ticksFor,
   ticksAfterLevelChange,
+  ticksForNewAccount,
+  ticksGivableBy,
   levelsGivableBy,
   mayChangeAccount,
   needsPersonLink,
@@ -46,19 +48,34 @@ describe("project roles and the level", () => {
 
 describe("ticks", () => {
   it("only Project users have View all projects; Super Admins and Guests have no ticks to set", () => {
-    expect(ticksFor("PROJECT_USER")).toEqual(["presalesAccess", "viewAllProjects"]);
-    expect(ticksFor("ADMIN")).toEqual(["presalesAccess"]);
-    expect(ticksFor("MANAGEMENT")).toEqual(["presalesAccess"]);
+    expect(ticksFor("PROJECT_USER")).toEqual(["presalesAccess", "viewAllProjects", "seesMoney"]);
+    expect(ticksFor("ADMIN")).toEqual(["presalesAccess", "seesMoney"]);
+    expect(ticksFor("MANAGEMENT")).toEqual(["presalesAccess", "seesMoney"]);
     expect(ticksFor("SUPER_ADMIN")).toEqual([]);
     expect(ticksFor("GUEST")).toEqual([]);
   });
 
-  it("a level change gives that level's defaults, except a Project user keeps theirs", () => {
-    const both = { presalesAccess: true, viewAllProjects: true };
-    expect(ticksAfterLevelChange("GUEST", both)).toEqual({ presalesAccess: false, viewAllProjects: false });
-    expect(ticksAfterLevelChange("ADMIN", { presalesAccess: false, viewAllProjects: true })).toEqual({ presalesAccess: true, viewAllProjects: false });
-    expect(ticksAfterLevelChange("MANAGEMENT", both)).toEqual({ presalesAccess: false, viewAllProjects: false });
-    expect(ticksAfterLevelChange("PROJECT_USER", both)).toEqual(both);
+  it("only a Super Admin gives Sees money", () => {
+    expect(ticksGivableBy("SUPER_ADMIN")).toEqual(["presalesAccess", "viewAllProjects", "seesMoney"]);
+    expect(ticksGivableBy("ADMIN")).toEqual(["presalesAccess", "viewAllProjects"]);
+    expect(ticksGivableBy("MANAGEMENT")).toEqual([]);
+  });
+
+  it("a level change gives that level's defaults; a new Project user keeps their other ticks but not money", () => {
+    const all = { presalesAccess: true, viewAllProjects: true, seesMoney: true };
+    expect(ticksAfterLevelChange("GUEST", all)).toEqual({ presalesAccess: false, viewAllProjects: false, seesMoney: false });
+    expect(ticksAfterLevelChange("ADMIN", { presalesAccess: false, viewAllProjects: true, seesMoney: false })).toEqual({ presalesAccess: true, viewAllProjects: false, seesMoney: true });
+    expect(ticksAfterLevelChange("MANAGEMENT", all)).toEqual({ presalesAccess: false, viewAllProjects: false, seesMoney: true });
+    expect(ticksAfterLevelChange("PROJECT_USER", all)).toEqual({ presalesAccess: true, viewAllProjects: true, seesMoney: false });
+  });
+
+  it("a new account starts with its level's ticks", () => {
+    expect(ticksForNewAccount("SUPER_ADMIN")).toEqual({ presalesAccess: true, viewAllProjects: false, seesMoney: true });
+    expect(ticksForNewAccount("ADMIN")).toEqual({ presalesAccess: true, viewAllProjects: false, seesMoney: true });
+    expect(ticksForNewAccount("MANAGEMENT")).toEqual({ presalesAccess: false, viewAllProjects: false, seesMoney: true });
+    expect(ticksForNewAccount("PROJECT_USER")).toEqual({ presalesAccess: false, viewAllProjects: false, seesMoney: false });
+    expect(ticksForNewAccount("PROJECT_USER", true)).toEqual({ presalesAccess: true, viewAllProjects: false, seesMoney: false });
+    expect(ticksForNewAccount("GUEST", true)).toEqual({ presalesAccess: false, viewAllProjects: false, seesMoney: false });
   });
 });
 

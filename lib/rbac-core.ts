@@ -2,7 +2,7 @@
 // this is safe to import from a plain Node test (lib/rbac.test.ts) as well
 // as from lib/rbac.ts (which re-exports everything here for app code).
 import type { ModuleName, AccessLevel, ProjectAccessRole } from "@prisma/client";
-import { allProjectsAccess, can, viewAllAccess, type AccessSubject } from "@/lib/access-core";
+import { allProjectsAccess, can, viewAllAccess, withMoney, type AccessSubject } from "@/lib/access-core";
 
 const ACCESS_RANK: Record<AccessLevel, number> = {
   NONE: 0,
@@ -34,9 +34,10 @@ export function computeModuleAccess(who: AccessSubject, membership: MembershipLi
   const blanket = allProjectsAccess(who, module);
   if (blanket) return blanket;
 
-  // View all projects: Read limited nearly everywhere, or more on their own projects.
+  // View all projects: Read limited nearly everywhere (Read full with Sees
+  // money), or more on their own projects. Sees money lifts Read limited.
   const viewAll = viewAllAccess(who, module);
-  const own = membershipAccess(who, membership, module);
+  const own = withMoney(who, membershipAccess(who, membership, module));
   return viewAll && ACCESS_RANK[viewAll] > ACCESS_RANK[own] ? viewAll : own;
 }
 

@@ -23,6 +23,8 @@ export async function GET(_req: NextRequest) {
   });
 
   const { rows } = buildPortfolioData(projects);
+  // Without Sees money the contract value column is left out.
+  const showMoney = can(user, "money.seeAll");
 
   const sheetRows = rows.map((r) => ({
     Project: r.name,
@@ -32,7 +34,7 @@ export async function GET(_req: NextRequest) {
     Health: RAG_LABELS[r.rag],
     "Governance %": Math.round(r.progress * 100),
     "Delivery %": r.deliveryPct != null ? Math.round(r.deliveryPct * 100) : "",
-    "Contract Value": r.contractValue,
+    ...(showMoney ? { "Contract Value": r.contractValue } : {}),
     SPI: r.latestSpi ?? "",
     "Effort Index": r.effortIndex ?? "",
     "Health Reasons": r.healthReasons.join("; "),

@@ -5,6 +5,7 @@ import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { likelyDuplicates } from "@/lib/client-core";
 import { dealValueUsd } from "@/lib/presales-pipeline";
+import { can } from "@/lib/access-core";
 import { canEditClients, canManageClients, canViewClientPages, projectMoney, seesAllClientMoney, sumMoney } from "@/lib/client-summary";
 import { parseClientFilter, parseClientSort, type ClientListRow } from "@/lib/client-list-core";
 import { ClientsTable } from "./clients-table";
@@ -25,6 +26,8 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
   const user = await requireUser();
   if (!canViewClientPages(user)) redirect("/projects");
   const allMoney = seesAllClientMoney(user);
+  // Deal values: with Sees money or Presales & clients.
+  const dealValues = can(user, "presales.money");
 
   const today = new Date();
   const [clients, rate, mine] = await Promise.all([
@@ -63,7 +66,7 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
       active: c.projects.filter((p) => p.status === "ACTIVE").length,
       money: sumMoney(c.projects.filter((p) => !mine || mine.has(p.id)).map((p) => projectMoney(p, today))),
       openDeals: open.length,
-      openValue: open.reduce((s, d) => s + dealValueUsd(d, rate), 0),
+      openValue: dealValues ? open.reduce((s, d) => s + dealValueUsd(d, rate), 0) : 0,
       lastUpdated: newest([...c.projects.map((p) => p.updatedAt), ...c.presalesProjects.map((d) => d.updatedAt)]),
     };
   });
@@ -96,7 +99,7 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
             </div>
           </details>
         )}
-        <ClientsTable rows={rows} ownMoneyOnly={!allMoney} initial={{ q: searchParams.q ?? "", show: parseClientFilter(searchParams.show), sort: parseClientSort(searchParams.sort) }} />
+        <ClientsTable rows={rows} ownMoneyOnly={!allMoney} dealValues={dealValues} initial={{ q: searchParams.q ?? "", show: parseClientFilter(searchParams.show), sort: parseClientSort(searchParams.sort) }} />
       </main>
     </AppShell>
   );

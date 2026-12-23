@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { DealValuesContext, useDealValues } from "./deal-values";
 import { useActionTransition } from "@/components/ui/action-errors";
 import Link from "next/link";
 import clsx from "clsx";
@@ -31,9 +32,12 @@ export function PresalesPipeline({
   isAdmin,
   people,
   views,
+  showValues,
 }: {
   cards: PresalesCardData[];
   byStage: Record<PresalesStage, { count: number; valueUsd: number }>;
+  /** presales.money: without it the cards arrive with their values taken out. */
+  showValues: boolean;
   canWrite: boolean;
   isAdmin: boolean;
   people: { id: string; name: string }[];
@@ -64,9 +68,13 @@ export function PresalesPipeline({
         </div>
       </div>
       {view === "board" ? (
-        <PresalesBoard cards={cards} byStage={byStage} canWrite={canWrite} />
+        <DealValuesContext.Provider value={showValues}>
+          <PresalesBoard cards={cards} byStage={byStage} canWrite={canWrite} />
+        </DealValuesContext.Provider>
       ) : (
-        <PresalesFilters cards={cards} canWrite={canWrite} isAdmin={isAdmin} people={people} views={views} />
+        <DealValuesContext.Provider value={showValues}>
+          <PresalesFilters cards={cards} canWrite={canWrite} isAdmin={isAdmin} people={people} views={views} />
+        </DealValuesContext.Provider>
       )}
     </div>
   );
@@ -99,6 +107,7 @@ function PresalesBoard({
   byStage: Record<PresalesStage, { count: number; valueUsd: number }>;
   canWrite: boolean;
 }) {
+  const showValues = useDealValues();
   const [search, setSearch] = useState("");
   const [owner, setOwner] = useState("");
   const [attentionOnly, setAttentionOnly] = useState(false);
@@ -226,7 +235,12 @@ function PresalesBoard({
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  <span className="font-semibold text-slate-700">{formatMoney(totals.valueUsd)}</span> · {formatPct(STAGE_WIN_PROBABILITY[stage])} win
+                  {showValues && (
+                    <>
+                      <span className="font-semibold text-slate-700">{formatMoney(totals.valueUsd)}</span> ·{" "}
+                    </>
+                  )}
+                  {formatPct(STAGE_WIN_PROBABILITY[stage])} win
                 </p>
               </header>
               <div className="flex-1 space-y-2 p-2 min-h-[120px]">
@@ -275,6 +289,7 @@ function DealCard({
   onDragStart: () => void;
   onDragEnd: () => void;
 }) {
+  const showValues = useDealValues();
   const f = c.flags;
   const next = c.actionItems[0] ?? null;
   const nextOverdue = next?.dueDate ? next.dueDate.getTime() < Date.now() - 86_400_000 : false;
@@ -303,8 +318,8 @@ function DealCard({
       {showClient && <p className="mt-0.5 truncate text-xs text-slate-500">{c.client}</p>}
 
       <div className="mt-2 flex items-baseline gap-1.5">
-        <span className="text-base font-bold text-slate-900">{c.estimatedValue ? formatByCurrency(c.estimatedValue, c.estimatedValueCurrency) : "No value"}</span>
-        <span className="text-[11px] text-slate-400">· {formatPct(STAGE_WIN_PROBABILITY[stage])} win</span>
+        {showValues && <span className="text-base font-bold text-slate-900">{c.estimatedValue ? formatByCurrency(c.estimatedValue, c.estimatedValueCurrency) : "No value"}</span>}
+        <span className="text-[11px] text-slate-400">{showValues && "· "}{formatPct(STAGE_WIN_PROBABILITY[stage])} win</span>
       </div>
 
       {(f.closeOverdue || f.stale || c.onHold || c.forecastCategory || c.pocDone) && (
@@ -375,6 +390,7 @@ function Badge({ children, className, style }: { children: React.ReactNode; clas
 }
 
 function ClosedDeals({ cards }: { cards: PresalesCardData[] }) {
+  const showValues = useDealValues();
   const won = cards.filter((c) => c.outcome === "WON");
   const lost = cards.filter((c) => c.outcome === "LOST");
   if (cards.length === 0) {
@@ -402,7 +418,7 @@ function ClosedDeals({ cards }: { cards: PresalesCardData[] }) {
             <Link href={`/presales/${c.id}`} prefetch={false} className="font-medium text-slate-800 hover:text-blue-700">
               {c.name}
             </Link>
-            <span className="text-slate-500">{c.estimatedValue ? formatByCurrency(c.estimatedValue, c.estimatedValueCurrency) : "—"}</span>
+            {showValues && <span className="text-slate-500">{c.estimatedValue ? formatByCurrency(c.estimatedValue, c.estimatedValueCurrency) : "—"}</span>}
             <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
               {c.outcome === "WON" && c.wonProject ? (
                 <Link href={`/projects/${c.wonProject.id}/dashboard`} className="text-emerald-700 hover:underline">

@@ -17,7 +17,9 @@ import {
   levelsGivableBy,
   mayChangeAccount,
   ticksFor,
+  ticksGivableBy,
   ticksAfterLevelChange,
+  ticksForNewAccount,
   legacyRoleFor,
   legacyMembershipRole,
   levelFromText,
@@ -58,8 +60,9 @@ function assertLevelGivable(actor: CurrentUser, level: PortalLevel) {
 }
 
 /** The new account's columns for a level: its default ticks and the old role written alongside. */
-function accountLevelData(level: PortalLevel, presalesAccess = level === "SUPER_ADMIN" || level === "ADMIN") {
-  return { level, presalesAccess, viewAllProjects: false, role: legacyRoleFor(level, presalesAccess, null) };
+function accountLevelData(level: PortalLevel, presalesAccess = false) {
+  const ticks = ticksForNewAccount(level, presalesAccess);
+  return { level, ...ticks, role: legacyRoleFor(level, ticks.presalesAccess, null) };
 }
 
 export async function createUser(email: string, name: string, level: PortalLevel): Promise<{ tempPassword: string }> {
@@ -479,7 +482,7 @@ export async function updateUserLevel(userId: string, level: PortalLevel) {
     const to = accessRoleAfterLevelChange(level, m.accessRole);
     return to ? [{ membership: m, to }] : [];
   });
-  const ticks = ticksAfterLevelChange(level, { presalesAccess: existing.presalesAccess, viewAllProjects: existing.viewAllProjects });
+  const ticks = ticksAfterLevelChange(level, { presalesAccess: existing.presalesAccess, viewAllProjects: existing.viewAllProjects, seesMoney: existing.seesMoney });
   const role = legacyRoleFor(level, ticks.presalesAccess, existing.role);
 
   await prisma.$transaction([
@@ -507,15 +510,17 @@ export async function updateUserLevel(userId: string, level: PortalLevel) {
   for (const { membership } of following) revalidatePath(`/projects/${membership.projectId}/team`);
 }
 
-/** Ticks or unticks Presales & clients or View all projects (docs/USER_ACCESS_PLAN.md §4). */
+/** Ticks or unticks Presales & clients, View all projects or Sees money (docs/USER_ACCESS_PLAN.md §4). */
 export async function setUserTick(userId: string, tick: Tick, on: boolean) {
   const actor = await requireAssigner();
   const existing = await changeableAccount(actor, userId);
   if (!ticksFor(existing.level).includes(tick)) throw new UserError(`A ${LEVEL_LABELS[existing.level]} can't have ${TICK_LABELS[tick]}.`);
+  if (!ticksGivableBy(actor.level).includes(tick)) throw new UserError(`Only a Super Admin can give or take away ${TICK_LABELS[tick]}.`);
   if (existing[tick] === on) return;
 
   const presalesAccess = tick === "presalesAccess" ? on : existing.presalesAccess;
-  await prisma.user.update({ where: { id: userId }, data: { ...(tick === "presalesAccess" ? { presalesAccess: on } : { viewAllProjects: on }), role: legacyRoleFor(existing.level, presalesAccess, existing.role) } });
+  const data = tick === "presalesAccess" ? { presalesAccess: on } : tick === "viewAllProjects" ? { viewAllProjects: on } : { seesMoney: on };
+  await prisma.user.update({ where: { id: userId }, data: { ...data, role: legacyRoleFor(existing.level, presalesAccess, existing.role) } });
   await writeAudit({
     actor,
     action: "role_change",

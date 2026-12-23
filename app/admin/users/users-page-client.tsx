@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import type { PortalLevel } from "@prisma/client";
+import type { Tick } from "@/lib/user-rules";
 import { IconSearch } from "@/components/layout/icons";
 import { CreateUserForm } from "./create-user-form";
 import { ImportUsersButton } from "./import-users-button";
@@ -49,6 +50,7 @@ export function UsersPageClient({
   sidebar,
   canEdit,
   levels,
+  givableTicks,
 }: {
   groups: RoleGroupData[];
   currentUserId: string;
@@ -56,6 +58,8 @@ export function UsersPageClient({
   canEdit: boolean;
   /** The levels the viewer may give; empty when they can't create accounts. */
   levels: PortalLevel[];
+  /** The ticks the viewer may set on others. */
+  givableTicks: Tick[];
 }) {
   const canCreate = levels.length > 0;
   const [search, setSearch] = useState("");
@@ -117,7 +121,7 @@ export function UsersPageClient({
                 </p>
               )}
               {filteredGroups.map((g) => (
-                <RoleGroupSection key={g.key} group={g} currentUserId={currentUserId} canEdit={canEdit} levels={levels} />
+                <RoleGroupSection key={g.key} group={g} currentUserId={currentUserId} canEdit={canEdit} levels={levels} givableTicks={givableTicks} />
               ))}
             </div>
           </div>
