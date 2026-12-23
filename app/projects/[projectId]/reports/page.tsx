@@ -58,7 +58,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
   ]);
   // Presales leads from this project or its CRs (roadmap P2.5). Everyone who sees Reports may see presales; checked anyway.
   const [followOnLeads, canStartLead] = await Promise.all([
-    canViewPresales(user.role)
+    canViewPresales(user)
       ? prisma.presalesProject.findMany({
           where: { sourceProjectId: projectId, deletedAt: null },
           orderBy: { createdAt: "asc" },

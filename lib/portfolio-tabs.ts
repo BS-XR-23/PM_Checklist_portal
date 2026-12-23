@@ -1,5 +1,4 @@
-import type { Role } from "@prisma/client";
-import { can } from "@/lib/access-core";
+import { can, type AccessSubject } from "@/lib/access-core";
 
 export const PORTFOLIO_TABS = [
   { href: "/portfolio", label: "Overview" },
@@ -10,4 +9,4 @@ export const PORTFOLIO_TABS = [
 export type PortfolioTab = (typeof PORTFOLIO_TABS)[number]["label"];
 
 /** The Portfolio tabs this role may open; none for people without the Portfolio. */
-export const portfolioTabsFor = (role: Role) => (can(role, "portfolio.view") ? [...PORTFOLIO_TABS] : []);
+export const portfolioTabsFor = (who: AccessSubject) => (can(who, "portfolio.view") ? [...PORTFOLIO_TABS] : []);

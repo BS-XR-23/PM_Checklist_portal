@@ -6,7 +6,7 @@ import { SettingsTabs } from "./settings-tabs";
 /** One Settings page: a tab for each section the person may open. */
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const sections = settingsSectionsFor(user.role);
+  const sections = settingsSectionsFor(user);
 
   return (
     <AppShell user={user}>

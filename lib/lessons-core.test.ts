@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { LESSON_TAGS, MAX_LESSON_LENGTH, canViewLessons, matchesLesson, parseLesson, similarity, suggestLessons, type LessonProject } from "./lessons-core";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 const project = (id: string, p: Partial<LessonProject> = {}): LessonProject => ({ id, clientId: null, projectType: null, practiceArea: null, technology: null, ...p });
 const lesson = (id: string, p: LessonProject, day = 1) => ({ id, project: p, createdAt: new Date(2026, 0, day) });
 
 describe("canViewLessons", () => {
   it("is for those who run or oversee projects", () => {
-    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"] as const).every(canViewLessons)).toBe(true);
-    expect((["TEAM_MEMBER", "CLIENT", "LIMITED"] as const).some(canViewLessons)).toBe(false);
+    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"] as const).map((r) => asRole(r)).every(canViewLessons)).toBe(true);
+    expect((["TEAM_MEMBER", "CLIENT", "LIMITED"] as const).map((r) => asRole(r)).some(canViewLessons)).toBe(false);
   });
 });
 

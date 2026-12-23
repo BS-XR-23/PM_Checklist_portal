@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { HITS_PER_GROUP, cleanQuery, escapeLike, excerpt, matchScore, queryWords, rankGroups, searchPlaceholder, searchableTypes, type SearchCandidate } from "./search-core";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 const row = (label: string, over: Partial<SearchCandidate> = {}): SearchCandidate => ({ id: label, label, detail: null, tag: null, href: `/${label}`, also: [], ...over });
 
 describe("searchableTypes", () => {
   it("matches who can open each page", () => {
     for (const role of ["ADMIN", "TPM", "PROGRAM_MANAGER"] as const) {
-      expect(searchableTypes(role)).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
+      expect(searchableTypes(asRole(role))).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
     }
     // A PM opens the client pages too (with money for their own projects only).
-    expect(searchableTypes("PM")).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
+    expect(searchableTypes(asRole("PM"))).toEqual(["project", "deal", "client", "person", "risk", "cr", "task"]);
   });
   it("gives clients, guests and team members only projects and what is in them", () => {
-    for (const role of ["CLIENT", "LIMITED", "TEAM_MEMBER"] as const) expect(searchableTypes(role)).toEqual(["project", "risk", "cr", "task"]);
+    for (const role of ["CLIENT", "LIMITED", "TEAM_MEMBER"] as const) expect(searchableTypes(asRole(role))).toEqual(["project", "risk", "cr", "task"]);
   });
   it("doesn't mention deals or people to those who can't find them", () => {
-    expect(searchPlaceholder("PM")).toBe("Search projects, deals, people, tasks…");
-    expect(searchPlaceholder("CLIENT")).toBe("Search your projects…");
+    expect(searchPlaceholder(asRole("PM"))).toBe("Search projects, deals, people, tasks…");
+    expect(searchPlaceholder(asRole("CLIENT"))).toBe("Search your projects…");
   });
 });
 

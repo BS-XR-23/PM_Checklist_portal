@@ -20,7 +20,7 @@ async function checkedPersonEmail(raw: string | undefined, exceptPersonId?: stri
 
 async function requirePersonAdmin() {
   const user = await requireUser();
-  if (!canManagePersonRegistry(user.role)) throw new UserError("Only a Super Admin can manage the People registry.");
+  if (!canManagePersonRegistry(user)) throw new UserError("Only a Super Admin can manage the People registry.");
   return user;
 }
 

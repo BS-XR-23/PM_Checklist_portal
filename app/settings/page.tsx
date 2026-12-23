@@ -21,7 +21,7 @@ export default async function SettingsPage() {
       <SettingsForm
         emailConfigured={isEmailConfigured()}
         digest={row.emailDigest}
-        digestDefault={digestDefaultOn(user.role, !!row.person)}
+        digestDefault={digestDefaultOn(user, !!row.person)}
         alerts={row.emailAlerts}
         calendarUrl={row.calendarToken ? `${appBaseUrl()}/api/calendar/${row.calendarToken}.ics` : null}
       />

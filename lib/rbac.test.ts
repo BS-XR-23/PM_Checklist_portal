@@ -10,9 +10,11 @@ import {
   type MembershipLike,
 } from "./rbac-core";
 import type { Role, ModuleName, AccessLevel } from "@prisma/client";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
+// A membership as step 2a stores it: the old membership role becomes its access role.
 function membership(role: Role, permissions: { module: ModuleName; access: AccessLevel }[] = []): MembershipLike {
-  return { role, permissions };
+  return { accessRole: role === "PM" ? "PM" : role === "TEAM_MEMBER" ? "MEMBER" : "VIEWER", permissions };
 }
 
 describe("meetsLevel", () => {
@@ -28,37 +30,37 @@ describe("meetsLevel", () => {
 
 describe("computeProjectAccess (coarse gate)", () => {
   it("ADMIN, TPM, and PROGRAM_MANAGER always pass, regardless of membership", () => {
-    expect(computeProjectAccess("ADMIN", null)).toBe(true);
-    expect(computeProjectAccess("TPM", null)).toBe(true);
-    expect(computeProjectAccess("PROGRAM_MANAGER", null)).toBe(true);
+    expect(computeProjectAccess(asRole("ADMIN"), null)).toBe(true);
+    expect(computeProjectAccess(asRole("TPM"), null)).toBe(true);
+    expect(computeProjectAccess(asRole("PROGRAM_MANAGER"), null)).toBe(true);
   });
 
   it("PROGRAM_MANAGER (Management) drills into every project read-only, same blanket rule as TPM", () => {
-    expect(computeProjectAccess("PROGRAM_MANAGER", null)).toBe(true);
-    expect(computeProjectAccess("PROGRAM_MANAGER", membership("PM"))).toBe(true);
+    expect(computeProjectAccess(asRole("PROGRAM_MANAGER"), null)).toBe(true);
+    expect(computeProjectAccess(asRole("PROGRAM_MANAGER"), membership("PM"))).toBe(true);
   });
 
   it("PM / CLIENT / LIMITED require an explicit membership row", () => {
-    expect(computeProjectAccess("PM", null)).toBe(false);
-    expect(computeProjectAccess("PM", membership("PM"))).toBe(true);
-    expect(computeProjectAccess("CLIENT", null)).toBe(false);
-    expect(computeProjectAccess("CLIENT", membership("CLIENT"))).toBe(true);
-    expect(computeProjectAccess("LIMITED", null)).toBe(false);
-    expect(computeProjectAccess("LIMITED", membership("LIMITED"))).toBe(true);
+    expect(computeProjectAccess(asRole("PM"), null)).toBe(false);
+    expect(computeProjectAccess(asRole("PM"), membership("PM"))).toBe(true);
+    expect(computeProjectAccess(asRole("CLIENT"), null)).toBe(false);
+    expect(computeProjectAccess(asRole("CLIENT"), membership("CLIENT"))).toBe(true);
+    expect(computeProjectAccess(asRole("LIMITED"), null)).toBe(false);
+    expect(computeProjectAccess(asRole("LIMITED"), membership("LIMITED"))).toBe(true);
   });
 });
 
 describe("computeModuleAccess — role x module matrix", () => {
   it("ADMIN gets WRITE on every module, with or without a membership row", () => {
     for (const m of ALL_MODULES) {
-      expect(computeModuleAccess("ADMIN", null, m)).toBe("WRITE");
-      expect(computeModuleAccess("ADMIN", membership("PM"), m)).toBe("WRITE");
+      expect(computeModuleAccess(asRole("ADMIN"), null, m)).toBe("WRITE");
+      expect(computeModuleAccess(asRole("ADMIN"), membership("PM"), m)).toBe("WRITE");
     }
   });
 
   it("TPM gets READ_FULL on every module, never WRITE through the normal path", () => {
     for (const m of ALL_MODULES) {
-      expect(computeModuleAccess("TPM", null, m)).toBe("READ_FULL");
+      expect(computeModuleAccess(asRole("TPM"), null, m)).toBe("READ_FULL");
     }
   });
 
@@ -66,30 +68,30 @@ describe("computeModuleAccess — role x module matrix", () => {
     const excluded: ModuleName[] = ["DECISION_LOG", "ACTION_ITEMS"];
     for (const m of ALL_MODULES) {
       const expected = excluded.includes(m) ? "NONE" : "READ_FULL";
-      expect(computeModuleAccess("PROGRAM_MANAGER", null, m)).toBe(expected);
+      expect(computeModuleAccess(asRole("PROGRAM_MANAGER"), null, m)).toBe(expected);
       // Membership is irrelevant — same blanket rule regardless.
-      expect(computeModuleAccess("PROGRAM_MANAGER", membership("PM"), m)).toBe(expected);
+      expect(computeModuleAccess(asRole("PROGRAM_MANAGER"), membership("PM"), m)).toBe(expected);
     }
   });
 
   it("PM gets WRITE on every module of their assigned project, NONE without membership", () => {
     for (const m of ALL_MODULES) {
-      expect(computeModuleAccess("PM", membership("PM"), m)).toBe("WRITE");
-      expect(computeModuleAccess("PM", null, m)).toBe("NONE");
+      expect(computeModuleAccess(asRole("PM"), membership("PM"), m)).toBe("WRITE");
+      expect(computeModuleAccess(asRole("PM"), null, m)).toBe("NONE");
     }
   });
 
   it("a PM membership stops writing once the person's global role drops below PM", () => {
     for (const role of ["CLIENT", "LIMITED"] as Role[]) {
-      expect(computeModuleAccess(role, membership("PM"), "PM_CHECKLIST")).toBe("NONE");
-      expect(computeModuleAccess(role, membership("PM", [{ module: "MILESTONES", access: "READ_LIMITED" }]), "MILESTONES")).toBe("READ_LIMITED");
+      expect(computeModuleAccess(asRole(role), membership("PM"), "PM_CHECKLIST")).toBe("NONE");
+      expect(computeModuleAccess(asRole(role), membership("PM", [{ module: "MILESTONES", access: "READ_LIMITED" }]), "MILESTONES")).toBe("READ_LIMITED");
     }
   });
 
 
   it("CLIENT/LIMITED get NONE for any module with no explicit permission row (secure by default)", () => {
-    expect(computeModuleAccess("CLIENT", membership("CLIENT", []), "MILESTONES")).toBe("NONE");
-    expect(computeModuleAccess("LIMITED", membership("LIMITED", []), "PM_CHECKLIST")).toBe("NONE");
+    expect(computeModuleAccess(asRole("CLIENT"), membership("CLIENT", []), "MILESTONES")).toBe("NONE");
+    expect(computeModuleAccess(asRole("LIMITED"), membership("LIMITED", []), "PM_CHECKLIST")).toBe("NONE");
   });
 
   it("CLIENT/LIMITED get exactly what their ModulePermission rows grant", () => {
@@ -97,9 +99,21 @@ describe("computeModuleAccess — role x module matrix", () => {
       { module: "MILESTONES", access: "READ_FULL" },
       { module: "RISK_REGISTER", access: "NONE" },
     ]);
-    expect(computeModuleAccess("CLIENT", mem, "MILESTONES")).toBe("READ_FULL");
-    expect(computeModuleAccess("CLIENT", mem, "RISK_REGISTER")).toBe("NONE");
-    expect(computeModuleAccess("CLIENT", mem, "CR_LOG")).toBe("NONE"); // no row at all -> NONE
+    expect(computeModuleAccess(asRole("CLIENT"), mem, "MILESTONES")).toBe("READ_FULL");
+    expect(computeModuleAccess(asRole("CLIENT"), mem, "RISK_REGISTER")).toBe("NONE");
+    expect(computeModuleAccess(asRole("CLIENT"), mem, "CR_LOG")).toBe("NONE"); // no row at all -> NONE
+  });
+
+  it("guests only read: a Write row gives a Viewer Read full", () => {
+    const mem = membership("CLIENT", [{ module: "UAT", access: "WRITE" }]);
+    expect(computeModuleAccess(asRole("CLIENT"), mem, "UAT")).toBe("READ_FULL");
+    expect(computeModuleAccess(asRole("LIMITED"), membership("LIMITED", [{ module: "RELEASE", access: "WRITE" }]), "RELEASE")).toBe("READ_FULL");
+    // A Member's Write row still writes.
+    expect(computeModuleAccess(asRole("TEAM_MEMBER"), membership("TEAM_MEMBER", [{ module: "DEV_CHECKLIST", access: "WRITE" }]), "DEV_CHECKLIST")).toBe("WRITE");
+  });
+
+  it("a PM membership writes for a Project user whether or not they lead another project yet", () => {
+    expect(computeModuleAccess(asRole("PM", false), membership("PM"), "PM_CHECKLIST")).toBe("WRITE");
   });
 
   it("a global CLIENT/LIMITED/PM role with no membership on THIS project is NONE everywhere (isolation)", () => {
@@ -108,7 +122,7 @@ describe("computeModuleAccess — role x module matrix", () => {
     // this specific project.
     for (const role of ["PM", "CLIENT", "LIMITED"] as Role[]) {
       for (const m of ALL_MODULES) {
-        expect(computeModuleAccess(role, null, m)).toBe("NONE");
+        expect(computeModuleAccess(asRole(role), null, m)).toBe("NONE");
       }
     }
   });

@@ -26,7 +26,7 @@ export default async function TeamPage(props: { params: Promise<{ projectId: str
 
   const subNavOptions = [
     { href: "/team", label: "Portal access" },
-    ...(canViewResourcing(user.role) ? [{ href: "/resourcing", label: "Staffing plan" }] : []),
+    ...(canViewResourcing(user) ? [{ href: "/resourcing", label: "Staffing plan" }] : []),
   ];
 
   const memberships = await prisma.projectMembership.findMany({
@@ -98,6 +98,7 @@ export default async function TeamPage(props: { params: Promise<{ projectId: str
               membership={{
                 id: m.id,
                 role: m.role,
+                accessRole: m.accessRole,
                 userName: m.user.name,
                 userEmail: m.user.email,
                 viaStaffing: m.viaStaffing,

@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import PizZip from "pizzip";
 import { prisma } from "@/lib/prisma";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -108,7 +109,7 @@ describe("UAT report note and its AI facts", () => {
     const { id } = await generateUatReportAction(project.id, { releaseId: release.id, pmNote: `  ${note}  ` });
     const stored = await prisma.projectReport.findUniqueOrThrow({ where: { id } });
     expect((stored.data as { pmNote: string | null }).pmNote).toBe(note);
-    const doc = new PizZip(renderProjectReport(stored, { role: "PM" }).body).file("word/document.xml")!.asText();
+    const doc = new PizZip(renderProjectReport(stored, asRole("PM")).body).file("word/document.xml")!.asText();
     expect(doc).toContain(note);
 
     const { id: plain } = await generateUatReportAction(project.id, { releaseId: release.id });

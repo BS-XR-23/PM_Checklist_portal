@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function PresalesActivityPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const user = await requireUser();
-  if (!canViewPresales(user.role)) redirect("/projects");
+  if (!canViewPresales(user)) redirect("/projects");
 
   const presales = await prisma.presalesProject.findUnique({
     where: { id: params.id },

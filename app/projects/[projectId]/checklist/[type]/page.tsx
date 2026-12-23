@@ -9,7 +9,7 @@ import { loadChecklistItems } from "@/lib/checklist-items";
 import { requireModuleAccess, getCurrentUser } from "@/lib/rbac";
 import { canViewQms } from "@/lib/qms";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
-import { can } from "@/lib/access-core";
+import { accessSubjectOf, can } from "@/lib/access-core";
 
 // Retired route segments — "engineering" and "qa" were two separate
 // checklist types/tabs until they merged into "delivery-qa" (see
@@ -52,7 +52,7 @@ export default async function ChecklistPage(props: { params: Promise<{ projectId
             <>Marking an item <strong>Not Applicable</strong> removes it from the completion % entirely — it counts as out of scope, not as incomplete.</>,
             <>Client milestones and payments live on <strong>Milestones &amp; Payments</strong>, not here.</>,
             <>In Ongoing cadence, use <strong>Log</strong> each time an activity happens, with a link to the evidence.</>,
-            ...(user && canViewQms(user.role)
+            ...(user && canViewQms(user)
               ? [<>An item with a <strong>QMS</strong> badge feeds the QMS Audit tab. It counts as done once it&apos;s Completed with an owner, actual date and link.</>]
               : []),
             ...(aiExplain ? [<>On a QMS item, <strong>Explain</strong> shows what the QMS asks for and the evidence it expects, and can put it in plain words with AI (experimental).</>] : []),
@@ -67,7 +67,7 @@ export default async function ChecklistPage(props: { params: Promise<{ projectId
         stageOrder={active.stageOrder}
         stageLabel={active.stageLabel}
         access={access}
-        viewerRole={user!.role}
+        viewer={accessSubjectOf(user!)}
         people={people}
         aiExplain={aiExplain}
       />

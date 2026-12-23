@@ -16,7 +16,7 @@ import {
   type MembershipLike,
 } from "@/lib/rbac-core";
 import { UserError } from "@/lib/user-error";
-import { can } from "@/lib/access-core";
+import { can, LEADS_PROJECTS, type AccessSubject } from "@/lib/access-core";
 
 export {
   meetsLevel,
@@ -41,7 +41,13 @@ export function cache<T extends (...args: never[]) => unknown>(fn: T): T {
   return reactCache ? reactCache(fn) : fn;
 }
 
-export type CurrentUser = { id: string; email: string; name: string; role: Role };
+/**
+ * The signed-in person. Access is decided from level, presalesAccess and
+ * leadsProjects (lib/access-core.ts); role is the old global role, kept for
+ * the audit log and the Portal accounts screens until step 2b.
+ */
+export type CurrentUser = AccessSubject & { id: string; email: string; name: string; role: Role };
+
 
 /**
  * Identity comes from the session; role is always re-fetched fresh from the DB
@@ -59,14 +65,25 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
   if (!sessionUserId) return null;
 
-  const user = await prisma.user.findUnique({ where: { id: sessionUserId } });
+  const user = await prisma.user.findUnique({
+    where: { id: sessionUserId },
+    include: { _count: { select: { memberships: { where: LEADS_PROJECTS } } } },
+  });
   if (!user) return null;
   // Same "immediate, not next login" philosophy as the role re-fetch below:
   // deactivating someone mid-session should cut their access on their very
   // next request, not wait for their JWT to expire.
   if (!user.isActive) return null;
 
-  return { id: user.id, email: user.email, name: user.name, role: user.role };
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    level: user.level,
+    presalesAccess: user.presalesAccess,
+    leadsProjects: user._count.memberships > 0,
+  };
 });
 
 export async function requireUser(): Promise<CurrentUser> {
@@ -92,7 +109,7 @@ const getMembership = cache(async (userId: string, projectId: string): Promise<M
     });
     if (!live) return null;
   }
-  return { role: membership.role, permissions: membership.permissions };
+  return { accessRole: membership.accessRole, permissions: membership.permissions };
 });
 
 /**
@@ -103,14 +120,14 @@ const getMembership = cache(async (userId: string, projectId: string): Promise<M
 export async function isProjectPm(user: CurrentUser, projectId: string): Promise<boolean> {
   if (can(user, "projects.writeAll")) return true;
   if (!can(user, "projects.lead")) return false;
-  return (await getMembership(user.id, projectId))?.role === "PM";
+  return (await getMembership(user.id, projectId))?.accessRole === "PM";
 }
 
 /** For layouts/pages: 404s (never a "you're not allowed" page — existence isn't revealed) if the user can't enter this project at all. */
 export async function requireProjectAccess(projectId: string): Promise<CurrentUser> {
   const user = await requireUser();
   const membership = await getMembership(user.id, projectId);
-  if (!computeProjectAccess(user.role, membership)) notFound();
+  if (!computeProjectAccess(user, membership)) notFound();
   return user;
 }
 
@@ -119,7 +136,7 @@ export async function getModuleAccess(projectId: string, module: ModuleName): Pr
   const user = await getCurrentUser();
   if (!user) return "NONE";
   const membership = await getMembership(user.id, projectId);
-  return computeModuleAccess(user.role, membership, module);
+  return computeModuleAccess(user, membership, module);
 }
 
 /** For pages: 404s if access is below minLevel. Returns the actual level so the page can render accordingly. */
@@ -140,10 +157,10 @@ export async function getProjectContext(projectId: string): Promise<{
 }> {
   const user = await requireUser();
   const membership = await getMembership(user.id, projectId);
-  if (!computeProjectAccess(user.role, membership)) notFound();
+  if (!computeProjectAccess(user, membership)) notFound();
 
   const moduleAccess = Object.fromEntries(
-    ALL_MODULES.map((m) => [m, computeModuleAccess(user.role, membership, m)])
+    ALL_MODULES.map((m) => [m, computeModuleAccess(user, membership, m)])
   ) as Record<ModuleName, AccessLevel>;
 
   return { user, moduleAccess };
@@ -153,7 +170,7 @@ export async function getProjectContext(projectId: string): Promise<{
 export async function requireModuleWrite(projectId: string, module: ModuleName): Promise<CurrentUser> {
   const user = await requireUser();
   const membership = await getMembership(user.id, projectId);
-  const access = computeModuleAccess(user.role, membership, module);
+  const access = computeModuleAccess(user, membership, module);
   if (!meetsLevel(access, "WRITE")) {
     throw new UserError("You don't have permission to change this part of the project. Ask the project's PM.");
   }

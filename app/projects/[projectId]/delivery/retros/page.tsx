@@ -13,7 +13,7 @@ export default async function RetrosPage(props: { params: Promise<{ projectId: s
   const params = await props.params;
   const projectId = params.projectId;
   const [access, user] = await Promise.all([requireModuleAccess(projectId, "DELIVERY", "READ_LIMITED"), requireUser()]);
-  if (!canViewRetros(user.role)) notFound();
+  if (!canViewRetros(user)) notFound();
   const canWrite = access === "WRITE";
 
   const [retros, sprints] = await Promise.all([

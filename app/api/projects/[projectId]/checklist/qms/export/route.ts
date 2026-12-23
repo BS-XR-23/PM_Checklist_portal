@@ -10,7 +10,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ projectId:
   const params = await ctx.params;
   // Same rule as the tab: this is a guessable URL, so it checks for itself.
   const [user, access] = await Promise.all([getCurrentUser(), getModuleAccess(params.projectId, "PM_CHECKLIST")]);
-  if (!user || !canViewQms(user.role) || !meetsLevel(access, "READ_LIMITED")) {
+  if (!user || !canViewQms(user) || !meetsLevel(access, "READ_LIMITED")) {
     return new NextResponse("Not found", { status: 404 });
   }
 

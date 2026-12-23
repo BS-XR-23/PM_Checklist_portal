@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   if (!user || !can(user, "portfolio.view")) return new NextResponse("Not found", { status: 404 });
 
   const q = req.nextUrl.searchParams;
-  const { period, report } = await loadSummary({ period: q.get("period") ?? undefined, from: q.get("from") ?? undefined, to: q.get("to") ?? undefined }, canViewPresales(user.role));
+  const { period, report } = await loadSummary({ period: q.get("period") ?? undefined, from: q.get("from") ?? undefined, to: q.get("to") ?? undefined }, canViewPresales(user));
   const buffer = buildXlsxWorkbook(summarySheets(period, report));
 
   return new NextResponse(new Uint8Array(buffer), {

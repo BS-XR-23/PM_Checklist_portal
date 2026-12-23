@@ -8,8 +8,8 @@ import { canGenerateReports, canViewReports } from "@/lib/report-access";
 export async function reportRights(user: CurrentUser, projectId: string): Promise<{ canView: boolean; canGenerate: boolean }> {
   const pm = await isProjectPm(user, projectId);
   return {
-    canView: canViewReports(user.role, pm),
-    canGenerate: canGenerateReports(user.role, pm, await getModuleAccess(projectId, "PM_CHECKLIST")),
+    canView: canViewReports(user, pm),
+    canGenerate: canGenerateReports(user, pm, await getModuleAccess(projectId, "PM_CHECKLIST")),
   };
 }
 

@@ -35,7 +35,7 @@ export default async function ProjectLayout(props: {
   const isPm = await isProjectPm(user, params.projectId);
   const canSeeTeam = can(user, "projects.oversee") || isPm;
   const canSeeActivity = can(user, "projects.oversee") || isPm;
-  const canSeeResourcing = canViewResourcing(user.role);
+  const canSeeResourcing = canViewResourcing(user);
   // Same ADMIN/TPM/PM scope as canSeeTeam/canSeeActivity above — never
   // CLIENT/LIMITED, who have no access to the opportunity this would link
   // to. PROGRAM_MANAGER is omitted too — it can open projects read-only
@@ -80,7 +80,7 @@ export default async function ProjectLayout(props: {
   }
   // Status reports (app/projects/[projectId]/reports) — drafts for the PM
   // to send, so not for the client or guests (lib/report-access.ts).
-  if (canViewReports(user.role, isPm)) visibleTabs.push({ href: "/reports", label: "Reports" });
+  if (canViewReports(user, isPm)) visibleTabs.push({ href: "/reports", label: "Reports" });
   // The experimental AI assistant's front door: Super Admin and the
   // project's PM, when the server turns it on (lib/ai-access.ts).
   if (aiAssistantEnabled() && isPm) visibleTabs.push({ href: "/ai", label: "AI assistant" });

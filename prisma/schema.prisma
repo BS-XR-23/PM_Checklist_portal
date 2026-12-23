@@ -22,6 +22,28 @@ enum Role {
   TEAM_MEMBER
 }
 
+// Portal level (docs/USER_ACCESS_PLAN.md §4): what someone sees and does across
+// the portal. lib/access-core.ts reads this with the ticks below; code never
+// compares a level's name outside that file.
+enum PortalLevel {
+  SUPER_ADMIN
+  ADMIN
+  MANAGEMENT
+  PROJECT_USER
+  GUEST
+}
+
+// A person's access role on one project (docs/USER_ACCESS_PLAN.md §5; not the
+// staffing roles in ProjectRole). PM writes the project; the others start from
+// per-area rows (ModulePermission). VIEWER is for guests and never writes.
+// TECH_LEAD is offered from step 2b.
+enum ProjectAccessRole {
+  PM
+  TECH_LEAD
+  MEMBER
+  VIEWER
+}
+
 enum ModuleName {
   DASHBOARD
   PM_CHECKLIST
@@ -78,7 +100,13 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
+  // The old global role. While the Portal accounts screens still set it
+  // (until step 2b of docs/USER_ACCESS_PLAN.md), a database trigger keeps
+  // level and presalesAccess in step with it; access is read from those.
   role         Role     @default(LIMITED)
+  level        PortalLevel @default(GUEST)
+  // The "Presales & clients" tick: add and work deals, add clients.
+  presalesAccess Boolean @default(false)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 
@@ -167,7 +195,10 @@ model ProjectMembership {
   id               String   @id @default(cuid())
   userId           String
   projectId        String
+  // The old membership role; a database trigger keeps accessRole in step
+  // with it until step 2b. Access is read from accessRole.
   role             Role
+  accessRole       ProjectAccessRole @default(VIEWER)
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt        DateTime @default(now())

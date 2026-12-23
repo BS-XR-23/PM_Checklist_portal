@@ -6,6 +6,7 @@ import {
   canManageEngagementsOnProject,
 } from "./resourcing-rbac";
 import type { Role } from "@prisma/client";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "CLIENT", "PM", "LIMITED", "TEAM_MEMBER"];
 
@@ -20,13 +21,13 @@ describe("canViewResourcing", () => {
       LIMITED: false,
       TEAM_MEMBER: false,
     };
-    for (const role of ALL_ROLES) expect(canViewResourcing(role)).toBe(expected[role]);
+    for (const role of ALL_ROLES) expect(canViewResourcing(asRole(role))).toBe(expected[role]);
   });
 });
 
 describe("canManagePersonRegistry", () => {
   it("only ADMIN can edit the canonical Person registry (rates, competencies, records)", () => {
-    for (const role of ALL_ROLES) expect(canManagePersonRegistry(role)).toBe(role === "ADMIN");
+    for (const role of ALL_ROLES) expect(canManagePersonRegistry(asRole(role))).toBe(role === "ADMIN");
   });
 });
 
@@ -41,12 +42,12 @@ describe("canViewPersonRegistry", () => {
       LIMITED: false,
       TEAM_MEMBER: false,
     };
-    for (const role of ALL_ROLES) expect(canViewPersonRegistry(role)).toBe(expected[role]);
+    for (const role of ALL_ROLES) expect(canViewPersonRegistry(asRole(role))).toBe(expected[role]);
   });
 
   it("is a superset of canManagePersonRegistry — anyone who can edit can also view", () => {
     for (const role of ALL_ROLES) {
-      if (canManagePersonRegistry(role)) expect(canViewPersonRegistry(role)).toBe(true);
+      if (canManagePersonRegistry(asRole(role))) expect(canViewPersonRegistry(asRole(role))).toBe(true);
     }
   });
 });
@@ -62,6 +63,6 @@ describe("canManageEngagementsOnProject", () => {
       LIMITED: false,
       TEAM_MEMBER: false,
     };
-    for (const role of ALL_ROLES) expect(canManageEngagementsOnProject(role)).toBe(expected[role]);
+    for (const role of ALL_ROLES) expect(canManageEngagementsOnProject(asRole(role))).toBe(expected[role]);
   });
 });

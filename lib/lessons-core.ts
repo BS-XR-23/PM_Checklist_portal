@@ -1,9 +1,9 @@
 // Lessons learned (roadmap P5.6): their tags, who reads them, and which ones
 // suit a new project. Pure — tested in lessons-core.test.ts; lib/lessons.ts
 // loads them.
-import type { Role } from "@prisma/client";
+
 import { UserError } from "@/lib/user-error";
-import { can } from "@/lib/access-core";
+import { can, type AccessSubject } from "@/lib/access-core";
 
 export const LESSON_TAGS = ["ESTIMATION", "CLIENT", "TECHNICAL", "TEAM", "PROCESS"] as const;
 export type LessonTag = (typeof LESSON_TAGS)[number];
@@ -19,7 +19,7 @@ export const isLessonTag = (v: unknown): v is LessonTag => (LESSON_TAGS as reado
 export const MAX_LESSON_LENGTH = 2000;
 
 /** Lessons cross projects, so only the people who run or oversee projects read them. */
-export const canViewLessons = (role: Role) => can(role, "lessons.view");
+export const canViewLessons = (who: AccessSubject) => can(who, "lessons.view");
 
 export type LessonInput = { text: string; tags: string[]; internal: boolean };
 

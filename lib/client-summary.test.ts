@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canEditClients, canManageClients, canViewClientPages, projectMoney, projectOrder, seesAllClientMoney, sumMoney } from "./client-summary";
 import type { MilestoneLike } from "./milestones";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 const today = new Date("2026-12-18T09:00:00Z");
 let n = 0;
@@ -48,17 +49,17 @@ describe("projectOrder", () => {
 
 describe("who sees and changes clients", () => {
   it("opens the client pages to the Portfolio's audience and PMs, never Client, Guest or Team member", () => {
-    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"] as const).every(canViewClientPages)).toBe(true);
-    expect((["CLIENT", "LIMITED", "TEAM_MEMBER"] as const).some(canViewClientPages)).toBe(false);
+    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"] as const).map((r) => asRole(r)).every(canViewClientPages)).toBe(true);
+    expect((["CLIENT", "LIMITED", "TEAM_MEMBER"] as const).map((r) => asRole(r)).some(canViewClientPages)).toBe(false);
   });
   it("shows a PM money for their own projects only", () => {
-    expect((["ADMIN", "TPM", "PROGRAM_MANAGER"] as const).every(seesAllClientMoney)).toBe(true);
-    expect(seesAllClientMoney("PM")).toBe(false);
+    expect((["ADMIN", "TPM", "PROGRAM_MANAGER"] as const).map((r) => asRole(r)).every(seesAllClientMoney)).toBe(true);
+    expect(seesAllClientMoney(asRole("PM"))).toBe(false);
   });
   it("lets Super Admin, Admin and PM add clients and keep contacts and notes; only Super Admin renames, merges and deletes", () => {
-    expect((["ADMIN", "TPM", "PM"] as const).every(canEditClients)).toBe(true);
-    expect((["PROGRAM_MANAGER", "CLIENT", "LIMITED", "TEAM_MEMBER"] as const).some(canEditClients)).toBe(false);
-    expect(canManageClients("ADMIN")).toBe(true);
-    expect((["TPM", "PM", "PROGRAM_MANAGER"] as const).some(canManageClients)).toBe(false);
+    expect((["ADMIN", "TPM", "PM"] as const).map((r) => asRole(r)).every(canEditClients)).toBe(true);
+    expect((["PROGRAM_MANAGER", "CLIENT", "LIMITED", "TEAM_MEMBER"] as const).map((r) => asRole(r)).some(canEditClients)).toBe(false);
+    expect(canManageClients(asRole("ADMIN"))).toBe(true);
+    expect((["TPM", "PM", "PROGRAM_MANAGER"] as const).map((r) => asRole(r)).some(canManageClients)).toBe(false);
   });
 });

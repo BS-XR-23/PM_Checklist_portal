@@ -88,7 +88,7 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
   const user = await requireUser();
   if (!can(user, "portfolio.view")) redirect("/projects");
 
-  const { period, report, todayYmd } = await loadSummary(query, canViewPresales(user.role));
+  const { period, report, todayYmd } = await loadSummary(query, canViewPresales(user));
   const sections = summarySections(report);
   const { headline, delivery } = report;
   const knownNow = HEALTH_ORDER.reduce((n, k) => n + headline.health[k], 0);
@@ -123,7 +123,7 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
         </div>
       </header>
       <div className="print:hidden">
-        <PortfolioTabs active="Summary" role={user.role} />
+        <PortfolioTabs active="Summary" viewer={user} />
       </div>
 
       <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 print:max-w-none print:p-0">

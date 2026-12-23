@@ -92,9 +92,22 @@ every module).
 `lib/rbac.ts` is the single authorization module every page and server action goes
 through — `Admin > Users` sets a user's global role; a project's `Team` tab assigns
 them to specific projects and (for Client/Limited) configures per-module access.
-What a global role allows across the portal is one table in `lib/access-core.ts`:
+What a user may do across the portal is one table in `lib/access-core.ts`:
 code asks `can(user, "presales.write")` and never compares a role's name (step 1
 of `docs/USER_ACCESS_PLAN.md`; `lib/access-core.test.ts` pins each role's list).
+Since step 2a the answers come from three things, not the role:
+- `User.level` (`PortalLevel`: Super Admin, Admin, Management, Project user, Guest);
+- the `User.presalesAccess` tick (Presales and Clients);
+- whether the user is PM on at least one non-deleted project (`ProjectMembership.accessRole`
+  = `PM`, the `LEADS_PROJECTS` filter), which opens My Work, Lessons, People, QMS and the
+  other PM pages.
+
+`ProjectMembership.accessRole` (`ProjectAccessRole`: PM, Tech Lead, Member, Viewer — not
+the staffing `ProjectRole` list) caps per-module rows: a Viewer, and any Guest, only reads,
+so a `WRITE` row gives them `READ_FULL`. Until the screens for these arrive (step 2b), the
+Portal accounts screens still set `role`, and database triggers from the
+`20261229120000_portal_levels` migration keep `level`, `presalesAccess` and `accessRole` in
+step with it. Who may be a project's PM is still decided by role (`PM_MEMBERSHIP_ROLES`).
 Presales data (the `/presales` pages, its sidebar link and the Portfolio's
 pipeline section) is limited to Super Admin, PM, Admin and Management by
 `canViewPresales` in `lib/presales-pipeline.ts`; Super Admin, Admin and PM

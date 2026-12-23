@@ -206,19 +206,27 @@ Before running the move on production, count the Client and Guest `WRITE` rows o
 
 ### Three PRs, each releasable on its own
 
-**PR 1: "can" checks, no visible change.**
+**PR 1: "can" checks, no visible change.** Done (#77).
 - A new pure module `lib/access-core.ts` answers questions such as `can(user, "presales.write")`, `can(user, "project.create")` and `seesMoney(user, project)`, worked out from today's roles.
 - The ~130 role checks are replaced by these questions. `computeModuleAccess` and `computeProjectAccess` in `lib/rbac-core.ts` stay the entry points.
 - Tests: a table test that, for every role and every question, the answer equals what the code allowed before. `scripts/smoke-roles.mjs` gives the same results. All existing tests pass unchanged.
 
-**PR 2: levels, ticks and project roles.**
-- Migration:
-  - `User` gets `level`, `seesMoney`, `presalesAccess` and `viewAllProjects`.
-  - `ProjectMembership` gets `projectRole`.
-  - A `ProjectRoleAccess` table holds §5's table.
-  - The columns are backfilled per §10. The old `role` column stays, read only, for one release.
-- `lib/access-core.ts` switches to the new columns. Admin user screens and the Team tab show levels, ticks and project roles. Tech Lead becomes available.
-- Tests: migration dry run on a restored copy of the production data, with counts before and after. Database tests for each level, tick and project role. A browser check for every level.
+**PR 2: levels, ticks and project roles**, built as three PRs:
+
+*2a: the data, read from the new columns.*
+- Migration `20261229120000_portal_levels`:
+  - `User` gets `level` (`PortalLevel`) and `presalesAccess`.
+  - `ProjectMembership` gets `accessRole` (`ProjectAccessRole`: PM, Tech Lead, Member, Viewer). It isn't called `projectRole` because a `ProjectRole` model already holds the staffing roles list (Settings → Project roles).
+  - Backfilled per the table above. Database triggers keep the new columns in step with `role` while the Portal accounts screens still set `role`.
+  - Client and Guest `WRITE` rows become `READ_FULL`.
+- `lib/access-core.ts` reads level, the Presales & clients tick and "PM on at least one non-deleted project" instead of the role. Who may be made a project's PM still goes by role.
+- Visible changes: guests only read (the Team tab no longer offers them Write); the PM pages need PM on a project (decision 10); Client and Guest are one level, so a client sees My Engagement before their account is linked to a person.
+
+*2b: the screens.* Portal accounts show and set level and ticks; the Team tab sets project roles; Tech Lead becomes available; the **View all projects** tick; the `ProjectRoleAccess` table holds §5's table; the triggers are dropped and `role` stays, read only, for one release.
+
+*2c: money.* The **Sees money** tick hides money on the Portfolio, Presales and exports, and turns Read limited into Read full inside projects (§5).
+
+- Tests across the three: migration dry run on a restored copy of the production data, with counts before and after. Database tests for each level, tick and project role. A browser check for every level.
 
 **PR 3: Settings → Roles.**
 - Rename levels and project roles.
@@ -241,6 +249,7 @@ A later cleanup PR removes the old `role` column once PR 2 has run in production
 | 7 | Management without money also loses deal values on Presales | **Open:** proposed yes (counts, stages and dates stay) |
 | 8 | Roadmap P4.1 (client sign-off in the portal) | **Open:** needs a "can sign off" switch on Viewer if built, an exception to decision 3 |
 | 9 | May a project's PM add people to their own project and set their roles? | **Open:** proposed no (Super Admin and Admin only, as today) |
+| 10 | Who gets the PM pages (My Work, Lessons, People, QMS, retros, staffing, reminders)? | **Decided:** a Project user who is PM on at least one project that isn't deleted |
 
 ## 12. Not in this plan
 
