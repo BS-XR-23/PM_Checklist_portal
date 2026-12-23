@@ -54,14 +54,19 @@ function membershipAccess(who: AccessSubject, membership: MembershipLike, module
   return row;
 }
 
-/** Default, locked-down permission set for a newly-created CLIENT membership. */
+/**
+ * Default, locked-down permission set for a newly-created CLIENT membership.
+ * Milestones are Read limited (decision 6, docs/USER_ACCESS_PLAN.md §11):
+ * the client sees dates, status and sign-off, never the payment amounts,
+ * invoice status or payment notes.
+ */
 export const DEFAULT_CLIENT_PERMISSIONS: { module: ModuleName; access: AccessLevel }[] = [
   { module: "DASHBOARD", access: "READ_LIMITED" },
   { module: "PM_CHECKLIST", access: "READ_LIMITED" },
   { module: "DEVOPS_CHECKLIST", access: "READ_LIMITED" },
   { module: "DELIVERY_QA_CHECKLIST", access: "READ_LIMITED" },
   { module: "CREATIVE_XR_CHECKLIST", access: "READ_LIMITED" },
-  { module: "MILESTONES", access: "READ_FULL" },
+  { module: "MILESTONES", access: "READ_LIMITED" },
   { module: "RISK_REGISTER", access: "NONE" },
   { module: "CR_LOG", access: "NONE" },
   { module: "PM_PLAN", access: "NONE" },
@@ -169,7 +174,7 @@ export const ACCESS_PRESETS: AccessPreset[] = [
   {
     key: "standard-client",
     label: "Standard Client",
-    description: "Same as a new Client's default: Dashboard/Checklists limited, Milestones full, everything else hidden.",
+    description: "Same as a new Client's default: Dashboard, Checklists and Milestones limited (dates, status and sign-off, no payments), everything else hidden.",
     permissions: DEFAULT_CLIENT_PERMISSIONS,
   },
   {
