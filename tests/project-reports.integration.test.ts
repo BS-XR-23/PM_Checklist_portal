@@ -36,6 +36,7 @@ describe("project reports", () => {
   let pmUser: { id: string; name: string };
   let adminUser: { id: string };
   let staffedPmUser: { id: string };
+  let techLeadUser: { id: string };
   let competency: { id: string };
   let person: { id: string };
   let s1: { id: string };
@@ -62,6 +63,13 @@ describe("project reports", () => {
       },
     });
 
+    // A Tech Lead with the starting areas: Read full on the Dashboard, Milestones Read limited (decision 5).
+    const { TECH_LEAD_PERMISSIONS } = await import("@/lib/rbac-core");
+    techLeadUser = await prisma.user.create({ data: { email: `test-rep-tl-${stamp}@example.test`, name: "[TEST] tl", passwordHash: "", role: "TEAM_MEMBER" } });
+    await prisma.projectMembership.create({
+      data: { userId: techLeadUser.id, projectId: project.id, role: "TEAM_MEMBER", accessRole: "TECH_LEAD", permissions: { create: TECH_LEAD_PERMISSIONS } },
+    });
+
     competency = await prisma.competency.create({ data: { level: `[TEST] Reports ${stamp}`, multiplier: 1.25 } });
     person = await prisma.person.create({ data: { name: "[TEST] Report dev", competencyId: competency.id } });
     const milestone = await prisma.milestone.create({ data: { projectId: project.id, name: "[TEST] M1" } });
@@ -81,7 +89,7 @@ describe("project reports", () => {
   });
 
   afterAll(async () => {
-    const users = [pmUser.id, adminUser.id, staffedPmUser.id];
+    const users = [pmUser.id, adminUser.id, staffedPmUser.id, techLeadUser.id];
     await prisma.notification.deleteMany({ where: { userId: { in: users } } });
     await prisma.wbsTask.deleteMany({ where: { projectId: project.id } });
     await prisma.sprint.deleteMany({ where: { projectId: project.id } });
@@ -183,5 +191,20 @@ describe("project reports", () => {
     const report = await prisma.projectReport.findFirstOrThrow({ where: { projectId: project.id, kind: "UAT" } });
     await deleteProjectReport(report.id);
     expect(await prisma.projectReport.findUnique({ where: { id: report.id } })).toBeNull();
+  });
+
+  it("only people who see the contract on Milestones & Payments may download the closing report (decision 5)", async () => {
+    const { seesProjectMoney } = await import("@/lib/report-guard");
+    const { getModuleAccess } = await import("@/lib/rbac");
+    actAs(pmUser.id);
+    expect(await seesProjectMoney(project.id)).toBe(true);
+    actAs(adminUser.id);
+    expect(await seesProjectMoney(project.id)).toBe(true);
+    // Read full on the Dashboard isn't enough without the Milestones money.
+    actAs(techLeadUser.id);
+    expect(await getModuleAccess(project.id, "DASHBOARD")).toBe("READ_FULL");
+    expect(await seesProjectMoney(project.id)).toBe(false);
+    actAs(staffedPmUser.id);
+    expect(await seesProjectMoney(project.id)).toBe(false);
   });
 });

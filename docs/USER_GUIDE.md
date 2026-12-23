@@ -118,7 +118,7 @@ or takes away **Sees money**:
 | Project role | Who | What they get on that project |
 |---|---|---|
 | **PM** | Project user | Everything, including the Setup, Team and Activity tabs. A Project user who is PM on at least one project also gets My Work, Lessons, People (read-only), QMS, retros, staffing and the daily reminder email. |
-| **Tech Lead** | Project user | The co-owner. **Write** on the Dev, DevOps, QA & Testing and Creative & XR checklists, Delivery, Risks, Action items, Dependencies, Releases and UAT; **Read Full** on the Dashboard; **Read Limited** on the PM checklist, PM Plan, Change requests, Decisions and Milestones (dates, no money). Reads the Team and Activity tabs. Setup stays with the PM. |
+| **Tech Lead** | Project user | The co-owner. **Write** on the Dev, DevOps, QA & Testing and Creative & XR checklists, Delivery, Risks, Action items, Dependencies, Releases and UAT; **Read Full** on the Dashboard, PM Plan (with its budget) and Change requests (with rates); **Read Limited** on the PM checklist, Decisions and Milestones (dates, no money), so never the contract value or payments. Reads the Team and Activity tabs. Setup stays with the PM. Tech Leads added before this change started with the PM Plan and Change requests Read Limited and keep that until it's changed on the Team tab. |
 | **Member** | Project user | What the staffing plan gives (below). |
 | **Viewer** | Guest (or a Project user who should only read) | Only the areas picked for them; never writes. |
 
@@ -269,7 +269,9 @@ status strip (health without reasons), Governance and Delivery % only.
   and **Effort Index** (closed sprints).
 - **Contract & payments** — one bar: collected · invoiced, awaiting payment
   · on milestones, not invoiced · not on any milestone; plus the next
-  payment and any active change-request man-days.
+  payment and any active change-request man-days. Only for people with
+  **Read Full** on Milestones & Payments (the PM, Super Admin, **Sees
+  money**); a Tech Lead or Member doesn't see it.
 - **Detailed reporting** (expand): checklist stages table (done, first
   planned, last actual), the project Gantt from PM Plan → Timeline (flags
   phases still on their default names), the client milestones table, .
@@ -1934,7 +1936,8 @@ the library.
    - the completion certificate link. Saving the link also completes "Obtain
      the formal completion certificate" with it as evidence.
 2. **Generate closing report.** Because it has the money, only people who see
-   the project's money (its PM, or **Sees money**) can download it. The Word
+   the project's money (its PM, or **Sees money**: Read Full on the Dashboard
+   and on Milestones & Payments) can download it. The Word
    document covers:
    - planned against actual start and end, and the variance;
    - scope delivered (tasks and story points) and approved change requests;

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   meetsLevel,
+  seesContractMoney,
   computeProjectAccess,
   computeModuleAccess,
   DEFAULT_CLIENT_PERMISSIONS,
@@ -168,6 +169,25 @@ describe("computeModuleAccess — role x module matrix", () => {
   });
 });
 
+describe("seesContractMoney", () => {
+  it("needs Read full on Milestones & Payments, wherever the contract shows", () => {
+    expect(seesContractMoney("WRITE")).toBe(true);
+    expect(seesContractMoney("READ_FULL")).toBe(true);
+    expect(seesContractMoney("READ_LIMITED")).toBe(false);
+    expect(seesContractMoney("NONE")).toBe(false);
+  });
+
+  it("a new client or Tech Lead never sees it; the money tick lifts a Tech Lead's Milestones to Read full", () => {
+    const ms = (perms: { module: ModuleName; access: AccessLevel }[]) => perms.find((p) => p.module === "MILESTONES")!.access;
+    expect(seesContractMoney(ms(DEFAULT_CLIENT_PERMISSIONS))).toBe(false);
+    expect(seesContractMoney(ms(TECH_LEAD_PERMISSIONS))).toBe(false);
+    const tl: MembershipLike = { accessRole: "TECH_LEAD", permissions: TECH_LEAD_PERMISSIONS };
+    const withMoney = { ...asRole("TEAM_MEMBER"), seesMoney: true };
+    expect(seesContractMoney(computeModuleAccess(withMoney, tl, "MILESTONES"))).toBe(true);
+    expect(seesContractMoney(computeModuleAccess(asRole("TEAM_MEMBER"), tl, "MILESTONES"))).toBe(false);
+  });
+});
+
 describe("DEFAULT_CLIENT_PERMISSIONS", () => {
   it("locks down Risk Register, CR Log, and PM Plan by default", () => {
     const byModule = Object.fromEntries(DEFAULT_CLIENT_PERMISSIONS.map((p) => [p.module, p.access]));
@@ -234,13 +254,14 @@ describe("ACCESS_PRESETS", () => {
 describe("startingPermissions", () => {
   const level = (perms: { module: ModuleName; access: AccessLevel }[], m: ModuleName) => perms.find((p) => p.module === m)?.access;
 
-  it("a Tech Lead writes what builds and ships the product and reads the PM's areas without money", () => {
+  it("a Tech Lead writes what builds and ships the product, reads the budget and CR rates, and not the contract (decision 5)", () => {
     const tl = startingPermissions("TECH_LEAD");
     for (const m of ["DELIVERY", "DEV_CHECKLIST", "DEVOPS_CHECKLIST", "DELIVERY_QA_CHECKLIST", "CREATIVE_XR_CHECKLIST", "RELEASE", "UAT", "DEPENDENCIES", "RISK_REGISTER", "ACTION_ITEMS"] as ModuleName[]) {
       expect([m, level(tl, m)]).toEqual([m, "WRITE"]);
     }
-    for (const m of ["PM_CHECKLIST", "PM_PLAN", "CR_LOG", "DECISION_LOG", "MILESTONES"] as ModuleName[]) expect([m, level(tl, m)]).toEqual([m, "READ_LIMITED"]);
-    expect(level(tl, "DASHBOARD")).toBe("READ_FULL");
+    for (const m of ["PM_CHECKLIST", "DECISION_LOG", "MILESTONES"] as ModuleName[]) expect([m, level(tl, m)]).toEqual([m, "READ_LIMITED"]);
+    for (const m of ["DASHBOARD", "PM_PLAN", "CR_LOG"] as ModuleName[]) expect([m, level(tl, m)]).toEqual([m, "READ_FULL"]);
+    expect(seesContractMoney(level(tl, "MILESTONES")!)).toBe(false);
     expect(tl).toHaveLength(ALL_MODULES.length);
   });
 
