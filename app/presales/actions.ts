@@ -18,6 +18,7 @@ import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency,
 import { UserError } from "@/lib/user-error";
 import { canWritePresales } from "@/lib/presales-pipeline";
 import { can } from "@/lib/access-core";
+import { membershipRoleAllowed } from "@/lib/user-rules";
 
 // Presales isn't a module of a project — it's its own entity — so
 // authorization here is a plain role check, the same shape the top-level
@@ -25,7 +26,7 @@ import { can } from "@/lib/access-core";
 // requireModuleWrite/ModuleName machinery.
 async function requirePresalesWrite(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (!canWritePresales(user.role)) {
+  if (!canWritePresales(user)) {
     throw new UserError("Only a PM, an Admin or a Super Admin can manage presales opportunities.");
   }
   return user;
@@ -357,7 +358,7 @@ export async function winPresalesProject(id: string) {
   const dealOwner = existing.dealOwnerPersonId
     ? await prisma.person.findUnique({ where: { id: existing.dealOwnerPersonId }, select: { id: true, user: { select: { id: true, role: true, isActive: true, email: true } } } })
     : null;
-  const ownerIsPm = !!dealOwner?.user && can(dealOwner.user, "projects.lead") && dealOwner.user.isActive;
+  const ownerIsPm = !!dealOwner?.user && membershipRoleAllowed(dealOwner.user.role, "PM") && dealOwner.user.isActive;
   const keyPeople: KeyPeople = ownerIsPm && dealOwner ? { PM: dealOwner.id } : {};
   // Contract value is kept in USD (the projects list and Portfolio sum it as
   // dollars), so a BDT estimate is converted at today's portal rate (Admin →

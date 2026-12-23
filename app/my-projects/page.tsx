@@ -39,7 +39,7 @@ export default async function MyProjectsPage() {
   const myMemberships = projects.length
     ? await prisma.projectMembership.findMany({ where: { userId: user.id, projectId: { in: projects.map((p) => p.id) } }, include: { permissions: { select: { module: true, access: true } } } })
     : [];
-  const canOpen = new Map(projects.map((p) => [p.id, computeProjectAccess(user.role, myMemberships.find((m) => m.projectId === p.id) ?? null)]));
+  const canOpen = new Map(projects.map((p) => [p.id, computeProjectAccess(user, myMemberships.find((m) => m.projectId === p.id) ?? null)]));
   const active = rows.filter((r) => r.status === "ACTIVE");
   const needAttention = active.filter((r) => r.rag !== "GREEN" || r.unfilledRoles.length > 0).length;
 

@@ -14,6 +14,7 @@ import { microsoftStatus } from "@/lib/integrations/msgraph";
 import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
 import { UserError } from "@/lib/user-error";
 import { can } from "@/lib/access-core";
+import { membershipRoleAllowed } from "@/lib/user-rules";
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
@@ -30,7 +31,7 @@ export async function createProjectAction(formData: FormData) {
   // tab. Same rule as addProjectMember — the user must hold the global PM role.
   const pmUserId = String(formData.get("pmUserId") ?? "").trim() || null;
   const pm = pmUserId ? await prisma.user.findUnique({ where: { id: pmUserId } }) : null;
-  if (pmUserId && (!pm || !can(pm, "projects.lead") || !pm.isActive)) {
+  if (pmUserId && (!pm || !membershipRoleAllowed(pm.role, "PM") || !pm.isActive)) {
     throw new UserError("The selected PM isn't an active user with the PM role.");
   }
 

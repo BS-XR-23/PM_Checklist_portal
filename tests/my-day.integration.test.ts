@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { countToday, loadMyDay } from "@/lib/my-day";
 import { markReminderDone, rescheduleReminder, snoozeReminder, unsnoozeReminder } from "@/app/my-work/actions";
 import type { Role } from "@prisma/client";
+import { subjectFromOldRole as asRole, type AccessSubject } from "@/lib/access-core";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -25,7 +26,7 @@ const day = (n: number) => {
   const d = new Date();
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 };
-const people: Record<string, { id: string; email: string; name: string; role: Role; personId: string }> = {};
+const people: Record<string, AccessSubject & { id: string; email: string; name: string; role: Role; personId: string }> = {};
 let a: string, b: string;
 
 /** This test's own things only: the database has other projects. */
@@ -38,7 +39,7 @@ async function lists(who: string) {
 beforeAll(async () => {
   for (const [key, role] of [["pmA", "PM"], ["pmB", "PM"], ["tpm", "TPM"], ["client", "CLIENT"], ["mgmt", "PROGRAM_MANAGER"]] as const) {
     const u = await prisma.user.create({ data: { email: `test-day-${key}-${stamp}@example.test`, name: `[TEST] ${key}`, passwordHash: "", role, person: { create: { name: `[TEST] ${key}` } } }, include: { person: true } });
-    people[key] = { id: u.id, email: u.email, name: u.name, role, personId: u.person!.id };
+    people[key] = { id: u.id, email: u.email, name: u.name, role, personId: u.person!.id, ...asRole(role) };
   }
   a = (await prisma.project.create({ data: { name: "[TEST] Day A", client: "Museum" } })).id;
   b = (await prisma.project.create({ data: { name: "[TEST] Day B" } })).id;

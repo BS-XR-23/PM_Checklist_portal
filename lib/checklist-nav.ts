@@ -18,6 +18,6 @@ export async function checklistSubNavOptions(projectId: string) {
     .filter((_, i) => accesses[i] !== "NONE")
     .map((c) => ({ href: `/checklist/${c.routeSegment}`, label: c.label, count: countByType.get(c.key) ?? 0 }));
 
-  if (user && canViewQms(user.role) && pmAccess !== "NONE") options.push({ href: "/checklist/qms", label: "QMS Audit" });
+  if (user && canViewQms(user) && pmAccess !== "NONE") options.push({ href: "/checklist/qms", label: "QMS Audit" });
   return options;
 }

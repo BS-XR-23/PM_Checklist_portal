@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function MyWorkPage(props: { searchParams: Promise<{ view?: string }> }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
-  if (!hasMyWork(user.role)) redirect("/projects");
+  if (!hasMyWork(user)) redirect("/projects");
   const all = searchParams.view === "all";
   // An Admin (TPM) reads everything but changes nothing here, so they can only snooze.
   const canEdit = can(user, "myWork.act");

@@ -29,9 +29,9 @@ import { BulkEditBar, SelectAllBox, SelectBox, useSelection, type Selection } fr
 import { bulkUpdateChecklistItems } from "@/app/projects/[projectId]/bulk-actions";
 import { TpmOverrideChecklistModal } from "@/components/rbac/tpm-override-checklist-modal";
 import { PersonPicker } from "@/components/resourcing/person-picker";
-import type { AccessLevel, Role } from "@prisma/client";
+import type { AccessLevel } from "@prisma/client";
 import { errorText } from "@/lib/user-error";
-import { can } from "@/lib/access-core";
+import { can, type AccessSubject } from "@/lib/access-core";
 
 export type ChecklistTableItem = {
   id: string;
@@ -80,7 +80,7 @@ export function ChecklistTable({
   stageOrder,
   stageLabel = "Stage",
   access,
-  viewerRole,
+  viewer,
   people,
   aiExplain = false,
 }: {
@@ -90,7 +90,7 @@ export function ChecklistTable({
   stageOrder: readonly string[];
   stageLabel?: string;
   access: AccessLevel;
-  viewerRole: Role;
+  viewer: AccessSubject;
   people: { id: string; name: string }[];
   /** "Explain" on QMS-linked items (AI, experimental): the project's PM and Admin, per lib/ai-guard.ts. */
   aiExplain?: boolean;
@@ -98,8 +98,8 @@ export function ChecklistTable({
   const canWrite = access === "WRITE";
   const explainType = aiExplain ? checklistType : null;
   const notesHidden = access === "READ_LIMITED";
-  const canOverride = can(viewerRole, "projects.override") && access === "READ_FULL";
-  const showQms = canViewQms(viewerRole);
+  const canOverride = can(viewer, "projects.override") && access === "READ_FULL";
+  const showQms = canViewQms(viewer);
   const today = new Date();
 
   // Recurring cadence items (weekly report, monthly retro, ...) are never
@@ -223,7 +223,7 @@ export function ChecklistTable({
             canEditRows={canWrite}
             notesHidden={notesHidden}
             canOverride={canOverride}
-            viewerRole={viewerRole}
+            viewer={viewer}
             people={people}
             showActions={showActions}
             showQms={showQms}
@@ -289,7 +289,7 @@ function StageGroupCard({
   canEditRows,
   notesHidden,
   canOverride,
-  viewerRole,
+  viewer,
   people,
   showActions,
   showQms,
@@ -307,7 +307,7 @@ function StageGroupCard({
   canEditRows: boolean;
   notesHidden: boolean;
   canOverride: boolean;
-  viewerRole: Role;
+  viewer: AccessSubject;
   people: { id: string; name: string }[];
   showActions: boolean;
   showQms: boolean;
@@ -377,7 +377,7 @@ function StageGroupCard({
                     canWrite={canEditRows}
                     notesHidden={notesHidden}
                     canOverride={canOverride}
-                    viewerRole={viewerRole}
+                    viewer={viewer}
                     people={people}
                     showActions={showActions}
                     showQms={showQms}
@@ -661,7 +661,7 @@ function ChecklistItemRow({
   canWrite,
   notesHidden,
   canOverride,
-  viewerRole,
+  viewer,
   people,
   showActions,
   showQms,
@@ -677,7 +677,7 @@ function ChecklistItemRow({
   canWrite: boolean;
   notesHidden: boolean;
   canOverride: boolean;
-  viewerRole: Role;
+  viewer: AccessSubject;
   people: { id: string; name: string }[];
   showActions: boolean;
   showQms: boolean;
@@ -692,7 +692,7 @@ function ChecklistItemRow({
   const [explaining, setExplaining] = useState(false);
   // A PM may reword an item they added themselves; rewording a fixed
   // template item's text is Admin-only (enforced server-side too).
-  const canEditText = item.isCustom ? canWrite : can(viewerRole, "templates.reword");
+  const canEditText = item.isCustom ? canWrite : can(viewer, "templates.reword");
   const save = (data: Parameters<typeof updateChecklistItem>[1]) => updateChecklistItem(item.id, data);
 
   return (

@@ -42,7 +42,7 @@ export default async function PortfolioPage() {
 
   // Presales roles are checked on their own, so the pipeline section can't
   // outlive a change to who may see the Portfolio (roadmap P2.2).
-  const showPipeline = canViewPresales(user.role);
+  const showPipeline = canViewPresales(user);
   const [projects, pipeline] = await Promise.all([
     prisma.project.findMany({
       where: { deletedAt: null },
@@ -124,7 +124,7 @@ export default async function PortfolioPage() {
           <p className="text-[11px] text-slate-400">Last updated: {formatDateTime(generatedAt)}</p>
         </div>
       </header>
-      <PortfolioTabs active="Overview" role={user.role} />
+      <PortfolioTabs active="Overview" viewer={user} />
 
       <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
         <PortfolioClient rows={rows} summary={summary} middleContent={middleContent} />

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
-import type { Role, ModuleName, AccessLevel } from "@prisma/client";
+import type { Role, ModuleName, AccessLevel, ProjectAccessRole } from "@prisma/client";
 import clsx from "clsx";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { avatarColorFromString, ACCESS_LEVEL_COLORS, MEMBERSHIP_ROLE_COLORS } from "@/lib/colors";
@@ -66,6 +66,7 @@ const ACCESS_LEVELS: AccessLevel[] = ["NONE", "READ_LIMITED", "READ_FULL", "WRIT
 export type MemberRowData = {
   id: string;
   role: Role;
+  accessRole: ProjectAccessRole;
   userName: string;
   userEmail: string;
   /** Access from the staffing plan: ends with the person's dates there. */
@@ -229,7 +230,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
                                   )}
                                   style={{ backgroundColor: style.bg, color: style.text }}
                                 >
-                                  {ACCESS_LEVELS.map((a) => (
+                                  {ACCESS_LEVELS.filter((a) => a !== "WRITE" || membership.accessRole !== "VIEWER").map((a) => (
                                     <option key={a} value={a}>
                                       {ACCESS_LEVEL_COLORS[a].label}
                                     </option>

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_HELP_TOPIC, canReadGuide, helpTopicFor, pageTopic, topicFromHref } from "./help-core";
 import { guideHeadings, headingSlug, renderGuide, renderTopic } from "./help-guide";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 const guide = readFileSync("docs/USER_GUIDE.md", "utf8");
 const headings = guideHeadings(guide);
@@ -38,9 +39,9 @@ describe("the page to guide map", () => {
 
 describe("who gets the guide", () => {
   it("is BS23 staff, not clients or guests", () => {
-    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER"] as const).every(canReadGuide)).toBe(true);
-    expect(canReadGuide("CLIENT")).toBe(false);
-    expect(canReadGuide("LIMITED")).toBe(false);
+    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER"] as const).map((r) => asRole(r)).every(canReadGuide)).toBe(true);
+    expect(canReadGuide(asRole("CLIENT"))).toBe(false);
+    expect(canReadGuide(asRole("LIMITED"))).toBe(false);
   });
 });
 

@@ -48,10 +48,10 @@ function Figure({ label, value, sub }: { label: string; value: string; sub?: Rea
 export default async function ClientPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const user = await requireUser();
-  if (!canViewClientPages(user.role)) redirect("/projects");
-  const canManage = canManageClients(user.role);
-  const canEdit = canEditClients(user.role);
-  const allMoney = seesAllClientMoney(user.role);
+  if (!canViewClientPages(user)) redirect("/projects");
+  const canManage = canManageClients(user);
+  const canEdit = canEditClients(user);
+  const allMoney = seesAllClientMoney(user);
 
   const today = new Date();
   const [client, rate, others, mine] = await Promise.all([

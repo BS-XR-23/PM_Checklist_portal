@@ -195,7 +195,8 @@ describe("code reviews", () => {
       as(who);
       expect(await status()).toEqual([404, 404]);
       expect(await codeReviewAccess(projectId)).toBe("NONE");
-      await expect((await actions()).uploadCodeReview(projectId, sheet("#1", []), null)).rejects.toThrow(/own team/);
+      // Guests only read (step 2a), so a Write row doesn't let them write at all.
+      await expect((await actions()).uploadCodeReview(projectId, sheet("#1", []), null)).rejects.toThrow(/permission/);
     }
   });
 

@@ -24,6 +24,9 @@ export function normalizeEmail(value: string): string {
 // don't manage.
 const MEMBERSHIP_RANK: Partial<Record<Role, number>> = { LIMITED: 1, CLIENT: 2, TEAM_MEMBER: 3, PM: 4 };
 
+/** The global roles that may hold a PM membership: the PM picker, a won deal's owner, a new project's PM. Role-based until step 2b. */
+export const PM_MEMBERSHIP_ROLES: Role[] = (Object.keys(MEMBERSHIP_RANK) as Role[]).filter((r) => membershipRoleAllowed(r, "PM"));
+
 export function isProjectScopedRole(role: Role): boolean {
   return MEMBERSHIP_RANK[role] !== undefined;
 }

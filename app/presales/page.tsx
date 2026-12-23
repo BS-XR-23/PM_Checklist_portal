@@ -21,9 +21,9 @@ export const dynamic = "force-dynamic";
 
 export default async function PresalesPage() {
   const user = await requireUser();
-  if (!canViewPresales(user.role)) redirect("/projects");
+  if (!canViewPresales(user)) redirect("/projects");
 
-  const canWrite = canWritePresales(user.role);
+  const canWrite = canWritePresales(user);
 
   const [opportunities, people, usdToBdtRate, views] = await Promise.all([
     prisma.presalesProject.findMany({

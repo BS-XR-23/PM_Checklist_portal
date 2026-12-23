@@ -26,11 +26,11 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
   const searchParams = await props.searchParams;
   const currentUser = await requireUser();
   const initialSearch = typeof searchParams.q === "string" ? searchParams.q.slice(0, 200) : "";
-  if (!canViewPersonRegistry(currentUser.role)) redirect("/projects");
+  if (!canViewPersonRegistry(currentUser)) redirect("/projects");
   // Admin (TPM), Management (Program Manager), and PM can view this
   // registry read-only — rate/competency numbers hidden — but only Super
   // Admin can actually edit it.
-  const canEdit = canManagePersonRegistry(currentUser.role);
+  const canEdit = canManagePersonRegistry(currentUser);
 
   // Open work that only reaches its owner through a portal account (the daily
   // email and My Work): the same items the daily digest looks at.

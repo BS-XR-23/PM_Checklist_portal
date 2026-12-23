@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function LessonsPage(props: { searchParams: Promise<{ q?: string; tag?: string; type?: string }> }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
-  if (!canViewLessons(user.role)) redirect("/projects");
+  if (!canViewLessons(user)) redirect("/projects");
 
   const where = { project: { deletedAt: null } };
   const [lessons, total, own] = await Promise.all([
@@ -30,7 +30,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ q?: s
   ]);
   const ownIds = new Set(own.map((m) => m.projectId));
   // Everyone who opens the client pages, PMs included, sees which client a lesson came from.
-  const showClient = canViewClientPages(user.role);
+  const showClient = canViewClientPages(user);
 
   const rows: LibraryLesson[] = lessons.map((l) => ({
     id: l.id,

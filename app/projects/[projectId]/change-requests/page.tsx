@@ -34,7 +34,7 @@ export default async function CrLogPage(props: { params: Promise<{ projectId: st
   ];
 
   // Presales leads from each CR (roadmap P2.5): only for roles that may see presales, never Clients or Guests.
-  const showLeads = canViewPresales(user.role);
+  const showLeads = canViewPresales(user);
   const canStartLead = await canStartLeadFrom(user, params.projectId);
   const [crs, project] = await Promise.all([
     prisma.changeRequest.findMany({

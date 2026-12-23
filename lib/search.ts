@@ -24,15 +24,15 @@ const PROJECT_SELECT = { id: true, name: true, status: true } satisfies Prisma.P
  * (lib/rbac.ts), from the user's current memberships: one query per search.
  */
 async function loadScope(user: CurrentUser): Promise<Scope> {
-  if (computeProjectAccess(user.role, null)) {
+  if (computeProjectAccess(user, null)) {
     const projects = await prisma.project.findMany({ where: { deletedAt: null }, select: PROJECT_SELECT });
-    return (module) => (!module || computeModuleAccess(user.role, null, module) !== "NONE" ? projects : []);
+    return (module) => (!module || computeModuleAccess(user, null, module) !== "NONE" ? projects : []);
   }
   const memberships = await prisma.projectMembership.findMany({
     where: { userId: user.id, project: { deletedAt: null, ...memberProjectWhere(user.id) } },
-    select: { role: true, permissions: true, project: { select: PROJECT_SELECT } },
+    select: { accessRole: true, permissions: true, project: { select: PROJECT_SELECT } },
   });
-  return (module) => memberships.filter((m) => !module || computeModuleAccess(user.role, m, module) !== "NONE").map((m) => m.project);
+  return (module) => memberships.filter((m) => !module || computeModuleAccess(user, m, module) !== "NONE").map((m) => m.project);
 }
 
 const ids = (projects: ScopeProject[]) => ({ in: projects.map((p) => p.id) });
@@ -209,7 +209,7 @@ export async function globalSearch(user: CurrentUser, rawQuery: string | null): 
   if (words.length === 0) return { q, groups: [] };
   const scope = await loadScope(user);
   const rows = await Promise.all(
-    searchableTypes(user.role).map(async (type) => {
+    searchableTypes(user).map(async (type) => {
       const candidates = await LOADERS[type](words, scope);
       return { type, candidates, capped: candidates.length === MAX_CANDIDATES };
     })

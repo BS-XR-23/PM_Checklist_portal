@@ -17,7 +17,7 @@ import type { Role, ModuleName, AccessLevel } from "@prisma/client";
 import { membershipRoleAllowed } from "@/lib/user-rules";
 import { ROLE_LABELS } from "@/lib/constants";
 import { UserError } from "@/lib/user-error";
-import { can } from "@/lib/access-core";
+import { can, canByLevel } from "@/lib/access-core";
 
 const ASSIGNABLE_ROLES: Role[] = ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
 
@@ -40,6 +40,9 @@ async function requireAccessTuner(membershipId: string, projectId: string) {
       : "Only a Super Admin can change a Client's or Guest's access."
   );
 }
+
+/** Guests and clients only read (docs/USER_ACCESS_PLAN.md decision 3). */
+const GUESTS_ONLY_READ = "Clients and guests only read: choose Read full instead of Write.";
 
 function revalidateTeam(projectId: string) {
   revalidatePath(`/projects/${projectId}/team`);
@@ -77,7 +80,7 @@ export async function addProjectMember(projectId: string, userId: string, role: 
   // project and never take a membership.
   if (!membershipRoleAllowed(targetUser.role, role)) {
     throw new UserError(
-      can(targetUser, "projects.viewAll")
+      canByLevel(targetUser, "projects.viewAll")
         ? `${targetUser.email} is ${ROLE_LABELS[targetUser.role]} and already sees every project.`
         : `${targetUser.email} is a ${ROLE_LABELS[targetUser.role]} globally, so they can't be ${ROLE_LABELS[role]} on a project. Change their role on Portal accounts first.`
     );
@@ -141,6 +144,7 @@ export async function applyAccessPreset(membershipId: string, projectId: string,
 
   const preset = ACCESS_PRESETS.find((p) => p.key === presetKey);
   if (!preset) throw new UserError(`Unknown access preset: ${presetKey}`);
+  if (membership.accessRole === "VIEWER" && preset.permissions.some((p) => p.access === "WRITE")) throw new UserError(GUESTS_ONLY_READ);
 
   await prisma.$transaction([
     ...preset.permissions.map((p) =>
@@ -168,6 +172,7 @@ export async function applyAccessPreset(membershipId: string, projectId: string,
 
 export async function setModulePermission(membershipId: string, projectId: string, module: ModuleName, access: AccessLevel) {
   const { user, membership } = await requireAccessTuner(membershipId, projectId);
+  if (membership.accessRole === "VIEWER" && access === "WRITE") throw new UserError(GUESTS_ONLY_READ);
 
   await prisma.$transaction([
     prisma.modulePermission.upsert({

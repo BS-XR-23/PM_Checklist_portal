@@ -1,136 +1,195 @@
 // What a person may do across the portal, asked as a question ("can this
-// person add a deal?") instead of by role name. This file is the only place
-// that maps a global role to what it allows; pages, actions and other lib
-// files call can() and never compare a role's name. Pure: no database, no
-// Next.js, safe in client components and plain Node tests.
+// person add a deal?"). This file is the only place that turns a portal level
+// and ticks into what they allow; pages, actions and other lib files call
+// can() and never compare a level's name. Pure: no database, no Next.js, safe
+// in client components and plain Node tests.
 //
-// Step 1 of docs/USER_ACCESS_PLAN.md: the answers are exactly what the roles
-// allowed before. Step 2 works them out from portal levels and ticks instead,
-// without touching the callers.
+// docs/USER_ACCESS_PLAN.md: step 1 put every question here; step 2a (this)
+// answers them from the portal level, the "Presales & clients" tick and
+// whether the person is PM on a project, instead of the old global role.
 //
-// Not here: what someone does inside one project through a membership (the
-// membership's own role and ModulePermission rows, lib/rbac-core.ts), and the
-// user-management rules that set or show the role value itself
-// (lib/user-rules.ts, the Portal accounts screens).
-import type { AccessLevel, ModuleName, Role } from "@prisma/client";
+// Not here: what someone does inside one project through a membership (its
+// project role and ModulePermission rows, lib/rbac-core.ts), and the
+// user-management rules that set the role itself (lib/user-rules.ts).
+import type { AccessLevel, ModuleName, PortalLevel, Prisma, Role } from "@prisma/client";
 
-const EVERYONE: readonly Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
-const LEADERSHIP: readonly Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER"];
-const DELIVERY_ORG: readonly Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"];
+/** What the questions are answered from. CurrentUser (lib/rbac.ts) has these. */
+export type AccessSubject = {
+  level: PortalLevel;
+  /** The "Presales & clients" tick. */
+  presalesAccess: boolean;
+  /** PM on at least one project that isn't deleted. */
+  leadsProjects: boolean;
+};
 
-/** Every question, with the roles that may. Keep the comment on each: it's what the question means. */
+/** Counts as leading projects (AccessSubject.leadsProjects): a PM membership on a project that isn't deleted. A ProjectMembership filter. */
+export const LEADS_PROJECTS = { accessRole: "PM", project: { deletedAt: null } } satisfies Prisma.ProjectMembershipWhereInput;
+
+/**
+ * What an account with an old global role became in step 2a: the same mapping
+ * as the migration's trigger (prisma/migrations/20261229120000_portal_levels),
+ * with a PM assumed to manage at least one project. Tests describe people by
+ * their old role through this.
+ */
+export function subjectFromOldRole(role: Role, leadsProjects = role === "PM"): AccessSubject {
+  const level: Record<Role, PortalLevel> = { ADMIN: "SUPER_ADMIN", TPM: "ADMIN", PROGRAM_MANAGER: "MANAGEMENT", PM: "PROJECT_USER", TEAM_MEMBER: "PROJECT_USER", CLIENT: "GUEST", LIMITED: "GUEST" };
+  return { level: level[role], presalesAccess: role === "ADMIN" || role === "TPM" || role === "PM", leadsProjects };
+}
+
+/** Just the fields access is decided from, for passing to client components. */
+export const accessSubjectOf = (who: AccessSubject): AccessSubject => ({ level: who.level, presalesAccess: who.presalesAccess, leadsProjects: who.leadsProjects });
+
+type Rule = (s: AccessSubject) => boolean;
+
+const levels =
+  (...allowed: PortalLevel[]): Rule =>
+  (s) =>
+    allowed.includes(s.level);
+/** A Project user who is PM on at least one project: gets the pages PMs work from. */
+const leadsAProject: Rule = (s) => s.level === "PROJECT_USER" && s.leadsProjects;
+const either =
+  (...rules: Rule[]): Rule =>
+  (s) =>
+    rules.some((r) => r(s));
+
+const superAdmin = levels("SUPER_ADMIN");
+const leadership = levels("SUPER_ADMIN", "ADMIN", "MANAGEMENT");
+const deliveryOrg = either(leadership, leadsAProject);
+const presalesTick: Rule = (s) => s.presalesAccess;
+
+/** Every question, with who may. Keep the comment on each: it's what the question means. */
 const RULES = {
   // ── The portal itself ──
   /** Settings (general, project roles, checklist template, integrations, jobs, audit log) and their exports. */
-  "settings.manage": ["ADMIN"],
+  "settings.manage": superAdmin,
   /** Open Portal accounts and a person's access page. */
-  "users.view": ["ADMIN", "TPM", "PM"],
+  "users.view": either(levels("SUPER_ADMIN", "ADMIN"), leadsAProject),
   /** Create, change and deactivate portal accounts. */
-  "users.manage": ["ADMIN"],
+  "users.manage": superAdmin,
   /** Open the People registry (rates and competencies hidden). */
-  "people.view": DELIVERY_ORG,
+  "people.view": deliveryOrg,
   /** Change the People registry: names, contacts, linked accounts, rates, competencies. */
-  "people.manage": ["ADMIN"],
-  /** Read internal material: the user guide and code review files. Clients and guests are outside people. */
-  "internal.read": EVERYONE.filter((r) => r !== "CLIENT" && r !== "LIMITED"),
+  "people.manage": superAdmin,
+  /** Read internal material: the user guide and code review files. Guests are outside people. */
+  "internal.read": (s) => s.level !== "GUEST",
   /** Permanently delete projects and presales deals, and see deleted deals. */
-  "delete.permanent": ["ADMIN"],
+  "delete.permanent": superAdmin,
 
   // ── Projects ──
   /** Create, archive, unarchive, delete and restore projects. */
-  "projects.manage": ["ADMIN"],
+  "projects.manage": superAdmin,
   /** Open every project without being on it. */
-  "projects.viewAll": LEADERSHIP,
+  "projects.viewAll": leadership,
   /** Change everything on every project. */
-  "projects.writeAll": ["ADMIN"],
-  /** Be a project's PM: a PM membership writes the project, and they can be picked as a project's PM or a deal's owner. */
-  "projects.lead": ["PM"],
+  "projects.writeAll": superAdmin,
+  /** PM on at least one project: their PM memberships write, and they get the pages PMs work from. */
+  "projects.lead": leadsAProject,
+  /** Can be made a project's PM, or own a deal that becomes a project. */
+  "projects.pmCandidate": levels("PROJECT_USER"),
   /** On every project: the Team and Activity tabs and where it came from in presales; escalate risks and action items; rename closed sprints. */
-  "projects.oversee": ["ADMIN", "TPM"],
+  "projects.oversee": levels("SUPER_ADMIN", "ADMIN"),
   /** Change a checklist item on any project through an override with a reason. */
-  "projects.override": ["ADMIN", "TPM"],
+  "projects.override": levels("SUPER_ADMIN", "ADMIN"),
   /** Open any project's Team tab and staffing team. */
-  "projects.viewTeam": LEADERSHIP,
+  "projects.viewTeam": leadership,
   /** Add and remove people on any project and set their per-area access. */
-  "projects.assignPeople": ["ADMIN"],
+  "projects.assignPeople": superAdmin,
   /** See internal columns (health and the like) on the projects list. */
-  "projects.internals": DELIVERY_ORG,
+  "projects.internals": deliveryOrg,
   /** Reopen a closed sprint. */
-  "sprints.reopen": ["ADMIN"],
+  "sprints.reopen": superAdmin,
   /** Reword a checklist item that came from the template. */
-  "templates.reword": ["ADMIN"],
+  "templates.reword": superAdmin,
   /** See task history in Delivery. */
-  "delivery.history": ["ADMIN", "TPM", "PM"],
+  "delivery.history": either(levels("SUPER_ADMIN", "ADMIN"), leadsAProject),
   /** Read retros. */
-  "retros.view": DELIVERY_ORG,
+  "retros.view": deliveryOrg,
   /** Read the QMS view (internal evidence links). */
-  "qms.view": DELIVERY_ORG,
+  "qms.view": deliveryOrg,
   /** See any project's staffing roster. */
-  "resourcing.view": DELIVERY_ORG,
+  "resourcing.view": deliveryOrg,
   /** Change a staffing plan: anywhere, or for a PM on their own projects (checked against the membership by the caller). */
-  "staffing.manage": ["ADMIN", "PM"],
+  "staffing.manage": either(superAdmin, leadsAProject),
 
   // ── Money ──
   /** Money on every project and client they can see, not only the projects they lead. */
-  "money.seeAll": LEADERSHIP,
+  "money.seeAll": leadership,
   /** The competency multipliers in the CPI report. */
-  "rates.competency": ["ADMIN"],
+  "rates.competency": superAdmin,
 
   // ── Portfolio, presales, clients, lessons ──
   /** The Portfolio, its timeline and summary, their exports, and health warnings by email. */
-  "portfolio.view": LEADERSHIP,
+  "portfolio.view": leadership,
   /** The presales pipeline and dashboard. */
-  "presales.view": DELIVERY_ORG,
+  "presales.view": either(leadership, presalesTick),
   /** Add and work presales deals. */
-  "presales.write": ["ADMIN", "TPM", "PM"],
+  "presales.write": either(superAdmin, presalesTick),
   /** The client pages. */
-  "clients.view": DELIVERY_ORG,
+  "clients.view": either(leadership, presalesTick),
   /** Add clients and keep their contacts and notes. */
-  "clients.edit": ["ADMIN", "TPM", "PM"],
+  "clients.edit": either(superAdmin, presalesTick),
   /** Rename, merge and delete clients. */
-  "clients.manage": ["ADMIN"],
+  "clients.manage": superAdmin,
   /** The lessons library. */
-  "lessons.view": DELIVERY_ORG,
+  "lessons.view": deliveryOrg,
 
   // ── Personal pages and reminders ──
   /** My Work. */
-  "myWork.view": ["ADMIN", "TPM", "PM"],
+  "myWork.view": either(levels("SUPER_ADMIN", "ADMIN"), leadsAProject),
   /** Act on My Work items (Done, Reschedule); without it, only Snooze. */
-  "myWork.act": ["ADMIN", "PM"],
+  "myWork.act": either(superAdmin, leadsAProject),
   /** The reminder list and its daily email. */
-  "reminders.receive": ["ADMIN", "TPM", "PM"],
+  "reminders.receive": either(levels("SUPER_ADMIN", "ADMIN"), leadsAProject),
   /** My Engagement, when their account is linked to a person. */
-  "engagement.view": EVERYONE.filter((r) => r !== "PROGRAM_MANAGER"),
+  "engagement.view": (s) => s.level !== "MANAGEMENT",
   /** My Engagement in the sidebar even before their account is linked, so the page can say who to ask. */
-  "engagement.always": ["LIMITED", "TEAM_MEMBER"],
-} satisfies Record<string, readonly Role[]>;
+  "engagement.always": (s) => s.level === "GUEST" || (s.level === "PROJECT_USER" && !s.leadsProjects),
+} satisfies Record<string, Rule>;
 
 export type Capability = keyof typeof RULES;
 
-type Who = Role | { role: Role } | null | undefined;
+type Who = AccessSubject | null | undefined;
 
-/** May this person (or role) do this? Nobody may when there's no one signed in. */
+/** May this person do this? Nobody may when there's no one signed in. */
 export function can(who: Who, capability: Capability): boolean {
-  const role = typeof who === "string" ? who : who?.role;
-  return !!role && (RULES[capability] as readonly Role[]).includes(role);
-}
-
-/** The roles that may, for database queries ("everyone who gets health warnings"). */
-export function rolesWith(capability: Capability): Role[] {
-  return [...RULES[capability]];
+  return !!who && RULES[capability](who);
 }
 
 export const ALL_CAPABILITIES = Object.keys(RULES) as Capability[];
 
 /**
- * Access to an area of every project that comes from the role alone, without
+ * Questions answered by the level alone, with the levels that may. For
+ * accounts other than the signed-in user (a deal's owner, the person being
+ * added to a project) and for database filters, where ticks and projects
+ * aren't loaded. lib/access-core.test.ts checks these agree with RULES.
+ */
+export const LEVEL_ONLY = {
+  "portfolio.view": ["SUPER_ADMIN", "ADMIN", "MANAGEMENT"],
+  "projects.viewAll": ["SUPER_ADMIN", "ADMIN", "MANAGEMENT"],
+  "users.manage": ["SUPER_ADMIN"],
+  "projects.pmCandidate": ["PROJECT_USER"],
+} satisfies Partial<Record<Capability, PortalLevel[]>>;
+export type LevelOnlyCapability = keyof typeof LEVEL_ONLY;
+
+/** May an account at this level do this? Only for questions answered by level alone. */
+export function canByLevel(who: { level: PortalLevel } | null | undefined, capability: LevelOnlyCapability): boolean {
+  return !!who && (LEVEL_ONLY[capability] as readonly PortalLevel[]).includes(who.level);
+}
+
+/** The accounts that may, as a database filter ("everyone who gets health warnings"). */
+export function usersWhoCan(capability: LevelOnlyCapability): Prisma.UserWhereInput {
+  return { level: { in: [...LEVEL_ONLY[capability]] } };
+}
+
+/**
+ * Access to an area of every project that comes from the level alone, without
  * a membership; null when it only comes through a membership. Management
  * never sees Decision Log and Action Items.
  */
-export function allProjectsAccess(role: Role, module: ModuleName): AccessLevel | null {
-  if (role === "ADMIN") return "WRITE";
+export function allProjectsAccess(who: AccessSubject, module: ModuleName): AccessLevel | null {
+  if (who.level === "SUPER_ADMIN") return "WRITE";
   // Never WRITE through the normal path: changes go through performTpmOverride (lib/rbac.ts).
-  if (role === "TPM") return "READ_FULL";
-  if (role === "PROGRAM_MANAGER") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_FULL";
+  if (who.level === "ADMIN") return "READ_FULL";
+  if (who.level === "MANAGEMENT") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_FULL";
   return null;
 }

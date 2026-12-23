@@ -29,7 +29,7 @@ function revalidateTeam(projectId: string) {
 async function requireStaffingWrite(projectId: string) {
   const user = await requireUser();
   await requireProjectAccess(projectId); // 404 rather than reveal existence to an outsider
-  if (!canManageEngagementsOnProject(user.role)) {
+  if (!canManageEngagementsOnProject(user)) {
     throw new UserError("Only the project's PM or a Super Admin can change its staffing plan.");
   }
   if (can(user, "projects.lead")) {

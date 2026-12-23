@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function PresalesDashboardPage(props: { searchParams: Promise<{ period?: string }> }) {
   const { period } = await props.searchParams;
   const user = await requireUser();
-  if (!canViewPresales(user.role)) redirect("/projects");
+  if (!canViewPresales(user)) redirect("/projects");
 
   return (
     <AppShell user={user}>

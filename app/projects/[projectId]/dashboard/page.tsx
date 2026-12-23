@@ -61,7 +61,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
 
   // Roles on the staffing plan nobody fills — for the people who can see the plan.
   const user = await requireUser();
-  const unfilledKeys = canViewResourcing(user.role) ? await loadUnfilledRoleKeys(params.projectId) : [];
+  const unfilledKeys = canViewResourcing(user) ? await loadUnfilledRoleKeys(params.projectId) : [];
   const unfilledNames = unfilledKeys.length
     ? (await prisma.projectRole.findMany({ where: { key: { in: unfilledKeys } }, orderBy: { order: "asc" }, select: { name: true } })).map((r) => r.name)
     : [];

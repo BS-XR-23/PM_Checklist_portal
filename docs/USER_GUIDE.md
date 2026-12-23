@@ -93,10 +93,10 @@ system role (in code font) is what the code checks.
 | **Super Admin** | `ADMIN` | Every project | Everything | Only role that creates/archives/deletes projects, edits Users/People/Checklist Template, sees the global Audit Log and Jobs & Email, reopens closed sprints, and sees competency figures. |
 | **Admin** | `TPM` | Every project (read) | **Escalate** risks, issues and action items, the audited **Override** on checklist items, and sprint names | Read-only on Users/People (competency figures hidden). Can't quietly edit a PM's data — every write is an escalation or a logged override. |
 | **Management** | `PROGRAM_MANAGER` | Every project (read) | Nothing | Read-only drill-down into every project except Decisions, Action Items and Activity. Sees Portfolio and Presales (read-only) and People (read-only). No Users, My Work, or My Engagement. |
-| **PM** | `PM` | Projects they're the PM of, plus projects they're on the staffing plan of (as a Team member there) | Everything on the projects they're PM of | Can also create/edit Presales opportunities. Read-only Users/People. |
+| **PM** | `PM` | Projects they're the PM of, plus projects they're on the staffing plan of (as a Team member there) | Everything on the projects they're PM of | Can also create/edit Presales opportunities and clients. While they're the PM of at least one project: My Work, Lessons, the daily reminder email, read-only Users/People, QMS, retros and staffing. |
 | **Team member** | `TEAM_MEMBER` | Projects they're on the staffing plan of, and any they're added to | The checklists their roles own (see below) | BS23 staff who aren't PMs: leads, developers, designers. Gets the daily email of their own overdue and due-soon items. |
-| **Client** | `CLIENT` | Projects they're added to | Per module, as configured | Starts locked down (see below). |
-| **Guest** | `LIMITED` | Projects they're added to | Per module, as configured | Outside people. Starts at read-limited on every module. The staffing plan never gives a Guest access. |
+| **Client** | `CLIENT` | Projects they're added to | Nothing: read only, per module as configured | Starts locked down (see below). Sees My Engagement (§19). |
+| **Guest** | `LIMITED` | Projects they're added to | Nothing: read only, per module as configured | Outside people. Starts at read-limited on every module. The staffing plan never gives a Guest access. |
 
 **Access from the staffing plan.** A Team member or PM account whose People
 record is on a project's staffing plan (§15) gets that project as a Team
@@ -112,7 +112,14 @@ a Team member on a project doesn't get its Setup, Team or Activity tabs.
 **Per-module access** (Team member/Client/Guest), set on a project's Team tab:
 `NONE` → `READ_LIMITED` → `READ_FULL` → `WRITE`. `READ_LIMITED` hides
 financial fields and Notes. Presets: **Standard Client**, **Full Visibility
-(Read-Only)**, **No Access**.
+(Read-Only)**, **No Access**. **Clients and Guests only read:** the Team tab
+doesn't offer them `WRITE`, and any `WRITE` they had became `READ_FULL` in
+December 2026.
+
+**PM pages follow the projects you lead.** My Work, Lessons, People, QMS,
+retros, staffing and the daily reminder email are for PM accounts that are the
+PM of at least one project (not deleted). A PM account with no project of its
+own yet sees what a Team member sees, plus Presales and Clients.
 
 **Default for a new Client:** Dashboard and checklists read-limited,
 **Milestones read-full** (so the client sees their milestones and sign-off),
@@ -158,7 +165,7 @@ Decisions, Action Items, Delivery, Dependencies hidden.
 ## 5. Projects list
 
 PMs see only their own projects. Management lands here after signing in; Super
-Admin, Admin and PMs land on My Work (§21).
+Admin, Admin and PMs who lead a project land on My Work (§21).
 
 Opens on **Active** projects, sorted **worst health first** (Critical → At
 Risk → No data yet → Healthy), so what needs you is at the top. Archived
@@ -818,7 +825,8 @@ here.
   Creative & XR, Risk & CR → Risks / Change requests, Delivery → Overview,
   tasks & sprints / Releases / UAT, Checklist → … / Development, Decisions → Decision log /
   Action items, …). Levels: No Access · Read Limited (sensitive detail hidden)
-  · Read Full · Write. A preset sets every area at once.
+  · Read Full · Write. Clients and Guests don't get Write: they only read.
+  A preset sets every area at once.
 
 ### Staffing plan
 The roles this project needs and who fills each, with optional dates — no
@@ -1209,7 +1217,7 @@ line once the first-week steps (§6) are done or hidden.
 
 ## 21. My Work
 
-For Super Admin, Admin and PMs. It's where you land after signing in: what to do
+For Super Admin, Admin and PMs who are the PM of at least one project (§3). It's where you land after signing in: what to do
 today, who's waiting for you, and who to chase. A PM sees the projects they
 manage; Super Admin and Admin see every active project.
 

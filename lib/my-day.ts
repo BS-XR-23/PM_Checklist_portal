@@ -69,7 +69,7 @@ export async function loadAllItems(user: CurrentUser) {
 
 /** The sidebar badge: how many items are in Today. Runs on every page, so it skips the steps. */
 export async function countToday(user: CurrentUser): Promise<number> {
-  if (!hasMyWork(user.role)) return 0;
+  if (!hasMyWork(user)) return 0;
   const today = new Date();
   const [{ items, snoozes }, { me, projects }] = await Promise.all([reminders(user), loadScope(user)]);
   return applySnoozes(myReminders(items, me, projects), snoozes, today).visible.filter((i) => isForToday(i, today)).length;

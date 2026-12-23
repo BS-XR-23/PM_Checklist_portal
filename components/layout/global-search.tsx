@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import clsx from "clsx";
-import type { Role } from "@prisma/client";
+import type { AccessSubject } from "@/lib/access-core";
 import { SEARCH_TYPE_LABELS, cleanQuery, queryWords, searchPlaceholder, type SearchHit, type SearchResponse, type SearchType } from "@/lib/search-core";
 import { IconAlertTriangle, IconBuilding, IconClipboardList, IconGrid, IconIdCard, IconRefresh, IconSearch, IconTarget } from "./icons";
 import { errorText } from "@/lib/user-error";
@@ -33,7 +33,7 @@ export function useSearchShortcut(): string {
  * already limited to what the user can open. Type, arrow keys to choose, Enter
  * to open, Esc to close.
  */
-export function GlobalSearch({ role, onClose }: { role: Role; onClose: () => void }) {
+export function GlobalSearch({ viewer, onClose }: { viewer: AccessSubject; onClose: () => void }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SearchResponse | null>(null);
@@ -143,7 +143,7 @@ export function GlobalSearch({ role, onClose }: { role: Role; onClose: () => voi
               openWhenReady.current = false;
               setQuery(e.target.value);
             }}
-            placeholder={searchPlaceholder(role)}
+            placeholder={searchPlaceholder(viewer)}
             role="combobox"
             aria-label="Search"
             aria-expanded={hits.length > 0}

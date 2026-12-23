@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 /** The whole user guide (docs/USER_GUIDE.md), for BS23 staff. */
 export default async function HelpPage() {
   const user = await requireUser();
-  if (!canReadGuide(user.role)) notFound();
+  if (!canReadGuide(user)) notFound();
   const { headings, html } = helpGuide();
 
   const contents = (

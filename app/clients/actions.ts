@@ -19,8 +19,8 @@ export type ClientActionResult<T = object> = ({ ok: true } & T) | { ok: false; m
 
 async function guarded<T extends object>(level: "edit" | "manage", fn: (user: CurrentUser) => Promise<T>): Promise<ClientActionResult<T>> {
   const user = await requireUser();
-  if (level === "manage" && !canManageClients(user.role)) return { ok: false, message: "Only a Super Admin can rename, merge or delete clients." };
-  if (level === "edit" && !canEditClients(user.role)) return { ok: false, message: "Only a PM, an Admin or a Super Admin can add clients or change their contacts and notes." };
+  if (level === "manage" && !canManageClients(user)) return { ok: false, message: "Only a Super Admin can rename, merge or delete clients." };
+  if (level === "edit" && !canEditClients(user)) return { ok: false, message: "Only a PM, an Admin or a Super Admin can add clients or change their contacts and notes." };
   try {
     return { ok: true, ...(await fn(user)) };
   } catch (err) {

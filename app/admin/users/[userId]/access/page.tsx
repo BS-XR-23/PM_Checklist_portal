@@ -45,6 +45,7 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
     include: { memberships: { include: { project: true, permissions: true }, orderBy: { createdAt: "asc" } } },
   });
   if (!targetUser) notFound();
+  const targetSubject = { level: targetUser.level, presalesAccess: targetUser.presalesAccess, leadsProjects: targetUser.memberships.some((m) => m.accessRole === "PM" && !m.project.deletedAt) };
 
   const rolePill = tagPillStyle(targetUser.role);
 
@@ -130,7 +131,7 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
                         {REPORT_MODULES.map((mod) => (
                           <div key={mod} className="flex items-center justify-between gap-2">
                             <span className="text-[11px] text-slate-500">{mod.replace(/_/g, " ")}</span>
-                            <AccessPill level={computeModuleAccess(targetUser.role, { role: m.role, permissions: m.permissions }, mod)} />
+                            <AccessPill level={computeModuleAccess(targetSubject, { accessRole: m.accessRole, permissions: m.permissions }, mod)} />
                           </div>
                         ))}
                       </div>

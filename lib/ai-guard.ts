@@ -9,5 +9,5 @@ import { aiAssistantEnabled, canUseAiAssistant } from "@/lib/ai-access";
 export async function aiAssistantAllowed(user: CurrentUser, projectId: string, module: ModuleName = "DELIVERY"): Promise<boolean> {
   if (!aiAssistantEnabled()) return false;
   const [pm, access] = await Promise.all([isProjectPm(user, projectId), getModuleAccess(projectId, module)]);
-  return canUseAiAssistant(user.role, pm, access);
+  return canUseAiAssistant(user, pm, access);
 }

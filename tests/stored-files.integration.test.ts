@@ -4,6 +4,7 @@
 // tests/project-reports.integration.test.ts.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -26,7 +27,7 @@ describe("files stored in the database", () => {
   let pm: { id: string; name: string; email: string; role: "PM" };
   const request = () => new Request("http://localhost");
   const bytesOf = async (res: Response) => Buffer.from(await res.arrayBuffer());
-  const actor = () => ({ id: pm.id, name: pm.name, email: pm.email, role: pm.role });
+  const actor = () => ({ id: pm.id, name: pm.name, email: pm.email, role: pm.role, ...asRole(pm.role) });
 
   beforeAll(async () => {
     project = await prisma.project.create({ data: { name: "[TEST] Stored files" } });

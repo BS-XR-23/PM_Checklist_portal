@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildQmsReport, canViewQms, combineQmsStatuses, missingQmsEvidence, qmsItemStatus, qmsSheetRows, type QmsCr, type QmsItem } from "./qms";
 import { QMS_CRITERIA, QMS_CR_CRITERIA, QMS_STAGES, QMS_TOPICS } from "./qms-criteria";
 import { CREATIVE_XR_CHECKLIST_SEED, DELIVERY_QA_CHECKLIST_SEED, DEV_CHECKLIST_SEED, DEVOPS_CHECKLIST_SEED, PM_CHECKLIST_SEED } from "./seed-data";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 const DATE = new Date("2026-11-01T00:00:00Z");
 
@@ -171,7 +172,7 @@ describe("qmsSheetRows", () => {
 
 describe("canViewQms", () => {
   it("is for the delivery organisation, not Client or Limited", () => {
-    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"] as const).every(canViewQms)).toBe(true);
-    expect((["CLIENT", "LIMITED"] as const).some(canViewQms)).toBe(false);
+    expect((["ADMIN", "TPM", "PROGRAM_MANAGER", "PM"] as const).map((r) => asRole(r)).every(canViewQms)).toBe(true);
+    expect((["CLIENT", "LIMITED"] as const).map((r) => asRole(r)).some(canViewQms)).toBe(false);
   });
 });

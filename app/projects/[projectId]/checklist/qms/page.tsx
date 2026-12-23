@@ -143,7 +143,7 @@ function TopicCard({ projectId, topic, report }: { projectId: string; topic: Qms
 export default async function QmsAuditPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
   const [, user] = await Promise.all([requireModuleAccess(params.projectId, "PM_CHECKLIST", "READ_LIMITED"), getCurrentUser()]);
-  if (!user || !canViewQms(user.role)) notFound();
+  if (!user || !canViewQms(user)) notFound();
 
   const [report, subNavOptions] = await Promise.all([loadQmsReport(params.projectId), checklistSubNavOptions(params.projectId)]);
   const s = report.summary;

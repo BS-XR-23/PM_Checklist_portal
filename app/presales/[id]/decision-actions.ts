@@ -9,7 +9,7 @@ import { canWritePresales } from "@/lib/presales-pipeline";
 
 async function requirePresalesWrite() {
   const user = await requireUser();
-  if (!canWritePresales(user.role)) {
+  if (!canWritePresales(user)) {
     throw new UserError("Only a PM, an Admin or a Super Admin can manage presales opportunities.");
   }
   return user;

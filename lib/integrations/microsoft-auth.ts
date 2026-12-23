@@ -8,7 +8,7 @@ import { writeAudit } from "@/lib/rbac";
 import { getSystemActor } from "@/lib/system-actor";
 import { notify } from "@/lib/notify";
 import { MICROSOFT_ONLY_HASH_PREFIX, allowedDomains, decideMicrosoftSignIn, type MicrosoftProfile } from "@/lib/integrations/microsoft-auth-core";
-import { rolesWith } from "@/lib/access-core";
+import { usersWhoCan } from "@/lib/access-core";
 
 // Applies a Microsoft sign-in (lib/auth.ts calls this from NextAuth's signIn
 // callback). Returns the portal user, or null to refuse (NextAuth then shows
@@ -63,7 +63,7 @@ export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<L
 
   const actor = await getSystemActor();
   await writeAudit({ actor, action: "create", entityType: "User", entityId: user.id, summary: `Created ${user.name}'s account on their first Microsoft sign-in (${user.role})${person ? ", linked to their Person record" : ""}` });
-  const admins = await prisma.user.findMany({ where: { role: { in: rolesWith("users.manage") }, isActive: true }, select: { id: true } });
+  const admins = await prisma.user.findMany({ where: { ...usersWhoCan("users.manage"), isActive: true }, select: { id: true } });
   await notify({
     userIds: admins.map((a) => a.id),
     type: "NEW_ACCOUNT",

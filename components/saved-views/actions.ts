@@ -21,7 +21,7 @@ async function requireList(list: SavedViewList, projectId: string | null) {
   if (isProjectList(list)) {
     if (typeof projectId !== "string" || !projectId) throw new UserError("No such project.");
     await requireModuleAccess(projectId, list === "tasks" ? "DELIVERY" : "RISK_REGISTER", "READ_LIMITED");
-  } else if (!(list === "presales" ? canViewPresales(user.role) : canViewPersonRegistry(user.role))) {
+  } else if (!(list === "presales" ? canViewPresales(user) : canViewPersonRegistry(user))) {
     throw new UserError("You can't open this list.");
   }
   return user;

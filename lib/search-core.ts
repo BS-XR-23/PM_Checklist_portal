@@ -1,4 +1,4 @@
-import type { Role } from "@prisma/client";
+import type { AccessSubject } from "@/lib/access-core";
 import { canViewClientPages } from "@/lib/client-summary";
 import { canViewPresales } from "@/lib/presales-pipeline";
 import { canViewPersonRegistry } from "@/lib/resourcing-rbac";
@@ -36,23 +36,23 @@ const MAX_WORDS = 6;
 export const HITS_PER_GROUP = 5;
 
 /**
- * The types a role may search: the same checks as the pages the results open
+ * The types someone may search: the same checks as the pages the results open
  * (/presales, /clients, /admin/people). Everyone can search projects and what's
  * in them, limited to the projects and modules they can open: that depends on
  * their memberships, so lib/search.ts checks it.
  */
-export function searchableTypes(role: Role): SearchType[] {
+export function searchableTypes(who: AccessSubject): SearchType[] {
   const types: SearchType[] = ["project"];
-  if (canViewPresales(role)) types.push("deal");
-  if (canViewClientPages(role)) types.push("client");
-  if (canViewPersonRegistry(role)) types.push("person");
+  if (canViewPresales(who)) types.push("deal");
+  if (canViewClientPages(who)) types.push("client");
+  if (canViewPersonRegistry(who)) types.push("person");
   types.push("risk", "cr", "task");
   return types;
 }
 
 /** The search box's hint. Outside the delivery team, what else can be found varies by project, so it only promises projects. */
-export function searchPlaceholder(role: Role): string {
-  return canViewPresales(role) ? "Search projects, deals, people, tasks…" : "Search your projects…";
+export function searchPlaceholder(who: AccessSubject): string {
+  return canViewPresales(who) ? "Search projects, deals, people, tasks…" : "Search your projects…";
 }
 
 /** Trims and collapses spaces, so "  vr   campus " and "vr campus" are one query. */

@@ -16,7 +16,7 @@ import { canViewClientPages } from "@/lib/client-summary";
 import { canViewLessons } from "@/lib/lessons-core";
 import { canReadGuide } from "@/lib/help-core";
 import { hasMyWork } from "@/lib/my-work";
-import { can } from "@/lib/access-core";
+import { can, type AccessSubject } from "@/lib/access-core";
 
 // alsoActiveUnder: other paths that keep this item highlighted.
 type NavItem = { href: string; label: string; icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement; badge?: number; alsoActiveUnder?: string[] };
@@ -28,7 +28,7 @@ export function Sidebar({
   hasLinkedPerson = false,
   oversees = false,
 }: {
-  user: { name: string; role: Role };
+  user: AccessSubject & { name: string; role: Role };
   reminderCount?: number;
   alertCount?: number;
   hasLinkedPerson?: boolean;
@@ -40,7 +40,7 @@ export function Sidebar({
   const [searching, setSearching] = useState(false);
   const shortcut = useSearchShortcut();
   const [helping, setHelping] = useState(false);
-  const hasHelp = canReadGuide(user.role);
+  const hasHelp = canReadGuide(user);
 
   // Ctrl+K / ⌘K opens the search from any page, and closes it again.
   useEffect(() => {
@@ -81,12 +81,12 @@ export function Sidebar({
 
   const primaryItems: NavItem[] = [];
   // The day page, first because it's where signing in lands (app/page.tsx).
-  if (hasMyWork(user.role)) {
+  if (hasMyWork(user)) {
     primaryItems.push({ href: "/my-work", label: "My Work", icon: IconCheckCircle, badge: reminderCount });
   }
   primaryItems.push({ href: "/projects", label: "Projects", icon: IconGrid });
   // Internal pipeline data: the deal team plus leadership (lib/presales-pipeline.ts).
-  if (canViewPresales(user.role)) {
+  if (canViewPresales(user)) {
     primaryItems.push({ href: "/presales", label: "Presales", icon: IconTarget });
   }
   if (can(user, "portfolio.view")) {
@@ -94,10 +94,10 @@ export function Sidebar({
   }
   // Client pages: same audience as the Portfolio (lib/client-summary.ts). Super
   // Admin also adds, edits and merges clients there.
-  if (canViewClientPages(user.role)) {
+  if (canViewClientPages(user)) {
     primaryItems.push({ href: "/clients", label: "Clients", icon: IconBuilding });
   }
-  if (canViewLessons(user.role)) {
+  if (canViewLessons(user)) {
     primaryItems.push({ href: "/lessons", label: "Lessons", icon: IconFileText });
   }
   // LIMITED and TEAM_MEMBER always see this (even unlinked, so the page can tell them to
@@ -127,7 +127,7 @@ export function Sidebar({
   return (
     <>
       {/* Outside the <aside>: its transform would trap a fixed dialog inside the sidebar. */}
-      {searching && <GlobalSearch role={user.role} onClose={() => setSearching(false)} />}
+      {searching && <GlobalSearch viewer={user} onClose={() => setSearching(false)} />}
       {helping && <HelpPanel pathname={pathname} onClose={() => setHelping(false)} />}
 
       <div className="md:hidden sticky top-0 z-30 flex items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3">

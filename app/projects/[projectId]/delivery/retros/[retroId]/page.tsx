@@ -14,7 +14,7 @@ export default async function RetroPage(props: { params: Promise<{ projectId: st
   const params = await props.params;
   const { projectId, retroId } = params;
   const [access, user] = await Promise.all([requireModuleAccess(projectId, "DELIVERY", "READ_LIMITED"), requireUser()]);
-  if (!canViewRetros(user.role)) notFound();
+  if (!canViewRetros(user)) notFound();
   const canWrite = access === "WRITE";
   const canAddActions = canWrite && (await getModuleAccess(projectId, "ACTION_ITEMS")) === "WRITE";
 

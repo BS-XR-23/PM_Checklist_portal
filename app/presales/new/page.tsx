@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
 export default async function NewPresalesPage(props: { searchParams: Promise<{ fromCr?: string; fromProject?: string }> }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
-  if (!canViewPresales(user.role)) redirect("/projects");
-  if (!canWritePresales(user.role)) redirect("/presales");
+  if (!canViewPresales(user)) redirect("/projects");
+  if (!canWritePresales(user)) redirect("/presales");
 
   const fromSource = Boolean(searchParams.fromCr || searchParams.fromProject);
   const [people, clients, loaded] = await Promise.all([

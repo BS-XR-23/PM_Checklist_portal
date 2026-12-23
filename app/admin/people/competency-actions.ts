@@ -8,7 +8,7 @@ import { UserError } from "@/lib/user-error";
 
 async function requirePersonAdmin() {
   const user = await requireUser();
-  if (!canManagePersonRegistry(user.role)) throw new UserError("Only a Super Admin can manage Competencies.");
+  if (!canManagePersonRegistry(user)) throw new UserError("Only a Super Admin can manage Competencies.");
   return user;
 }
 

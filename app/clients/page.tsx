@@ -23,8 +23,8 @@ const newest = (dates: Date[]) => (dates.length ? new Date(Math.max(...dates.map
 export default async function ClientsPage(props: { searchParams: Promise<{ q?: string; show?: string; sort?: string }> }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
-  if (!canViewClientPages(user.role)) redirect("/projects");
-  const allMoney = seesAllClientMoney(user.role);
+  if (!canViewClientPages(user)) redirect("/projects");
+  const allMoney = seesAllClientMoney(user);
 
   const today = new Date();
   const [clients, rate, mine] = await Promise.all([
@@ -67,7 +67,7 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
       lastUpdated: newest([...c.projects.map((p) => p.updatedAt), ...c.presalesProjects.map((d) => d.updatedAt)]),
     };
   });
-  const duplicates = canManageClients(user.role) ? likelyDuplicates(clients.map((c) => ({ id: c.id, name: c.name, projects: c.projects.length, deals: c.presalesProjects.length, contacts: c._count.contacts }))) : [];
+  const duplicates = canManageClients(user) ? likelyDuplicates(clients.map((c) => ({ id: c.id, name: c.name, projects: c.projects.length, deals: c.presalesProjects.length, contacts: c._count.contacts }))) : [];
 
   return (
     <AppShell user={user}>
@@ -76,7 +76,7 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
           <h1 className="text-xl font-bold text-slate-900">Clients</h1>
           <p className="max-w-2xl text-sm text-slate-500">Who we work for: each client&apos;s projects, what they&apos;re worth, what&apos;s collected and outstanding, and open presales deals.</p>
         </div>
-        {canEditClients(user.role) && <AddClientButton clients={clients.map((c) => ({ id: c.id, name: c.name }))} />}
+        {canEditClients(user) && <AddClientButton clients={clients.map((c) => ({ id: c.id, name: c.name }))} />}
       </header>
 
       <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">

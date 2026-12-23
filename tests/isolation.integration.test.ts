@@ -9,6 +9,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_CLIENT_PERMISSIONS } from "@/lib/rbac-core";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 // lib/rbac.ts is marked "server-only" (throws when imported outside Next's
 // server-component bundler); neutralize that marker for this plain-Node test.
@@ -212,7 +213,7 @@ describe("isolation boundary", () => {
       data: { projectId: projectB.id, type: "PM", order: 991, stage: "Pre-Sales & Initiation", itemText: "[TEST] overdue in B", status: "IN_PROGRESS", plannedDate: overdue },
     });
 
-    const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM" });
+    const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM", ...asRole("PM") });
     expect(items.some((i) => i.itemText === overdueInA.itemText)).toBe(true);
     expect(items.some((i) => i.itemText === overdueInB.itemText)).toBe(false);
   });
@@ -229,7 +230,7 @@ describe("isolation boundary", () => {
     });
 
     try {
-      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM" });
+      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM", ...asRole("PM") });
       const openReminder = items.find((i) => i.contextLabel === "[TEST] stale open opportunity");
       expect(openReminder).toBeDefined();
       expect(openReminder?.band).toBe("OVERDUE");
@@ -240,7 +241,7 @@ describe("isolation boundary", () => {
       expect(items.some((i) => i.contextLabel === "[TEST] stale lost opportunity")).toBe(false);
 
       // CLIENT never sees presales reminders either (same role gate as everything else in Presales).
-      const client = await getReminderItems({ id: clientBUserId, email: "x@example.test", name: "Test Client B", role: "CLIENT" });
+      const client = await getReminderItems({ id: clientBUserId, email: "x@example.test", name: "Test Client B", role: "CLIENT", ...asRole("CLIENT") });
       expect(client.some((i) => i.contextLabel === "[TEST] stale open opportunity")).toBe(false);
     } finally {
       await prisma.presalesProject.delete({ where: { id: staleOpen.id } });
@@ -264,7 +265,7 @@ describe("isolation boundary", () => {
     });
 
     try {
-      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM" });
+      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM", ...asRole("PM") });
       const reminder = items.find((i) => i.itemText === "[TEST] overdue on open opp");
       expect(reminder).toBeDefined();
       expect(reminder?.band).toBe("OVERDUE");
@@ -297,7 +298,7 @@ describe("isolation boundary", () => {
     });
 
     try {
-      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM" });
+      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM", ...asRole("PM") });
       const reminder = items.find((i) => i.source === "PRESALES_STALE" && i.groupId === staleOpp.id);
       expect(reminder).toBeDefined();
       expect(reminder?.band).toBe("OVERDUE");
@@ -320,7 +321,7 @@ describe("isolation boundary", () => {
     });
 
     try {
-      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM" });
+      const items = await getReminderItems({ id: pmAUserId, email: "x@example.test", name: "Test PM A", role: "PM", ...asRole("PM") });
       expect(items.some((i) => i.source === "PRESALES_STALE" && i.groupId === heldOpp.id)).toBe(false);
     } finally {
       await prisma.presalesProject.delete({ where: { id: heldOpp.id } });
@@ -345,13 +346,13 @@ describe("isolation boundary", () => {
       data: { projectId: projectB.id, type: "PM", order: 990, stage: "Pre-Sales & Initiation", itemText: "[TEST] overdue in B for client", status: "IN_PROGRESS", plannedDate: overdue },
     });
 
-    const client = await getReminderItems({ id: clientBUserId, email: "x@example.test", name: "Test Client B", role: "CLIENT" });
+    const client = await getReminderItems({ id: clientBUserId, email: "x@example.test", name: "Test Client B", role: "CLIENT", ...asRole("CLIENT") });
     expect(client).toEqual([]);
 
-    const limited = await getReminderItems({ id: clientBUserId, email: "x@example.test", name: "Test Client B", role: "LIMITED" });
+    const limited = await getReminderItems({ id: clientBUserId, email: "x@example.test", name: "Test Client B", role: "LIMITED", ...asRole("LIMITED") });
     expect(limited).toEqual([]);
 
-    const programManager = await getReminderItems({ id: adminUserId, email: "x@example.test", name: "Test Admin", role: "PROGRAM_MANAGER" });
+    const programManager = await getReminderItems({ id: adminUserId, email: "x@example.test", name: "Test Admin", role: "PROGRAM_MANAGER", ...asRole("PROGRAM_MANAGER") });
     expect(programManager).toEqual([]);
   });
 

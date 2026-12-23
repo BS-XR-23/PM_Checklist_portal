@@ -24,7 +24,7 @@ export default async function StaffingPlanPage(props: { params: Promise<{ projec
   const projectId = params.projectId;
   const user = await requireUser();
   await requireProjectAccess(projectId);
-  if (!canViewResourcing(user.role)) redirect(`/projects/${projectId}/dashboard`);
+  if (!canViewResourcing(user)) redirect(`/projects/${projectId}/dashboard`);
 
   const membership =
     can(user, "projects.lead") ? await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } }) : null;

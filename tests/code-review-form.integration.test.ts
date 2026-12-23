@@ -84,9 +84,10 @@ describe("code reviews filled in on the portal", () => {
     const { fillCodeReview, previewCodeReviewForm } = await actions();
     as("team");
     await expect(fillCodeReview(projectId, form("#7", []), null)).rejects.toThrow(/permission/);
+    // Guests only read (step 2a): the client's Write row on Delivery doesn't count.
     as("client");
-    await expect(fillCodeReview(projectId, form("#7", []), null)).rejects.toThrow(/own team/);
-    await expect(previewCodeReviewForm(projectId, form("#7", []))).rejects.toThrow(/own team/);
+    await expect(fillCodeReview(projectId, form("#7", []), null)).rejects.toThrow(/permission/);
+    await expect(previewCodeReviewForm(projectId, form("#7", []))).rejects.toThrow(/permission/);
     expect(await prisma.codeReview.count({ where: { projectId } })).toBe(0);
   });
 

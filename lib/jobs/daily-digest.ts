@@ -6,7 +6,7 @@ import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types
 import { digestEmail, type DigestEntry } from "@/lib/email-templates";
 import { appBaseUrl, isEmailConfigured, sendEmail } from "@/lib/email";
 import { digestDefaultOn } from "@/lib/digest-prefs";
-import { can } from "@/lib/access-core";
+import { can, LEADS_PROJECTS } from "@/lib/access-core";
 
 /** Overdue and due-soon checklist and action items owned by one Person, on active projects. */
 async function ownedEntries(personId: string, today: Date): Promise<DigestEntry[]> {
@@ -43,19 +43,20 @@ export async function runDailyDigest(today: Date = new Date()): Promise<string> 
 
   const users = await prisma.user.findMany({
     where: { isActive: true },
-    select: { id: true, email: true, name: true, role: true, emailDigest: true, person: { select: { id: true } } },
+    select: { id: true, email: true, name: true, role: true, level: true, presalesAccess: true, emailDigest: true, person: { select: { id: true } }, _count: { select: { memberships: { where: LEADS_PROJECTS } } } },
   });
 
   let sent = 0;
   let empty = 0;
   let failed = 0;
-  for (const u of users) {
-    const on = u.emailDigest ?? digestDefaultOn(u.role, !!u.person);
+  for (const row of users) {
+    const u = { ...row, leadsProjects: row._count.memberships > 0 };
+    const on = u.emailDigest ?? digestDefaultOn(u, !!u.person);
     if (!on) continue;
 
     const entries: DigestEntry[] = [];
     if (can(u, "reminders.receive")) {
-      const reminders = await getReminderItems({ id: u.id, email: u.email, name: u.name, role: u.role });
+      const reminders = await getReminderItems({ id: u.id, email: u.email, name: u.name, role: u.role, level: u.level, presalesAccess: u.presalesAccess, leadsProjects: u.leadsProjects });
       entries.push(...reminders.map((r) => ({ band: r.band, contextLabel: r.contextLabel, itemText: r.itemText, context: r.context, plannedDate: r.plannedDate, href: r.href })));
     }
     if (u.person) {

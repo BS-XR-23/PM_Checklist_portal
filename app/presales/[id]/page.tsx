@@ -23,9 +23,9 @@ export const dynamic = "force-dynamic";
 export default async function PresalesDetailPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const user = await requireUser();
-  if (!canViewPresales(user.role)) redirect("/projects");
+  if (!canViewPresales(user)) redirect("/projects");
 
-  const canWrite = canWritePresales(user.role);
+  const canWrite = canWritePresales(user);
   const isAdmin = can(user, "templates.reword");
 
   const [presales, people, usdToBdtRate, clients] = await Promise.all([
@@ -50,7 +50,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
   if (!presales || presales.deletedAt) notFound();
 
   // Only while the deal can still be estimated (roadmap P5.7). One client's record is for those who see client pages.
-  const estimates = presales.outcome === "OPEN" ? await loadBenchmarks(canViewClientPages(user.role) ? presales.clientId : null) : null;
+  const estimates = presales.outcome === "OPEN" ? await loadBenchmarks(canViewClientPages(user) ? presales.clientId : null) : null;
 
   const checklistItems = presales.checklistItems.map((c) => ({ ...c, ownerPersonName: c.ownerPerson?.name ?? null }));
   const decisions = presales.decisions.map((d) => ({ ...d, decidedByPersonName: d.decidedByPerson?.name ?? null }));

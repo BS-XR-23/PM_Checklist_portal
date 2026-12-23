@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canViewPresales, canWritePresales, closeCountdownLabel, closingWithin, dealFlags, summarizePipeline, STAGE_WIN_PROBABILITY, type PipelineDeal } from "./presales-pipeline";
+import { subjectFromOldRole as asRole } from "@/lib/access-core";
 
 // Not the default 122, so a test fails if the rate passed in is ignored.
 const RATE = 110;
@@ -151,14 +152,14 @@ describe("closingWithin", () => {
 
 describe("canViewPresales", () => {
   it("lets the deal team and leadership in, never clients, guests or team members", () => {
-    expect((["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const).every(canViewPresales)).toBe(true);
-    expect((["CLIENT", "LIMITED", "TEAM_MEMBER"] as const).some(canViewPresales)).toBe(false);
+    expect((["ADMIN", "PM", "TPM", "PROGRAM_MANAGER"] as const).map((r) => asRole(r)).every(canViewPresales)).toBe(true);
+    expect((["CLIENT", "LIMITED", "TEAM_MEMBER"] as const).map((r) => asRole(r)).some(canViewPresales)).toBe(false);
   });
 });
 
 describe("canWritePresales", () => {
   it("lets Super Admin, Admin and PM add and work deals; Management only reads", () => {
-    expect((["ADMIN", "TPM", "PM"] as const).every(canWritePresales)).toBe(true);
-    expect((["PROGRAM_MANAGER", "CLIENT", "LIMITED", "TEAM_MEMBER"] as const).some(canWritePresales)).toBe(false);
+    expect((["ADMIN", "TPM", "PM"] as const).map((r) => asRole(r)).every(canWritePresales)).toBe(true);
+    expect((["PROGRAM_MANAGER", "CLIENT", "LIMITED", "TEAM_MEMBER"] as const).map((r) => asRole(r)).some(canWritePresales)).toBe(false);
   });
 });
