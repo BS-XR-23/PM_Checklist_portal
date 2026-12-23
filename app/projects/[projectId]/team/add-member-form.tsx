@@ -2,26 +2,31 @@
 
 import { useMemo, useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
-import type { Role } from "@prisma/client";
+import type { PortalLevel, ProjectAccessRole } from "@prisma/client";
 import { IconUserPlus } from "@/components/layout/icons";
-import { ROLE_LABELS } from "@/lib/constants";
-import { membershipRoleAllowed } from "@/lib/user-rules";
+import { ACCESS_ROLE_LABELS, LEVEL_LABELS } from "@/lib/constants";
+import { ALL_ACCESS_ROLES, accessRolesFor } from "@/lib/user-rules";
+import type { ViewerStart } from "@/lib/rbac-core";
 import { addProjectMember } from "./team-actions";
 import { errorText } from "@/lib/user-error";
 
-const ASSIGNABLE_ROLES: Role[] = ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
+export type AddableAccount = { id: string; name: string; email: string; level: PortalLevel };
 
-export type AddableAccount = { id: string; name: string; email: string; role: Role };
-
-/** The project roles an account may hold here, highest first (never above its global role). */
-function allowedRoles(account: AddableAccount | undefined): Role[] {
-  return account ? ASSIGNABLE_ROLES.filter((r) => membershipRoleAllowed(account.role, r)) : ASSIGNABLE_ROLES;
+/** The project roles an account may hold here, highest first (a Guest only a Viewer). */
+function allowedRoles(account: AddableAccount | undefined): ProjectAccessRole[] {
+  return account ? accessRolesFor(account.level) : ALL_ACCESS_ROLES;
 }
+
+export const VIEWER_START_LABELS: Record<ViewerStart, string> = {
+  "standard-client": "Standard Client (locked down)",
+  "read-limited": "Read Limited everywhere",
+};
 
 export function AddMemberForm({ projectId, accounts }: { projectId: string; accounts: AddableAccount[] }) {
   const [query, setQuery] = useState("");
   const [userId, setUserId] = useState("");
-  const [role, setRole] = useState<Role>("PM");
+  const [role, setRole] = useState<ProjectAccessRole>("MEMBER");
+  const [viewerStart, setViewerStart] = useState<ViewerStart>("standard-client");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useActionTransition();
 
@@ -48,12 +53,12 @@ export function AddMemberForm({ projectId, accounts }: { projectId: string; acco
         </span>
         <div>
           <h2 className="text-sm font-semibold text-slate-900">Give a portal account access</h2>
-          <p className="text-xs text-slate-500">Pick an existing portal account and the role it has on this project.</p>
+          <p className="text-xs text-slate-500">Pick an existing portal account and its role on this project.</p>
         </div>
       </div>
       {accounts.length === 0 ? (
         <p className="text-sm text-slate-500">
-          Every PM, Client and Guest account already has access to this project. To add someone new, create their portal account first
+          Every Project user and Guest account already has access to this project. To add someone new, create their portal account first
           (Admin › Portal accounts).
         </p>
       ) : (
@@ -64,7 +69,7 @@ export function AddMemberForm({ projectId, accounts }: { projectId: string; acco
             setError(null);
             startTransition(async () => {
               try {
-                await addProjectMember(projectId, userId, role);
+                await addProjectMember(projectId, userId, role, viewerStart);
                 setUserId("");
                 setQuery("");
               } catch (err) {
@@ -98,21 +103,47 @@ export function AddMemberForm({ projectId, accounts }: { projectId: string; acco
               <option value="">{shown.length ? "Choose an account" : "No account matches"}</option>
               {shown.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} — {a.email} ({ROLE_LABELS[a.role]})
+                  {a.name} — {a.email} ({LEVEL_LABELS[a.level]})
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Role on this project</label>
-            <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="rounded-md border border-slate-300 px-3 py-2 text-sm">
+            <label htmlFor="add-member-role" className="block text-xs font-medium text-slate-600 mb-1">
+              Role on this project
+            </label>
+            <select
+              id="add-member-role"
+              value={role}
+              onChange={(e) => setRole(e.target.value as ProjectAccessRole)}
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            >
               {roles.map((r) => (
                 <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
+                  {ACCESS_ROLE_LABELS[r]}
                 </option>
               ))}
             </select>
           </div>
+          {role === "VIEWER" && (
+            <div>
+              <label htmlFor="add-member-start" className="block text-xs font-medium text-slate-600 mb-1">
+                Starts with
+              </label>
+              <select
+                id="add-member-start"
+                value={viewerStart}
+                onChange={(e) => setViewerStart(e.target.value as ViewerStart)}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              >
+                {(Object.keys(VIEWER_START_LABELS) as ViewerStart[]).map((v) => (
+                  <option key={v} value={v}>
+                    {VIEWER_START_LABELS[v]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             type="submit"
             disabled={pending || !userId}
@@ -124,8 +155,8 @@ export function AddMemberForm({ projectId, accounts }: { projectId: string; acco
       )}
       {error && <p className="text-xs text-red-600">{error}</p>}
       <p className="text-xs text-slate-400">
-        Only existing PM, Client and Guest accounts are listed; someone new gets a portal account first (Admin › Portal accounts). A Client
-        starts locked down; a Guest starts at Read Limited across the board. Both are adjustable below.
+        Only existing Project user and Guest accounts are listed; someone new gets a portal account first (Admin › Portal accounts). A Guest can
+        only be a Viewer. Each role starts with its own areas, adjustable below.
       </p>
     </div>
   );

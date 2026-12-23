@@ -23,7 +23,7 @@ export default async function IntegrationsPage(props: { params: Promise<{ projec
     prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true } }),
     prisma.projectIntegration.findMany({ where: { projectId } }),
     prisma.integrationSyncLog.findMany({ where: { projectId }, orderBy: { startedAt: "desc" }, take: 40 }),
-    prisma.projectMembership.findFirst({ where: { projectId, role: "PM", user: { isActive: true } }, orderBy: { createdAt: "asc" }, select: { user: { select: { email: true } } } }),
+    prisma.projectMembership.findFirst({ where: { projectId, accessRole: "PM", user: { isActive: true } }, orderBy: { createdAt: "asc" }, select: { user: { select: { email: true } } } }),
     prisma.checklistItem.findMany({ where: { projectId, isRecurring: true, qmsRefs: { hasSome: DEFAULT_MEETING_RULES.map((r) => r.qmsRef) } }, select: { qmsRefs: true, itemText: true } }),
   ]);
   const byKind = Object.fromEntries(rows.map((r) => [r.kind, r]));

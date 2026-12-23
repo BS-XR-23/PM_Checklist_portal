@@ -29,7 +29,7 @@ export default async function StaffingPlanPage(props: { params: Promise<{ projec
   const membership =
     can(user, "projects.lead") ? await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } }) : null;
   // Same as the Team page: a PM who is only a Team member here doesn't manage it.
-  const isPm = can(user, "projects.writeAll") || (can(user, "projects.lead") && membership?.role === "PM");
+  const isPm = can(user, "projects.writeAll") || (can(user, "projects.lead") && membership?.accessRole === "PM");
   const canSeeTeamTab = can(user, "projects.viewTeam") || isPm;
   const subNavOptions = [
     ...(canSeeTeamTab ? [{ href: "/team", label: "Portal access" }] : []),

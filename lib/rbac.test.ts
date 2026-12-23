@@ -7,6 +7,9 @@ import {
   DEFAULT_LIMITED_PERMISSIONS,
   ACCESS_PRESETS,
   ALL_MODULES,
+  TECH_LEAD_PERMISSIONS,
+  startingPermissions,
+  staffingPermissions,
   type MembershipLike,
 } from "./rbac-core";
 import type { Role, ModuleName, AccessLevel } from "@prisma/client";
@@ -116,6 +119,24 @@ describe("computeModuleAccess — role x module matrix", () => {
     expect(computeModuleAccess(asRole("PM", false), membership("PM"), "PM_CHECKLIST")).toBe("WRITE");
   });
 
+  it("View all projects reads every project without money, and never lowers what their own membership gives", () => {
+    const viewer = { ...asRole("TEAM_MEMBER"), viewAllProjects: true };
+    expect(computeProjectAccess(viewer, null)).toBe(true);
+    expect(computeModuleAccess(viewer, null, "MILESTONES")).toBe("READ_LIMITED");
+    expect(computeModuleAccess(viewer, null, "DECISION_LOG")).toBe("NONE");
+    // On their own project a Member's Write row and a PM membership still write.
+    expect(computeModuleAccess(viewer, membership("TEAM_MEMBER", [{ module: "DEV_CHECKLIST", access: "WRITE" }]), "DEV_CHECKLIST")).toBe("WRITE");
+    expect(computeModuleAccess({ ...asRole("PM"), viewAllProjects: true }, membership("PM"), "DECISION_LOG")).toBe("WRITE");
+    // A Guest with the tick set by mistake gets nothing from it.
+    expect(computeProjectAccess({ ...asRole("LIMITED"), viewAllProjects: true }, null)).toBe(false);
+  });
+
+  it("a Tech Lead writes through their rows, like a Member", () => {
+    const tl: MembershipLike = { accessRole: "TECH_LEAD", permissions: TECH_LEAD_PERMISSIONS };
+    expect(computeModuleAccess(asRole("TEAM_MEMBER"), tl, "DELIVERY")).toBe("WRITE");
+    expect(computeModuleAccess(asRole("TEAM_MEMBER"), tl, "MILESTONES")).toBe("READ_LIMITED");
+  });
+
   it("a global CLIENT/LIMITED/PM role with no membership on THIS project is NONE everywhere (isolation)", () => {
     // This is the crux of the Project-A-vs-Project-B isolation guarantee:
     // holding a role globally means nothing without a membership row for
@@ -188,5 +209,27 @@ describe("ACCESS_PRESETS", () => {
     for (const p of preset.permissions) {
       expect(p.access).toBe("NONE");
     }
+  });
+});
+
+describe("startingPermissions", () => {
+  const level = (perms: { module: ModuleName; access: AccessLevel }[], m: ModuleName) => perms.find((p) => p.module === m)?.access;
+
+  it("a Tech Lead writes what builds and ships the product and reads the PM's areas without money", () => {
+    const tl = startingPermissions("TECH_LEAD");
+    for (const m of ["DELIVERY", "DEV_CHECKLIST", "DEVOPS_CHECKLIST", "DELIVERY_QA_CHECKLIST", "CREATIVE_XR_CHECKLIST", "RELEASE", "UAT", "DEPENDENCIES", "RISK_REGISTER", "ACTION_ITEMS"] as ModuleName[]) {
+      expect([m, level(tl, m)]).toEqual([m, "WRITE"]);
+    }
+    for (const m of ["PM_CHECKLIST", "PM_PLAN", "CR_LOG", "DECISION_LOG", "MILESTONES"] as ModuleName[]) expect([m, level(tl, m)]).toEqual([m, "READ_LIMITED"]);
+    expect(level(tl, "DASHBOARD")).toBe("READ_FULL");
+    expect(tl).toHaveLength(ALL_MODULES.length);
+  });
+
+  it("a Member starts like the staffing plan, a PM with no rows, a Viewer locked down or Read limited", () => {
+    expect(startingPermissions("MEMBER")).toEqual(staffingPermissions([]));
+    expect(startingPermissions("PM")).toEqual([]);
+    expect(startingPermissions("VIEWER")).toEqual(DEFAULT_CLIENT_PERMISSIONS);
+    expect(startingPermissions("VIEWER", "read-limited")).toEqual(DEFAULT_LIMITED_PERMISSIONS);
+    expect(startingPermissions("VIEWER").some((p) => p.access === "WRITE")).toBe(false);
   });
 });

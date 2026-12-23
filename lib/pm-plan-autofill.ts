@@ -62,7 +62,7 @@ export async function autofillPmPlan(projectId: string): Promise<AutofillResult>
       engagements: { include: { person: { select: { id: true, name: true } }, role: { select: { key: true, name: true } } }, orderBy: { createdAt: "asc" } },
       milestones: { select: { name: true, status: true, plannedDate: true, forecastDate: true } },
       sprints: { select: { startDate: true, endDate: true } },
-      memberships: { where: { role: "PM" }, select: { user: { select: { name: true } } } },
+      memberships: { where: { accessRole: "PM" }, select: { user: { select: { name: true } } } },
     },
   });
   const plan = project.pmPlan;

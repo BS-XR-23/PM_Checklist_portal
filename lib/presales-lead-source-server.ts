@@ -34,7 +34,7 @@ const PROJECT_SELECT = {
   technology: true,
   deletedAt: true,
   clientRecord: { select: { industry: true } },
-  memberships: { where: { role: "PM" as const }, orderBy: { createdAt: "asc" as const }, take: 1, select: { user: { select: { person: { select: { id: true } } } } } },
+  memberships: { where: { accessRole: "PM" as const }, orderBy: { createdAt: "asc" as const }, take: 1, select: { user: { select: { person: { select: { id: true } } } } } },
 } as const;
 
 type LoadedProject = {

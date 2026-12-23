@@ -2,28 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import {
-  requireUser,
-  requireProjectAccess,
-  isProjectPm,
-  writeAudit,
-  DEFAULT_CLIENT_PERMISSIONS,
-  DEFAULT_LIMITED_PERMISSIONS,
-  ACCESS_PRESETS,
-} from "@/lib/rbac";
-import { staffingPermissions } from "@/lib/rbac-core";
+import { requireUser, requireProjectAccess, isProjectPm, writeAudit, ACCESS_PRESETS } from "@/lib/rbac";
+import { startingPermissions, type ViewerStart } from "@/lib/rbac-core";
 import { syncStaffingAccess } from "@/lib/staffing-access";
-import type { Role, ModuleName, AccessLevel } from "@prisma/client";
-import { membershipRoleAllowed } from "@/lib/user-rules";
-import { ROLE_LABELS } from "@/lib/constants";
+import type { ModuleName, AccessLevel, PortalLevel, ProjectAccessRole } from "@prisma/client";
+import { ALL_ACCESS_ROLES, accessRoleAllowed, accessRolesFor, legacyMembershipRole } from "@/lib/user-rules";
+import { ACCESS_ROLE_LABELS, LEVEL_LABELS } from "@/lib/constants";
 import { UserError } from "@/lib/user-error";
-import { can, canByLevel } from "@/lib/access-core";
+import { can } from "@/lib/access-core";
+import { givePresalesOnFirstPm, presalesGivenNote } from "@/lib/project-pm";
 
-const ASSIGNABLE_ROLES: Role[] = ["PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
+const VIEWER_STARTS: ViewerStart[] = ["standard-client", "read-limited"];
 
 /**
- * Who can change one member's per-area access: a Super Admin for any
- * Client, Guest or Team member; the project's own PM for its Team members
+ * Who can change one member's per-area access: a Super Admin or Admin for
+ * any Member, Tech Lead or Viewer; the project's own PM for its Members
  * (the leads and staff on their staffing plan).
  */
 async function requireAccessTuner(membershipId: string, projectId: string) {
@@ -31,13 +24,13 @@ async function requireAccessTuner(membershipId: string, projectId: string) {
   await requireProjectAccess(projectId);
   const membership = await prisma.projectMembership.findUniqueOrThrow({ where: { id: membershipId } });
   if (membership.projectId !== projectId) throw new UserError("Membership does not belong to this project.");
-  if (membership.role === "PM") throw new UserError("A PM sees and edits every area; there's nothing to set per area.");
+  if (membership.accessRole === "PM") throw new UserError("A PM sees and edits every area; there's nothing to set per area.");
   if (can(user, "projects.assignPeople")) return { user, membership };
-  if (membership.role === "TEAM_MEMBER" && (await isProjectPm(user, projectId))) return { user, membership };
+  if (membership.accessRole === "MEMBER" && (await isProjectPm(user, projectId))) return { user, membership };
   throw new UserError(
-    membership.role === "TEAM_MEMBER"
-      ? "Only the project's PM or a Super Admin can change a Team member's access."
-      : "Only a Super Admin can change a Client's or Guest's access."
+    membership.accessRole === "MEMBER"
+      ? "Only the project's PM, an Admin or a Super Admin can change a Member's access."
+      : "Only an Admin or a Super Admin can change a Tech Lead's or Viewer's access."
   );
 }
 
@@ -50,21 +43,26 @@ function revalidateTeam(projectId: string) {
 }
 
 async function requireTeamAdmin(projectId: string) {
-  // Only Admin edits membership; enforced here (not just in the UI).
+  // Enforced here, not just in the UI.
   const user = await requireUser();
   await requireProjectAccess(projectId); // 404 rather than reveal existence to an outsider
   if (!can(user, "projects.assignPeople")) {
-    throw new UserError("Only a Super Admin can manage project team membership.");
+    throw new UserError("Only an Admin or a Super Admin can change who's on a project.");
   }
   return user;
 }
 
-export async function addProjectMember(projectId: string, userId: string, role: Role) {
-  const user = await requireTeamAdmin(projectId);
+/** Why this account can't take this project role, or null when it can. */
+function accessRoleRefusal(target: { email: string; level: PortalLevel }, accessRole: ProjectAccessRole): string | null {
+  if (accessRoleAllowed(target.level, accessRole)) return null;
+  if (accessRolesFor(target.level).length === 0) return `${target.email} is ${LEVEL_LABELS[target.level]} and already sees every project.`;
+  return `${target.email} is a ${LEVEL_LABELS[target.level]}, so they can only be a Viewer here. Change their level on Portal accounts first.`;
+}
 
-  if (!ASSIGNABLE_ROLES.includes(role)) {
-    throw new UserError(`Role must be one of: ${ASSIGNABLE_ROLES.join(", ")}. Super Admin/Admin/Management get scope from their global role, not project assignment.`);
-  }
+export async function addProjectMember(projectId: string, userId: string, accessRole: ProjectAccessRole, viewerStart: ViewerStart = "standard-client") {
+  const user = await requireTeamAdmin(projectId);
+  if (!ALL_ACCESS_ROLES.includes(accessRole)) throw new UserError("Pick a project role from the list.");
+  if (!VIEWER_STARTS.includes(viewerStart)) throw new UserError("Pick how a Viewer starts from the list.");
 
   const targetUser = await prisma.user.findUnique({ where: { id: userId } });
   if (!targetUser) {
@@ -75,33 +73,23 @@ export async function addProjectMember(projectId: string, userId: string, role: 
   }
   const already = await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: targetUser.id, projectId } }, select: { id: true } });
   if (already) throw new UserError(`${targetUser.name} already has access to this project.`);
-  // A project role can't exceed the person's global role (a global Guest
-  // can't be a project PM) — Super Admin/Admin/Management already see every
-  // project and never take a membership.
-  if (!membershipRoleAllowed(targetUser.role, role)) {
-    throw new UserError(
-      canByLevel(targetUser, "projects.viewAll")
-        ? `${targetUser.email} is ${ROLE_LABELS[targetUser.role]} and already sees every project.`
-        : `${targetUser.email} is a ${ROLE_LABELS[targetUser.role]} globally, so they can't be ${ROLE_LABELS[role]} on a project. Change their role on Portal accounts first.`
-    );
-  }
+  // The level limits the role: a Guest is only ever a Viewer, and Super
+  // Admin, Admin and Management already see every project.
+  const refusal = accessRoleRefusal(targetUser, accessRole);
+  if (refusal) throw new UserError(refusal);
 
+  // Each project role starts from its own areas (a Viewer from the start
+  // picked here), all freely changed afterwards on this Team tab.
   const membership = await prisma.projectMembership.create({
-    data: { userId: targetUser.id, projectId, role },
+    data: {
+      userId: targetUser.id,
+      projectId,
+      accessRole,
+      role: legacyMembershipRole(accessRole, targetUser.role),
+      permissions: { create: startingPermissions(accessRole, viewerStart).map((p) => ({ module: p.module, access: p.access })) },
+    },
   });
-
-  // A new CLIENT gets the locked-down default permission set immediately
-  // (secure-by-default); a new LIMITED/Guest gets the wider READ_LIMITED
-  // baseline (DEFAULT_LIMITED_PERMISSIONS); a Team member added by hand gets
-  // the staffing plan's read-only set — all starting points only, freely
-  // narrowed or widened afterward on this Team tab.
-  const defaultPermissions =
-    role === "CLIENT" ? DEFAULT_CLIENT_PERMISSIONS : role === "LIMITED" ? DEFAULT_LIMITED_PERMISSIONS : role === "TEAM_MEMBER" ? staffingPermissions([]) : null;
-  if (defaultPermissions) {
-    await prisma.modulePermission.createMany({
-      data: defaultPermissions.map((p) => ({ membershipId: membership.id, module: p.module, access: p.access })),
-    });
-  }
+  const presalesGiven = accessRole === "PM" && (await givePresalesOnFirstPm(prisma, targetUser.id, membership.id));
 
   await writeAudit({
     actor: user,
@@ -109,10 +97,57 @@ export async function addProjectMember(projectId: string, userId: string, role: 
     action: "create",
     entityType: "ProjectMembership",
     entityId: membership.id,
-    summary: `Added ${targetUser.email} to the project as ${role}`,
+    summary: `Added ${targetUser.email} to the project as ${ACCESS_ROLE_LABELS[accessRole]}${presalesGivenNote(presalesGiven)}`,
   });
 
-  revalidatePath(`/projects/${projectId}/team`);
+  revalidateTeam(projectId);
+}
+
+/**
+ * Changes someone's project role. Their areas restart from the new role's
+ * defaults (a Member from the staffing plan goes back to what their staffing
+ * roles give).
+ */
+export async function setProjectRole(membershipId: string, projectId: string, accessRole: ProjectAccessRole, viewerStart: ViewerStart = "standard-client") {
+  const user = await requireTeamAdmin(projectId);
+  if (!ALL_ACCESS_ROLES.includes(accessRole)) throw new UserError("Pick a project role from the list.");
+  if (!VIEWER_STARTS.includes(viewerStart)) throw new UserError("Pick how a Viewer starts from the list.");
+
+  const membership = await prisma.projectMembership.findUniqueOrThrow({ where: { id: membershipId }, include: { user: true } });
+  if (membership.projectId !== projectId) throw new UserError("Membership does not belong to this project.");
+  if (membership.accessRole === accessRole) return;
+  const refusal = accessRoleRefusal(membership.user, accessRole);
+  if (refusal) throw new UserError(refusal);
+
+  const fromStaffing = membership.viaStaffing && accessRole === "MEMBER";
+  await prisma.$transaction([
+    prisma.modulePermission.deleteMany({ where: { membershipId } }),
+    prisma.projectMembership.update({
+      where: { id: membershipId },
+      data: {
+        accessRole,
+        role: legacyMembershipRole(accessRole, membership.user.role),
+        accessCustomized: false,
+        // Only Members and Tech Leads can be sent the status report; PMs always get it.
+        ...(accessRole === "MEMBER" || accessRole === "TECH_LEAD" ? {} : { statusReportCopy: false }),
+      },
+    }),
+    ...(fromStaffing
+      ? []
+      : [prisma.modulePermission.createMany({ data: startingPermissions(accessRole, viewerStart).map((p) => ({ membershipId, module: p.module, access: p.access })) })]),
+  ]);
+  if (fromStaffing) await syncStaffingAccess(projectId);
+  const presalesGiven = accessRole === "PM" && (await givePresalesOnFirstPm(prisma, membership.userId, membershipId));
+
+  await writeAudit({
+    actor: user,
+    projectId,
+    action: "role_change",
+    entityType: "ProjectMembership",
+    entityId: membershipId,
+    summary: `Changed ${membership.user.email}'s project role from ${ACCESS_ROLE_LABELS[membership.accessRole]} to ${ACCESS_ROLE_LABELS[accessRole]}${presalesGivenNote(presalesGiven)}`,
+  });
+  revalidateTeam(projectId);
 }
 
 export async function removeProjectMember(membershipId: string, projectId: string) {
@@ -132,10 +167,10 @@ export async function removeProjectMember(membershipId: string, projectId: strin
     action: "delete",
     entityType: "ProjectMembership",
     entityId: membershipId,
-    summary: `Removed ${existing.user.email} (${existing.role}) from the project`,
+    summary: `Removed ${existing.user.email} (${ACCESS_ROLE_LABELS[existing.accessRole]}) from the project`,
   });
 
-  revalidatePath(`/projects/${projectId}/team`);
+  revalidateTeam(projectId);
 }
 
 /** Bulk-sets every module in one preset's list in a single transaction — same upsert as setModulePermission, just looped. */
@@ -164,7 +199,7 @@ export async function applyAccessPreset(membershipId: string, projectId: string,
     action: "update",
     entityType: "ModulePermission",
     entityId: membershipId,
-    summary: `Applied "${preset.label}" access preset to a ${membership.role} member`,
+    summary: `Applied "${preset.label}" access preset to a ${ACCESS_ROLE_LABELS[membership.accessRole]}`,
   });
 
   revalidateTeam(projectId);
@@ -189,7 +224,7 @@ export async function setModulePermission(membershipId: string, projectId: strin
     action: "update",
     entityType: "ModulePermission",
     entityId: membershipId,
-    summary: `Set ${module} access to ${access} for a ${membership.role} member`,
+    summary: `Set ${module} access to ${access} for a ${ACCESS_ROLE_LABELS[membership.accessRole]}`,
   });
 
   revalidateTeam(projectId);
@@ -198,7 +233,7 @@ export async function setModulePermission(membershipId: string, projectId: strin
 /** Puts a staffing-plan member back on the access their roles give (undoes changes made by hand). */
 export async function resetStaffingAccess(membershipId: string, projectId: string) {
   const { user, membership } = await requireAccessTuner(membershipId, projectId);
-  if (!membership.viaStaffing) throw new UserError("Only access from the staffing plan has defaults to go back to.");
+  if (!membership.viaStaffing || membership.accessRole !== "MEMBER") throw new UserError("Only a Member from the staffing plan has defaults to go back to.");
 
   await prisma.projectMembership.update({ where: { id: membershipId }, data: { accessCustomized: false } });
   await syncStaffingAccess(projectId);
@@ -209,15 +244,15 @@ export async function resetStaffingAccess(membershipId: string, projectId: strin
     action: "update",
     entityType: "ModulePermission",
     entityId: membershipId,
-    summary: "Reset a Team member's access to what their staffing roles give",
+    summary: "Reset a Member's access to what their staffing roles give",
   });
   revalidateTeam(projectId);
 }
 
-/** Whether a Team member also gets the weekly status report email (PMs always do). */
+/** Whether a Member or Tech Lead also gets the weekly status report email (PMs always do). */
 export async function setStatusReportCopy(membershipId: string, projectId: string, on: boolean) {
   const { user, membership } = await requireAccessTuner(membershipId, projectId);
-  if (membership.role !== "TEAM_MEMBER") throw new UserError("Only Team members can be sent a copy of the status report.");
+  if (membership.accessRole !== "MEMBER" && membership.accessRole !== "TECH_LEAD") throw new UserError("Only Members and Tech Leads can be sent a copy of the status report.");
 
   await prisma.projectMembership.update({ where: { id: membershipId }, data: { statusReportCopy: on } });
   await writeAudit({
@@ -226,7 +261,7 @@ export async function setStatusReportCopy(membershipId: string, projectId: strin
     action: "update",
     entityType: "ProjectMembership",
     entityId: membershipId,
-    summary: `${on ? "Started" : "Stopped"} sending a Team member the weekly status report`,
+    summary: `${on ? "Started" : "Stopped"} sending a ${ACCESS_ROLE_LABELS[membership.accessRole]} the weekly status report`,
   });
   revalidateTeam(projectId);
 }

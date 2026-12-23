@@ -36,7 +36,6 @@ enum PortalLevel {
 // A person's access role on one project (docs/USER_ACCESS_PLAN.md §5; not the
 // staffing roles in ProjectRole). PM writes the project; the others start from
 // per-area rows (ModulePermission). VIEWER is for guests and never writes.
-// TECH_LEAD is offered from step 2b.
 enum ProjectAccessRole {
   PM
   TECH_LEAD
@@ -100,13 +99,16 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
-  // The old global role. While the Portal accounts screens still set it
-  // (until step 2b of docs/USER_ACCESS_PLAN.md), a database trigger keeps
-  // level and presalesAccess in step with it; access is read from those.
+  // The old global role, kept for one release (docs/USER_ACCESS_PLAN.md §10)
+  // and the audit log's actorRole. The app writes it from level and ticks
+  // (lib/user-rules.ts legacyRoleFor); nothing decides access from it. A row
+  // created with only a role gets its level filled in by a database trigger.
   role         Role     @default(LIMITED)
   level        PortalLevel @default(GUEST)
   // The "Presales & clients" tick: add and work deals, add clients.
   presalesAccess Boolean @default(false)
+  // The "View all projects" tick: a Project user reads every project, without money.
+  viewAllProjects Boolean @default(false)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 
@@ -195,8 +197,9 @@ model ProjectMembership {
   id               String   @id @default(cuid())
   userId           String
   projectId        String
-  // The old membership role; a database trigger keeps accessRole in step
-  // with it until step 2b. Access is read from accessRole.
+  // The old membership role, kept for one release: the app writes it from
+  // accessRole (lib/user-rules.ts legacyMembershipRole). Access is read from
+  // accessRole; a row created with only a role gets it filled in by a trigger.
   role             Role
   accessRole       ProjectAccessRole @default(VIEWER)
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)

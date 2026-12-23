@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
-import type { Role } from "@prisma/client";
-import { ROLE_LABELS } from "@/lib/constants";
+import type { PortalLevel } from "@prisma/client";
+import { LEVEL_LABELS } from "@/lib/constants";
 import { createAccountForPerson } from "../users/user-actions";
 import { errorText } from "@/lib/user-error";
 
-// Someone in People works on projects, so the useful starting roles are PM
-// or Guest; the rest are set on Portal accounts afterwards if ever needed.
-const ROLES: Role[] = ["TEAM_MEMBER", "PM", "LIMITED"];
+// Someone in People works on projects, so the useful starting levels are
+// Project user or Guest; the rest are set on Portal accounts afterwards.
+const LEVELS: PortalLevel[] = ["PROJECT_USER", "GUEST"];
 
 /** People row: makes a portal account for this person, already linked, and shows the temporary password once. */
 export function CreateAccountButton({ personId, personName, personEmail }: { personId: string; personName: string; personEmail: string | null }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(personEmail ?? "");
-  const [role, setRole] = useState<Role>("TEAM_MEMBER");
+  const [level, setLevel] = useState<PortalLevel>("PROJECT_USER");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ email: string; tempPassword: string } | null>(null);
   const [pending, startTransition] = useActionTransition();
@@ -43,7 +43,7 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
         setError(null);
         startTransition(async () => {
           try {
-            setResult(await createAccountForPerson(personId, email, role));
+            setResult(await createAccountForPerson(personId, email, level));
           } catch (err) {
             setError(errorText(err, "Couldn't create the account."));
           }
@@ -60,10 +60,10 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
         aria-label="Email"
         className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
       />
-      <select value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label="Role" className="w-full rounded border border-slate-300 px-2 py-1 text-xs">
-        {ROLES.map((r) => (
-          <option key={r} value={r}>
-            {ROLE_LABELS[r]}
+      <select value={level} onChange={(e) => setLevel(e.target.value as PortalLevel)} aria-label="Level" className="w-full rounded border border-slate-300 px-2 py-1 text-xs">
+        {LEVELS.map((l) => (
+          <option key={l} value={l}>
+            {LEVEL_LABELS[l]}
           </option>
         ))}
       </select>

@@ -18,7 +18,7 @@ export async function getSystemActor(): Promise<CurrentUser> {
     where: { email: SYSTEM_ACTOR_EMAIL },
     create: { email: SYSTEM_ACTOR_EMAIL, name: SYSTEM_ACTOR_NAME, role: "LIMITED", isActive: false, passwordHash: `!no-login!${randomBytes(16).toString("hex")}` },
     update: {},
-    select: { id: true, email: true, name: true, role: true, level: true, presalesAccess: true },
+    select: { id: true, email: true, name: true, role: true, level: true, presalesAccess: true, viewAllProjects: true },
   });
   cached = { ...user, leadsProjects: false };
   return cached;

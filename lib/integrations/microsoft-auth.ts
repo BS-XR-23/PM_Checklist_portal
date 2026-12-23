@@ -1,5 +1,5 @@
 import { syncStaffingAccessForUser } from "@/lib/staffing-access";
-import { ROLE_LABELS } from "@/lib/constants";
+import { LEVEL_LABELS } from "@/lib/constants";
 import "server-only";
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
@@ -48,8 +48,16 @@ export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<L
   let user;
   try {
     user = await prisma.user.create({
-      data: { email: decision.email, name: decision.name, role: decision.role, microsoftOid: profile.oid, passwordHash: `${MICROSOFT_ONLY_HASH_PREFIX}${randomBytes(16).toString("hex")}` },
-      select: { id: true, email: true, name: true, role: true },
+      data: {
+        email: decision.email,
+        name: decision.name,
+        level: decision.level,
+        presalesAccess: decision.presalesAccess,
+        role: decision.role,
+        microsoftOid: profile.oid,
+        passwordHash: `${MICROSOFT_ONLY_HASH_PREFIX}${randomBytes(16).toString("hex")}`,
+      },
+      select: { id: true, email: true, name: true, role: true, level: true },
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return null; // signed in twice at once, or oid already linked
@@ -58,17 +66,17 @@ export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<L
   const person = await prisma.person.findFirst({ where: { userId: null, email: { equals: decision.email, mode: "insensitive" } }, select: { id: true } });
   if (person) await prisma.person.update({ where: { id: person.id }, data: { userId: user.id } });
   else await prisma.person.create({ data: { name: decision.name, email: decision.email, userId: user.id } });
-  // A Team member or PM gets the projects their person is already staffed on.
+  // A Project user gets the projects their person is already staffed on.
   await syncStaffingAccessForUser(user.id);
 
   const actor = await getSystemActor();
-  await writeAudit({ actor, action: "create", entityType: "User", entityId: user.id, summary: `Created ${user.name}'s account on their first Microsoft sign-in (${user.role})${person ? ", linked to their Person record" : ""}` });
+  await writeAudit({ actor, action: "create", entityType: "User", entityId: user.id, summary: `Created ${user.name}'s account on their first Microsoft sign-in (${LEVEL_LABELS[user.level]})${person ? ", linked to their Person record" : ""}` });
   const admins = await prisma.user.findMany({ where: { ...usersWhoCan("users.manage"), isActive: true }, select: { id: true } });
   await notify({
     userIds: admins.map((a) => a.id),
     type: "NEW_ACCOUNT",
     title: `${user.name} signed in with Microsoft for the first time`,
-    body: `Their account was created as ${ROLE_LABELS[user.role]}. Give them a role and projects on Admin → Portal accounts.`,
+    body: `Their account was created as ${LEVEL_LABELS[user.level]}. Give them a level and projects on Admin → Portal accounts.`,
     href: "/admin/users",
     dedupeKey: `new-account:${user.id}`,
   }).catch((err) => console.error("[auth] could not alert admins about a new account", err));

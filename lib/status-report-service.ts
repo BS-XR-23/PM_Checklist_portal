@@ -24,7 +24,7 @@ export async function buildStatusReportData(projectId: string, start: Date, end:
   const horizon = new Date(end.getTime() + 14 * DAY_MS);
   const [dash, pms, items, milestones, sprints, risks, dependencies, actions, crs] = await Promise.all([
     getDashboardData(projectId),
-    prisma.projectMembership.findMany({ where: { projectId, role: "PM", user: { isActive: true } }, select: { user: { select: { name: true } } } }),
+    prisma.projectMembership.findMany({ where: { projectId, accessRole: "PM", user: { isActive: true } }, select: { user: { select: { name: true } } } }),
     prisma.checklistItem.findMany({ where: { projectId, isRecurring: false }, orderBy: [{ type: "asc" }, { order: "asc" }] }),
     prisma.milestone.findMany({ where: { projectId }, orderBy: [{ plannedDate: { sort: "asc", nulls: "last" } }, { order: "asc" }] }),
     prisma.sprint.findMany({ where: { projectId, closedAt: { not: null } }, orderBy: { closedAt: "asc" } }),
@@ -157,7 +157,7 @@ export async function emailStatusReport(report: { id: string; fileName: string; 
   if (!isEmailConfigured()) return 0;
   const today = new Date(new Date().setHours(0, 0, 0, 0));
   const members = await prisma.projectMembership.findMany({
-    where: { projectId, user: { isActive: true }, OR: [{ role: "PM" }, { role: "TEAM_MEMBER", statusReportCopy: true }] },
+    where: { projectId, user: { isActive: true }, OR: [{ accessRole: "PM" }, { accessRole: { in: ["MEMBER", "TECH_LEAD"] }, statusReportCopy: true }] },
     select: { viaStaffing: true, user: { select: { email: true, person: { select: { engagements: { where: { projectId }, select: { endDate: true } } } } } } },
   });
   // Staffing-plan access only counts while one of their rows here hasn't ended (as in lib/rbac.ts).
@@ -180,7 +180,7 @@ export async function emailStatusReport(report: { id: string; fileName: string; 
 /** Weekly job: a report for the last 7 days on every active project with a PM, emailed to its PMs. */
 export async function runWeeklyStatusReports(today: Date = new Date()): Promise<string> {
   const projects = await prisma.project.findMany({
-    where: { status: "ACTIVE", deletedAt: null, memberships: { some: { role: "PM" } } },
+    where: { status: "ACTIVE", deletedAt: null, memberships: { some: { accessRole: "PM" } } },
     select: { id: true },
   });
   const { start, end } = defaultPeriod(today);

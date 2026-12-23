@@ -1,8 +1,28 @@
 // Most status-like columns are plain strings at the DB layer (not Postgres
 // enums), so these types/lists are the single source of truth for valid
 // values across the app.
-import type { Role } from "@prisma/client";
+import type { PortalLevel, ProjectAccessRole, Role } from "@prisma/client";
 
+// Portal levels and project roles as people see them (docs/USER_ACCESS_PLAN.md
+// §8). Settings → Roles will let a Super Admin rename them (step 3).
+export const LEVEL_LABELS: Record<PortalLevel, string> = {
+  SUPER_ADMIN: "Super Admin",
+  ADMIN: "Admin",
+  MANAGEMENT: "Management",
+  PROJECT_USER: "Project user",
+  GUEST: "Guest",
+};
+
+export const ACCESS_ROLE_LABELS: Record<ProjectAccessRole, string> = {
+  PM: "PM",
+  TECH_LEAD: "Tech Lead",
+  MEMBER: "Member",
+  VIEWER: "Viewer",
+};
+
+export const TICK_LABELS = { presalesAccess: "Presales & clients", viewAllProjects: "View all projects" } as const;
+
+// The old global roles, still named in the audit log (AuditLog.actorRole).
 // Display names only — the underlying Role enum values (ADMIN, TPM,
 // PROGRAM_MANAGER, CLIENT, PM, LIMITED) are unchanged everywhere else in
 // the app (lib/access-core.ts, the DB column, AuditLog rows).

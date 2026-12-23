@@ -70,7 +70,7 @@ export async function notify(input: NotifyInput): Promise<{ created: number; ema
 /** Active portal users who are PMs on this project. */
 export async function projectPmUserIds(projectId: string): Promise<string[]> {
   const rows = await prisma.projectMembership.findMany({
-    where: { projectId, role: "PM", user: { isActive: true } },
+    where: { projectId, accessRole: "PM", user: { isActive: true } },
     select: { userId: true },
   });
   return rows.map((r) => r.userId);

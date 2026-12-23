@@ -4,20 +4,24 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
-import type { Role } from "@prisma/client";
-import { ROLE_LABELS } from "@/lib/constants";
-import { setUserActive, updateUserRole, getDeactivationImpact, getDeletionEligibility, deleteUser, getRoleChangeImpact } from "./user-actions";
+import type { PortalLevel } from "@prisma/client";
+import { ACCESS_ROLE_LABELS, LEVEL_LABELS, TICK_LABELS } from "@/lib/constants";
+import { ticksFor, type Ticks } from "@/lib/user-rules";
+import { setUserActive, updateUserLevel, getDeactivationImpact, getDeletionEligibility, deleteUser, getLevelChangeImpact, setUserTick } from "./user-actions";
 import { errorText } from "@/lib/user-error";
 
-const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
+const TICK_HINTS = {
+  presalesAccess: "Add and work presales deals; add clients and keep their contacts and notes.",
+  viewAllProjects: "Read every project, without money.",
+} as const;
 const PANEL_WIDTH = 288; // matches w-72
 const GAP = 4;
 const EST_MAX_HEIGHT = 340; // rough upper bound across all panel states, for the open-upward decision
 
 type DeactivationImpact = Awaited<ReturnType<typeof getDeactivationImpact>>;
 type DeletionEligibility = Awaited<ReturnType<typeof getDeletionEligibility>>;
-type Panel = "NONE" | "DEACTIVATE_IMPACT" | "DELETE_CHECK" | "ROLE_CONFIRM";
-type RoleImpact = Awaited<ReturnType<typeof getRoleChangeImpact>>;
+type Panel = "NONE" | "DEACTIVATE_IMPACT" | "DELETE_CHECK" | "LEVEL_CONFIRM";
+type LevelImpact = Awaited<ReturnType<typeof getLevelChangeImpact>>;
 
 function ImpactLines({ impact }: { impact: DeactivationImpact }) {
   const lines: string[] = [];
@@ -61,16 +65,28 @@ function DeletionBlockedLines({ eligibility }: { eligibility: DeletionEligibilit
   );
 }
 
+/**
+ * `canManage`: a Super Admin (deactivate, reactivate, delete). `canChange`:
+ * may set this account's level and ticks, to one of `levels`.
+ */
 export function UserActionsMenu({
   userId,
   email,
-  currentRole,
+  level,
+  ticks,
+  levels,
+  canChange,
+  canManage,
   isActive,
   isSelf,
 }: {
   userId: string;
   email: string;
-  currentRole: Role;
+  level: PortalLevel;
+  ticks: Ticks;
+  levels: PortalLevel[];
+  canChange: boolean;
+  canManage: boolean;
   isActive: boolean;
   isSelf: boolean;
 }) {
@@ -78,7 +94,8 @@ export function UserActionsMenu({
   const [coords, setCoords] = useState<{ left: number; openUp: boolean; anchorTop: number; anchorBottom: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel>("NONE");
-  const [rolePending, startRoleTransition] = useActionTransition();
+  const [levelPending, startLevelTransition] = useActionTransition();
+  const [tickPending, startTickTransition] = useActionTransition();
   const [activePending, startActiveTransition] = useActionTransition();
   const [impactPending, startImpactTransition] = useActionTransition();
   const [impact, setImpact] = useState<DeactivationImpact | null>(null);
@@ -86,8 +103,8 @@ export function UserActionsMenu({
   const [eligibility, setEligibility] = useState<DeletionEligibility | null>(null);
   const [deletePending, startDeleteTransition] = useActionTransition();
   const [confirmEmail, setConfirmEmail] = useState("");
-  const [nextRole, setNextRole] = useState<Role | null>(null);
-  const [roleImpact, setRoleImpact] = useState<RoleImpact | null>(null);
+  const [nextLevel, setNextLevel] = useState<PortalLevel | null>(null);
+  const [levelImpact, setLevelImpact] = useState<LevelImpact | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function closeMenu() {
@@ -96,8 +113,8 @@ export function UserActionsMenu({
     setImpact(null);
     setEligibility(null);
     setConfirmEmail("");
-    setNextRole(null);
-    setRoleImpact(null);
+    setNextLevel(null);
+    setLevelImpact(null);
     setError(null);
   }
 
@@ -143,43 +160,43 @@ export function UserActionsMenu({
                 ...(coords.openUp ? { bottom: window.innerHeight - coords.anchorTop + GAP } : { top: coords.anchorBottom + GAP }),
               }}
             >
-          {panel === "ROLE_CONFIRM" && nextRole && roleImpact ? (
+          {panel === "LEVEL_CONFIRM" && nextLevel && levelImpact ? (
             <div className="space-y-2 px-1 py-1">
               <p className="text-xs font-medium text-slate-700">
-                Change {email} from {ROLE_LABELS[currentRole]} to {ROLE_LABELS[nextRole]}?
+                Change {email} from {LEVEL_LABELS[level]} to {LEVEL_LABELS[nextLevel]}?
               </p>
-              {roleImpact.projects.length > 0 ? (
+              {levelImpact.projects.length > 0 ? (
                 <>
-                  <p className="text-xs text-slate-600">Their project role changes too, and access resets to the {ROLE_LABELS[nextRole]} default on:</p>
+                  <p className="text-xs text-slate-600">Their project role changes too, and their areas restart locked down, on:</p>
                   <ul className="text-xs text-slate-600 space-y-0.5 list-disc pl-4">
-                    {roleImpact.projects.map((p) => (
+                    {levelImpact.projects.map((p) => (
                       <li key={p.name}>
-                        {p.name} ({ROLE_LABELS[p.from]} → {ROLE_LABELS[p.to]})
+                        {p.name} ({ACCESS_ROLE_LABELS[p.from]} → {ACCESS_ROLE_LABELS[p.to]})
                       </li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <p className="text-xs text-slate-400">No project memberships change.</p>
+                <p className="text-xs text-slate-400">No project roles change.</p>
               )}
               <div className="flex gap-2 pt-1">
                 <button
                   type="button"
-                  disabled={rolePending}
+                  disabled={levelPending}
                   onClick={() =>
-                    startRoleTransition(async () => {
+                    startLevelTransition(async () => {
                       setError(null);
                       try {
-                        await updateUserRole(userId, nextRole);
+                        await updateUserLevel(userId, nextLevel);
                         closeMenu();
                       } catch (err) {
-                        setError(errorText(err, "Failed to change role."));
+                        setError(errorText(err, "Failed to change the level."));
                       }
                     })
                   }
                   className="flex-1 rounded bg-slate-900 text-white text-xs font-medium px-2 py-1.5 hover:bg-slate-800 disabled:opacity-50"
                 >
-                  {rolePending ? "Changing…" : "Change role"}
+                  {levelPending ? "Changing…" : "Change level"}
                 </button>
                 <button type="button" onClick={() => setPanel("NONE")} className="rounded border border-slate-300 text-xs px-2 py-1.5 text-slate-600 hover:bg-slate-50">
                   Cancel
@@ -275,32 +292,62 @@ export function UserActionsMenu({
               >
                 View access
               </Link>
-              <label className="block px-1 pb-1 pt-1.5 text-xs font-medium text-slate-500 border-t border-slate-100 mt-1">Role</label>
-              <select
-                value={currentRole}
-                disabled={isSelf || rolePending}
-                title={isSelf ? "You can't change your own role" : undefined}
-                onChange={(e) => {
-                  const picked = e.target.value as Role;
-                  startRoleTransition(async () => {
-                    setError(null);
-                    try {
-                      setRoleImpact(await getRoleChangeImpact(userId, picked));
-                      setNextRole(picked);
-                      setPanel("ROLE_CONFIRM");
-                    } catch (err) {
-                      setError(errorText(err, "Failed to check the role change."));
-                    }
-                  });
-                }}
-                className="mb-2 w-full rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {ALL_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </option>
-                ))}
-              </select>
+              {canChange && (
+                <>
+                  <label className="block px-1 pb-1 pt-1.5 text-xs font-medium text-slate-500 border-t border-slate-100 mt-1">Level</label>
+                  <select
+                    value={level}
+                    disabled={levelPending}
+                    aria-label="Level"
+                    onChange={(e) => {
+                      const picked = e.target.value as PortalLevel;
+                      startLevelTransition(async () => {
+                        setError(null);
+                        try {
+                          setLevelImpact(await getLevelChangeImpact(userId, picked));
+                          setNextLevel(picked);
+                          setPanel("LEVEL_CONFIRM");
+                        } catch (err) {
+                          setError(errorText(err, "Failed to check the level change."));
+                        }
+                      });
+                    }}
+                    className="mb-2 w-full rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {levels.map((l) => (
+                      <option key={l} value={l}>
+                        {LEVEL_LABELS[l]}
+                      </option>
+                    ))}
+                  </select>
+                  {ticksFor(level).map((t) => (
+                    <label key={t} className="flex items-start gap-2 px-1 pb-2 text-xs text-slate-700" title={TICK_HINTS[t]}>
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={ticks[t]}
+                        disabled={tickPending}
+                        onChange={(e) => {
+                          const on = e.target.checked;
+                          startTickTransition(async () => {
+                            setError(null);
+                            try {
+                              await setUserTick(userId, t, on);
+                            } catch (err) {
+                              setError(errorText(err, "Failed to change the tick."));
+                            }
+                          });
+                        }}
+                      />
+                      <span>
+                        {TICK_LABELS[t]}
+                        <span className="block text-[11px] text-slate-400">{TICK_HINTS[t]}</span>
+                      </span>
+                    </label>
+                  ))}
+                </>
+              )}
+              {canManage && (
               <div className="border-t border-slate-100 pt-1">
                 <button
                   type="button"
@@ -355,6 +402,7 @@ export function UserActionsMenu({
                   {eligibilityPending ? "Checking…" : "Delete account"}
                 </button>
               </div>
+              )}
             </>
           )}
               {error && <p className="px-2.5 py-1 text-xs text-red-600">{error}</p>}

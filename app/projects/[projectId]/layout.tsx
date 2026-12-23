@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { HeaderBar } from "@/components/ui/header-bar";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { AppShell } from "@/components/layout/app-shell";
-import { getProjectContext, isProjectPm } from "@/lib/rbac";
+import { getProjectContext, isProjectOwner, isProjectPm } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { canViewReports } from "@/lib/report-access";
 import { aiAssistantEnabled } from "@/lib/ai-access";
@@ -30,11 +30,13 @@ export default async function ProjectLayout(props: {
   ]);
   if (!project || project.deletedAt) notFound();
 
-  // A global PM who is only a Team member here (staffing plan) isn't this
-  // project's PM: Team, Activity and Setup need the PM membership.
+  // A global PM who is only a Member here (staffing plan) isn't this
+  // project's PM: Setup needs the PM membership. Team and Activity are for
+  // the project's owners, its PMs and Tech Leads (read only for a Tech Lead).
   const isPm = await isProjectPm(user, params.projectId);
-  const canSeeTeam = can(user, "projects.oversee") || isPm;
-  const canSeeActivity = can(user, "projects.oversee") || isPm;
+  const isOwner = isPm || (await isProjectOwner(user, params.projectId));
+  const canSeeTeam = can(user, "projects.oversee") || isOwner;
+  const canSeeActivity = can(user, "projects.oversee") || isOwner;
   const canSeeResourcing = canViewResourcing(user);
   // Same ADMIN/TPM/PM scope as canSeeTeam/canSeeActivity above — never
   // CLIENT/LIMITED, who have no access to the opportunity this would link

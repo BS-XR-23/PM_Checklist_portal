@@ -13,8 +13,8 @@ import { listProjectRoles } from "@/lib/staffing";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
 import { createProjectWorkspace } from "@/lib/integrations/ms-workspace";
 import { UserError } from "@/lib/user-error";
-import { can } from "@/lib/access-core";
-import { membershipRoleAllowed } from "@/lib/user-rules";
+import { can, canByLevel } from "@/lib/access-core";
+import { givePresalesOnFirstPm, presalesGivenNote } from "@/lib/project-pm";
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
@@ -28,11 +28,11 @@ export async function createProjectAction(formData: FormData) {
   const client = String(formData.get("client") ?? "").trim();
   const contractValue = Number(formData.get("contractValue") ?? 0);
   // Optional: assign the PM up front instead of a separate trip to the Team
-  // tab. Same rule as addProjectMember — the user must hold the global PM role.
+  // tab. Same rule as addProjectMember: only a Project user can be a project's PM.
   const pmUserId = String(formData.get("pmUserId") ?? "").trim() || null;
   const pm = pmUserId ? await prisma.user.findUnique({ where: { id: pmUserId } }) : null;
-  if (pmUserId && (!pm || !membershipRoleAllowed(pm.role, "PM") || !pm.isActive)) {
-    throw new UserError("The selected PM isn't an active user with the PM role.");
+  if (pmUserId && (!pm || !canByLevel(pm, "projects.pmCandidate") || !pm.isActive)) {
+    throw new UserError("The selected PM isn't an active Project user.");
   }
 
   // Set-up wizard: dates, project type and key people schedule and assign
@@ -70,14 +70,15 @@ export async function createProjectAction(formData: FormData) {
   });
 
   if (pm) {
-    const membership = await prisma.projectMembership.create({ data: { userId: pm.id, projectId: project.id, role: "PM" } });
+    const membership = await prisma.projectMembership.create({ data: { userId: pm.id, projectId: project.id, accessRole: "PM", role: "PM" } });
+    const presalesGiven = await givePresalesOnFirstPm(prisma, pm.id, membership.id);
     await writeAudit({
       actor: user,
       projectId: project.id,
       action: "create",
       entityType: "ProjectMembership",
       entityId: membership.id,
-      summary: `Added ${pm.email} to the project as PM`,
+      summary: `Added ${pm.email} to the project as PM${presalesGivenNote(presalesGiven)}`,
     });
   }
 

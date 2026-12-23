@@ -33,7 +33,7 @@ export function graphDate(v: { dateTime?: string } | undefined): Date | null {
 }
 
 async function defaultMailbox(projectId: string): Promise<string | null> {
-  const pm = await prisma.projectMembership.findFirst({ where: { projectId, role: "PM", user: { isActive: true } }, orderBy: { createdAt: "asc" }, select: { user: { select: { email: true } } } });
+  const pm = await prisma.projectMembership.findFirst({ where: { projectId, accessRole: "PM", user: { isActive: true } }, orderBy: { createdAt: "asc" }, select: { user: { select: { email: true } } } });
   return pm?.user.email ?? null;
 }
 

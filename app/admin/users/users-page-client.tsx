@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import clsx from "clsx";
+import type { PortalLevel } from "@prisma/client";
 import { IconSearch } from "@/components/layout/icons";
 import { CreateUserForm } from "./create-user-form";
 import { ImportUsersButton } from "./import-users-button";
@@ -47,12 +48,16 @@ export function UsersPageClient({
   currentUserId,
   sidebar,
   canEdit,
+  levels,
 }: {
   groups: RoleGroupData[];
   currentUserId: string;
   sidebar: ReactNode;
   canEdit: boolean;
+  /** The levels the viewer may give; empty when they can't create accounts. */
+  levels: PortalLevel[];
 }) {
+  const canCreate = levels.length > 0;
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<Tab>("ACTIVE");
 
@@ -90,13 +95,13 @@ export function UsersPageClient({
               className="w-72 rounded-lg border border-slate-300 pl-8 pr-3.5 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
             />
           </div>
-          {canEdit && <ImportUsersButton />}
+          {canCreate && <ImportUsersButton />}
         </div>
       </header>
       <main className="p-4 sm:p-6">
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-6 items-start">
           <div className="space-y-4 min-w-0">
-            {canEdit && <CreateUserForm />}
+            {canCreate && <CreateUserForm levels={levels} />}
             <div className="flex items-center gap-2">
               <TabButton label="Active" count={activeCount} active={tab === "ACTIVE"} onClick={() => setTab("ACTIVE")} />
               <TabButton label="Archived" count={archivedCount} active={tab === "ARCHIVED"} onClick={() => setTab("ARCHIVED")} />
@@ -112,7 +117,7 @@ export function UsersPageClient({
                 </p>
               )}
               {filteredGroups.map((g) => (
-                <RoleGroupSection key={g.key} group={g} currentUserId={currentUserId} canEdit={canEdit} />
+                <RoleGroupSection key={g.key} group={g} currentUserId={currentUserId} canEdit={canEdit} levels={levels} />
               ))}
             </div>
           </div>
@@ -120,10 +125,10 @@ export function UsersPageClient({
           <div className="space-y-4">{sidebar}</div>
         </div>
 
-        {canEdit && (
+        {canCreate && (
           <p className="text-xs text-slate-400 mt-4">
-            Giving an account access to a project happens on that project&apos;s Team › Portal access tab. Their project role can&apos;t be higher than
-            the global role set here, and lowering the global role lowers their project roles too.
+            Giving an account access to a project happens on that project&apos;s Team › Portal access tab, with a project role (PM, Tech Lead,
+            Member or Viewer). A Guest can only be a Viewer, and moving someone to Guest makes them a Viewer on every project.
           </p>
         )}
       </main>

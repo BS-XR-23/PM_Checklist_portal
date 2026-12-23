@@ -1,15 +1,16 @@
 import { describe, it, expect } from "vitest";
-import type { Role } from "@prisma/client";
+import type { PortalLevel } from "@prisma/client";
 import { planStaffingAccess, type AccessRow, type ExistingMembership } from "./staffing-access-core";
 import { staffingPermissions } from "./rbac-core";
-import { getsAccessFromStaffing, membershipRoleAllowed } from "./user-rules";
+import { getsAccessFromStaffing } from "./user-rules";
 
 const today = new Date(2026, 11, 16);
-const user = (id: string, role: Role = "TEAM_MEMBER", isActive = true) => ({ id, role, isActive });
+const user = (id: string, level: PortalLevel = "PROJECT_USER", isActive = true) => ({ id, level, isActive });
 const row = (u: AccessRow["user"], roleKey: string | null, endDate: Date | null = null): AccessRow => ({ roleKey, endDate, user: u });
 const level = (perms: { module: string; access: string }[], module: string) => perms.find((p) => p.module === module)?.access;
 const membership = (over: Partial<ExistingMembership> & { userId: string }): ExistingMembership => ({
   id: `m-${over.userId}`,
+  accessRole: "MEMBER",
   viaStaffing: true,
   accessCustomized: false,
   permissions: staffingPermissions([]),
@@ -36,7 +37,7 @@ describe("staffingPermissions", () => {
 describe("planStaffingAccess", () => {
   const owns = { TECH_LEAD: ["DEV_CHECKLIST" as const], QA_LEAD: ["DELIVERY_QA_CHECKLIST" as const] };
 
-  it("gives a staffed Team member access, with write on the checklists their roles own", () => {
+  it("gives a staffed Project user access, with write on the checklists their roles own", () => {
     const plan = planStaffingAccess([row(user("u1"), "TECH_LEAD"), row(user("u1"), "QA_LEAD")], [], owns, today);
     expect(plan.create).toHaveLength(1);
     expect(level(plan.create[0].permissions, "DEV_CHECKLIST")).toBe("WRITE");
@@ -44,14 +45,14 @@ describe("planStaffingAccess", () => {
     expect(level(plan.create[0].permissions, "PM_CHECKLIST")).toBe("READ_FULL");
   });
 
-  it("gives PM accounts access too, but never Guests, Clients, archived accounts or people without one", () => {
+  it("never gives Guests, the levels that see every project, archived accounts or people without one access", () => {
     const plan = planStaffingAccess(
-      [row(user("pm", "PM"), "DELIVERY_MANAGER"), row(user("g", "LIMITED"), "DEVELOPER"), row(user("c", "CLIENT"), "DEVELOPER"), row(user("x", "TEAM_MEMBER", false), "DEVELOPER"), row(null, "DEVELOPER")],
+      [row(user("pu"), "DELIVERY_MANAGER"), row(user("g", "GUEST"), "DEVELOPER"), row(user("m", "MANAGEMENT"), "DEVELOPER"), row(user("x", "PROJECT_USER", false), "DEVELOPER"), row(null, "DEVELOPER")],
       [],
       owns,
       today
     );
-    expect(plan.create.map((c) => c.userId)).toEqual(["pm"]);
+    expect(plan.create.map((c) => c.userId)).toEqual(["pu"]);
   });
 
   it("counts a row until its end date has passed, including one starting later", () => {
@@ -78,22 +79,22 @@ describe("planStaffingAccess", () => {
     expect(plan.update).toEqual([{ membershipId: "m-u1", permissions: staffingPermissions(["DEV_CHECKLIST"]) }]);
   });
 
+  it("leaves the areas of someone made Tech Lead or PM alone, but still ends their access with the plan", () => {
+    const rows = [row(user("u1"), "TECH_LEAD"), row(user("u2"), "TECH_LEAD", new Date(2026, 11, 1))];
+    const plan = planStaffingAccess(rows, [membership({ userId: "u1", accessRole: "TECH_LEAD" }), membership({ userId: "u2", accessRole: "PM" })], owns, today);
+    expect(plan.update).toEqual([]);
+    expect(plan.remove).toEqual(["m-u2"]);
+  });
+
   it("changes nothing when access already matches", () => {
     const plan = planStaffingAccess([row(user("u1"), "TECH_LEAD")], [membership({ userId: "u1", permissions: staffingPermissions(["DEV_CHECKLIST"]) })], owns, today);
     expect(plan).toEqual({ create: [], update: [], remove: [] });
   });
 });
 
-describe("Team member account rules", () => {
-  it("only Team member and PM accounts get access from staffing", () => {
-    const all: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
-    expect(all.filter(getsAccessFromStaffing)).toEqual(["PM", "TEAM_MEMBER"]);
-  });
-
-  it("a PM can be a Team member on a project; a Team member can't be a project PM", () => {
-    expect(membershipRoleAllowed("PM", "TEAM_MEMBER")).toBe(true);
-    expect(membershipRoleAllowed("TEAM_MEMBER", "TEAM_MEMBER")).toBe(true);
-    expect(membershipRoleAllowed("TEAM_MEMBER", "PM")).toBe(false);
-    expect(membershipRoleAllowed("LIMITED", "TEAM_MEMBER")).toBe(false);
+describe("staffing and the level", () => {
+  it("only Project users get access from staffing", () => {
+    const all: PortalLevel[] = ["SUPER_ADMIN", "ADMIN", "MANAGEMENT", "PROJECT_USER", "GUEST"];
+    expect(all.filter(getsAccessFromStaffing)).toEqual(["PROJECT_USER"]);
   });
 });

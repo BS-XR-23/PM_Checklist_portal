@@ -7,7 +7,7 @@ import { computeModuleAccess, ALL_MODULES } from "@/lib/rbac-core";
 import { AppShell } from "@/components/layout/app-shell";
 import { avatarColorFromString, tagPillStyle } from "@/lib/colors";
 import { initials } from "@/lib/format";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ACCESS_ROLE_LABELS, LEVEL_LABELS, TICK_LABELS } from "@/lib/constants";
 import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +36,7 @@ function AccessPill({ level }: { level: AccessLevel }) {
 export default async function UserAccessPage(props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
   const currentUser = await requireUser();
-  // Super Admin edits; Admin (TPM) and PM can view read-only — Management
-  // (PROGRAM_MANAGER) gets no access to this admin screen at all.
+  // Super Admin, Admin and PMs can open it; Management gets no access to this admin screen.
   if (!can(currentUser, "users.view")) redirect("/projects");
 
   const targetUser = await prisma.user.findUnique({
@@ -45,20 +44,26 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
     include: { memberships: { include: { project: true, permissions: true }, orderBy: { createdAt: "asc" } } },
   });
   if (!targetUser) notFound();
-  const targetSubject = { level: targetUser.level, presalesAccess: targetUser.presalesAccess, leadsProjects: targetUser.memberships.some((m) => m.accessRole === "PM" && !m.project.deletedAt) };
+  const targetSubject = {
+    level: targetUser.level,
+    presalesAccess: targetUser.presalesAccess,
+    viewAllProjects: targetUser.viewAllProjects,
+    leadsProjects: targetUser.memberships.some((m) => m.accessRole === "PM" && !m.project.deletedAt),
+  };
 
-  const rolePill = tagPillStyle(targetUser.role);
+  const levelPill = tagPillStyle(LEVEL_LABELS[targetUser.level]);
+  const ticks = targetUser.level === "SUPER_ADMIN" ? [] : (["presalesAccess", "viewAllProjects"] as const).filter((t) => targetUser[t]);
 
-  // ADMIN/TPM/PROGRAM_MANAGER get their access from the global role alone —
+  // Super Admin, Admin and Management get their access from the level alone —
   // computeProjectAccess/computeModuleAccess never consult membership rows
   // for them, so there's nothing per-project to enumerate.
   const blanketNote: string | null =
-    targetUser.role === "ADMIN"
-      ? "Full write access on every project and every module — the only role that can manage Users, People, Checklist Templates, and the global Audit Log."
-      : targetUser.role === "TPM"
-        ? "Read-only on every project's delivery modules, for every project — no membership row needed. Also read-only on Portal accounts and People. Write access is limited to escalating risks, issues and action items, plus the audited Override control on checklist items."
-        : targetUser.role === "PROGRAM_MANAGER"
-          ? "Read-only drill-down into every project's delivery modules, except Decision Log and Action Items (off limits, same as Activity) — no membership row needed. Also read-only on People, but no access to Users at all."
+    targetUser.level === "SUPER_ADMIN"
+      ? "Full write access on every project and every module — the only level that manages settings, deletes for good, and changes Admins' and Super Admins' accounts."
+      : targetUser.level === "ADMIN"
+        ? "Read-only on every project, for every project — no membership row needed. Changes project data only by escalating risks, issues and action items, and through the audited Override on checklist items. Adds people to projects, sets their project roles and areas, and sets Project user and Guest accounts on Portal accounts."
+        : targetUser.level === "MANAGEMENT"
+          ? "Read-only drill-down into every project, except Decision Log and Action Items (off limits, same as Activity) — no membership row needed. Also read-only on People, but no access to Portal accounts at all."
           : null;
 
   return (
@@ -80,10 +85,15 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
           </div>
           <span
             className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-            style={{ backgroundColor: rolePill.bg, color: rolePill.text }}
+            style={{ backgroundColor: levelPill.bg, color: levelPill.text }}
           >
-            {ROLE_LABELS[targetUser.role]}
+            {LEVEL_LABELS[targetUser.level]}
           </span>
+          {ticks.map((t) => (
+            <span key={t} className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
+              {TICK_LABELS[t]}
+            </span>
+          ))}
           {!targetUser.isActive && (
             <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
               Inactive
@@ -103,11 +113,11 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
             <div className="px-4 py-3 border-b border-slate-100">
               <h2 className="text-sm font-semibold text-slate-900">Per-project access</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                {targetUser.role === "PM"
-                  ? "Full read/write on every module of every project they're the PM of; projects they're only staffed on, as a Team member."
-                  : targetUser.role === "TEAM_MEMBER"
-                    ? "The projects they're on the staffing plan of, plus any they were added to by hand — exactly what each project's Team tab shows."
-                    : "Exactly what's configured on each project's Team tab — nothing until an Admin adds a row."}
+                {targetUser.level === "PROJECT_USER"
+                  ? "The projects they're on the staffing plan of (as a Member), plus any they were added to by hand with a project role — exactly what each project's Team tab shows."
+                  : "Exactly what's configured on each project's Team tab, read only — nothing until an Admin adds a row."}
+                {targetSubject.viewAllProjects &&
+                  " With View all projects they also read every other project, without money (Decision Log and Action Items hidden)."}
               </p>
             </div>
             {targetUser.memberships.length === 0 ? (
@@ -121,10 +131,10 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
                         {m.project.name}
                       </Link>
                       <span className="text-xs text-slate-400">
-                        ({ROLE_LABELS[m.role]} on this project{m.viaStaffing ? ", from the staffing plan" : ""})
+                        ({ACCESS_ROLE_LABELS[m.accessRole]} on this project{m.viaStaffing ? ", from the staffing plan" : ""})
                       </span>
                     </div>
-                    {m.role === "PM" ? (
+                    {m.accessRole === "PM" && targetUser.level === "PROJECT_USER" ? (
                       <p className="text-xs text-slate-500">Full write on all modules.</p>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-1.5">

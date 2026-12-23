@@ -4,9 +4,10 @@
 // can() and never compare a level's name. Pure: no database, no Next.js, safe
 // in client components and plain Node tests.
 //
-// docs/USER_ACCESS_PLAN.md: step 1 put every question here; step 2a (this)
-// answers them from the portal level, the "Presales & clients" tick and
-// whether the person is PM on a project, instead of the old global role.
+// docs/USER_ACCESS_PLAN.md: step 1 put every question here; step 2a answers
+// them from the portal level, the "Presales & clients" tick and whether the
+// person is PM on a project, instead of the old global role; step 2b adds the
+// "View all projects" tick and lets Admins assign people.
 //
 // Not here: what someone does inside one project through a membership (its
 // project role and ModulePermission rows, lib/rbac-core.ts), and the
@@ -18,6 +19,8 @@ export type AccessSubject = {
   level: PortalLevel;
   /** The "Presales & clients" tick. */
   presalesAccess: boolean;
+  /** The "View all projects" tick: a Project user reads every project, without money. */
+  viewAllProjects: boolean;
   /** PM on at least one project that isn't deleted. */
   leadsProjects: boolean;
 };
@@ -33,11 +36,16 @@ export const LEADS_PROJECTS = { accessRole: "PM", project: { deletedAt: null } }
  */
 export function subjectFromOldRole(role: Role, leadsProjects = role === "PM"): AccessSubject {
   const level: Record<Role, PortalLevel> = { ADMIN: "SUPER_ADMIN", TPM: "ADMIN", PROGRAM_MANAGER: "MANAGEMENT", PM: "PROJECT_USER", TEAM_MEMBER: "PROJECT_USER", CLIENT: "GUEST", LIMITED: "GUEST" };
-  return { level: level[role], presalesAccess: role === "ADMIN" || role === "TPM" || role === "PM", leadsProjects };
+  return { level: level[role], presalesAccess: role === "ADMIN" || role === "TPM" || role === "PM", viewAllProjects: false, leadsProjects };
 }
 
 /** Just the fields access is decided from, for passing to client components. */
-export const accessSubjectOf = (who: AccessSubject): AccessSubject => ({ level: who.level, presalesAccess: who.presalesAccess, leadsProjects: who.leadsProjects });
+export const accessSubjectOf = (who: AccessSubject): AccessSubject => ({
+  level: who.level,
+  presalesAccess: who.presalesAccess,
+  viewAllProjects: who.viewAllProjects,
+  leadsProjects: who.leadsProjects,
+});
 
 type Rule = (s: AccessSubject) => boolean;
 
@@ -55,7 +63,9 @@ const either =
 const superAdmin = levels("SUPER_ADMIN");
 const leadership = levels("SUPER_ADMIN", "ADMIN", "MANAGEMENT");
 const deliveryOrg = either(leadership, leadsAProject);
-const presalesTick: Rule = (s) => s.presalesAccess;
+/** Ticks never give a Guest anything: guests only read. */
+const presalesTick: Rule = (s) => s.level !== "GUEST" && s.presalesAccess;
+const viewAllTick: Rule = (s) => s.level === "PROJECT_USER" && s.viewAllProjects;
 
 /** Every question, with who may. Keep the comment on each: it's what the question means. */
 const RULES = {
@@ -64,8 +74,10 @@ const RULES = {
   "settings.manage": superAdmin,
   /** Open Portal accounts and a person's access page. */
   "users.view": either(levels("SUPER_ADMIN", "ADMIN"), leadsAProject),
-  /** Create, change and deactivate portal accounts. */
+  /** Create, change, deactivate and delete any portal account, and reset passwords. */
   "users.manage": superAdmin,
+  /** Create Project user and Guest accounts, move accounts between those two, and set their ticks (lib/user-rules.ts mayChangeAccount). */
+  "users.assign": levels("SUPER_ADMIN", "ADMIN"),
   /** Open the People registry (rates and competencies hidden). */
   "people.view": deliveryOrg,
   /** Change the People registry: names, contacts, linked accounts, rates, competencies. */
@@ -78,8 +90,10 @@ const RULES = {
   // ── Projects ──
   /** Create, archive, unarchive, delete and restore projects. */
   "projects.manage": superAdmin,
-  /** Open every project without being on it. */
+  /** Oversee every project without being on it: the projects list, My Work, alerts and reports of all of them. */
   "projects.viewAll": leadership,
+  /** Open and read every project without being on it, through the level or the View all projects tick. */
+  "projects.readAll": either(leadership, viewAllTick),
   /** Change everything on every project. */
   "projects.writeAll": superAdmin,
   /** PM on at least one project: their PM memberships write, and they get the pages PMs work from. */
@@ -92,8 +106,8 @@ const RULES = {
   "projects.override": levels("SUPER_ADMIN", "ADMIN"),
   /** Open any project's Team tab and staffing team. */
   "projects.viewTeam": leadership,
-  /** Add and remove people on any project and set their per-area access. */
-  "projects.assignPeople": superAdmin,
+  /** Add and remove people on any project, set their project role and their per-area access. */
+  "projects.assignPeople": levels("SUPER_ADMIN", "ADMIN"),
   /** See internal columns (health and the like) on the projects list. */
   "projects.internals": deliveryOrg,
   /** Reopen a closed sprint. */
@@ -167,6 +181,7 @@ export const LEVEL_ONLY = {
   "portfolio.view": ["SUPER_ADMIN", "ADMIN", "MANAGEMENT"],
   "projects.viewAll": ["SUPER_ADMIN", "ADMIN", "MANAGEMENT"],
   "users.manage": ["SUPER_ADMIN"],
+  "users.assign": ["SUPER_ADMIN", "ADMIN"],
   "projects.pmCandidate": ["PROJECT_USER"],
 } satisfies Partial<Record<Capability, PortalLevel[]>>;
 export type LevelOnlyCapability = keyof typeof LEVEL_ONLY;
@@ -192,4 +207,14 @@ export function allProjectsAccess(who: AccessSubject, module: ModuleName): Acces
   if (who.level === "ADMIN") return "READ_FULL";
   if (who.level === "MANAGEMENT") return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_FULL";
   return null;
+}
+
+/**
+ * What the View all projects tick gives on every project: what Management
+ * reads, without money (Read limited). Null without the tick. On their own
+ * projects, whichever is higher of this and their membership applies.
+ */
+export function viewAllAccess(who: AccessSubject, module: ModuleName): AccessLevel | null {
+  if (!viewAllTick(who)) return null;
+  return module === "DECISION_LOG" || module === "ACTION_ITEMS" ? "NONE" : "READ_LIMITED";
 }

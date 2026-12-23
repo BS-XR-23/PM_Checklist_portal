@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import type { Role } from "@prisma/client";
+import type { PortalLevel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
-import { ROLE_LABELS, SYSTEM_ACTOR_EMAIL } from "@/lib/constants";
-import { needsPersonLink } from "@/lib/user-rules";
+import { LEVEL_LABELS, SYSTEM_ACTOR_EMAIL, TICK_LABELS } from "@/lib/constants";
+import { levelsGivableBy, mayChangeAccount, needsPersonLink } from "@/lib/user-rules";
 import { AppShell } from "@/components/layout/app-shell";
 import { IconShield, IconIdCard, IconChart, IconUsers, IconUser, IconLayers, IconClock, IconAlertCircle } from "@/components/layout/icons";
 import { UsersPageClient } from "./users-page-client";
@@ -12,81 +12,56 @@ import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
-// One group per role now (TPM/Admin and PROGRAM_MANAGER/Management used to
-// share a "Program Management" bucket, but they're meaningfully different
-// roles now — TPM gets read-only Users/People access and full delivery
-// read, Management gets project drill-down but no Users access at all —
-// so a shared section would misrepresent both). Each group's label comes
-// straight from ROLE_LABELS so it can never drift out of sync with how the
-// role is named everywhere else.
-const ROLE_GROUPS: Omit<RoleGroupData, "users">[] = [
+// One group per portal level (docs/USER_ACCESS_PLAN.md §4). Each group's
+// label comes from LEVEL_LABELS so it can never drift from how the level is
+// named everywhere else.
+const LEVEL_GROUPS: (Omit<RoleGroupData, "users"> & { level: PortalLevel })[] = [
   {
     key: "super-admin",
-    label: ROLE_LABELS.ADMIN,
-    description: "Full system access and configuration.",
+    level: "SUPER_ADMIN",
+    label: LEVEL_LABELS.SUPER_ADMIN,
+    description: "Everything: settings, accounts and every project.",
     icon: <IconShield />,
     iconWrapClass: "bg-blue-50 text-blue-600",
     avatarClass: "bg-blue-600",
   },
   {
     key: "admin",
-    label: ROLE_LABELS.TPM,
-    description: "Read-only across every project's delivery modules; writes only escalations (a flag on risks and action items) and audited Overrides.",
+    level: "ADMIN",
+    label: LEVEL_LABELS.ADMIN,
+    description: "Reads every project and changes it through escalations and audited overrides. Adds people to projects and sets Project user and Guest accounts.",
     icon: <IconIdCard />,
     iconWrapClass: "bg-violet-50 text-violet-600",
     avatarClass: "bg-violet-600",
   },
   {
     key: "management",
-    label: ROLE_LABELS.PROGRAM_MANAGER,
-    description: "Read-only drill-down into every project (excluding Decisions/Action Items); no access to Portal accounts.",
+    level: "MANAGEMENT",
+    label: LEVEL_LABELS.MANAGEMENT,
+    description: "Reads every project except Decisions and Action items; changes nothing. No access to Portal accounts.",
     icon: <IconChart />,
     iconWrapClass: "bg-cyan-50 text-cyan-600",
     avatarClass: "bg-cyan-600",
   },
   {
-    key: "pm",
-    label: ROLE_LABELS.PM,
-    description: "Can manage assigned projects and team.",
+    key: "project-user",
+    level: "PROJECT_USER",
+    label: LEVEL_LABELS.PROJECT_USER,
+    description: "BS23 staff. Works on the projects they're on as PM, Tech Lead, Member or Viewer; the staffing plan adds them as Members.",
     icon: <IconUsers />,
     iconWrapClass: "bg-emerald-50 text-emerald-600",
     avatarClass: "bg-emerald-600",
   },
   {
-    key: "team-member",
-    label: ROLE_LABELS.TEAM_MEMBER,
-    description: "BS23 staff who aren't PMs. Gets the projects they're on the staffing plan of: read-only, editing the checklists their roles own.",
-    icon: <IconUser />,
-    iconWrapClass: "bg-sky-50 text-sky-600",
-    avatarClass: "bg-sky-600",
-  },
-  {
-    key: "client",
-    label: ROLE_LABELS.CLIENT,
-    description: "Limited access to assigned projects.",
-    icon: <IconUser />,
-    iconWrapClass: "bg-amber-50 text-amber-600",
-    avatarClass: "bg-amber-600",
-  },
-  {
     key: "guest",
-    label: ROLE_LABELS.LIMITED,
-    description: "Outside people. Read-limited by default on projects they're added to by hand; the staffing plan never gives a Guest access.",
+    level: "GUEST",
+    label: LEVEL_LABELS.GUEST,
+    description: "Outside people, clients included. They only read the areas picked for them on the projects they're added to.",
     icon: <IconLayers />,
     iconWrapClass: "bg-indigo-50 text-indigo-600",
     avatarClass: "bg-indigo-600",
   },
 ];
-
-const ROLES_BY_GROUP_KEY: Record<string, Role[]> = {
-  "super-admin": ["ADMIN"],
-  admin: ["TPM"],
-  management: ["PROGRAM_MANAGER"],
-  pm: ["PM"],
-  "team-member": ["TEAM_MEMBER"],
-  client: ["CLIENT"],
-  guest: ["LIMITED"],
-};
 
 function OverviewRow({ icon, iconWrapClass, label, value }: { icon: React.ReactNode; iconWrapClass: string; label: string; value: number }) {
   return (
@@ -104,10 +79,11 @@ function OverviewRow({ icon, iconWrapClass, label, value }: { icon: React.ReactN
 
 export default async function AdminUsersPage() {
   const currentUser = await requireUser();
-  // Super Admin edits; Admin (TPM) and PM see the same directory read-only —
-  // Management (PROGRAM_MANAGER) and everyone else still has no access here.
+  // A Super Admin changes everything; an Admin creates and sets Project user
+  // and Guest accounts; a PM reads. Management and everyone else have no access.
   if (!can(currentUser, "users.view")) redirect("/projects");
   const canEdit = can(currentUser, "users.manage");
+  const levels = can(currentUser, "users.assign") ? levelsGivableBy(currentUser.level) : [];
 
   // The automation's own account (lib/system-actor.ts) is hidden: it can't log in or be edited.
   const users = await prisma.user.findMany({ where: { email: { not: SYSTEM_ACTOR_EMAIL } }, orderBy: { createdAt: "asc" }, include: { person: true } });
@@ -128,15 +104,18 @@ export default async function AdminUsersPage() {
     for (const row of presalesCounts) deletionBlockedById.get(row.createdById)!.presalesProjectCount = row._count._all;
   }
 
-  const groups: RoleGroupData[] = ROLE_GROUPS.map((g) => ({
+  const groups: RoleGroupData[] = LEVEL_GROUPS.map(({ level, ...g }) => ({
     ...g,
     users: users
-      .filter((u) => ROLES_BY_GROUP_KEY[g.key].includes(u.role))
+      .filter((u) => u.level === level)
       .map((u) => ({
         id: u.id,
         name: u.name,
         email: u.email,
-        role: u.role,
+        level: u.level,
+        presalesAccess: u.presalesAccess,
+        viewAllProjects: u.viewAllProjects,
+        canChange: levels.length > 0 && mayChangeAccount(currentUser, u),
         isActive: u.isActive,
         personName: u.person?.name ?? null,
         deletionBlocked: deletionBlockedById.get(u.id) ?? null,
@@ -147,7 +126,7 @@ export default async function AdminUsersPage() {
   const activeUsers = users.filter((u) => u.isActive).length;
   const inactiveUsers = totalUsers - activeUsers;
   // Staff only — clients and guests don't need a People record.
-  const unlinkedUsers = users.filter((u) => u.isActive && !u.person && needsPersonLink(u.role)).length;
+  const unlinkedUsers = users.filter((u) => u.isActive && !u.person && needsPersonLink(u.level)).length;
 
   const sidebar = (
     <>
@@ -160,8 +139,8 @@ export default async function AdminUsersPage() {
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">Role Guide</h3>
-        {ROLE_GROUPS.map((g) => (
+        <h3 className="text-sm font-semibold text-slate-900">Levels</h3>
+        {LEVEL_GROUPS.map((g) => (
           <div key={g.key} className="flex items-start gap-2.5">
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${g.iconWrapClass}`}>
               <span className="h-3.5 w-3.5 [&>svg]:h-3.5 [&>svg]:w-3.5">{g.icon}</span>
@@ -172,13 +151,22 @@ export default async function AdminUsersPage() {
             </div>
           </div>
         ))}
+        <div className="border-t border-slate-100 pt-3 text-xs text-slate-500 space-y-1">
+          <p>
+            <span className="font-semibold text-slate-700">{TICK_LABELS.presalesAccess}</span>: add and work presales deals and clients. Given
+            automatically with someone&apos;s first PM project.
+          </p>
+          <p>
+            <span className="font-semibold text-slate-700">{TICK_LABELS.viewAllProjects}</span>: a Project user reads every project, without money.
+          </p>
+        </div>
       </div>
     </>
   );
 
   return (
     <AppShell user={currentUser}>
-      <UsersPageClient groups={groups} currentUserId={currentUser.id} sidebar={sidebar} canEdit={canEdit} />
+      <UsersPageClient groups={groups} currentUserId={currentUser.id} sidebar={sidebar} canEdit={canEdit} levels={levels} />
     </AppShell>
   );
 }

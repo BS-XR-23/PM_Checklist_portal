@@ -38,7 +38,8 @@ export function ImportUsersButton() {
               <p className="text-xs text-slate-600">
                 Created {result.created.length} {result.created.length === 1 ? "user" : "users"}
                 {result.skippedDuplicateCount > 0 && ` — skipped ${result.skippedDuplicateCount} with an email already in use`}
-                {result.unmatchedRoleCount > 0 && ` — ${result.unmatchedRoleCount} had a Role that didn't match, defaulted to Guest`}
+                {result.unmatchedRoleCount > 0 && ` — ${result.unmatchedRoleCount} had a Level that didn't match, made Guest`}
+                {result.levelNotAllowedCount > 0 && ` — skipped ${result.levelNotAllowedCount} at a level only a Super Admin can give`}
                 {result.invalidEmailCount > 0 && ` — skipped ${result.invalidEmailCount} with an invalid email`}.
               </p>
               {result.created.length > 0 && (
@@ -81,9 +82,9 @@ export function ImportUsersButton() {
           ) : (
             <>
               <p className="text-xs text-slate-500 mb-2">
-                CSV or XLSX with Name / Email / Role columns. Role must match an existing role name (e.g. &quot;PM&quot;,
-                &quot;Client&quot;, &quot;Management&quot;) — unmatched or blank rows default to Guest. Rows whose email
-                already exists are skipped.
+                CSV or XLSX with Name / Email / Level columns (a column called Role works too). Level is a level&apos;s name
+                (&quot;Project user&quot;, &quot;Guest&quot;, &quot;Management&quot;…) or an old role&apos;s (&quot;PM&quot; becomes a Project user with
+                Presales &amp; clients) — unmatched or blank rows become Guests. Rows whose email already exists are skipped.
               </p>
               <input
                 ref={inputRef}
