@@ -9,9 +9,8 @@ import { IconGrid, IconChart, IconUser, IconUsers, IconIdCard, IconLayers, IconB
 import { GlobalSearch, useSearchShortcut } from "./global-search";
 import { HelpPanel } from "./help-panel";
 import { initials } from "@/lib/format";
-import { ROLE_LABELS } from "@/lib/constants";
+import { LEVEL_LABELS } from "@/lib/constants";
 import { canViewPresales } from "@/lib/presales-pipeline";
-import type { Role } from "@prisma/client";
 import { canViewClientPages } from "@/lib/client-summary";
 import { canViewLessons } from "@/lib/lessons-core";
 import { canReadGuide } from "@/lib/help-core";
@@ -28,7 +27,7 @@ export function Sidebar({
   hasLinkedPerson = false,
   oversees = false,
 }: {
-  user: AccessSubject & { name: string; role: Role };
+  user: AccessSubject & { name: string };
   reminderCount?: number;
   alertCount?: number;
   hasLinkedPerson?: boolean;
@@ -246,7 +245,7 @@ export function Sidebar({
               <p className="text-sm font-medium text-slate-800 truncate" title={user.name}>
                 {user.name}
               </p>
-              <p className="text-xs text-slate-400 truncate">{ROLE_LABELS[user.role]}</p>
+              <p className="text-xs text-slate-400 truncate">{LEVEL_LABELS[user.level]}</p>
             </div>
             <SignOutLink />
           </div>

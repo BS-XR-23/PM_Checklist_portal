@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
-import type { Role, ModuleName, AccessLevel, ProjectAccessRole } from "@prisma/client";
+import type { ModuleName, AccessLevel, PortalLevel, ProjectAccessRole } from "@prisma/client";
 import clsx from "clsx";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
-import { avatarColorFromString, ACCESS_LEVEL_COLORS, MEMBERSHIP_ROLE_COLORS } from "@/lib/colors";
+import { avatarColorFromString, ACCESS_LEVEL_COLORS, ACCESS_ROLE_COLORS } from "@/lib/colors";
 import { initials } from "@/lib/format";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ACCESS_ROLE_LABELS } from "@/lib/constants";
 import { ACCESS_PRESETS, ALL_MODULES as RBAC_ALL_MODULES } from "@/lib/rbac-core";
-import { removeProjectMember, setModulePermission, applyAccessPreset, resetStaffingAccess, setStatusReportCopy } from "./team-actions";
+import { accessRolesFor } from "@/lib/user-rules";
+import { removeProjectMember, setModulePermission, applyAccessPreset, resetStaffingAccess, setStatusReportCopy, setProjectRole } from "./team-actions";
 import { errorText } from "@/lib/user-error";
 
 // The grid is laid out by the project tab each module lives under, with the
@@ -65,8 +66,9 @@ const ACCESS_LEVELS: AccessLevel[] = ["NONE", "READ_LIMITED", "READ_FULL", "WRIT
 
 export type MemberRowData = {
   id: string;
-  role: Role;
   accessRole: ProjectAccessRole;
+  /** The person's portal level: which project roles they may hold. */
+  userLevel: PortalLevel;
   userName: string;
   userEmail: string;
   /** Access from the staffing plan: ends with the person's dates there. */
@@ -77,8 +79,8 @@ export type MemberRowData = {
 };
 
 /**
- * `canEdit`: Super Admin (add and remove members). `canTune`: may change this
- * member's per-area access — a Super Admin, or the project's PM for a Team member.
+ * `canEdit`: a Super Admin or Admin (project role, remove). `canTune`: may
+ * change this member's per-area access — those two, or the project's PM for a Member.
  */
 export function MemberCard({ projectId, membership, canEdit, canTune }: { projectId: string; membership: MemberRowData; canEdit: boolean; canTune: boolean }) {
   const [pending, startTransition] = useActionTransition();
@@ -95,7 +97,8 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
     });
 
   const accessFor = (module: ModuleName) => membership.permissions.find((p) => p.module === module)?.access ?? "NONE";
-  const rolePill = MEMBERSHIP_ROLE_COLORS[membership.role] ?? { bg: "#E2E8F0", text: "#475569" };
+  const rolePill = ACCESS_ROLE_COLORS[membership.accessRole];
+  const roleChoices = accessRolesFor(membership.userLevel);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -109,12 +112,33 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold text-slate-800 truncate">{membership.userName}</p>
-            <span
-              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
-              style={{ backgroundColor: rolePill.bg, color: rolePill.text }}
-            >
-              {ROLE_LABELS[membership.role]}
-            </span>
+            {canEdit && roleChoices.length > 1 ? (
+              <select
+                aria-label={`${membership.userName}'s role on this project`}
+                value={membership.accessRole}
+                disabled={pending}
+                onChange={(e) => {
+                  const next = e.target.value as ProjectAccessRole;
+                  run(() => setProjectRole(membership.id, projectId, next));
+                }}
+                className="rounded-full border-0 px-2 py-0.5 text-[11px] font-medium disabled:opacity-50"
+                style={{ backgroundColor: rolePill.bg, color: rolePill.text }}
+                title="Changing the role restarts their areas from the new role's defaults."
+              >
+                {roleChoices.map((r) => (
+                  <option key={r} value={r}>
+                    {ACCESS_ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+                style={{ backgroundColor: rolePill.bg, color: rolePill.text }}
+              >
+                {ACCESS_ROLE_LABELS[membership.accessRole]}
+              </span>
+            )}
             {membership.viaStaffing && (
               <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 whitespace-nowrap" title="Given by the staffing plan; ends with their dates there.">
                 From staffing plan{membership.accessCustomized ? " · areas changed by hand" : ""}
@@ -138,7 +162,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
       </div>
 
       <div className="px-4 py-3">
-        {membership.role === "PM" ? (
+        {membership.accessRole === "PM" ? (
           <p className="text-xs text-slate-500">Sees and edits every area except the Budget Tracker (Super Admin only) — a PM isn&apos;t limited per area.</p>
         ) : (
           <>
@@ -148,7 +172,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
                 {open ? "Hide" : canTune ? "Change access" : "Show details"}
               </button>
             </div>
-            {membership.role === "TEAM_MEMBER" && (
+            {(membership.accessRole === "MEMBER" || membership.accessRole === "TECH_LEAD") && (
               <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
                 <input
                   type="checkbox"
@@ -186,7 +210,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
                         </option>
                       ))}
                     </select>
-                    {membership.viaStaffing && membership.accessCustomized && (
+                    {membership.viaStaffing && membership.accessRole === "MEMBER" && membership.accessCustomized && (
                       <button
                         type="button"
                         disabled={pending}

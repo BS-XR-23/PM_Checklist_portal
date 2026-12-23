@@ -17,8 +17,8 @@ import { loadLeadSource } from "@/lib/presales-lead-source-server";
 import type { Prisma, PresalesForecastCategory, PresalesStage, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 import { UserError } from "@/lib/user-error";
 import { canWritePresales } from "@/lib/presales-pipeline";
-import { can } from "@/lib/access-core";
-import { membershipRoleAllowed } from "@/lib/user-rules";
+import { can, canByLevel } from "@/lib/access-core";
+import { givePresalesOnFirstPm, presalesGivenNote } from "@/lib/project-pm";
 
 // Presales isn't a module of a project — it's its own entity — so
 // authorization here is a plain role check, the same shape the top-level
@@ -356,9 +356,9 @@ export async function winPresalesProject(id: string) {
   // delivery PM doesn't re-type it (Zero-cost plan, Phase 1).
   // The deal owner becomes the project's PM when their account is a PM.
   const dealOwner = existing.dealOwnerPersonId
-    ? await prisma.person.findUnique({ where: { id: existing.dealOwnerPersonId }, select: { id: true, user: { select: { id: true, role: true, isActive: true, email: true } } } })
+    ? await prisma.person.findUnique({ where: { id: existing.dealOwnerPersonId }, select: { id: true, user: { select: { id: true, level: true, isActive: true, email: true } } } })
     : null;
-  const ownerIsPm = !!dealOwner?.user && membershipRoleAllowed(dealOwner.user.role, "PM") && dealOwner.user.isActive;
+  const ownerIsPm = !!dealOwner?.user && canByLevel(dealOwner.user, "projects.pmCandidate") && dealOwner.user.isActive;
   const keyPeople: KeyPeople = ownerIsPm && dealOwner ? { PM: dealOwner.id } : {};
   // Contract value is kept in USD (the projects list and Portfolio sum it as
   // dollars), so a BDT estimate is converted at today's portal rate (Admin →
@@ -379,13 +379,15 @@ export async function winPresalesProject(id: string) {
   });
 
   if (ownerIsPm && dealOwner?.user) {
-    await prisma.projectMembership.create({ data: { userId: dealOwner.user.id, projectId: project.id, role: "PM" } });
+    const membership = await prisma.projectMembership.create({ data: { userId: dealOwner.user.id, projectId: project.id, accessRole: "PM", role: "PM" } });
+    const presalesGiven = await givePresalesOnFirstPm(prisma, dealOwner.user.id, membership.id);
     await writeAudit({
       actor: user,
       projectId: project.id,
       action: "create",
       entityType: "ProjectMembership",
-      summary: `Added the deal owner (${dealOwner.user.email}) to the project as PM`,
+      entityId: membership.id,
+      summary: `Added the deal owner (${dealOwner.user.email}) to the project as PM${presalesGivenNote(presalesGiven)}`,
     });
   }
   // The presales folder is the initiation evidence for "collect RFP, proposal,

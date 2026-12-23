@@ -1,0 +1,173 @@
+// User access step 2b against a database: Portal accounts set levels and
+// ticks (a Super Admin any, an Admin only Project users and Guests), the Team
+// tab sets project roles (an Admin may too), a first PM project gives the
+// Presales & clients tick, and View all projects opens every project read-only.
+// Same mocking as tests/portal-levels.integration.test.ts.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { PortalLevel } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { DEFAULT_CLIENT_PERMISSIONS, DEFAULT_LIMITED_PERMISSIONS, TECH_LEAD_PERMISSIONS } from "@/lib/rbac-core";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  },
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+let currentSessionUserId: string | null = null;
+vi.mock("next-auth", () => ({
+  getServerSession: () => Promise.resolve(currentSessionUserId ? { user: { id: currentSessionUserId } } : null),
+}));
+
+const accounts = () => import("@/app/admin/users/user-actions");
+const team = () => import("@/app/projects/[projectId]/team/team-actions");
+const rows = async (membershipId: string) =>
+  Object.fromEntries((await prisma.modulePermission.findMany({ where: { membershipId } })).map((p) => [p.module, p.access]));
+const asMap = (perms: { module: string; access: string }[]) => Object.fromEntries(perms.map((p) => [p.module, p.access]));
+
+describe("portal accounts and project roles", () => {
+  const stamp = Date.now();
+  const userIds: string[] = [];
+  let projectId = "";
+  const newUser = async (key: string, level: PortalLevel, extra: { presalesAccess?: boolean; viewAllProjects?: boolean } = {}) => {
+    const u = await prisma.user.create({ data: { email: `test-pa-${key}-${stamp}@example.test`, name: `[TEST] pa ${key}`, passwordHash: "", level, ...extra } });
+    userIds.push(u.id);
+    return u;
+  };
+  const as = (id: string | null) => {
+    currentSessionUserId = id;
+  };
+  const users: Record<string, string> = {};
+
+  beforeAll(async () => {
+    users.sa = (await newUser("sa", "SUPER_ADMIN", { presalesAccess: true })).id;
+    users.admin = (await newUser("admin", "ADMIN", { presalesAccess: true })).id;
+    users.admin2 = (await newUser("admin2", "ADMIN", { presalesAccess: true })).id;
+    users.mgmt = (await newUser("mgmt", "MANAGEMENT")).id;
+    users.pu = (await newUser("pu", "PROJECT_USER")).id;
+    users.lead = (await newUser("lead", "PROJECT_USER")).id;
+    users.guest = (await newUser("guest", "GUEST")).id;
+    users.viewer = (await newUser("viewer", "PROJECT_USER", { viewAllProjects: true })).id;
+    projectId = (await prisma.project.create({ data: { name: `[TEST] Accounts ${stamp}` } })).id;
+  });
+
+  afterAll(async () => {
+    currentSessionUserId = null;
+    await prisma.project.deleteMany({ where: { id: projectId } });
+    const made = await prisma.user.findMany({ where: { email: { startsWith: "test-pa-new-" } }, select: { id: true } });
+    const all = [...userIds, ...made.map((u) => u.id)];
+    await prisma.auditLog.deleteMany({ where: { actorId: { in: all } } });
+    await prisma.user.deleteMany({ where: { id: { in: all } } });
+  });
+
+  it("a Super Admin creates accounts at any level; an Admin only Project users and Guests", async () => {
+    const { createUser } = await accounts();
+    as(users.sa);
+    await createUser(`test-pa-new-m-${stamp}@example.test`, "[TEST] pa new m", "MANAGEMENT");
+    const m = await prisma.user.findUniqueOrThrow({ where: { email: `test-pa-new-m-${stamp}@example.test` } });
+    expect([m.level, m.presalesAccess, m.role]).toEqual(["MANAGEMENT", false, "PROGRAM_MANAGER"]);
+
+    as(users.admin);
+    await createUser(`test-pa-new-p-${stamp}@example.test`, "[TEST] pa new p", "PROJECT_USER");
+    const p = await prisma.user.findUniqueOrThrow({ where: { email: `test-pa-new-p-${stamp}@example.test` } });
+    expect([p.level, p.presalesAccess, p.role]).toEqual(["PROJECT_USER", false, "TEAM_MEMBER"]);
+    await expect(createUser(`test-pa-new-a-${stamp}@example.test`, "[TEST] pa new a", "ADMIN")).rejects.toThrow(/Only a Super Admin/);
+
+    as(users.mgmt);
+    await expect(createUser(`test-pa-new-x-${stamp}@example.test`, "[TEST] pa new x", "GUEST")).rejects.toThrow(/Super Admin or an Admin/);
+  });
+
+  it("an Admin sets a Project user's ticks, but never an Admin's, a Guest's tick, or their own", async () => {
+    const { setUserTick } = await accounts();
+    as(users.admin);
+    await setUserTick(users.pu, "viewAllProjects", true);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: users.pu } })).viewAllProjects).toBe(true);
+    await setUserTick(users.pu, "viewAllProjects", false);
+    await setUserTick(users.pu, "presalesAccess", true);
+    const pu = await prisma.user.findUniqueOrThrow({ where: { id: users.pu } });
+    expect([pu.presalesAccess, pu.role]).toEqual([true, "PM"]); // the old role follows, for one release
+    await setUserTick(users.pu, "presalesAccess", false);
+
+    await expect(setUserTick(users.guest, "presalesAccess", true)).rejects.toThrow(/can't have/);
+    await expect(setUserTick(users.admin2, "presalesAccess", false)).rejects.toThrow(/Only a Super Admin/);
+    await expect(setUserTick(users.admin, "presalesAccess", false)).rejects.toThrow(/your own/);
+    const audit = await prisma.auditLog.findMany({ where: { actorId: users.admin, entityId: users.pu } });
+    expect(audit.map((a) => a.summary)).toContain(`Gave View all projects to test-pa-pu-${stamp}@example.test`);
+  });
+
+  it("an Admin adds people to a project with a project role; a Guest can only be a Viewer", async () => {
+    const { addProjectMember } = await team();
+    as(users.admin);
+    await addProjectMember(projectId, users.lead, "TECH_LEAD");
+    const tl = await prisma.projectMembership.findUniqueOrThrow({ where: { userId_projectId: { userId: users.lead, projectId } } });
+    expect([tl.accessRole, tl.role]).toEqual(["TECH_LEAD", "TEAM_MEMBER"]);
+    expect(await rows(tl.id)).toEqual(asMap(TECH_LEAD_PERMISSIONS));
+
+    await expect(addProjectMember(projectId, users.guest, "MEMBER")).rejects.toThrow(/only be a Viewer/);
+    await expect(addProjectMember(projectId, users.mgmt, "VIEWER")).rejects.toThrow(/already sees every project/);
+    await addProjectMember(projectId, users.guest, "VIEWER", "read-limited");
+    const g = await prisma.projectMembership.findUniqueOrThrow({ where: { userId_projectId: { userId: users.guest, projectId } } });
+    expect([g.accessRole, g.role]).toEqual(["VIEWER", "LIMITED"]);
+    expect(await rows(g.id)).toEqual(asMap(DEFAULT_LIMITED_PERMISSIONS));
+
+    as(users.mgmt);
+    await expect(addProjectMember(projectId, users.pu, "MEMBER")).rejects.toThrow(/Admin or a Super Admin/);
+  });
+
+  it("a first PM project gives the Presales & clients tick, once", async () => {
+    const { addProjectMember, setProjectRole } = await team();
+    as(users.admin);
+    await addProjectMember(projectId, users.pu, "MEMBER");
+    const m = await prisma.projectMembership.findUniqueOrThrow({ where: { userId_projectId: { userId: users.pu, projectId } } });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: users.pu } })).presalesAccess).toBe(false);
+
+    await setProjectRole(m.id, projectId, "PM");
+    const after = await prisma.projectMembership.findUniqueOrThrow({ where: { id: m.id } });
+    expect([after.accessRole, after.role]).toEqual(["PM", "PM"]);
+    expect(await prisma.modulePermission.count({ where: { membershipId: m.id } })).toBe(0);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: users.pu } })).presalesAccess).toBe(true);
+    const audit = await prisma.auditLog.findFirst({ where: { entityId: m.id, action: "role_change" }, orderBy: { createdAt: "desc" } });
+    expect(audit?.summary).toMatch(/from Member to PM; given Presales & clients with their first PM project/);
+  });
+
+  it("the project's PM changes a Member's areas but not a Tech Lead's", async () => {
+    const { setModulePermission } = await team();
+    const tl = await prisma.projectMembership.findUniqueOrThrow({ where: { userId_projectId: { userId: users.lead, projectId } } });
+    as(users.pu); // PM on the project since the test above
+    await expect(setModulePermission(tl.id, projectId, "DELIVERY", "READ_FULL")).rejects.toThrow(/Tech Lead's or Viewer's/);
+  });
+
+  it("moving someone to Guest makes them a Viewer everywhere, locked down; nobody changes their own level", async () => {
+    const { updateUserLevel, getLevelChangeImpact } = await accounts();
+    as(users.admin);
+    expect((await getLevelChangeImpact(users.lead, "GUEST")).projects).toEqual([{ name: `[TEST] Accounts ${stamp}`, from: "TECH_LEAD", to: "VIEWER" }]);
+    await updateUserLevel(users.lead, "GUEST");
+    const lead = await prisma.user.findUniqueOrThrow({ where: { id: users.lead } });
+    expect([lead.level, lead.presalesAccess, lead.viewAllProjects, lead.role]).toEqual(["GUEST", false, false, "LIMITED"]);
+    const m = await prisma.projectMembership.findUniqueOrThrow({ where: { userId_projectId: { userId: users.lead, projectId } } });
+    expect([m.accessRole, m.role]).toEqual(["VIEWER", "LIMITED"]);
+    expect(await rows(m.id)).toEqual(asMap(DEFAULT_CLIENT_PERMISSIONS));
+
+    await expect(updateUserLevel(users.mgmt, "GUEST")).rejects.toThrow(/Only a Super Admin/);
+    await expect(updateUserLevel(users.pu, "MANAGEMENT")).rejects.toThrow(/Only a Super Admin can make someone Management/);
+    as(users.sa);
+    await expect(updateUserLevel(users.sa, "ADMIN")).rejects.toThrow(/your own/);
+  });
+
+  it("View all projects opens every project read-only, without money", async () => {
+    const { getCurrentUser, getModuleAccess, requireProjectAccess } = await import("@/lib/rbac");
+    as(users.viewer);
+    expect((await getCurrentUser())?.viewAllProjects).toBe(true);
+    await expect(requireProjectAccess(projectId)).resolves.toBeTruthy();
+    expect(await getModuleAccess(projectId, "MILESTONES")).toBe("READ_LIMITED");
+    expect(await getModuleAccess(projectId, "DECISION_LOG")).toBe("NONE");
+    as(users.mgmt);
+    expect(await getModuleAccess(projectId, "MILESTONES")).toBe("READ_FULL");
+    as(null);
+  });
+});

@@ -42,9 +42,9 @@ export function cache<T extends (...args: never[]) => unknown>(fn: T): T {
 }
 
 /**
- * The signed-in person. Access is decided from level, presalesAccess and
+ * The signed-in person. Access is decided from level, the ticks and
  * leadsProjects (lib/access-core.ts); role is the old global role, kept for
- * the audit log and the Portal accounts screens until step 2b.
+ * one release for the audit log's actorRole.
  */
 export type CurrentUser = AccessSubject & { id: string; email: string; name: string; role: Role };
 
@@ -82,6 +82,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     role: user.role,
     level: user.level,
     presalesAccess: user.presalesAccess,
+    viewAllProjects: user.viewAllProjects,
     leadsProjects: user._count.memberships > 0,
   };
 });
@@ -121,6 +122,17 @@ export async function isProjectPm(user: CurrentUser, projectId: string): Promise
   if (can(user, "projects.writeAll")) return true;
   if (!can(user, "projects.lead")) return false;
   return (await getMembership(user.id, projectId))?.accessRole === "PM";
+}
+
+/**
+ * Is the current user one of this project's owners: its PM, or a Tech Lead on
+ * it (or a Super Admin)? Owners read its Team and Activity tabs
+ * (docs/USER_ACCESS_PLAN.md §5).
+ */
+export async function isProjectOwner(user: CurrentUser, projectId: string): Promise<boolean> {
+  if (await isProjectPm(user, projectId)) return true;
+  if (!can(user, "projects.pmCandidate")) return false;
+  return (await getMembership(user.id, projectId))?.accessRole === "TECH_LEAD";
 }
 
 /** For layouts/pages: 404s (never a "you're not allowed" page — existence isn't revealed) if the user can't enter this project at all. */

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Role } from "@prisma/client";
+import type { PortalLevel } from "@prisma/client";
 import type { ReactNode } from "react";
 import { initials } from "@/lib/format";
 import { needsPersonLink } from "@/lib/user-rules";
+import { TICK_LABELS } from "@/lib/constants";
 import { ResetPasswordButton } from "./reset-password-button";
 import { UserActiveToggle } from "./user-active-toggle";
 import { UserActionsMenu } from "./user-actions-menu";
@@ -16,7 +17,11 @@ export type UserRow = {
   id: string;
   name: string;
   email: string;
-  role: Role;
+  level: PortalLevel;
+  presalesAccess: boolean;
+  viewAllProjects: boolean;
+  /** The viewer may set this account's level and ticks (lib/user-rules.ts mayChangeAccount). */
+  canChange: boolean;
   isActive: boolean;
   personName: string | null;
   // Only populated for archived (inactive) users, and only when the viewer
@@ -39,10 +44,14 @@ export function RoleGroupSection({
   group,
   currentUserId,
   canEdit,
+  levels,
 }: {
   group: RoleGroupData;
   currentUserId: string;
+  /** Super Admin: names, emails, passwords, People links, deactivate and delete. */
   canEdit: boolean;
+  /** The levels the viewer may give. */
+  levels: PortalLevel[];
 }) {
   const [collapsed, setCollapsed] = useState(false);
   if (group.users.length === 0) return null;
@@ -79,7 +88,7 @@ export function RoleGroupSection({
             </thead>
             <tbody>
               {group.users.map((u) => (
-                <UserRowView key={u.id} u={u} isSelf={u.id === currentUserId} canEdit={canEdit} avatarClass={group.avatarClass} />
+                <UserRowView key={u.id} u={u} isSelf={u.id === currentUserId} canEdit={canEdit} levels={levels} avatarClass={group.avatarClass} />
               ))}
             </tbody>
           </table>
@@ -89,7 +98,7 @@ export function RoleGroupSection({
   );
 }
 
-function UserRowView({ u, isSelf, canEdit, avatarClass }: { u: UserRow; isSelf: boolean; canEdit: boolean; avatarClass: string }) {
+function UserRowView({ u, isSelf, canEdit, levels, avatarClass }: { u: UserRow; isSelf: boolean; canEdit: boolean; levels: PortalLevel[]; avatarClass: string }) {
   // Name/email stay plain text until "Edit" — always-live text boxes meant a
   // stray keystroke could change someone's login email.
   const [editing, setEditing] = useState(false);
@@ -106,6 +115,12 @@ function UserRowView({ u, isSelf, canEdit, avatarClass }: { u: UserRow; isSelf: 
           </div>
           {isSelf && <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">You</span>}
         </div>
+        {u.level !== "SUPER_ADMIN" && (u.presalesAccess || u.viewAllProjects) && (
+          <div className="mt-1 flex flex-wrap gap-1 pl-9">
+            {u.presalesAccess && <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">{TICK_LABELS.presalesAccess}</span>}
+            {u.viewAllProjects && <span className="rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{TICK_LABELS.viewAllProjects}</span>}
+          </div>
+        )}
       </td>
       <td className="px-4 py-3.5 text-slate-500">
         {editing ? <UserProfileField userId={u.id} field="email" value={u.email} /> : <span className="break-all">{u.email}</span>}
@@ -122,7 +137,7 @@ function UserRowView({ u, isSelf, canEdit, avatarClass }: { u: UserRow; isSelf: 
           </span>
         ) : (
           <div className="space-y-1">
-            {needsPersonLink(u.role) ? (
+            {needsPersonLink(u.level) ? (
               <span
                 className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
                 title="Not in People, so they can't hold a project role, own checklist, risk or action items, or be staffed on a project."
@@ -150,8 +165,18 @@ function UserRowView({ u, isSelf, canEdit, avatarClass }: { u: UserRow; isSelf: 
         )}
       </td>
       <td className="px-4 py-3.5">
-        {canEdit ? (
-          <UserActionsMenu userId={u.id} email={u.email} currentRole={u.role} isActive={u.isActive} isSelf={isSelf} />
+        {canEdit || u.canChange ? (
+          <UserActionsMenu
+            userId={u.id}
+            email={u.email}
+            level={u.level}
+            ticks={{ presalesAccess: u.presalesAccess, viewAllProjects: u.viewAllProjects }}
+            levels={levels}
+            canChange={u.canChange}
+            canManage={canEdit}
+            isActive={u.isActive}
+            isSelf={isSelf}
+          />
         ) : (
           <Link href={`/admin/users/${u.id}/access`} className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline">
             View access

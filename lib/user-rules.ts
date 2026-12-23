@@ -1,10 +1,12 @@
-// Pure rules shared by the Users and People admin pages, their server
-// actions and the Team tab: what counts as an email, how a user's global
-// role bounds their project memberships, who needs a People record, and
-// which portal account a People record most likely belongs to.
+// Pure rules shared by the Portal accounts and People admin pages, their
+// server actions and the Team tab: what counts as an email, which project
+// roles each portal level may hold, who may change whose level and ticks,
+// who needs a People record, and which portal account a People record most
+// likely belongs to (docs/USER_ACCESS_PLAN.md §4, §5, §7).
 
-import type { Role } from "@prisma/client";
+import type { PortalLevel, ProjectAccessRole, Role } from "@prisma/client";
 import { UserError } from "@/lib/user-error";
+import { LEVEL_LABELS } from "@/lib/constants";
 
 /** Deliberately loose — one @, something on each side, a dot in the domain, no spaces. */
 export function isValidEmail(value: string): boolean {
@@ -18,49 +20,137 @@ export function normalizeEmail(value: string): string {
   return email;
 }
 
-// Project-scoped roles, least to most access. ADMIN/TPM/PROGRAM_MANAGER
-// aren't here: they get every project from their global role, never from a
-// membership. A PM can be a Team member on a project they're staffed on but
-// don't manage.
-const MEMBERSHIP_RANK: Partial<Record<Role, number>> = { LIMITED: 1, CLIENT: 2, TEAM_MEMBER: 3, PM: 4 };
+/** Highest first, as the screens list them. */
+export const ALL_LEVELS: PortalLevel[] = ["SUPER_ADMIN", "ADMIN", "MANAGEMENT", "PROJECT_USER", "GUEST"];
+export const ALL_ACCESS_ROLES: ProjectAccessRole[] = ["PM", "TECH_LEAD", "MEMBER", "VIEWER"];
 
-/** The global roles that may hold a PM membership: the PM picker, a won deal's owner, a new project's PM. Role-based until step 2b. */
-export const PM_MEMBERSHIP_ROLES: Role[] = (Object.keys(MEMBERSHIP_RANK) as Role[]).filter((r) => membershipRoleAllowed(r, "PM"));
+/**
+ * The project roles an account at this level may hold. Super Admin, Admin
+ * and Management see every project from their level and take no
+ * memberships; a Guest is only ever a Viewer (guests only read).
+ */
+export function accessRolesFor(level: PortalLevel): ProjectAccessRole[] {
+  return level === "PROJECT_USER" ? ALL_ACCESS_ROLES : level === "GUEST" ? ["VIEWER"] : [];
+}
 
-export function isProjectScopedRole(role: Role): boolean {
-  return MEMBERSHIP_RANK[role] !== undefined;
+export function accessRoleAllowed(level: PortalLevel, accessRole: ProjectAccessRole): boolean {
+  return accessRolesFor(level).includes(accessRole);
 }
 
 /**
- * A membership can never give more than the person's global role: a global
- * Guest can be a project Guest but not a project PM. Global Super Admin /
- * Admin / Management don't take memberships at all.
+ * The project role a membership must become after its person moves to
+ * `nextLevel`, or null when it can stay. Moving someone to Guest makes every
+ * membership a Viewer; levels that see every project leave them alone.
  */
-export function membershipRoleAllowed(globalRole: Role, membershipRole: Role): boolean {
-  const g = MEMBERSHIP_RANK[globalRole];
-  const m = MEMBERSHIP_RANK[membershipRole];
-  return g !== undefined && m !== undefined && m <= g;
+export function accessRoleAfterLevelChange(nextLevel: PortalLevel, accessRole: ProjectAccessRole): ProjectAccessRole | null {
+  if (accessRolesFor(nextLevel).length === 0) return null;
+  return accessRoleAllowed(nextLevel, accessRole) ? null : "VIEWER";
+}
+
+export type Tick = "presalesAccess" | "viewAllProjects";
+export type Ticks = Record<Tick, boolean>;
+
+/**
+ * The ticks that can be set by hand at a level. A Super Admin has Presales &
+ * clients fixed on; View all projects only means something for a Project
+ * user (the levels above see every project already); a Guest has none.
+ */
+export function ticksFor(level: PortalLevel): Tick[] {
+  if (level === "PROJECT_USER") return ["presalesAccess", "viewAllProjects"];
+  if (level === "ADMIN" || level === "MANAGEMENT") return ["presalesAccess"];
+  return [];
 }
 
 /**
- * The membership role a user's memberships should carry after their global
- * role changes to `nextGlobalRole`, or null when that membership needs no
- * change. Memberships follow the global role down (PM → Guest makes every
- * project membership Guest) and are left alone otherwise.
+ * The ticks after a level change: each level's defaults (§4: Admins get
+ * Presales & clients, Management doesn't), except that a Project user keeps
+ * what they had. A Guest has none.
  */
-export function membershipRoleAfterGlobalChange(nextGlobalRole: Role, membershipRole: Role): Role | null {
-  if (!isProjectScopedRole(nextGlobalRole)) return null; // global scope — memberships are ignored anyway
-  return membershipRoleAllowed(nextGlobalRole, membershipRole) ? null : nextGlobalRole;
+export function ticksAfterLevelChange(nextLevel: PortalLevel, current: Ticks): Ticks {
+  switch (nextLevel) {
+    case "SUPER_ADMIN":
+    case "ADMIN":
+      return { presalesAccess: true, viewAllProjects: false };
+    case "MANAGEMENT":
+      return { presalesAccess: false, viewAllProjects: false };
+    case "PROJECT_USER":
+      return current;
+    case "GUEST":
+      return { presalesAccess: false, viewAllProjects: false };
+  }
 }
 
-/** Staff roles own items and get staffed, so they should have a People record; clients and guests don't need one. */
-export function needsPersonLink(role: Role): boolean {
-  return role === "ADMIN" || role === "TPM" || role === "PROGRAM_MANAGER" || role === "PM" || role === "TEAM_MEMBER";
+/** The levels this person may give: a Super Admin any; an Admin only Project user and Guest (§7). */
+export function levelsGivableBy(actorLevel: PortalLevel): PortalLevel[] {
+  if (actorLevel === "SUPER_ADMIN") return ALL_LEVELS;
+  if (actorLevel === "ADMIN") return ["PROJECT_USER", "GUEST"];
+  return [];
 }
 
-/** Accounts that get a project from being on its staffing plan. Guests and clients are outside people: their access is only ever given by hand. */
-export function getsAccessFromStaffing(role: Role): boolean {
-  return role === "TEAM_MEMBER" || role === "PM";
+/**
+ * May this person change that account's level and ticks? Nobody changes their
+ * own; an Admin only changes Project users and Guests, so never another
+ * Admin or a Super Admin.
+ */
+export function mayChangeAccount(actor: { id: string; level: PortalLevel }, target: { id: string; level: PortalLevel }): boolean {
+  return actor.id !== target.id && levelsGivableBy(actor.level).includes(target.level);
+}
+
+/** Staff own items and get staffed, so they should have a People record; guests don't need one. */
+export function needsPersonLink(level: PortalLevel): boolean {
+  return level !== "GUEST";
+}
+
+/** Accounts that get a project from being on its staffing plan. Guests are outside people: their access is only ever given by hand. */
+export function getsAccessFromStaffing(level: PortalLevel): boolean {
+  return level === "PROJECT_USER";
+}
+
+/**
+ * The old global role written alongside the level for one release (it's
+ * read by nothing that decides access, only shown in the audit log). A Guest
+ * who was a Client stays one, since Microsoft sign-in still refuses Client accounts.
+ */
+export function legacyRoleFor(level: PortalLevel, presalesAccess: boolean, previous: Role | null): Role {
+  switch (level) {
+    case "SUPER_ADMIN":
+      return "ADMIN";
+    case "ADMIN":
+      return "TPM";
+    case "MANAGEMENT":
+      return "PROGRAM_MANAGER";
+    case "PROJECT_USER":
+      return presalesAccess ? "PM" : "TEAM_MEMBER";
+    case "GUEST":
+      return previous === "CLIENT" ? "CLIENT" : "LIMITED";
+  }
+}
+
+/** The old membership role written alongside the project role for one release. */
+export function legacyMembershipRole(accessRole: ProjectAccessRole, userRole: Role): Role {
+  if (accessRole === "PM") return "PM";
+  if (accessRole === "VIEWER") return userRole === "CLIENT" ? "CLIENT" : "LIMITED";
+  return "TEAM_MEMBER";
+}
+
+const levelKey = (text: string) => text.trim().toUpperCase().replace(/[\s-]+/g, "_");
+
+// What a "Role" cell in an accounts import may say: a level's name or key, or
+// an old role's name or key (a PM gets Presales & clients, as in step 2a).
+const LEVEL_TEXT = new Map<string, { level: PortalLevel; presalesAccess: boolean }>([
+  ...ALL_LEVELS.map((l) => [levelKey(LEVEL_LABELS[l]), { level: l, presalesAccess: l === "SUPER_ADMIN" || l === "ADMIN" }] as const),
+  ...ALL_LEVELS.map((l) => [l, { level: l, presalesAccess: l === "SUPER_ADMIN" || l === "ADMIN" }] as const),
+  ["TPM", { level: "ADMIN", presalesAccess: true }],
+  ["PROGRAM_MANAGER", { level: "MANAGEMENT", presalesAccess: false }],
+  ["PM", { level: "PROJECT_USER", presalesAccess: true }],
+  ["TEAM_MEMBER", { level: "PROJECT_USER", presalesAccess: false }],
+  ["CLIENT", { level: "GUEST", presalesAccess: false }],
+  ["LIMITED", { level: "GUEST", presalesAccess: false }],
+]);
+
+/** The level (and Presales & clients tick) a typed level or old role name means, or null when it isn't one. */
+export function levelFromText(text: string): { level: PortalLevel; presalesAccess: boolean } | null {
+  return LEVEL_TEXT.get(levelKey(text)) ?? null;
 }
 
 type UserLike = { id: string; name: string; email: string };

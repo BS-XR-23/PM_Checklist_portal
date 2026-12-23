@@ -1,5 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { isValidEmail, normalizeEmail, membershipRoleAllowed, membershipRoleAfterGlobalChange, needsPersonLink, suggestUserForPerson } from "./user-rules";
+import {
+  isValidEmail,
+  normalizeEmail,
+  accessRolesFor,
+  accessRoleAfterLevelChange,
+  ticksFor,
+  ticksAfterLevelChange,
+  levelsGivableBy,
+  mayChangeAccount,
+  needsPersonLink,
+  getsAccessFromStaffing,
+  legacyRoleFor,
+  legacyMembershipRole,
+  levelFromText,
+  suggestUserForPerson,
+} from "./user-rules";
 
 describe("email", () => {
   it("accepts ordinary addresses and normalizes them", () => {
@@ -13,30 +28,99 @@ describe("email", () => {
   });
 });
 
-describe("membership roles", () => {
-  it("a membership can't exceed the global role", () => {
-    expect(membershipRoleAllowed("PM", "PM")).toBe(true);
-    expect(membershipRoleAllowed("PM", "LIMITED")).toBe(true);
-    expect(membershipRoleAllowed("LIMITED", "PM")).toBe(false);
-    expect(membershipRoleAllowed("CLIENT", "LIMITED")).toBe(true);
-    expect(membershipRoleAllowed("LIMITED", "CLIENT")).toBe(false);
-    expect(membershipRoleAllowed("ADMIN", "PM")).toBe(false); // global scope, no memberships
+describe("project roles and the level", () => {
+  it("a Project user may hold any project role, a Guest only Viewer, the levels above none", () => {
+    expect(accessRolesFor("PROJECT_USER")).toEqual(["PM", "TECH_LEAD", "MEMBER", "VIEWER"]);
+    expect(accessRolesFor("GUEST")).toEqual(["VIEWER"]);
+    for (const l of ["SUPER_ADMIN", "ADMIN", "MANAGEMENT"] as const) expect(accessRolesFor(l)).toEqual([]);
   });
 
-  it("memberships follow the global role down, never up", () => {
-    expect(membershipRoleAfterGlobalChange("LIMITED", "PM")).toBe("LIMITED");
-    expect(membershipRoleAfterGlobalChange("CLIENT", "PM")).toBe("CLIENT");
-    expect(membershipRoleAfterGlobalChange("PM", "LIMITED")).toBeNull(); // promotion leaves project roles alone
-    expect(membershipRoleAfterGlobalChange("TPM", "PM")).toBeNull(); // global scope — memberships ignored
+  it("moving someone to Guest makes every project role a Viewer; other moves leave them alone", () => {
+    expect(accessRoleAfterLevelChange("GUEST", "PM")).toBe("VIEWER");
+    expect(accessRoleAfterLevelChange("GUEST", "TECH_LEAD")).toBe("VIEWER");
+    expect(accessRoleAfterLevelChange("GUEST", "VIEWER")).toBeNull();
+    expect(accessRoleAfterLevelChange("PROJECT_USER", "VIEWER")).toBeNull(); // promotion never raises a project role
+    expect(accessRoleAfterLevelChange("ADMIN", "PM")).toBeNull(); // sees every project anyway
   });
 });
 
-describe("needsPersonLink", () => {
-  it("staff roles only", () => {
-    expect(needsPersonLink("PM")).toBe(true);
-    expect(needsPersonLink("TPM")).toBe(true);
-    expect(needsPersonLink("CLIENT")).toBe(false);
-    expect(needsPersonLink("LIMITED")).toBe(false);
+describe("ticks", () => {
+  it("only Project users have View all projects; Super Admins and Guests have no ticks to set", () => {
+    expect(ticksFor("PROJECT_USER")).toEqual(["presalesAccess", "viewAllProjects"]);
+    expect(ticksFor("ADMIN")).toEqual(["presalesAccess"]);
+    expect(ticksFor("MANAGEMENT")).toEqual(["presalesAccess"]);
+    expect(ticksFor("SUPER_ADMIN")).toEqual([]);
+    expect(ticksFor("GUEST")).toEqual([]);
+  });
+
+  it("a level change gives that level's defaults, except a Project user keeps theirs", () => {
+    const both = { presalesAccess: true, viewAllProjects: true };
+    expect(ticksAfterLevelChange("GUEST", both)).toEqual({ presalesAccess: false, viewAllProjects: false });
+    expect(ticksAfterLevelChange("ADMIN", { presalesAccess: false, viewAllProjects: true })).toEqual({ presalesAccess: true, viewAllProjects: false });
+    expect(ticksAfterLevelChange("MANAGEMENT", both)).toEqual({ presalesAccess: false, viewAllProjects: false });
+    expect(ticksAfterLevelChange("PROJECT_USER", both)).toEqual(both);
+  });
+});
+
+describe("who may change whom", () => {
+  it("a Super Admin gives any level; an Admin only Project user and Guest; nobody else any", () => {
+    expect(levelsGivableBy("SUPER_ADMIN")).toHaveLength(5);
+    expect(levelsGivableBy("ADMIN")).toEqual(["PROJECT_USER", "GUEST"]);
+    expect(levelsGivableBy("MANAGEMENT")).toEqual([]);
+    expect(levelsGivableBy("PROJECT_USER")).toEqual([]);
+  });
+
+  it("nobody changes themselves, and an Admin never changes an Admin or Super Admin", () => {
+    const sa = { id: "sa", level: "SUPER_ADMIN" as const };
+    const admin = { id: "a", level: "ADMIN" as const };
+    expect(mayChangeAccount(sa, { id: "x", level: "ADMIN" })).toBe(true);
+    expect(mayChangeAccount(sa, sa)).toBe(false);
+    expect(mayChangeAccount(admin, { id: "x", level: "PROJECT_USER" })).toBe(true);
+    expect(mayChangeAccount(admin, { id: "x", level: "GUEST" })).toBe(true);
+    expect(mayChangeAccount(admin, { id: "x", level: "ADMIN" })).toBe(false);
+    expect(mayChangeAccount(admin, { id: "x", level: "SUPER_ADMIN" })).toBe(false);
+    expect(mayChangeAccount(admin, { id: "x", level: "MANAGEMENT" })).toBe(false);
+  });
+});
+
+describe("staff and guests", () => {
+  it("everyone but a Guest should be in People; only Project users get access from staffing", () => {
+    expect(needsPersonLink("PROJECT_USER")).toBe(true);
+    expect(needsPersonLink("ADMIN")).toBe(true);
+    expect(needsPersonLink("GUEST")).toBe(false);
+    expect(getsAccessFromStaffing("PROJECT_USER")).toBe(true);
+    expect(getsAccessFromStaffing("GUEST")).toBe(false);
+    expect(getsAccessFromStaffing("MANAGEMENT")).toBe(false);
+  });
+});
+
+describe("the old role written alongside", () => {
+  it("mirrors step 2a's mapping, keeping a client a client", () => {
+    expect(legacyRoleFor("SUPER_ADMIN", true, null)).toBe("ADMIN");
+    expect(legacyRoleFor("ADMIN", true, null)).toBe("TPM");
+    expect(legacyRoleFor("MANAGEMENT", false, null)).toBe("PROGRAM_MANAGER");
+    expect(legacyRoleFor("PROJECT_USER", true, null)).toBe("PM");
+    expect(legacyRoleFor("PROJECT_USER", false, "PM")).toBe("TEAM_MEMBER");
+    expect(legacyRoleFor("GUEST", false, "CLIENT")).toBe("CLIENT");
+    expect(legacyRoleFor("GUEST", false, "PM")).toBe("LIMITED");
+    expect(legacyMembershipRole("PM", "TEAM_MEMBER")).toBe("PM");
+    expect(legacyMembershipRole("TECH_LEAD", "PM")).toBe("TEAM_MEMBER");
+    expect(legacyMembershipRole("VIEWER", "CLIENT")).toBe("CLIENT");
+    expect(legacyMembershipRole("VIEWER", "TEAM_MEMBER")).toBe("LIMITED");
+  });
+});
+
+describe("levelFromText", () => {
+  it("reads level names and keys, and old role names", () => {
+    expect(levelFromText("Project user")).toEqual({ level: "PROJECT_USER", presalesAccess: false });
+    expect(levelFromText("guest")).toEqual({ level: "GUEST", presalesAccess: false });
+    expect(levelFromText("Admin")).toEqual({ level: "ADMIN", presalesAccess: true });
+    expect(levelFromText("super-admin")).toEqual({ level: "SUPER_ADMIN", presalesAccess: true });
+    expect(levelFromText("PM")).toEqual({ level: "PROJECT_USER", presalesAccess: true });
+    expect(levelFromText("Team member")).toEqual({ level: "PROJECT_USER", presalesAccess: false });
+    expect(levelFromText("Program Manager")).toEqual({ level: "MANAGEMENT", presalesAccess: false });
+    expect(levelFromText("Client")).toEqual({ level: "GUEST", presalesAccess: false });
+    expect(levelFromText("Owner")).toBeNull();
   });
 });
 

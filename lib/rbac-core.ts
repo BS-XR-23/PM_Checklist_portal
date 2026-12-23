@@ -2,7 +2,7 @@
 // this is safe to import from a plain Node test (lib/rbac.test.ts) as well
 // as from lib/rbac.ts (which re-exports everything here for app code).
 import type { ModuleName, AccessLevel, ProjectAccessRole } from "@prisma/client";
-import { allProjectsAccess, can, type AccessSubject } from "@/lib/access-core";
+import { allProjectsAccess, can, viewAllAccess, type AccessSubject } from "@/lib/access-core";
 
 const ACCESS_RANK: Record<AccessLevel, number> = {
   NONE: 0,
@@ -23,8 +23,9 @@ export type MembershipLike = {
 /** Coarse gate: does this user get into the project's route tree at all? */
 export function computeProjectAccess(who: AccessSubject, membership: MembershipLike): boolean {
   // Super Admin, Admin and Management read every project regardless of
-  // membership; everyone else only through an explicit membership row.
-  return can(who, "projects.viewAll") || membership != null;
+  // membership, and so does a Project user with View all projects; everyone
+  // else only through an explicit membership row.
+  return can(who, "projects.readAll") || membership != null;
 }
 
 /** Fine-grained, per-module access. Absence of a permission row means NONE. */
@@ -33,6 +34,13 @@ export function computeModuleAccess(who: AccessSubject, membership: MembershipLi
   const blanket = allProjectsAccess(who, module);
   if (blanket) return blanket;
 
+  // View all projects: Read limited nearly everywhere, or more on their own projects.
+  const viewAll = viewAllAccess(who, module);
+  const own = membershipAccess(who, membership, module);
+  return viewAll && ACCESS_RANK[viewAll] > ACCESS_RANK[own] ? viewAll : own;
+}
+
+function membershipAccess(who: AccessSubject, membership: MembershipLike, module: ModuleName): AccessLevel {
   if (!membership) return "NONE";
   const row = membership.permissions.find((p) => p.module === module)?.access ?? "NONE";
   // A PM membership writes only while the person can be a PM: moving someone
@@ -113,6 +121,37 @@ export function staffingPermissions(writeChecklists: ModuleName[]): { module: Mo
   }));
 }
 
+/**
+ * A Tech Lead's starting areas (docs/USER_ACCESS_PLAN.md §5): writes what
+ * builds and ships the product, reads the PM's areas without money
+ * (Read limited), and doesn't see the money on Milestones & Payments.
+ */
+export const TECH_LEAD_PERMISSIONS: { module: ModuleName; access: AccessLevel }[] = ALL_MODULES.map((module) => ({
+  module,
+  access: (["DASHBOARD"] as ModuleName[]).includes(module)
+    ? "READ_FULL"
+    : (["PM_CHECKLIST", "PM_PLAN", "CR_LOG", "DECISION_LOG", "MILESTONES"] as ModuleName[]).includes(module)
+      ? "READ_LIMITED"
+      : "WRITE",
+}));
+
+/** How a new Viewer starts: locked down like a client, or Read limited everywhere like a guest. */
+export type ViewerStart = "standard-client" | "read-limited";
+
+/** The per-area rows a membership starts with for its project role. A PM needs none: a PM membership writes everything. */
+export function startingPermissions(accessRole: ProjectAccessRole, viewerStart: ViewerStart = "standard-client"): { module: ModuleName; access: AccessLevel }[] {
+  switch (accessRole) {
+    case "PM":
+      return [];
+    case "TECH_LEAD":
+      return TECH_LEAD_PERMISSIONS;
+    case "MEMBER":
+      return staffingPermissions([]);
+    case "VIEWER":
+      return viewerStart === "read-limited" ? DEFAULT_LIMITED_PERMISSIONS : DEFAULT_CLIENT_PERMISSIONS;
+  }
+}
+
 export type AccessPreset = {
   key: string;
   label: string;
@@ -137,6 +176,12 @@ export const ACCESS_PRESETS: AccessPreset[] = [
     label: "Full Visibility (Read-Only)",
     description: "Read-only on every module — no write access anywhere.",
     permissions: ALL_MODULES.map((module) => ({ module, access: "READ_FULL" })),
+  },
+  {
+    key: "tech-lead",
+    label: "Tech Lead",
+    description: "A Tech Lead's default: writes delivery, the technical checklists, releases, UAT, dependencies, risks and action items; reads the rest without money.",
+    permissions: TECH_LEAD_PERMISSIONS,
   },
   {
     key: "no-access",

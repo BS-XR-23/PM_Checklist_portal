@@ -22,7 +22,7 @@ export async function buildClosingReportData(projectId: string): Promise<Closing
   const [dash, project, pms, wbs, crs, milestones, sprints, releases, cases, defects, risks, engagements, closingItems, closure, qms, lessons] = await Promise.all([
     getDashboardData(projectId),
     prisma.project.findUniqueOrThrow({ where: { id: projectId } }),
-    prisma.projectMembership.findMany({ where: { projectId, role: "PM" }, select: { user: { select: { name: true } } } }),
+    prisma.projectMembership.findMany({ where: { projectId, accessRole: "PM" }, select: { user: { select: { name: true } } } }),
     prisma.wbsTask.findMany({ where: { projectId }, select: { storyPoints: true, pctComplete: true } }),
     prisma.changeRequest.findMany({ where: { projectId }, select: { status: true, billableManDays: true } }),
     prisma.milestone.findMany({ where: { projectId }, include: { payment: true }, orderBy: [{ plannedDate: { sort: "asc", nulls: "last" } }, { order: "asc" }] }),

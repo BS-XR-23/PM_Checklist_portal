@@ -20,7 +20,7 @@ export const PORTFOLIO_PROJECT_INCLUDE = {
   risks: true,
   checklistItems: true,
   milestones: { include: { payment: true, ownerPerson: { select: { name: true } } } },
-  memberships: { where: { role: "PM" as const }, include: { user: { select: { name: true } } }, take: 1 },
+  memberships: { where: { accessRole: "PM" as const }, include: { user: { select: { name: true } } }, take: 1 },
   dependencies: { where: { status: { not: "Done" } }, select: { status: true, priority: true, expectedDate: true } },
   wbsTasks: { select: { storyPoints: true, pctComplete: true } },
   // The staffing plan, for its unfilled roles (lib/staffing-core.ts).

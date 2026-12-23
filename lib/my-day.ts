@@ -14,8 +14,8 @@ const loadScope = cache(async (user: CurrentUser): Promise<{ me: Viewer; project
   const [person, rows] = await Promise.all([
     prisma.person.findUnique({ where: { userId: user.id }, select: { id: true } }),
     prisma.project.findMany({
-      where: { status: "ACTIVE", deletedAt: null, ...(!can(user, "projects.viewAll") ? { memberships: { some: { userId: user.id, role: "PM" } } } : {}) },
-      select: { id: true, name: true, client: true, memberships: { where: { role: "PM" }, orderBy: { createdAt: "asc" }, select: { userId: true, user: { select: { name: true } } } } },
+      where: { status: "ACTIVE", deletedAt: null, ...(!can(user, "projects.viewAll") ? { memberships: { some: { userId: user.id, accessRole: "PM" } } } : {}) },
+      select: { id: true, name: true, client: true, memberships: { where: { accessRole: "PM" }, orderBy: { createdAt: "asc" }, select: { userId: true, user: { select: { name: true } } } } },
     }),
   ]);
   const projects = rows.map((p): [string, DayProject] => [p.id, { id: p.id, name: p.name, client: p.client, pmName: p.memberships[0]?.user.name ?? null, mine: p.memberships.some((m) => m.userId === user.id) }]);

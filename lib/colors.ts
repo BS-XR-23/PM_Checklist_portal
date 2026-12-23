@@ -1,4 +1,4 @@
-import type { AccessLevel, PresalesForecastCategory, PresalesStage, Role } from "@prisma/client";
+import type { AccessLevel, PresalesForecastCategory, PresalesStage, ProjectAccessRole } from "@prisma/client";
 import type { ItemStatus } from "@/lib/constants";
 import type { WorkSource } from "@/lib/my-work";
 
@@ -217,15 +217,15 @@ export const ACCESS_LEVEL_COLORS: Record<AccessLevel, { bg: string; text: string
   WRITE: { bg: "#C6E0B4", text: "#2C5F2D", label: "Write" },
 };
 
-// Team Access role pills — PM/Team member/Client/Guest is a fixed set (unlike
-// the freeform tags tagPillStyle() hashes), so it gets deliberate colors
-// matching the same roles' avatar colors on the Users admin page instead of
-// an arbitrary hash — the same role reads as the same color everywhere.
-export const MEMBERSHIP_ROLE_COLORS: Partial<Record<Role, { bg: string; text: string }>> = {
+// Project role pills on the Team tab — PM/Tech Lead/Member/Viewer is a fixed
+// set (unlike the freeform tags tagPillStyle() hashes), so it gets deliberate
+// colors instead of an arbitrary hash. Viewer matches the Guest level's
+// colour on Portal accounts, since Guests are always Viewers.
+export const ACCESS_ROLE_COLORS: Record<ProjectAccessRole, { bg: string; text: string }> = {
   PM: { bg: "#D1FAE5", text: "#065F46" },
-  CLIENT: { bg: "#FEF3C7", text: "#92400E" },
-  LIMITED: { bg: "#E0E7FF", text: "#4338CA" },
-  TEAM_MEMBER: { bg: "#E0F2FE", text: "#075985" },
+  TECH_LEAD: { bg: "#EDE9FE", text: "#5B21B6" },
+  MEMBER: { bg: "#E0F2FE", text: "#075985" },
+  VIEWER: { bg: "#E0E7FF", text: "#4338CA" },
 };
 
 // Audit Log action pills — one color per verb, purely categorical rather

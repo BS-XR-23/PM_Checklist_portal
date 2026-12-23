@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
-import type { Role } from "@prisma/client";
+import type { PortalLevel } from "@prisma/client";
 import { IconUser } from "@/components/layout/icons";
-import { ROLE_LABELS } from "@/lib/constants";
+import { LEVEL_LABELS } from "@/lib/constants";
 import { createUser } from "./user-actions";
 import { errorText } from "@/lib/user-error";
 
-const ALL_ROLES: Role[] = ["ADMIN", "TPM", "PROGRAM_MANAGER", "PM", "TEAM_MEMBER", "CLIENT", "LIMITED"];
-
-export function CreateUserForm() {
+/** `levels`: the levels this person may give (an Admin: Project user and Guest). */
+export function CreateUserForm({ levels }: { levels: PortalLevel[] }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<Role>("LIMITED");
+  const [level, setLevel] = useState<PortalLevel>("GUEST");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ email: string; tempPassword: string } | null>(null);
   const [pending, startTransition] = useActionTransition();
@@ -26,7 +25,7 @@ export function CreateUserForm() {
         </span>
         <div>
           <h2 className="text-sm font-semibold text-slate-900">Create portal account</h2>
-          <p className="text-xs text-slate-500">A sign-in for someone, with the global role that sets what they can see.</p>
+          <p className="text-xs text-slate-500">A sign-in for someone, with the level that sets what they can see.</p>
         </div>
       </div>
       <form
@@ -36,7 +35,7 @@ export function CreateUserForm() {
           setResult(null);
           startTransition(async () => {
             try {
-              const { tempPassword } = await createUser(email, name, role);
+              const { tempPassword } = await createUser(email, name, level);
               setResult({ email, tempPassword });
               setEmail("");
               setName("");
@@ -69,11 +68,13 @@ export function CreateUserForm() {
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">Role</label>
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="rounded-md border border-slate-300 px-3 py-2 text-sm">
-            {ALL_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
+          <label htmlFor="create-user-level" className="block text-xs font-medium text-slate-600 mb-1">
+            Level
+          </label>
+          <select id="create-user-level" value={level} onChange={(e) => setLevel(e.target.value as PortalLevel)} className="rounded-md border border-slate-300 px-3 py-2 text-sm">
+            {levels.map((l) => (
+              <option key={l} value={l}>
+                {LEVEL_LABELS[l]}
               </option>
             ))}
           </select>
@@ -91,7 +92,8 @@ export function CreateUserForm() {
         </div>
       )}
       <p className="text-xs text-slate-400">
-        PM, Client and Guest accounts see nothing until given access to a project (that project&apos;s Team › Portal access tab). If this person works on projects, add them to People too.
+        Project user and Guest accounts see nothing until given access to a project (that project&apos;s Team › Portal access tab) or put on its
+        staffing plan. Ticks such as Presales &amp; clients are set from the account&apos;s ••• menu. If this person works on projects, add them to People too.
       </p>
     </div>
   );

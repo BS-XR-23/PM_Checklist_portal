@@ -31,7 +31,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   const activeProject = { status: "ACTIVE" as const, deletedAt: null };
   const pmProjectIds =
     canByLevel(user, "projects.pmCandidate")
-      ? (await prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM", project: activeProject }, select: { projectId: true } })).map((m) => m.projectId)
+      ? (await prisma.projectMembership.findMany({ where: { userId: user.id, accessRole: "PM", project: activeProject }, select: { projectId: true } })).map((m) => m.projectId)
       : [];
   const personId = user.person?.id ?? null;
   const openChecklist = { isRecurring: false, plannedDate: { not: null }, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] } };

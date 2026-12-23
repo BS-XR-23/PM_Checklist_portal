@@ -34,7 +34,7 @@ async function requireStaffingWrite(projectId: string) {
   }
   if (can(user, "projects.lead")) {
     const membership = await prisma.projectMembership.findUnique({ where: { userId_projectId: { userId: user.id, projectId } } });
-    if (!membership || membership.role !== "PM") {
+    if (!membership || membership.accessRole !== "PM") {
       throw new UserError("Only the project's PM or a Super Admin can change its staffing plan.");
     }
   }

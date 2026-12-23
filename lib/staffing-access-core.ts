@@ -1,14 +1,15 @@
 // Staffing gives access (next-release plan, step C). Pure — tested in
 // staffing-access-core.test.ts; lib/staffing-access.ts applies it.
 //
-// A Team member or PM account whose person is on a project's staffing plan
-// gets a Team member membership on that project (viaStaffing): Read Full on
-// what a lead needs and Write on the checklists their roles own items in
-// (lib/rbac-core.ts staffingPermissions). It ends when their last row on the
-// project ends. A membership someone gave by hand is never touched, and one
-// whose access was changed by hand (accessCustomized) keeps that access.
+// A Project user whose person is on a project's staffing plan gets a Member
+// membership on that project (viaStaffing): Read Full on what a lead needs
+// and Write on the checklists their roles own items in (lib/rbac-core.ts
+// staffingPermissions). It ends when their last row on the project ends. A
+// membership someone gave by hand is never touched; one whose access was
+// changed by hand (accessCustomized), or that was made Tech Lead or PM, keeps
+// its access.
 
-import type { AccessLevel, ModuleName, Role } from "@prisma/client";
+import type { AccessLevel, ModuleName, PortalLevel, ProjectAccessRole } from "@prisma/client";
 import { staffingPermissions } from "@/lib/rbac-core";
 import { isRowCurrent } from "@/lib/staffing-core";
 import { getsAccessFromStaffing } from "@/lib/user-rules";
@@ -17,12 +18,13 @@ export type AccessRow = {
   roleKey: string | null;
   endDate: Date | null;
   /** The account linked to the row's person, if any. */
-  user: { id: string; role: Role; isActive: boolean } | null;
+  user: { id: string; level: PortalLevel; isActive: boolean } | null;
 };
 
 export type ExistingMembership = {
   id: string;
   userId: string;
+  accessRole: ProjectAccessRole;
   viaStaffing: boolean;
   accessCustomized: boolean;
   permissions: { module: ModuleName; access: AccessLevel }[];
@@ -57,7 +59,7 @@ export function planStaffingAccess(
   // Each eligible account -> the checklist modules its live rows own.
   const wanted = new Map<string, Set<ModuleName>>();
   for (const r of rows) {
-    if (!r.user || !r.user.isActive || !getsAccessFromStaffing(r.user.role) || !isRowCurrent(r, today)) continue;
+    if (!r.user || !r.user.isActive || !getsAccessFromStaffing(r.user.level) || !isRowCurrent(r, today)) continue;
     const modules = wanted.get(r.user.id) ?? new Set<ModuleName>();
     for (const m of r.roleKey ? checklistsByRole[r.roleKey] ?? [] : []) modules.add(m);
     wanted.set(r.user.id, modules);
@@ -69,7 +71,7 @@ export function planStaffingAccess(
     const permissions = staffingPermissions(Array.from(modules));
     const existing = byUser.get(userId);
     if (!existing) plan.create.push({ userId, permissions });
-    else if (existing.viaStaffing && !existing.accessCustomized && !samePermissions(existing.permissions, permissions)) {
+    else if (existing.viaStaffing && existing.accessRole === "MEMBER" && !existing.accessCustomized && !samePermissions(existing.permissions, permissions)) {
       plan.update.push({ membershipId: existing.id, permissions });
     }
   }

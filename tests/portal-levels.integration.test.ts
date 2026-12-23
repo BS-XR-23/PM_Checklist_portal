@@ -1,7 +1,8 @@
-// User access step 2a against a database: the triggers keep level, the
-// presales tick and the membership's access role in step with the old role
-// while the Portal accounts screens still set it; "PM on a project" comes from
-// PM memberships on projects that aren't deleted; and guests only read.
+// User access steps 2a and 2b against a database: a row created with only an
+// old role gets its level, presales tick and access role filled in (step 2b
+// keeps that for scripts and older tests), but a role change no longer moves
+// them; "PM on a project" comes from PM memberships on projects that aren't
+// deleted; and guests only read.
 // Same mocking as tests/client-pages.integration.test.ts.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Role } from "@prisma/client";
@@ -51,14 +52,21 @@ describe("portal levels", () => {
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   });
 
-  it("fills in level and the presales tick from the role, on create and on change", async () => {
+  it("fills in level and the presales tick from a role-only insert, and nothing after that", async () => {
     for (const role of ROLES) {
       const u = await newUser(role.toLowerCase(), role);
       const expected = subjectFromOldRole(role);
       expect([role, u.level, u.presalesAccess]).toEqual([role, expected.level, expected.presalesAccess]);
     }
+    // The screens set the level now; a role change on its own moves nothing.
     const changed = await prisma.user.update({ where: { id: userIds[3] }, data: { role: "LIMITED" } });
-    expect([changed.level, changed.presalesAccess]).toEqual(["GUEST", false]);
+    expect([changed.level, changed.presalesAccess]).toEqual(["PROJECT_USER", true]);
+    // A level written with the insert is kept.
+    const explicit = await prisma.user.create({
+      data: { email: `test-lv-explicit-${stamp}@example.test`, name: "[TEST] lv explicit", passwordHash: "", role: "TEAM_MEMBER", level: "MANAGEMENT" },
+    });
+    userIds.push(explicit.id);
+    expect([explicit.level, explicit.presalesAccess]).toEqual(["MANAGEMENT", false]);
   });
 
   it("fills in the access role from the membership role", async () => {
@@ -69,6 +77,10 @@ describe("portal levels", () => {
       const m = await prisma.projectMembership.create({ data: { userId: u.id, projectId: project.id, role } });
       expect([role, m.accessRole]).toEqual([role, accessRole]);
     }
+    // An access role written with the insert is kept.
+    const lead = await newUser("m-lead", "TEAM_MEMBER");
+    const tl = await prisma.projectMembership.create({ data: { userId: lead.id, projectId: project.id, role: "TEAM_MEMBER", accessRole: "TECH_LEAD" } });
+    expect(tl.accessRole).toBe("TECH_LEAD");
   });
 
   it("counts someone as leading projects only while they're PM on one that isn't deleted", async () => {

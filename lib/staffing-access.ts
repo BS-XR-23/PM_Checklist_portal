@@ -6,7 +6,7 @@ import { planStaffingAccess } from "@/lib/staffing-access-core";
 
 // Applies lib/staffing-access-core.ts: keeps each project's staffing
 // memberships in step with its staffing plan. Called after every change that
-// can affect them (staffing rows, account links, account roles and status)
+// can affect them (staffing rows, account links, account levels and status)
 // and once a day for end dates that passed (the "staffing-access" job).
 // lib/rbac.ts also checks the dates on every request, so access never
 // outlives a staffing row even if the job hasn't run yet.
@@ -20,11 +20,11 @@ export async function syncStaffingAccess(projectId: string, db: Db = prisma, tod
   const [rows, memberships, items] = await Promise.all([
     db.projectEngagement.findMany({
       where: { projectId, personId: { not: null } },
-      select: { endDate: true, role: { select: { key: true } }, person: { select: { user: { select: { id: true, role: true, isActive: true } } } } },
+      select: { endDate: true, role: { select: { key: true } }, person: { select: { user: { select: { id: true, level: true, isActive: true } } } } },
     }),
     db.projectMembership.findMany({
       where: { projectId },
-      select: { id: true, userId: true, viaStaffing: true, accessCustomized: true, permissions: { select: { module: true, access: true } }, user: { select: { name: true } } },
+      select: { id: true, userId: true, accessRole: true, viaStaffing: true, accessCustomized: true, permissions: { select: { module: true, access: true } }, user: { select: { name: true } } },
     }),
     db.checklistItem.findMany({ where: { projectId, ownerRole: { not: null } }, distinct: ["ownerRole", "type"], select: { ownerRole: true, type: true } }),
   ]);
@@ -45,7 +45,7 @@ export async function syncStaffingAccess(projectId: string, db: Db = prisma, tod
 
   for (const c of plan.create) {
     await db.projectMembership.create({
-      data: { projectId, userId: c.userId, role: "TEAM_MEMBER", viaStaffing: true, permissions: { create: c.permissions } },
+      data: { projectId, userId: c.userId, accessRole: "MEMBER", role: "TEAM_MEMBER", viaStaffing: true, permissions: { create: c.permissions } },
     });
   }
   for (const u of plan.update) {
@@ -67,7 +67,7 @@ export async function syncStaffingAccess(projectId: string, db: Db = prisma, tod
   };
 }
 
-/** Re-syncs every project this account is staffed on or has staffing access to: after its link, role or status changes. */
+/** Re-syncs every project this account is staffed on or has staffing access to: after its link, level or status changes. */
 export async function syncStaffingAccessForUser(userId: string, db: Db = prisma): Promise<void> {
   const [rows, memberships] = await Promise.all([
     db.projectEngagement.findMany({ where: { person: { userId } }, select: { projectId: true }, distinct: ["projectId"] }),

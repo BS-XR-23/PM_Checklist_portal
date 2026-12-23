@@ -26,7 +26,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ q?: s
       select: { id: true, text: true, tags: true, createdAt: true, projectId: true, project: { select: { name: true, client: true, projectType: true, technology: true } } },
     }),
     prisma.lesson.count({ where }),
-    !can(user, "projects.viewAll") ? prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM" }, select: { projectId: true } }) : Promise.resolve([]),
+    !can(user, "projects.viewAll") ? prisma.projectMembership.findMany({ where: { userId: user.id, accessRole: "PM" }, select: { projectId: true } }) : Promise.resolve([]),
   ]);
   const ownIds = new Set(own.map((m) => m.projectId));
   // Everyone who opens the client pages, PMs included, sees which client a lesson came from.

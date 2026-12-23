@@ -76,7 +76,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
     getUsdToBdtRate(),
     canManage ? prisma.client.findMany({ where: { id: { not: params.id } }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     // A PM sees the projects they're PM of; the others only as a count.
-    allMoney ? Promise.resolve(null) : prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM" }, select: { projectId: true } }).then((r) => new Set(r.map((m) => m.projectId))),
+    allMoney ? Promise.resolve(null) : prisma.projectMembership.findMany({ where: { userId: user.id, accessRole: "PM" }, select: { projectId: true } }).then((r) => new Set(r.map((m) => m.projectId))),
   ]);
   if (!client) notFound();
 

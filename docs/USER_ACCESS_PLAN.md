@@ -1,11 +1,13 @@
 # User Access Plan
 
-**Status:** draft for agreement (2026-12-22). Nothing is built yet.
+**Status:** being built (2026-12-23): PR 1 (#77) and PR 2a (#78) are merged; PR 2b, the screens, is in review. PR 2c and PR 3 are next.
 
 **Decided so far:**
 - Admins see money by default.
 - PMs still add presales deals and clients.
 - Guests and clients only read.
+- From 2b, Admins assign people to projects and manage Project user and Guest accounts.
+- **View all projects** reads like Management without money.
 
 The open decisions are in §11.
 
@@ -213,7 +215,7 @@ Before running the move on production, count the Client and Guest `WRITE` rows o
 
 **PR 2: levels, ticks and project roles**, built as three PRs:
 
-*2a: the data, read from the new columns.*
+*2a: the data, read from the new columns.* Done (#78).
 - Migration `20261229120000_portal_levels`:
   - `User` gets `level` (`PortalLevel`) and `presalesAccess`.
   - `ProjectMembership` gets `accessRole` (`ProjectAccessRole`: PM, Tech Lead, Member, Viewer). It isn't called `projectRole` because a `ProjectRole` model already holds the staffing roles list (Settings → Project roles).
@@ -222,7 +224,13 @@ Before running the move on production, count the Client and Guest `WRITE` rows o
 - `lib/access-core.ts` reads level, the Presales & clients tick and "PM on at least one non-deleted project" instead of the role. Who may be made a project's PM still goes by role.
 - Visible changes: guests only read (the Team tab no longer offers them Write); the PM pages need PM on a project (decision 10); Client and Guest are one level, so a client sees My Engagement before their account is linked to a person.
 
-*2b: the screens.* Portal accounts show and set level and ticks; the Team tab sets project roles; Tech Lead becomes available; the **View all projects** tick; the `ProjectRoleAccess` table holds §5's table; the triggers are dropped and `role` stays, read only, for one release.
+*2b: the screens.* Portal accounts show and set level and ticks; the Team tab sets project roles; Tech Lead becomes available; the **View all projects** tick; the update triggers are dropped and `role` stays, written as a derived value and read by nothing that decides access, for one release. As built:
+- Migration `20261230120000_portal_levels_screens` adds `User.viewAllProjects`, drops both update triggers and keeps insert-only ones, so a row inserted with only `role` (seeds, scripts) still gets a level and project role. The cleanup PR removes them with `role`.
+- Admins have the §6 powers that don't need Settings → Roles, fixed on: add people to projects and set their project role and Viewer areas; create, import and change Project user and Guest accounts; give **Presales & clients** and **View all projects**. They still can't touch Admin, Super Admin or Management accounts (§7).
+- **View all projects** reads like Management without money: `READ_LIMITED` on every area, Decision Log and Action Items hidden. On a project they're on, the higher of that and their project role applies.
+- §5's table is a code constant (`TECH_LEAD_PERMISSIONS` and the starting rows in `lib/rbac-core.ts`); the editable `ProjectRoleAccess` table moves to PR 3. A new Viewer starts as Standard Client or read-limited everywhere, picked when they're added.
+- A Tech Lead reads the Team and Activity tabs; the Setup tab stays with the PM for now.
+- Microsoft sign-in still refuses accounts that were Clients (`role` = `CLIENT`).
 
 *2c: money.* The **Sees money** tick hides money on the Portfolio, Presales and exports, and turns Read limited into Read full inside projects (§5).
 
@@ -243,13 +251,14 @@ A later cleanup PR removes the old `role` column once PR 2 has run in production
 | 1 | Admins see money by default | **Decided:** yes |
 | 2 | PMs still add presales deals and clients | **Decided:** yes, through the **Presales & clients** tick, given at the first PM assignment |
 | 3 | Guests and clients only read | **Decided:** yes; Viewer never writes |
-| 4 | Exactly which powers Admins have | **Open:** §6 defaults; each is a switch, so it can change later |
+| 4 | Exactly which powers Admins have | **Partly decided:** from 2b, Admins assign people to projects and set project roles, manage Project user and Guest accounts and give the two ticks. The rest of §6 and the switches come with PR 3 |
 | 5 | Tech Lead and money | **Open:** proposed none (dates, no money), or effort and budget but not contract and payments |
 | 6 | Do clients see milestone payment amounts? Today's Standard Client preset gives Milestones `READ_FULL`, which shows money | **Open:** proposed `READ_LIMITED` for new clients (dates, status, sign-off) |
 | 7 | Management without money also loses deal values on Presales | **Open:** proposed yes (counts, stages and dates stay) |
 | 8 | Roadmap P4.1 (client sign-off in the portal) | **Open:** needs a "can sign off" switch on Viewer if built, an exception to decision 3 |
 | 9 | May a project's PM add people to their own project and set their roles? | **Open:** proposed no (Super Admin and Admin only, as today) |
 | 10 | Who gets the PM pages (My Work, Lessons, People, QMS, retros, staffing, reminders)? | **Decided:** a Project user who is PM on at least one project that isn't deleted |
+| 11 | What does **View all projects** show? | **Decided:** like Management without money: Read limited everywhere, Decision Log and Action Items hidden |
 
 ## 12. Not in this plan
 

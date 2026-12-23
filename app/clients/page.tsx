@@ -50,7 +50,7 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
     }),
     getUsdToBdtRate(),
     // The projects whose money a PM may see: the ones they're PM of.
-    allMoney ? Promise.resolve(null) : prisma.projectMembership.findMany({ where: { userId: user.id, role: "PM" }, select: { projectId: true } }).then((r) => new Set(r.map((m) => m.projectId))),
+    allMoney ? Promise.resolve(null) : prisma.projectMembership.findMany({ where: { userId: user.id, accessRole: "PM" }, select: { projectId: true } }).then((r) => new Set(r.map((m) => m.projectId))),
   ]);
 
   const rows: ClientListRow[] = clients.map((c) => {

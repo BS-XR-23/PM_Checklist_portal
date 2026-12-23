@@ -11,15 +11,14 @@ import { NewProjectDialog } from "./new-project-form";
 import { clientNames } from "@/lib/clients";
 import { OWNER_ROLES } from "@/lib/schedule";
 import { microsoftStatus } from "@/lib/integrations/msgraph";
-import { can } from "@/lib/access-core";
-import { PM_MEMBERSHIP_ROLES } from "@/lib/user-rules";
+import { can, usersWhoCan } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
   const user = await requireUser();
 
-  const canSeeAll = can(user, "projects.viewAll");
+  const canSeeAll = can(user, "projects.readAll");
   const isAdmin = can(user, "projects.manage");
   // Client/Guest viewers get name, health, stage and progress only — no
   // risk reasons, money, or milestone details (see ProjectFilters).
@@ -43,7 +42,7 @@ export default async function ProjectsPage() {
     // already scoped to this viewer's role/projects (empty for Client/Limited/
     // Program Manager), so the card tag below never leaks it to a Client.
     getReminderItems(user),
-    isAdmin ? prisma.user.findMany({ where: { role: { in: PM_MEMBERSHIP_ROLES }, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
+    isAdmin ? prisma.user.findMany({ where: { ...usersWhoCan("projects.pmCandidate"), isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     isAdmin ? prisma.checklistTemplateItem.groupBy({ by: ["type"], _count: true }) : Promise.resolve([]),
     // Key people pickers in the New Project wizard.
     isAdmin ? prisma.person.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, title: true } }) : Promise.resolve([]),

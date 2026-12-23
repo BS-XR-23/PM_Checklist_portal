@@ -77,37 +77,44 @@ roster, deliberately not a scheduling, timesheet, capacity or cost tool.
 
 ## Roles & access
 
-Six roles, enforced server-side (not just hidden UI). The UI shows display labels
-(in brackets) over the system role names: **ADMIN** [Super Admin] (full control,
-manages users/roles/projects), **TPM** [Admin] (read-everywhere, writes only by
-escalating a risk/issue/action item or through an explicit "TPM Override" —
-always logged), **PROGRAM_MANAGER** [Management] (the `/portfolio` RAG rollup
-plus read-only drill-down into every project, except Decisions/Action
-Items/Activity), **CLIENT** (hard-isolated to their assigned project(s),
-locked-down default visibility — no Risk Register/CR Log, no internal notes),
-**PM** (full read/write on their assigned project(s) only), **LIMITED** [Guest]
-(per-project, per-module access an Admin configures; starts at read-limited on
-every module).
+Five portal levels, enforced server-side (not just hidden UI): **Super Admin**
+(full control), **Admin** (reads every project; assigns people to projects,
+manages Project user and Guest accounts, escalates and overrides — always
+logged), **Management** (the `/portfolio` rollup plus read-only drill-down
+into every project, except Decisions/Action Items/Activity), **Project user**
+(BS23 staff: the projects they're on, through their project role) and
+**Guest** (clients and outside people: only the projects and areas picked for
+them, read only).
 
 `lib/rbac.ts` is the single authorization module every page and server action goes
-through — `Admin > Users` sets a user's global role; a project's `Team` tab assigns
-them to specific projects and (for Client/Limited) configures per-module access.
+through — `Admin > Portal accounts` sets a user's level and ticks; a project's `Team`
+tab assigns them to specific projects with a project role and per-module access.
 What a user may do across the portal is one table in `lib/access-core.ts`:
-code asks `can(user, "presales.write")` and never compares a role's name (step 1
-of `docs/USER_ACCESS_PLAN.md`; `lib/access-core.test.ts` pins each role's list).
-Since step 2a the answers come from three things, not the role:
+code asks `can(user, "presales.write")` and never compares a level's name (step 1
+of `docs/USER_ACCESS_PLAN.md`; `lib/access-core.test.ts` pins each level's list).
+The answers come from:
 - `User.level` (`PortalLevel`: Super Admin, Admin, Management, Project user, Guest);
-- the `User.presalesAccess` tick (Presales and Clients);
+- the `User.presalesAccess` tick (Presales and Clients), given automatically the first
+  time a Project user is made a project's PM (`lib/project-pm.ts`);
+- the `User.viewAllProjects` tick (step 2b): a Project user reads every project like
+  Management without money — `READ_LIMITED` everywhere, Decisions and Action items
+  hidden (`viewAllAccess`), the higher of that and their membership on their own projects;
 - whether the user is PM on at least one non-deleted project (`ProjectMembership.accessRole`
   = `PM`, the `LEADS_PROJECTS` filter), which opens My Work, Lessons, People, QMS and the
   other PM pages.
 
 `ProjectMembership.accessRole` (`ProjectAccessRole`: PM, Tech Lead, Member, Viewer — not
-the staffing `ProjectRole` list) caps per-module rows: a Viewer, and any Guest, only reads,
-so a `WRITE` row gives them `READ_FULL`. Until the screens for these arrive (step 2b), the
-Portal accounts screens still set `role`, and database triggers from the
-`20261229120000_portal_levels` migration keep `level`, `presalesAccess` and `accessRole` in
-step with it. Who may be a project's PM is still decided by role (`PM_MEMBERSHIP_ROLES`).
+the staffing `ProjectRole` list) is the project role. A Guest can only be a Viewer, and a
+Viewer only reads, so a `WRITE` row gives them `READ_FULL`. A new membership starts from
+`startingPermissions` in `lib/rbac-core.ts` (`TECH_LEAD_PERMISSIONS` for a Tech Lead; a
+Viewer starts as Standard Client or read-limited everywhere); a PM and a Tech Lead with the
+Project user level also read the Team and Activity tabs (`isProjectOwner`). Staffing creates
+and updates only Member memberships. The old `User.role` and `ProjectMembership.role`
+columns are still written as derived values (`legacyRoleFor`, `legacyMembershipRole`) and
+read by nothing that decides access; a later cleanup PR removes them. The step 2b migration
+(`20261230120000_portal_levels_screens`) dropped the update triggers that kept the new
+columns in step with `role`, and keeps insert-only triggers so a row inserted with only
+`role` (seeds, scripts) still gets a level and project role.
 Presales data (the `/presales` pages, its sidebar link and the Portfolio's
 pipeline section) is limited to Super Admin, PM, Admin and Management by
 `canViewPresales` in `lib/presales-pipeline.ts`; Super Admin, Admin and PM
@@ -448,9 +455,9 @@ configured.
   `AZURE_AD_TENANT_ID`, `AZURE_AD_CLIENT_ID` and `AZURE_AD_CLIENT_SECRET` are
   set. Redirect URI: `<NEXTAUTH_URL>/api/auth/callback/azure-ad`.
   - An existing account with the same email is linked (by Entra object id).
-    Otherwise the first sign-in creates one with `MICROSOFT_DEFAULT_ROLE`
-    (Guest by default, or PM), links or creates the Person, and alerts the
-    Super Admins.
+    Otherwise the first sign-in creates one at the level in `MICROSOFT_DEFAULT_ROLE`
+    (Guest by default, or Project user; `PM` adds Presales & clients), links or
+    creates the Person, and alerts the Super Admins.
   - Refused: other tenants, domains outside `MICROSOFT_ALLOWED_DOMAINS`,
     deactivated and client accounts. Clients and guests keep email login.
 - **Teams and SharePoint set-up** (`ms-workspace.ts`, Graph app-only):
