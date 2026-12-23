@@ -523,11 +523,13 @@ connection — `prisma migrate` needs that.
 
 **Default reset password.** Put `DEFAULT_RESET_PASSWORD` in the server's
 `.env` (or `.env.production.local`) and restart with `pm2 restart <app> --update-env`.
-Reset password (Admin → Portal accounts) then sets it instead of a random
-password, and never shows it in the browser. Either way the account must choose
-its own password at the next sign-in (`User.mustChangePassword`; every page,
-action and API route sends it to `/change-password` until then). Keep the value
-out of every committed file.
+New accounts (Create portal account, Import Users, People → Create account)
+and Reset password then get it instead of a random password, and it's never
+shown in the browser. Either way the account must choose its own password at
+the next sign-in (`User.mustChangePassword`; every page, action and API route
+sends it to `/change-password` until then). A Microsoft sign-in before that
+switches the given password off (Microsoft only) and clears the flag. Keep the
+value out of every committed file.
 
 **Database connections.** Each copy of the app (every pm2 instance, every
 `npm run dev`) keeps its own pool. All copies share Supabase's session

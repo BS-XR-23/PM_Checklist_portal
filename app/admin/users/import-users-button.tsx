@@ -5,6 +5,9 @@ import { useActionTransition } from "@/components/ui/action-errors";
 import { importUsersCsv } from "./user-actions";
 import { errorText } from "@/lib/user-error";
 
+/** Shown instead of a password when an account got the server's default (never sent to the browser). */
+const DEFAULT_LABEL = "default password";
+
 export function ImportUsersButton() {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -15,7 +18,7 @@ export function ImportUsersButton() {
 
   function copyAll() {
     if (!result) return;
-    const text = result.created.map((u) => `${u.email}\t${u.tempPassword}`).join("\n");
+    const text = result.created.map((u) => `${u.email}\t${u.tempPassword ?? DEFAULT_LABEL}`).join("\n");
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -45,7 +48,10 @@ export function ImportUsersButton() {
               {result.created.length > 0 && (
                 <>
                   <p className="text-xs font-medium text-amber-700">
-                    Temporary passwords — share these through a secure channel now, they won&apos;t be shown again.
+                    {result.created.some((u) => u.tempPassword)
+                      ? "Temporary passwords — share these through a secure channel now, they won't be shown again."
+                      : "Every account has the default password."}{" "}
+                    Each person chooses their own when they first sign in.
                   </p>
                   <div className="max-h-48 overflow-y-auto rounded border border-slate-200">
                     <table className="w-full text-xs">
@@ -53,7 +59,7 @@ export function ImportUsersButton() {
                         {result.created.map((u) => (
                           <tr key={u.email} className="border-b border-slate-100 last:border-0">
                             <td className="px-2 py-1 text-slate-600 truncate max-w-[180px]">{u.email}</td>
-                            <td className="px-2 py-1 font-mono font-semibold text-green-800">{u.tempPassword}</td>
+                            <td className={u.tempPassword ? "px-2 py-1 font-mono font-semibold text-green-800" : "px-2 py-1 text-slate-500"}>{u.tempPassword ?? DEFAULT_LABEL}</td>
                           </tr>
                         ))}
                       </tbody>
