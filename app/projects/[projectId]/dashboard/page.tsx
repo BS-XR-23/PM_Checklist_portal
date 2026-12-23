@@ -4,7 +4,7 @@ import { getDashboardData } from "@/lib/dashboard-data";
 import { formatPct, formatMoney, formatDate, formatShortDate } from "@/lib/format";
 import { RISK_SEVERITY_COLORS, INDEX_BAND_COLORS, indexBand } from "@/lib/colors";
 import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
-import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess, requireUser, seesContractMoney } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { prisma } from "@/lib/prisma";
 import { loadUnfilledRoleKeys } from "@/lib/staffing";
@@ -358,10 +358,10 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
         </div>
       </div>
 
-      {/* 4 · Money — one bar instead of four tiles. Only for those who can
-          also open Milestones & Payments, where the money lives: a Team
-          member follows the project without seeing it. */}
-      {financialsVisible && milestonesAccess !== "NONE" && (
+      {/* 4 · Money — one bar instead of four tiles. Only for those who see
+          the money on Milestones & Payments, where it lives (Read full
+          there): a Member or Tech Lead follows the project without it. */}
+      {financialsVisible && seesContractMoney(milestonesAccess) && (
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <SectionHeader
             icon={<IconDollar />}

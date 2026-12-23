@@ -15,6 +15,18 @@ export function meetsLevel(actual: AccessLevel, min: AccessLevel): boolean {
   return ACCESS_RANK[actual] >= ACCESS_RANK[min];
 }
 
+/**
+ * The contract value and its payments belong to Milestones & Payments, so
+ * every other place that shows them (the Dashboard's money card, the CR
+ * Log's contract figure, the closing report) needs Read full there too.
+ * Read full on the Dashboard, PM Plan or CR Log alone isn't enough: a Tech
+ * Lead has those and sees the budget and CR rates, not the contract
+ * (decision 5, docs/USER_ACCESS_PLAN.md §11).
+ */
+export function seesContractMoney(milestonesAccess: AccessLevel): boolean {
+  return meetsLevel(milestonesAccess, "READ_FULL");
+}
+
 export type MembershipLike = {
   accessRole: ProjectAccessRole;
   permissions: { module: ModuleName; access: AccessLevel }[];
@@ -129,14 +141,16 @@ export function staffingPermissions(writeChecklists: ModuleName[]): { module: Mo
 
 /**
  * A Tech Lead's starting areas (docs/USER_ACCESS_PLAN.md §5): writes what
- * builds and ships the product, reads the PM's areas without money
- * (Read limited), and doesn't see the money on Milestones & Payments.
+ * builds and ships the product; reads the PM Plan (with its budget) and
+ * the CR Log (with rates) in full (decision 5); reads the PM checklist,
+ * Decision Log and Milestones without money (Read limited), so never the
+ * contract value or payments (see seesContractMoney).
  */
 export const TECH_LEAD_PERMISSIONS: { module: ModuleName; access: AccessLevel }[] = ALL_MODULES.map((module) => ({
   module,
-  access: (["DASHBOARD"] as ModuleName[]).includes(module)
+  access: (["DASHBOARD", "PM_PLAN", "CR_LOG"] as ModuleName[]).includes(module)
     ? "READ_FULL"
-    : (["PM_CHECKLIST", "PM_PLAN", "CR_LOG", "DECISION_LOG", "MILESTONES"] as ModuleName[]).includes(module)
+    : (["PM_CHECKLIST", "DECISION_LOG", "MILESTONES"] as ModuleName[]).includes(module)
       ? "READ_LIMITED"
       : "WRITE",
 }));
@@ -186,7 +200,7 @@ export const ACCESS_PRESETS: AccessPreset[] = [
   {
     key: "tech-lead",
     label: "Tech Lead",
-    description: "A Tech Lead's default: writes delivery, the technical checklists, releases, UAT, dependencies, risks and action items; reads the rest without money.",
+    description: "A Tech Lead's default: writes delivery, the technical checklists, releases, UAT, dependencies, risks and action items; reads the PM Plan (with budget) and CR Log (with rates) in full; reads the PM checklist, decisions and milestones without money.",
     permissions: TECH_LEAD_PERMISSIONS,
   },
   {

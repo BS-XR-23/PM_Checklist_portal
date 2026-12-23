@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import type { Role, ModuleName, AccessLevel, Prisma } from "@prisma/client";
 import {
   meetsLevel,
+  seesContractMoney,
   computeProjectAccess,
   computeModuleAccess,
   DEFAULT_CLIENT_PERMISSIONS,
@@ -20,6 +21,7 @@ import { can, LEADS_PROJECTS, type AccessSubject } from "@/lib/access-core";
 
 export {
   meetsLevel,
+  seesContractMoney,
   computeProjectAccess,
   computeModuleAccess,
   DEFAULT_CLIENT_PERMISSIONS,

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireModuleAccess, getModuleAccess, requireUser } from "@/lib/rbac";
+import { requireModuleAccess, getModuleAccess, requireUser, seesContractMoney } from "@/lib/rbac";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
 import { SubNav } from "@/components/ui/sub-nav";
 import { PageGuide } from "@/components/ui/page-guide";
@@ -17,10 +17,11 @@ const dealState = (d: { outcome: PresalesOutcome; stage: PresalesStage }) => (d.
 
 export default async function CrLogPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
-  const [access, riskAccess, deliveryAccess, user] = await Promise.all([
+  const [access, riskAccess, deliveryAccess, milestonesAccess, user] = await Promise.all([
     requireModuleAccess(params.projectId, "CR_LOG", "READ_LIMITED"),
     getModuleAccess(params.projectId, "RISK_REGISTER"),
     getModuleAccess(params.projectId, "DELIVERY"),
+    getModuleAccess(params.projectId, "MILESTONES"),
     requireUser(),
   ]);
   const canWrite = access === "WRITE";
@@ -42,7 +43,8 @@ export default async function CrLogPage(props: { params: Promise<{ projectId: st
       orderBy: { crCode: "asc" },
       include: { presalesLeads: { where: { deletedAt: null }, take: showLeads ? undefined : 0, orderBy: { createdAt: "asc" }, select: { id: true, name: true, stage: true, outcome: true } } },
     }),
-    prisma.project.findUnique({ where: { id: params.projectId }, select: { contractValue: true } }),
+    // The contract figure beside Paid CR value is Milestones money: a Tech Lead sees CR rates, not the contract.
+    seesContractMoney(milestonesAccess) ? prisma.project.findUnique({ where: { id: params.projectId }, select: { contractValue: true } }) : Promise.resolve(null),
   ]);
 
   const s = summarizeCrs(crs);

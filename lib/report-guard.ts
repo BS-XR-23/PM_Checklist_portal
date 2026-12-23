@@ -1,5 +1,5 @@
 import "server-only";
-import { getCurrentUser, getModuleAccess, isProjectPm, meetsLevel, type CurrentUser } from "@/lib/rbac";
+import { getCurrentUser, getModuleAccess, isProjectPm, meetsLevel, seesContractMoney, type CurrentUser } from "@/lib/rbac";
 import { canGenerateReports, canViewReports } from "@/lib/report-access";
 
 // Server-side checks for the Reports tab, its actions and its download
@@ -15,11 +15,13 @@ export async function reportRights(user: CurrentUser, projectId: string): Promis
 
 /**
  * The closing report carries the contract value and payments, so it needs
- * money on the project: Read full on the Dashboard (Sees money, or the
- * project's PM), the same rule the Dashboard's money follows.
+ * money on the project: Read full on the Dashboard and on Milestones &
+ * Payments (Sees money, or the project's PM), the same rule the
+ * Dashboard's money card follows.
  */
 export async function seesProjectMoney(projectId: string): Promise<boolean> {
-  return meetsLevel(await getModuleAccess(projectId, "DASHBOARD"), "READ_FULL");
+  const [dashboard, milestones] = await Promise.all([getModuleAccess(projectId, "DASHBOARD"), getModuleAccess(projectId, "MILESTONES")]);
+  return meetsLevel(dashboard, "READ_FULL") && seesContractMoney(milestones);
 }
 
 /** For download routes: the user, or null (the route answers 404) if they can't see this project's reports. */
