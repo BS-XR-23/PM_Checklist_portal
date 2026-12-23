@@ -141,10 +141,14 @@ the Team tab doesn't offer them `WRITE`, and any `WRITE` a client or guest had
 became `READ_FULL` in December 2026.
 
 **A new Viewer** starts as one of these, picked when they're added:
-- **Standard Client:** Dashboard and checklists read-limited, **Milestones
-  read-full** (so the client sees their milestones and sign-off),
+- **Standard Client:** Dashboard, checklists and **Milestones** read-limited
+  (the client sees each milestone's dates, status and sign-off, but not the
+  contract value, payment amounts, invoice status or payment notes),
   Releases/UAT/Development checklist read-limited; Risk, CR, PM Plan,
-  Decisions, Action Items, Delivery, Dependencies hidden.
+  Decisions, Action Items, Delivery, Dependencies hidden. It used to give
+  Milestones read-full, which showed the payments: clients added before
+  this change keep that until someone changes their Milestones area on the
+  Team tab.
 - **Read limited everywhere:** every area read-limited.
 
 "BA" isn't a separate level: Business Analysts running presales are Project

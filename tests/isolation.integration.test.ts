@@ -119,10 +119,10 @@ describe("isolation boundary", () => {
     expect(updated.status).toBe("COMPLETED");
   });
 
-  it("Client-B sees Milestones in full but Risk Register/CR Log/Budget/Decision Log/Action Items are NONE, on their own assigned project", async () => {
+  it("Client-B sees Milestones without payments (Read limited) but Risk Register/CR Log/Budget/Decision Log/Action Items are NONE, on their own assigned project", async () => {
     const { getModuleAccess } = await import("@/lib/rbac");
     actAs(clientBUserId);
-    expect(await getModuleAccess(projectB.id, "MILESTONES")).toBe("READ_FULL");
+    expect(await getModuleAccess(projectB.id, "MILESTONES")).toBe("READ_LIMITED");
     expect(await getModuleAccess(projectB.id, "RISK_REGISTER")).toBe("NONE");
     expect(await getModuleAccess(projectB.id, "CR_LOG")).toBe("NONE");
     expect(await getModuleAccess(projectB.id, "DECISION_LOG")).toBe("NONE");

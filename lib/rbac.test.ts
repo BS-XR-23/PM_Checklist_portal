@@ -176,9 +176,9 @@ describe("DEFAULT_CLIENT_PERMISSIONS", () => {
     expect(byModule.PM_PLAN).toBe("NONE");
   });
 
-  it("exposes milestones/payment status in full, and checklist/dashboard progress in limited form", () => {
+  it("shows milestones, checklist and dashboard progress in limited form, so no payment amounts (decision 6)", () => {
     const byModule = Object.fromEntries(DEFAULT_CLIENT_PERMISSIONS.map((p) => [p.module, p.access]));
-    expect(byModule.MILESTONES).toBe("READ_FULL");
+    expect(byModule.MILESTONES).toBe("READ_LIMITED");
     expect(byModule.PM_CHECKLIST).toBe("READ_LIMITED");
     expect(byModule.DEVOPS_CHECKLIST).toBe("READ_LIMITED");
     expect(byModule.DELIVERY_QA_CHECKLIST).toBe("READ_LIMITED");
