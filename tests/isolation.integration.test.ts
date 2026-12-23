@@ -7,6 +7,7 @@
 // handed a real, valid entity id that happens to belong to Project B.
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_CLIENT_PERMISSIONS } from "@/lib/rbac-core";
 import { subjectFromOldRole as asRole } from "@/lib/access-core";
@@ -438,7 +439,45 @@ describe("isolation boundary", () => {
     const { tempPassword } = await resetUserPassword(clientBUserId);
     const after = await prisma.user.findUniqueOrThrow({ where: { id: clientBUserId } });
     expect(after.passwordHash).not.toBe(before.passwordHash);
-    expect(await bcrypt.compare(tempPassword, after.passwordHash)).toBe(true);
+    // No DEFAULT_RESET_PASSWORD here: a random one, shown to the admin.
+    expect(tempPassword).toHaveLength(12);
+    expect(await bcrypt.compare(tempPassword!, after.passwordHash)).toBe(true);
+    expect(after.mustChangePassword).toBe(true);
+    await prisma.user.update({ where: { id: clientBUserId }, data: { mustChangePassword: false } });
+  });
+
+  it("a reset to the server's default locks everything but /change-password until they choose their own", async () => {
+    const { resetUserPassword } = await import("@/app/admin/users/user-actions");
+    const { chooseNewPassword } = await import("@/app/change-password/actions");
+    const { getCurrentUser, getPasswordChangeUser } = await import("@/lib/rbac");
+    // Made at run time: no password is written in the repository.
+    const configured = randomBytes(6).toString("hex");
+    const chosen = randomBytes(8).toString("hex");
+    vi.stubEnv("DEFAULT_RESET_PASSWORD", configured);
+    try {
+      actAs(adminUserId);
+      // The default never goes back to the browser.
+      expect(await resetUserPassword(clientBUserId)).toEqual({ tempPassword: null });
+      const reset = await prisma.user.findUniqueOrThrow({ where: { id: clientBUserId } });
+      expect(await bcrypt.compare(configured, reset.passwordHash)).toBe(true);
+      expect(reset.mustChangePassword).toBe(true);
+
+      actAs(clientBUserId);
+      await expect(getCurrentUser()).rejects.toThrow("REDIRECT:/change-password");
+      expect((await getPasswordChangeUser())?.id).toBe(clientBUserId);
+      expect((await chooseNewPassword(configured, configured)).ok).toBe(false);
+      expect((await chooseNewPassword(chosen, `${chosen}x`)).ok).toBe(false);
+      expect(await chooseNewPassword(chosen, chosen)).toEqual({ ok: true, message: "Password changed." });
+
+      const done = await prisma.user.findUniqueOrThrow({ where: { id: clientBUserId } });
+      expect(done.mustChangePassword).toBe(false);
+      expect(await bcrypt.compare(chosen, done.passwordHash)).toBe(true);
+      expect((await getCurrentUser())?.id).toBe(clientBUserId);
+      expect(await getPasswordChangeUser()).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      await prisma.user.update({ where: { id: clientBUserId }, data: { mustChangePassword: false } });
+    }
   });
 
   it("deactivating a user cuts their access immediately — getCurrentUser() returns null, not stale data", async () => {

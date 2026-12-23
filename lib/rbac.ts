@@ -76,6 +76,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   // deactivating someone mid-session should cut their access on their very
   // next request, not wait for their JWT to expire.
   if (!user.isActive) return null;
+  // After Reset password nothing opens until they choose a new password: a
+  // reset password may be the shared default, so it works for that alone.
+  // Pages, actions and API routes all come through here.
+  if (user.mustChangePassword) redirect("/change-password");
 
   return {
     id: user.id,
@@ -89,6 +93,23 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     leadsProjects: user._count.memberships > 0,
   };
 });
+
+/**
+ * The signed-in, active user who must choose a new password after a reset,
+ * or null. Only for /change-password and its action, which getCurrentUser
+ * would send straight back to /change-password.
+ */
+export async function getPasswordChangeUser(): Promise<{ id: string; email: string; name: string; role: Role; passwordHash: string } | null> {
+  const session = await getServerSession(authOptions);
+  const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
+  if (!sessionUserId) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: sessionUserId },
+    select: { id: true, email: true, name: true, role: true, passwordHash: true, isActive: true, mustChangePassword: true },
+  });
+  if (!user?.isActive || !user.mustChangePassword) return null;
+  return { id: user.id, email: user.email, name: user.name, role: user.role, passwordHash: user.passwordHash };
+}
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();

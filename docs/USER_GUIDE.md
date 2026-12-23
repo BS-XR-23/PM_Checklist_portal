@@ -159,6 +159,9 @@ users with **Presales & clients**.
 - **No self-signup.** A Super Admin creates accounts (Admin → Portal accounts), one at
   a time or bulk-imported from CSV/XLSX. An Admin can create Project user and
   Guest accounts the same way.
+- **After a password reset** the portal opens on **Choose a new password**:
+  type your own twice (at least 8 characters, not the one you were given),
+  then it carries on as usual.
 - **Sidebar** shows only what you can reach.
 - **Search** from any page: press **Ctrl+K** (⌘K on a Mac), or use Search at the
   top of the sidebar (the magnifier on a phone). Type at least 2 letters, choose
@@ -1322,8 +1325,12 @@ views read-only.
   **Presales & clients**); rows with a level you can't give are skipped and
   counted.
 - Name and email change behind **Edit name & email** (Super Admin); emails
-  must be valid and unique. **Reset password** asks first, then shows a
-  temporary password once.
+  must be valid and unique. **Reset password** asks first. It sets the
+  portal's **default reset password** when the server has one (IT sets
+  `DEFAULT_RESET_PASSWORD`; the portal never shows it), otherwise it shows a
+  temporary password once. Either way, at their next sign-in they must
+  choose their own password before anything else opens, and they can't
+  keep the one they were given.
 - **Level** asks first and lists what follows. Moving someone to Guest makes
   them a Viewer on every project they're on, restarted at Standard Client,
   and takes away their ticks. Making someone a Project user gives them the
