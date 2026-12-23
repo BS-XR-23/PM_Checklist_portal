@@ -18,7 +18,7 @@ export type LinkedUser = { id: string; email: string; name: string; role: string
 
 export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<LinkedUser | null> {
   if (!profile.email) return null;
-  const existing = await prisma.user.findUnique({ where: { email: profile.email }, select: { id: true, email: true, name: true, role: true, isActive: true, microsoftOid: true } });
+  const existing = await prisma.user.findUnique({ where: { email: profile.email }, select: { id: true, email: true, name: true, role: true, isActive: true, microsoftOid: true, mustChangePassword: true } });
   const decision = decideMicrosoftSignIn(profile, existing, {
     tenantId: process.env.AZURE_AD_TENANT_ID ?? "",
     domains: allowedDomains(process.env.MICROSOFT_ALLOWED_DOMAINS),
@@ -31,14 +31,29 @@ export async function linkMicrosoftAccount(profile: MicrosoftProfile): Promise<L
   }
 
   if (decision.action === "link") {
-    if (decision.setOid) {
+    // Still holding the password a new account or a reset gave them (perhaps
+    // the shared default): Microsoft has proved who they are, so that
+    // password is switched off, Microsoft only, rather than asking them to
+    // choose a portal password they don't need.
+    const dropGiven = existing!.mustChangePassword;
+    if (decision.setOid || dropGiven) {
       try {
-        await prisma.user.update({ where: { id: decision.userId }, data: { microsoftOid: profile.oid } });
+        await prisma.user.update({
+          where: { id: decision.userId },
+          data: {
+            ...(decision.setOid ? { microsoftOid: profile.oid } : {}),
+            ...(dropGiven ? { passwordHash: `${MICROSOFT_ONLY_HASH_PREFIX}${randomBytes(16).toString("hex")}`, mustChangePassword: false } : {}),
+          },
+        });
       } catch (err) {
         // The same Microsoft account is already linked to another portal account.
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return null;
         throw err;
       }
+    }
+    if (dropGiven) {
+      const actor = await getSystemActor();
+      await writeAudit({ actor, action: "update", entityType: "User", entityId: existing!.id, summary: `${existing!.email} signed in with Microsoft: the password they were given no longer works` });
     }
     return { id: existing!.id, email: existing!.email, name: existing!.name, role: existing!.role };
   }

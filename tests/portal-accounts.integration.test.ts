@@ -62,7 +62,8 @@ describe("portal accounts and project roles", () => {
     await prisma.project.deleteMany({ where: { id: projectId } });
     const made = await prisma.user.findMany({ where: { email: { startsWith: "test-pa-new-" } }, select: { id: true } });
     const all = [...userIds, ...made.map((u) => u.id)];
-    await prisma.auditLog.deleteMany({ where: { actorId: { in: all } } });
+    await prisma.auditLog.deleteMany({ where: { OR: [{ actorId: { in: all } }, { entityId: { in: all } }] } });
+    await prisma.person.deleteMany({ where: { name: { startsWith: `[TEST] pa person ${stamp}` } } });
     await prisma.user.deleteMany({ where: { id: { in: all } } });
   });
 
@@ -81,6 +82,60 @@ describe("portal accounts and project roles", () => {
 
     as(users.mgmt);
     await expect(createUser(`test-pa-new-x-${stamp}@example.test`, "[TEST] pa new x", "GUEST")).rejects.toThrow(/Super Admin or an Admin/);
+  });
+
+  it("new accounts start with the server's default or a random password, and choose their own at the first sign-in", async () => {
+    const { createUser, createAccountForPerson, importUsersCsv } = await accounts();
+    const bcrypt = (await import("bcryptjs")).default;
+    const { randomBytes } = await import("crypto");
+    const byEmail = (key: string) => prisma.user.findUniqueOrThrow({ where: { email: `test-pa-new-${key}-${stamp}@example.test` } });
+    as(users.sa);
+
+    // No default on the server: a random one, shown once.
+    const random = await createUser(`test-pa-new-r-${stamp}@example.test`, "[TEST] pa new r", "GUEST");
+    expect(random.tempPassword).toHaveLength(12);
+    const r = await byEmail("r");
+    expect(r.mustChangePassword).toBe(true);
+    expect(await bcrypt.compare(random.tempPassword!, r.passwordHash)).toBe(true);
+
+    // Made at run time: no password is written in the repository.
+    const configured = randomBytes(6).toString("hex");
+    vi.stubEnv("DEFAULT_RESET_PASSWORD", configured);
+    try {
+      expect(await createUser(`test-pa-new-d-${stamp}@example.test`, "[TEST] pa new d", "GUEST")).toEqual({ tempPassword: null });
+      const person = await prisma.person.create({ data: { name: `[TEST] pa person ${stamp}` } });
+      expect((await createAccountForPerson(person.id, `test-pa-new-q-${stamp}@example.test`, "PROJECT_USER")).tempPassword).toBeNull();
+      const file = new FormData();
+      file.set("file", new Blob([`Name,Email\n[TEST] pa new i,test-pa-new-i-${stamp}@example.test\n`], { type: "text/csv" }), "users.csv");
+      expect((await importUsersCsv(file)).created).toEqual([{ email: `test-pa-new-i-${stamp}@example.test`, tempPassword: null }]);
+      for (const key of ["d", "q", "i"]) {
+        const u = await byEmail(key);
+        expect([key, u.mustChangePassword, await bcrypt.compare(configured, u.passwordHash)]).toEqual([key, true, true]);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("signing in with Microsoft switches off the password a new account was given, instead of asking for one", async () => {
+    const { createUser } = await accounts();
+    const { linkMicrosoftAccount } = await import("@/lib/integrations/microsoft-auth");
+    const { MICROSOFT_ONLY_HASH_PREFIX } = await import("@/lib/integrations/microsoft-auth-core");
+    const email = `test-pa-new-ms-${stamp}@example.test`;
+    as(users.sa);
+    await createUser(email, "[TEST] pa new ms", "PROJECT_USER");
+    vi.stubEnv("AZURE_AD_TENANT_ID", "");
+    vi.stubEnv("MICROSOFT_ALLOWED_DOMAINS", "");
+    try {
+      expect((await linkMicrosoftAccount({ oid: null, tid: null, email, name: "[TEST] pa new ms" }))?.email).toBe(email);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const u = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(u.mustChangePassword).toBe(false);
+    expect(u.passwordHash.startsWith(MICROSOFT_ONLY_HASH_PREFIX)).toBe(true);
+    const audit = await prisma.auditLog.findMany({ where: { entityId: u.id } });
+    expect(audit.map((a) => a.summary)).toContain(`${email} signed in with Microsoft: the password they were given no longer works`);
   });
 
   it("an Admin sets a Project user's ticks, but never an Admin's, a Guest's tick, or their own", async () => {

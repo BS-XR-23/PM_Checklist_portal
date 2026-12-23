@@ -3,7 +3,6 @@
 import { syncStaffingAccessForUser } from "@/lib/staffing-access";
 import { startingPermissions } from "@/lib/rbac-core";
 import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { rowsFromUpload } from "@/lib/upload-rows";
@@ -66,7 +65,18 @@ function accountLevelData(level: PortalLevel, presalesAccess = false) {
   return { level, ...ticks, role: legacyRoleFor(level, ticks.presalesAccess, null) };
 }
 
-export async function createUser(email: string, name: string, level: PortalLevel): Promise<{ tempPassword: string }> {
+/**
+ * The password a new account or a reset starts with: the server's default
+ * (DEFAULT_RESET_PASSWORD) or a random one. Either way they choose their own
+ * at the next sign-in (mustChangePassword). The default never goes back to
+ * the browser: tempPassword is null when it was used.
+ */
+async function givenPassword(): Promise<{ passwordHash: string; mustChangePassword: true; tempPassword: string | null }> {
+  const { password, isDefault } = resetPasswordFrom(process.env.DEFAULT_RESET_PASSWORD);
+  return { passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true, tempPassword: isDefault ? null : password };
+}
+
+export async function createUser(email: string, name: string, level: PortalLevel): Promise<{ tempPassword: string | null }> {
   const admin = await requireAssigner();
   assertLevelGivable(admin, level);
   const cleanName = name.trim();
@@ -76,9 +86,8 @@ export async function createUser(email: string, name: string, level: PortalLevel
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (existing) throw new UserError(`A user with email ${normalizedEmail} already exists.`);
 
-  const tempPassword = randomBytes(9).toString("base64url");
-  const passwordHash = await bcrypt.hash(tempPassword, 10);
-  const created = await prisma.user.create({ data: { email: normalizedEmail, name: cleanName, passwordHash, ...accountLevelData(level) } });
+  const { tempPassword, ...password } = await givenPassword();
+  const created = await prisma.user.create({ data: { email: normalizedEmail, name: cleanName, ...password, ...accountLevelData(level) } });
 
   await writeAudit({ actor: admin, action: "create", entityType: "User", entityId: created.id, summary: `Created user ${normalizedEmail} as ${LEVEL_LABELS[level]}` });
 
@@ -120,7 +129,8 @@ function parseUserImportRows(buffer: ArrayBuffer): ImportUserRow[] {
  * never retrievable again afterward.
  */
 export async function importUsersCsv(formData: FormData): Promise<{
-  created: { email: string; tempPassword: string }[];
+  /** tempPassword is null when the account got the server's default password. */
+  created: { email: string; tempPassword: string | null }[];
   skippedDuplicateCount: number;
   unmatchedRoleCount: number;
   /** Rows at a level this person may not give (an Admin importing an Admin): skipped. */
@@ -139,7 +149,7 @@ export async function importUsersCsv(formData: FormData): Promise<{
   const existingEmails = new Set(existingUsers.map((u) => u.email.toLowerCase()));
   const seenEmailsInBatch = new Set<string>();
 
-  const created: { email: string; tempPassword: string }[] = [];
+  const created: { email: string; tempPassword: string | null }[] = [];
   let skippedDuplicateCount = 0;
   let unmatchedRoleCount = 0;
   let levelNotAllowedCount = 0;
@@ -165,9 +175,8 @@ export async function importUsersCsv(formData: FormData): Promise<{
     }
     seenEmailsInBatch.add(email);
 
-    const tempPassword = randomBytes(9).toString("base64url");
-    const passwordHash = await bcrypt.hash(tempPassword, 10);
-    await prisma.user.create({ data: { email, name: row.name, passwordHash, ...accountLevelData(level, presalesAccess) } });
+    const { tempPassword, ...password } = await givenPassword();
+    await prisma.user.create({ data: { email, name: row.name, ...password, ...accountLevelData(level, presalesAccess) } });
     created.push({ email, tempPassword });
   }
 
@@ -188,7 +197,7 @@ export async function importUsersCsv(formData: FormData): Promise<{
  * A portal account for someone already in People, linked to them in the same
  * step — the People page's "Create account". Same rules as createUser.
  */
-export async function createAccountForPerson(personId: string, email: string, level: PortalLevel): Promise<{ email: string; tempPassword: string }> {
+export async function createAccountForPerson(personId: string, email: string, level: PortalLevel): Promise<{ email: string; tempPassword: string | null }> {
   const admin = await requireAssigner();
   assertLevelGivable(admin, level);
   const person = await prisma.person.findUniqueOrThrow({ where: { id: personId }, select: { id: true, name: true, userId: true } });
@@ -198,10 +207,9 @@ export async function createAccountForPerson(personId: string, email: string, le
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } });
   if (existing) throw new UserError(`A portal account with email ${normalizedEmail} already exists. Link it with Edit instead.`);
 
-  const tempPassword = randomBytes(9).toString("base64url");
-  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const { tempPassword, ...password } = await givenPassword();
   const created = await prisma.$transaction(async (tx) => {
-    const user = await tx.user.create({ data: { email: normalizedEmail, name: person.name, passwordHash, ...accountLevelData(level) } });
+    const user = await tx.user.create({ data: { email: normalizedEmail, name: person.name, ...password, ...accountLevelData(level) } });
     await tx.person.update({ where: { id: person.id }, data: { userId: user.id } });
     return user;
   });
@@ -268,20 +276,14 @@ export async function changePassword(currentPassword: string, newPassword: strin
   return { ok: true, message: "Password changed." };
 }
 
-/**
- * Sets the default reset password (DEFAULT_RESET_PASSWORD on the server) or,
- * without one, a random password; either way they must choose a new one at
- * their next sign-in. The default never goes back to the browser:
- * tempPassword is null when it was used.
- */
+/** Gives the account a password again (givenPassword): the server's default or a random one, changed at the next sign-in. */
 export async function resetUserPassword(userId: string): Promise<{ tempPassword: string | null }> {
   const admin = await requireAdmin();
 
   const existing = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   assertNotSystemUser(existing.email);
-  const { password, isDefault } = resetPasswordFrom(process.env.DEFAULT_RESET_PASSWORD);
-  const passwordHash = await bcrypt.hash(password, 10);
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash, mustChangePassword: true } });
+  const { tempPassword, ...password } = await givenPassword();
+  await prisma.user.update({ where: { id: userId }, data: password });
   await clearLoginPause(existing.email);
 
   await writeAudit({
@@ -289,11 +291,11 @@ export async function resetUserPassword(userId: string): Promise<{ tempPassword:
     action: "update",
     entityType: "User",
     entityId: userId,
-    summary: `Reset password for ${existing.email} to ${isDefault ? "the default" : "a temporary one"}; they choose a new one at sign-in`,
+    summary: `Reset password for ${existing.email} to ${tempPassword === null ? "the default" : "a temporary one"}; they choose a new one at sign-in`,
   });
 
   revalidatePath("/admin/users");
-  return { tempPassword: isDefault ? null : password };
+  return { tempPassword };
 }
 
 export async function updateUserProfile(userId: string, data: Partial<{ name: string; email: string }>) {

@@ -1,10 +1,10 @@
 import { randomBytes } from "crypto";
 
 /**
- * The password Reset password gives: the default from the server setting
- * DEFAULT_RESET_PASSWORD when it's set (kept out of the code, and never sent
- * to the browser), otherwise a random one shown once to the admin. Either
- * way the person must choose a new one at their next sign-in.
+ * The password a new account or Reset password gives: the default from the
+ * server setting DEFAULT_RESET_PASSWORD when it's set (kept out of the code,
+ * and never sent to the browser), otherwise a random one shown once to the
+ * admin. Either way the person must choose a new one at their next sign-in.
  */
 export function resetPasswordFrom(configured: string | undefined): { password: string; isDefault: boolean } {
   const value = configured?.trim();
