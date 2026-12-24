@@ -196,7 +196,7 @@ export function ChecklistTemplateBoard({
         />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
+      <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900">{activeType.label}</h2>
           <div className="flex items-center gap-2">

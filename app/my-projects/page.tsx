@@ -7,6 +7,7 @@ import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
 import { DELIVERY_MANAGER_ROLE } from "@/lib/staffing-core";
 import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData } from "@/lib/portfolio-data";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -45,14 +46,12 @@ export default async function MyProjectsPage() {
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <h1 className="text-lg font-semibold text-slate-900">My projects</h1>
-        <p className="text-sm text-slate-500">
-          The projects you oversee as Delivery Manager (from each project&apos;s staffing plan), with their health, next milestone, open risks
-          and unfilled roles.
-        </p>
-      </header>
-      <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+      <DashboardPage width="max-w-6xl">
+        <PageHero
+          icon={ICONS.folder}
+          title="My projects"
+          subtitle="The projects you oversee as Delivery Manager (from each project's staffing plan), with their health, next milestone, open risks and unfilled roles."
+        />
         {!person ? (
           <p className="text-sm text-slate-500">Your account isn&apos;t linked to anyone in People yet. Ask a Super Admin to link it (Admin › People).</p>
         ) : rows.length === 0 ? (
@@ -68,7 +67,7 @@ export default async function MyProjectsPage() {
               )}
               .
             </p>
-            <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+            <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs font-semibold text-slate-500 bg-slate-50">
@@ -139,7 +138,7 @@ export default async function MyProjectsPage() {
             </div>
           </>
         )}
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

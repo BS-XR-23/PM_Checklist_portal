@@ -6,7 +6,7 @@ import { createProjectAction } from "./actions";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 import { ClientPicker } from "@/components/ui/client-picker";
 import { errorText, isRedirectSignal } from "@/lib/user-error";
-import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
+import { DIALOG_BACKDROP, PRIMARY_BUTTON } from "@/components/ui/dashboard";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -48,7 +48,7 @@ export function NewProjectDialog({
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+      <button onClick={() => setOpen(true)} className={PRIMARY_BUTTON}>
         + New Project
       </button>
 

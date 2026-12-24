@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
-import { HeaderBar } from "@/components/ui/header-bar";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { AlertsList } from "./alerts-list";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +17,8 @@ export default async function AlertsPage() {
 
   return (
     <AppShell user={user}>
-      <HeaderBar title="Alerts" subtitle="Things that needed you straight away. Your 100 most recent." />
-      <main className="max-w-4xl mx-auto p-4 sm:p-6">
+      <DashboardPage width="max-w-4xl">
+        <PageHero icon={ICONS.bell} title="Alerts" subtitle="Things that needed you straight away. Your 100 most recent." />
         <AlertsList
           alerts={rows.map((r) => ({
             id: r.id,
@@ -32,7 +32,7 @@ export default async function AlertsPage() {
             emailed: !!r.emailedAt,
           }))}
         />
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

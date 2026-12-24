@@ -8,6 +8,7 @@ import { COMPLETED_STAGE_LABEL } from "@/lib/calculations";
 import { PM_STAGES } from "@/lib/seed-data";
 import { RAG_COLORS, RAG_LABELS, type Rag } from "@/lib/rag";
 import { StatTile } from "@/components/ui/stat-tile";
+import { GLASS_CARD, PILL_BAR, SOLID_CARD, chipClass, pillItemClass } from "@/components/ui/dashboard";
 import { IconSearch, IconGrid, IconClipboardList, IconFilter, IconLayers, IconGauge, IconDollar, IconAlertTriangle, IconCalendar } from "@/components/layout/icons";
 import { ProjectActionsMenu } from "./project-actions-menu";
 import type { PortfolioRow } from "@/lib/portfolio-data";
@@ -247,7 +248,7 @@ export function ProjectFilters({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search project, client, or PM…"
-              className="w-full rounded-md border border-slate-200 bg-white pl-8 pr-2.5 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
+              className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
           </div>
           <button
@@ -261,7 +262,7 @@ export function ProjectFilters({
             <IconFilter className="h-3.5 w-3.5" />
             Filters{activeFilters ? ` (${activeFilters})` : ""}
           </button>
-          <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-500">
+          <label className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-500">
             Sort
             <select value={sort} onChange={(e) => chooseSort(e.target.value as SortKey)} className="bg-transparent text-slate-700 focus:outline-none cursor-pointer">
               {(Object.keys(SORT_LABELS) as SortKey[]).filter((k) => showInternals || (k !== "value" && k !== "milestone")).map((k) => (
@@ -271,7 +272,7 @@ export function ProjectFilters({
               ))}
             </select>
           </label>
-          <div className="ml-auto inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Project view">
+          <div className={clsx(PILL_BAR, "ml-auto")} role="tablist" aria-label="Project view">
             <ViewButton active={view === "grid"} onClick={() => chooseView("grid")} icon={<IconGrid className="h-3.5 w-3.5" />} label="Cards" />
             <ViewButton active={view === "list"} onClick={() => chooseView("list")} icon={<IconClipboardList className="h-3.5 w-3.5" />} label="Table" />
           </div>
@@ -307,7 +308,7 @@ export function ProjectFilters({
         )}
 
         {visible.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+          <div className={clsx(GLASS_CARD, "p-6 text-center text-sm text-slate-500")}>
             {statusFilter === "ATTENTION" && !q && !activeFilters ? "Nothing needs attention — every active project is on track." : "No projects match these filters."}
           </div>
         ) : view === "grid" ? (
@@ -426,17 +427,16 @@ function Money({ p }: { p: ProjectCardData }) {
 function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmin: boolean; showInternals: boolean }) {
   const isDeleted = p.deletedAt !== null;
   const archived = p.status === "ARCHIVED";
-  const accent = isDeleted || archived ? "#CBD5E1" : HEALTH_ACCENT[p.rag];
   const note = healthNote(p, showInternals);
 
   return (
     <article
       className={clsx(
-        "group relative flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all",
-        !isDeleted && "hover:shadow-md hover:border-slate-300",
+        GLASS_CARD,
+        "group relative flex flex-col p-4 transition-shadow",
+        !isDeleted && "hover:shadow-[0_14px_36px_rgba(15,23,42,0.12)]",
         (isDeleted || archived) && "opacity-70"
       )}
-      style={{ borderLeftColor: accent, borderLeftWidth: 4 }}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -482,8 +482,8 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
         <p className={clsx("mt-1.5 text-xs", p.rag === "RED" ? "text-risk-700" : p.rag === "AMBER" ? "text-warn-800" : "text-slate-500")}>{note}</p>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-2.5">
-        <ProgressBar label="Governance" value={p.progress} color="#6366F1" hint="Checklist items completed, across every checklist" empty="—" />
+      <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-slate-50/80 p-2.5">
+        <ProgressBar label="Governance" value={p.progress} color="#2563EB" hint="Checklist items completed, across every checklist" empty="—" />
         <ProgressBar label="Delivery" value={p.deliveryPct} color={HEALTH_ACCENT[p.rag === "NONE" ? "GREEN" : p.rag]} hint="Story points done of total WBS points (Delivery → Tasks)" empty="No WBS" />
       </div>
 
@@ -549,7 +549,7 @@ function ProjectTable({
 }) {
   const by = { sort, reverse, onSort };
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <div className={clsx(SOLID_CARD, "overflow-x-auto")}>
       <table className="w-full min-w-[1080px] text-sm">
         <thead>
           <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-400">
@@ -638,7 +638,7 @@ function ViewButton({ active, onClick, icon, label }: { active: boolean; onClick
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={clsx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors", active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100")}
+      className={pillItemClass(active)}
     >
       {icon}
       {label}
@@ -660,7 +660,7 @@ function LabeledSelect({
   optionLabels?: Record<string, string>;
 }) {
   return (
-    <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white pl-2.5 pr-1.5 py-1.5 text-xs font-medium text-slate-500">
+    <label className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white pl-3 pr-2 text-xs font-medium text-slate-500">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent text-slate-700 focus:outline-none cursor-pointer">
         <option value="ALL">All</option>
@@ -695,12 +695,9 @@ function FilterPill({
       onClick={onClick}
       title={title}
       className={clsx(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-        active
-          ? tone === "red"
-            ? "bg-risk-600 text-white border-risk-600"
-            : "bg-brand-600 text-white border-brand-600"
-          : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+        chipClass(active),
+        // "Needs attention" chosen: solid red instead of brand blue.
+        active && tone === "red" && "!border-risk-600 !bg-risk-600 !shadow-[0_4px_12px_rgba(220,38,38,0.3)]"
       )}
     >
       {label}

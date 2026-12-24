@@ -36,7 +36,7 @@ export default async function AdminIntegrationsPage() {
       title="Integrations"
       description="Jira, Microsoft 365 and release pipelines: the server settings IT owns, and each project's connections. A project's own connections are made on its Setup → Integrations."
     >
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
         <h2 className="text-sm font-semibold text-slate-800">Microsoft 365 (one Entra ID app registration)</h2>
         <p className="mt-1 text-xs text-slate-500">
           Gives staff Microsoft sign-in and lets the portal create Teams channels and SharePoint folders and read meeting calendars. Set on the server by IT; the values are never shown here.
@@ -70,7 +70,7 @@ export default async function AdminIntegrationsPage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
         <h2 className="text-sm font-semibold text-slate-800">Project connections</h2>
         {rows.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">No project has connected anything yet. PMs do it on their project&apos;s Setup → Integrations.</p>
@@ -109,7 +109,7 @@ export default async function AdminIntegrationsPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
         <h2 className="text-sm font-semibold text-slate-800">Failures in the last 7 days</h2>
         {failures.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">None.</p>

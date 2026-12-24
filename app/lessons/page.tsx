@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { canViewClientPages } from "@/lib/client-summary";
 import { canViewLessons, isLessonTag } from "@/lib/lessons-core";
 import { MAX_LESSONS } from "@/lib/lessons";
@@ -48,17 +49,14 @@ export default async function LessonsPage(props: { searchParams: Promise<{ q?: s
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
-        <h1 className="text-xl font-bold text-slate-900">Lessons</h1>
-        <p className="text-sm text-slate-500">What every project learned. PMs add their own on the project&apos;s Reports → Closing.</p>
-      </header>
-      <main className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
+      <DashboardPage width="max-w-5xl">
+        <PageHero icon={ICONS.bulb} title="Lessons" subtitle="What every project learned. PMs add their own on the project's Reports → Closing." />
         {total > rows.length && <p className="text-xs text-slate-500">Showing the newest {rows.length.toLocaleString("en-US")} of {total.toLocaleString("en-US")}.</p>}
         <LessonsLibrary
           lessons={rows}
           initial={{ q: typeof q === "string" ? q : "", tag: isLessonTag(tag) || tag === "NONE" ? tag : "", type: isProjectType(type) ? type : "" }}
         />
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

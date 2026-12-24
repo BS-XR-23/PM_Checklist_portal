@@ -10,12 +10,13 @@ import { DecorBackground } from "@/components/ui/decor-background";
 /**
  * The shell of a dashboard page: a pale blue-grey canvas with DecorBackground
  * behind a centered column. Put the content on GLASS_CARDs. Prints plain.
+ * overflow-clip (not hidden) clips the glows without breaking `sticky`.
  * A project's tabs don't use it: their layout (app/projects/[projectId]/
  * layout.tsx) already lays the same canvas under every tab.
  */
 export function DashboardPage({ children, width = "max-w-7xl", className }: { children: React.ReactNode; width?: string; className?: string }) {
   return (
-    <div className={clsx("relative min-h-screen overflow-hidden bg-[#F3F6FB] print:min-h-0 print:overflow-visible print:bg-white", className)}>
+    <div className={clsx("relative min-h-screen overflow-clip bg-[#F3F6FB] print:min-h-0 print:overflow-visible print:bg-white", className)}>
       <div className="print:hidden">
         <DecorBackground />
       </div>
@@ -24,24 +25,54 @@ export function DashboardPage({ children, width = "max-w-7xl", className }: { ch
   );
 }
 
-/** A dashboard page's title row: a brand icon tile, the title and a line on what it's for, then actions. */
-export function PageHero({ icon, title, subtitle, actions }: { icon: string; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+/**
+ * A page's title row: a brand icon tile, the title and a line on what it's
+ * for, then actions. `back` puts a small link above (a detail page's way back
+ * to its list); `children` adds lines under the subtitle (tags, meta).
+ */
+export function PageHero({
+  icon,
+  title,
+  subtitle,
+  actions,
+  back,
+  children,
+}: {
+  icon: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+  back?: { href: string; label: string };
+  children?: React.ReactNode;
+}) {
   return (
-    <header className="flex flex-wrap items-center gap-4 pt-1">
-      <span
-        aria-hidden
-        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-sky-400 text-white shadow-[0_12px_28px_rgba(37,99,235,0.35)] print:hidden"
-      >
-        <PathIcon d={icon} size={26} />
-      </span>
-      <div className="min-w-0 flex-1 basis-64">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
-        {subtitle && <div className="max-w-2xl text-sm text-slate-600">{subtitle}</div>}
+    <header className="space-y-2 pt-1">
+      {back && (
+        <Link href={back.href} prefetch={false} className={clsx("inline-block rounded text-xs font-semibold text-slate-500 hover:text-brand-700 print:hidden", FOCUS_RING)}>
+          ← {back.label}
+        </Link>
+      )}
+      <div className="flex flex-wrap items-center gap-4">
+        <span
+          aria-hidden
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-sky-400 text-white shadow-[0_12px_28px_rgba(37,99,235,0.35)] print:hidden"
+        >
+          <PathIcon d={icon} size={26} />
+        </span>
+        <div className="min-w-0 flex-1 basis-64">
+          <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+          {subtitle && <div className="max-w-2xl text-sm text-slate-600">{subtitle}</div>}
+          {children}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">{actions}</div>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">{actions}</div>}
     </header>
   );
 }
+
+/** A page's main action (New Project, + New Opportunity): solid brand blue. */
+export const PRIMARY_BUTTON =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)] hover:bg-brand-700 disabled:opacity-60";
 
 /** A secondary button on a dashboard (Export, Refresh, Activity): white, quiet. */
 export const LIGHT_BUTTON =
@@ -138,6 +169,13 @@ export const ICONS = {
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
   key: "M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM12 11v11M12 15h3M12 19h3",
   idCard: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 17a3.5 3.5 0 0 1 7 0M15 10h4M15 14h3",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  briefcase: "M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18",
+  building: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4",
+  book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
+  bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z",
+  activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  plus: "M12 5v14M5 12h14",
   award: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9 7 22l5-3 5 3-1.2-8.1",
 } as const;
 

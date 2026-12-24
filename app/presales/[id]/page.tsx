@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, LIGHT_BUTTON } from "@/components/ui/dashboard";
+import { IconClipboardList } from "@/components/layout/icons";
 import { canViewPresales, canWritePresales, dealFlags } from "@/lib/presales-pipeline";
 import { PresalesHero, PresalesDetails } from "./presales-overview";
 import { clientNames } from "@/lib/clients";
@@ -65,21 +67,16 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
 
   return (
     <AppShell user={user}>
-      <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 py-3">
-        <Link href="/presales" className="text-sm text-slate-500 hover:text-slate-800">
-          ← Presales pipeline
-        </Link>
-        <Link
-          href={`/presales/${presales.id}/activity`}
-          prefetch={false}
-          title="Activity log"
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 hover:border-slate-300"
-        >
-          Activity
-        </Link>
-      </header>
-
-      <main className="p-4 sm:p-6 space-y-6">
+      <DashboardPage width="max-w-none">
+        <div className="flex items-center justify-between gap-3 print:hidden">
+          <Link href="/presales" prefetch={false} className="rounded text-xs font-semibold text-slate-500 hover:text-brand-700">
+            ← Presales pipeline
+          </Link>
+          <Link href={`/presales/${presales.id}/activity`} prefetch={false} title="Activity log" className={LIGHT_BUTTON}>
+            <IconClipboardList className="h-4 w-4" width={16} height={16} />
+            Activity
+          </Link>
+        </div>
         <PresalesHero data={showValues ? presales : { ...presales, estimatedValue: null, valuesHidden: true }} flags={flags} canWrite={canWrite} usdToBdtRate={usdToBdtRate} />
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
@@ -87,7 +84,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
             <PresalesNextSteps presalesProjectId={presales.id} items={actionItems} canWrite={canWrite} people={people} />
             <PresalesDecisionLog presalesProjectId={presales.id} items={decisions} canWrite={canWrite} />
 
-            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
               <header className="border-b border-slate-100 px-5 py-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-base font-semibold text-slate-900">Presales checklist</h2>
@@ -143,7 +140,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
             <PresalesHistory rows={history} />
           </div>
         </div>
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

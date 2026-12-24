@@ -56,7 +56,7 @@ export function NewPresalesForm({
           {source.changeRequestId && <input type="hidden" name="sourceChangeRequestId" value={source.changeRequestId} />}
         </div>
       )}
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-white bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.06)] sm:p-6">
         <div>
           <label className={labelClass}>Opportunity name *</label>
           <input name="name" required autoFocus defaultValue={prefill?.name} className={clsx(inputClass, "text-base")} placeholder="e.g. Glenrich International School — VR campus tour" />

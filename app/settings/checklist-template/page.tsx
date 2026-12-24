@@ -52,7 +52,7 @@ export default async function ChecklistTemplatePage() {
     >
       <ChecklistTemplateBoard types={types} itemsByType={itemsByType} ownerRoles={ownerRoles} />
 
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="space-y-4 rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900">Presales Checklist</h2>
           <p className="text-sm text-slate-500">

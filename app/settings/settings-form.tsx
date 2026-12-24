@@ -58,7 +58,7 @@ export function SettingsForm({
         </p>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+      <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-5 space-y-5">
         <h2 className="text-base font-semibold text-slate-900">Email</h2>
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -88,7 +88,7 @@ export function SettingsForm({
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+      <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-5 space-y-3">
         <h2 className="text-base font-semibold text-slate-900">Calendar feed</h2>
         <p className="text-sm text-slate-500">
           Subscribe to this private link in Outlook (Add calendar → Subscribe from web) and your due dates appear there and update by themselves: open checklist

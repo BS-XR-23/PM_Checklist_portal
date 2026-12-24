@@ -144,7 +144,7 @@ export default async function GlobalAuditLogPage(props: {
         />
       </div>
 
-      <form className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">Project</label>
           <select name="projectId" defaultValue={projectId ?? ""} className="rounded-md border border-slate-300 px-2.5 py-1.5 text-sm">

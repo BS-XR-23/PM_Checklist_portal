@@ -23,7 +23,7 @@ const TYPE_STYLE: Record<string, { label: string; className: string }> = {
   DEPENDENCY_OVERDUE: { label: "Dependency", className: "bg-violet-50 text-violet-700" },
   ESCALATED: { label: "Escalated", className: "bg-risk-100 text-risk-800" },
   REPORT_READY: { label: "Report", className: "bg-brand-50 text-brand-700" },
-  HEALTH_WARNING: { label: "Early warning", className: "bg-orange-50 text-orange-700" },
+  HEALTH_WARNING: { label: "Early warning", className: "bg-warn-50 text-warn-700" },
 };
 
 function when(iso: string): string {
@@ -43,7 +43,7 @@ export function AlertsList({ alerts }: { alerts: AlertRow[] }) {
 
   if (alerts.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
+      <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-10 text-center">
         <p className="text-sm font-medium text-slate-700">No alerts yet</p>
         <p className="mt-1 text-sm text-slate-500">You&apos;ll be told here when a high risk opens, a milestone goes overdue, or an urgent dependency is late.</p>
       </div>

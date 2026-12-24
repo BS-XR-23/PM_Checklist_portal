@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/rbac";
 import { isCurrentlyActive } from "@/lib/overload";
 import { formatDate } from "@/lib/format";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +29,8 @@ export default async function MyEngagementPage() {
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <h1 className="text-lg font-semibold text-slate-900">My Engagement</h1>
-        <p className="text-sm text-slate-500">The projects you&apos;re assigned to, your role on each, and the dates — nothing else.</p>
-      </header>
-
-      <main className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
+      <DashboardPage width="max-w-3xl">
+        <PageHero icon={ICONS.idCard} title="My Engagement" subtitle="The projects you're assigned to, your role on each, and the dates — nothing else." />
         {!person ? (
           <p className="text-sm text-slate-500">
             Your account isn&apos;t linked to a Person record yet — ask an Admin to link it (Admin &gt; People) to see
@@ -45,7 +42,7 @@ export default async function MyEngagementPage() {
               On <span className="font-semibold text-slate-900">{current}</span> project{current === 1 ? "" : "s"} right now.
             </p>
 
-            <div className="rounded-lg border border-slate-200 bg-white overflow-x-auto">
+            <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-slate-500 border-b border-slate-100 bg-slate-50">
@@ -72,7 +69,7 @@ export default async function MyEngagementPage() {
             </div>
           </>
         )}
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

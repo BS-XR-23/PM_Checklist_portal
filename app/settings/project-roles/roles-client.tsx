@@ -28,7 +28,7 @@ export function ProjectRolesClient({ rows, projectTypes }: { rows: RoleRow[]; pr
   return (
     <div className="space-y-4">
       <AddRoleForm projectTypes={projectTypes} />
-      <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+      <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold text-slate-500 bg-slate-50">
@@ -48,7 +48,7 @@ export function ProjectRolesClient({ rows, projectTypes }: { rows: RoleRow[]; pr
         </table>
       </div>
       {retired.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
           <button type="button" onClick={() => setShowRetired((v) => !v)} className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-500 hover:text-slate-800">
             {showRetired ? "▾" : "▸"} {retired.length} retired role{retired.length === 1 ? "" : "s"} (not offered on staffing plans; existing rows keep them)
           </button>
@@ -87,7 +87,7 @@ function AddRoleForm({ projectTypes }: { projectTypes: TypeOption[] }) {
           }
         });
       }}
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4"
+      className="flex flex-wrap items-end gap-3 rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4"
     >
       <label className="block flex-1 min-w-[200px]">
         <span className="mb-1 block text-xs font-medium text-slate-600">New role</span>

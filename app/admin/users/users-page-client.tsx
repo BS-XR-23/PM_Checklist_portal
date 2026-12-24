@@ -9,8 +9,7 @@ import { IconSearch } from "@/components/layout/icons";
 import { CreateUserForm } from "./create-user-form";
 import { ImportUsersButton } from "./import-users-button";
 import { RoleGroupSection, type RoleGroupData } from "./users-directory";
-import { PageHeader } from "@/components/ui/page-header";
-import { ICONS } from "@/components/ui/dashboard";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 
 function matchesSearch(name: string, email: string, q: string): boolean {
   if (!q) return true;
@@ -81,8 +80,8 @@ export function UsersPageClient({
   const anyResults = filteredGroups.some((g) => g.users.length > 0);
 
   return (
-    <>
-      <PageHeader
+    <DashboardPage>
+      <PageHero
         icon={ICONS.key}
         title="Portal accounts"
         subtitle={
@@ -99,47 +98,45 @@ export function UsersPageClient({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search accounts…"
-                className="w-full rounded-lg border border-slate-300 pl-8 sm:w-72 pr-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300 sm:w-72"
               />
             </div>
             {canCreate && <ImportUsersButton />}
           </>
         }
       />
-      <main className="p-4 sm:p-6">
-        <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-6 items-start">
-          <div className="space-y-4 min-w-0">
-            {canCreate && <CreateUserForm levels={levels} />}
-            <div className="flex items-center gap-2">
-              <TabButton label="Active" count={activeCount} active={tab === "ACTIVE"} onClick={() => setTab("ACTIVE")} />
-              <TabButton label="Archived" count={archivedCount} active={tab === "ARCHIVED"} onClick={() => setTab("ARCHIVED")} />
-            </div>
-            <div className="space-y-4">
-              {!anyResults && (
-                <p className="text-sm text-slate-400 rounded-xl border border-slate-200 bg-white p-4">
-                  {search
-                    ? `No accounts match "${search}".`
-                    : tab === "ARCHIVED"
-                      ? "No archived accounts — every account here is active."
-                      : "No active accounts."}
-                </p>
-              )}
-              {filteredGroups.map((g) => (
-                <RoleGroupSection key={g.key} group={g} currentUserId={currentUserId} canEdit={canEdit} levels={levels} givableTicks={givableTicks} />
-              ))}
-            </div>
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-6 items-start">
+        <div className="space-y-4 min-w-0">
+          {canCreate && <CreateUserForm levels={levels} />}
+          <div className="flex items-center gap-2">
+            <TabButton label="Active" count={activeCount} active={tab === "ACTIVE"} onClick={() => setTab("ACTIVE")} />
+            <TabButton label="Archived" count={archivedCount} active={tab === "ARCHIVED"} onClick={() => setTab("ARCHIVED")} />
           </div>
-
-          <div className="space-y-4">{sidebar}</div>
+          <div className="space-y-4">
+            {!anyResults && (
+              <p className="text-sm text-slate-400 rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
+                {search
+                  ? `No accounts match "${search}".`
+                  : tab === "ARCHIVED"
+                    ? "No archived accounts — every account here is active."
+                    : "No active accounts."}
+              </p>
+            )}
+            {filteredGroups.map((g) => (
+              <RoleGroupSection key={g.key} group={g} currentUserId={currentUserId} canEdit={canEdit} levels={levels} givableTicks={givableTicks} />
+            ))}
+          </div>
         </div>
 
-        {canCreate && (
-          <p className="text-xs text-slate-400 mt-4">
-            Giving an account access to a project happens on that project&apos;s Team › Portal access tab, with a project role (PM, Tech Lead,
-            Member or Viewer). A Guest can only be a Viewer, and moving someone to Guest makes them a Viewer on every project.
-          </p>
-        )}
-      </main>
-    </>
+        <div className="space-y-4">{sidebar}</div>
+      </div>
+
+      {canCreate && (
+        <p className="text-xs text-slate-400 mt-4">
+          Giving an account access to a project happens on that project&apos;s Team › Portal access tab, with a project role (PM, Tech Lead,
+          Member or Viewer). A Guest can only be a Viewer, and moving someone to Guest makes them a Viewer on every project.
+        </p>
+      )}
+    </DashboardPage>
   );
 }

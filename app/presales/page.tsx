@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/rbac";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/ui/stat-tile";
+import { DashboardPage, ICONS, LIGHT_BUTTON, PRIMARY_BUTTON, PageHero } from "@/components/ui/dashboard";
 import { IconTarget, IconDollar, IconCalendar, IconBadge, IconAlertTriangle } from "@/components/layout/icons";
 import { CLOSING_SOON_DAYS, STAGE_WIN_PROBABILITY, canViewPresales, canWritePresales, dealFlags, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
 import { loadSavedViews } from "@/lib/saved-views";
@@ -74,29 +75,24 @@ export default async function PresalesPage() {
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Presales Pipeline</h1>
-            <p className="text-sm text-slate-500">Deals being pitched before a contract is signed — win one and it becomes a real project.</p>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Link href="/presales/dashboard" className="inline-block rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 px-4 py-2 hover:bg-slate-50">
-              Dashboard
-            </Link>
-            {canWrite && (
-              <Link
-                href="/presales/new"
-                className="inline-block rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
-              >
-                + New Opportunity
+      <DashboardPage width="max-w-none">
+        <PageHero
+          icon={ICONS.target}
+          title="Presales Pipeline"
+          subtitle="Deals being pitched before a contract is signed — win one and it becomes a real project."
+          actions={
+            <>
+              <Link href="/presales/dashboard" prefetch={false} className={LIGHT_BUTTON}>
+                Dashboard
               </Link>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="p-4 sm:p-6 space-y-6">
+              {canWrite && (
+                <Link href="/presales/new" prefetch={false} className={PRIMARY_BUTTON}>
+                  + New Opportunity
+                </Link>
+              )}
+            </>
+          }
+        />
         <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${showValues ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
           {showValues ? (
             <>
@@ -172,7 +168,7 @@ export default async function PresalesPage() {
             showValues={showValues}
           />
         )}
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }
