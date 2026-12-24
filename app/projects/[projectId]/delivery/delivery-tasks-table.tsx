@@ -18,6 +18,7 @@ import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
 import { ALL, NONE, PAGE_SIZES, STANDARD_VIEWS, TASK_SORTS, openingView, type PageSize, type SavedViewItem, type ViewStates } from "@/lib/saved-views-core";
 import { createWbsTask, updateWbsTask, deleteWbsTask, assignTaskToSprint } from "./delivery-actions";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 export type WbsTaskData = {
   id: string;
@@ -152,8 +153,8 @@ function AddTaskModal({ onSubmit, onClose }: { onSubmit: (data: { wbsNumber: str
   const [pending, setPending] = useState(false);
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+    <div className={DIALOG_BACKDROP}>
+      <div className="m-auto bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
         <div className="flex items-start justify-between gap-4 mb-4">
           <h3 className="text-lg font-bold text-slate-900">Add task</h3>
           <button
@@ -753,7 +754,7 @@ export function WbsTasksTable({
                   type="button"
                   onClick={() => setPage((v) => Math.max(1, v - 1))}
                   disabled={clampedPage <= 1}
-                  className="rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50 disabled:opacity-40 bg-white"
                 >
                   ‹
                 </button>
@@ -771,7 +772,7 @@ export function WbsTasksTable({
                   type="button"
                   onClick={() => setPage((v) => Math.min(pageCount, v + 1))}
                   disabled={clampedPage >= pageCount}
-                  className="rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50 disabled:opacity-40 bg-white"
                 >
                   ›
                 </button>
@@ -810,8 +811,8 @@ export function WbsTasksTable({
       )}
 
       {historyTask && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto p-6">
+        <div className={DIALOG_BACKDROP}>
+          <div className="m-auto bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto p-6">
             <div className="flex items-start justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">History</h3>

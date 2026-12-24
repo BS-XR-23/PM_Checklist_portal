@@ -41,10 +41,9 @@ const TYPE_COLORS: Record<ChecklistType, { icon: string; activeText: string; act
 // long section list isn't a wall of identical indigo badges — the "eye
 // refreshing" ask. Milestone-set pills stay green everywhere (see below):
 // that color is semantic ("done"/"covered"), not decorative, so it doesn't
-// join the rotation. Left-border uses an inline hex (see StatTile's own
-// accentColor for why: a `border-l-{color}` utility can lose to the
-// element's own `border-slate-200` shorthand depending on Tailwind's
-// generated CSS order — inline style always wins).
+// join the rotation. Left-border uses an inline hex: a `border-l-{color}` utility can lose
+// to the element's own `border-slate-200` shorthand depending on Tailwind's
+// generated CSS order — inline style always wins.
 const SECTION_PALETTE = [
   { hex: "#3b82f6", badgeBg: "bg-brand-100", badgeText: "text-brand-700", pillBg: "bg-brand-50", pillText: "text-brand-700" },
   { hex: "#8b5cf6", badgeBg: "bg-violet-100", badgeText: "text-violet-700", pillBg: "bg-violet-50", pillText: "text-violet-700" },
@@ -167,28 +166,24 @@ export function ChecklistTemplateBoard({
         <StatTile
           icon={<IconLayers />}
           iconWrapClass="bg-brand-100 text-brand-700"
-          accentColor="#3B82F6"
           label="Sections"
           value={String(sectionsCount)}
         />
         <StatTile
           icon={<IconClipboardList />}
           iconWrapClass="bg-slate-100 text-slate-600"
-          accentColor="#94A3B8"
           label="Checklist Items"
           value={String(itemsCount)}
         />
         <StatTile
           icon={<IconCheckCircle />}
           iconWrapClass="bg-good-100 text-good-700"
-          accentColor="#10B981"
           label="With a Due Rule"
           value={String(withDueRule)}
         />
         <StatTile
           icon={<IconGauge />}
           iconWrapClass={COVERAGE_LOOK[coverageTone].icon}
-          accentColor={COVERAGE_LOOK[coverageTone].edge}
           label="Due-Date Coverage"
           nowrap
           value={`${dueCoveragePct.toFixed(0)}%`}
@@ -196,7 +191,6 @@ export function ChecklistTemplateBoard({
         <StatTile
           icon={<IconFolder />}
           iconWrapClass="bg-slate-100 text-slate-600"
-          accentColor="#94A3B8"
           label="Templates"
           value={String(types.length)}
         />
@@ -311,7 +305,7 @@ export function ChecklistTemplateBoard({
 }
 
 const COVERAGE_LOOK = {
-  good: { icon: "bg-good-100 text-good-700", edge: "#10B981" },
-  warn: { icon: "bg-warn-100 text-warn-700", edge: "#F59E0B" },
-  risk: { icon: "bg-risk-100 text-risk-700", edge: "#DC2626" },
+  good: { icon: "bg-good-100 text-good-700" },
+  warn: { icon: "bg-warn-100 text-warn-700" },
+  risk: { icon: "bg-risk-100 text-risk-700" },
 } as const;

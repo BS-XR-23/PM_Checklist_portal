@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { PILL_BAR, pillCountClass, pillItemClass } from "@/components/ui/dashboard";
 
 /**
- * Two-way segmented control for pages that used to be separate top-level
+ * Two-way segmented control (the dashboards' pill bar) for pages that used to be separate top-level
  * tabs (PM/DevOps Checklist, Team/Resourcing, Risk Register/CR Log). Renders
  * nothing if fewer than 2 options are passed — the caller only includes an
  * option the viewer actually has access to, so a single-option case means
@@ -30,34 +31,17 @@ export function SubNav({
     .sort((a, b) => b.path.length - a.path.length)[0]?.own;
 
   return (
-    <div className="flex flex-wrap gap-2 mb-4">
+    <nav aria-label="Sections" className={clsx(PILL_BAR, "mb-4")}>
       {options.map((opt) => {
         const href = `/projects/${projectId}${opt.href}`;
         const active = href === activeHref;
         return (
-          <Link
-            key={opt.href}
-            href={href}
-            prefetch={false}
-            className={clsx(
-              "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors",
-              active ? "border-brand-200 bg-brand-50/60 text-brand-700" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-800"
-            )}
-          >
+          <Link key={opt.href} href={href} prefetch={false} aria-current={active ? "page" : undefined} className={pillItemClass(active)}>
             {opt.label}
-            {opt.count != null && (
-              <span
-                className={clsx(
-                  "inline-flex items-center justify-center min-w-[1.375rem] h-5 rounded-full px-1.5 text-xs font-semibold",
-                  active ? "bg-brand-100 text-brand-700" : "bg-slate-100 text-slate-500"
-                )}
-              >
-                {opt.count}
-              </span>
-            )}
+            {opt.count != null && <span className={pillCountClass(active)}>{opt.count}</span>}
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

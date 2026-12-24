@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { HeaderBar } from "@/components/ui/header-bar";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { AppShell } from "@/components/layout/app-shell";
+import { DecorBackground } from "@/components/ui/decor-background";
 import { getProjectContext, isProjectOwner, isProjectPm } from "@/lib/rbac";
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { canViewReports } from "@/lib/report-access";
@@ -105,7 +106,15 @@ export default async function ProjectLayout(props: {
           wonFromPresales={canSeePresalesOrigin ? project.wonFromPresales ?? undefined : undefined}
         />
         <NavTabs projectId={project.id} tabs={visibleTabs} />
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        {/* Every tab sits on the dashboards' canvas: the pale blue-grey ground
+            with the decorative glows behind it. overflow-clip (not hidden)
+            so tables' sticky headers keep sticking to the page scroll. */}
+        <main className="relative flex-1 overflow-clip bg-[#F3F6FB] print:bg-white">
+          <div className="print:hidden">
+            <DecorBackground />
+          </div>
+          <div className="relative p-4 sm:p-6 print:p-0">{children}</div>
+        </main>
       </div>
     </AppShell>
   );

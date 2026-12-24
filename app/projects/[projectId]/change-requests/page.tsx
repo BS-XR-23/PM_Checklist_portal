@@ -62,7 +62,7 @@ export default async function CrLogPage(props: { params: Promise<{ projectId: st
         </div>
         <a
           href={`/api/projects/${params.projectId}/change-requests/export`}
-          className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 bg-white"
         >
           Export .xlsx
         </a>
@@ -112,7 +112,6 @@ export default async function CrLogPage(props: { params: Promise<{ projectId: st
           label="Need attention"
           value={String(needFixing)}
           subtitle="agreed but missing sign-off, WBS or amount"
-          accentColor={needFixing ? "#D97706" : undefined}
         />
       </div>
 

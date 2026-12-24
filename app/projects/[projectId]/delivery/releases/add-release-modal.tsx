@@ -6,6 +6,7 @@ import { RELEASE_TYPES, RELEASE_TYPE_LABELS } from "@/lib/constants";
 import { createRelease } from "./release-actions";
 import type { ReleaseType } from "@prisma/client";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 export function AddReleaseModal({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);
@@ -28,9 +29,9 @@ export function AddReleaseModal({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">Add Release</h3>
+    <div className={DIALOG_BACKDROP}>
+      <div className="m-auto bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-3">
+        <h3 className="text-lg font-bold text-slate-900">Add Release</h3>
         <p className="text-xs text-slate-500">A version/build being shipped — e.g. &quot;1.4.0 deployed to UAT&quot;.</p>
 
         <div className="grid grid-cols-2 gap-3">
@@ -81,7 +82,7 @@ export function AddReleaseModal({ projectId }: { projectId: string }) {
           <button
             onClick={() => setOpen(false)}
             disabled={pending}
-            className="rounded-md border border-slate-300 text-slate-600 text-sm font-medium px-3 py-1.5 hover:bg-slate-50"
+            className="rounded-md border border-slate-300 text-slate-600 text-sm font-medium px-3 py-1.5 hover:bg-slate-50 bg-white"
           >
             Cancel
           </button>

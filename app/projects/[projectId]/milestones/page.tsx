@@ -158,7 +158,6 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
           label="Overdue"
           value={String(summary.overdue.length)}
           subtitle="past their due date (forecast, else planned)"
-          accentColor={summary.overdue.length ? "#DC2626" : undefined}
         />
         <StatTile
           icon={<IconAlertTriangle />}
@@ -166,7 +165,6 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
           label="Need attention"
           value={String(flagged)}
           subtitle="flagged below"
-          accentColor={flagged ? "#D97706" : undefined}
         />
       </div>
 

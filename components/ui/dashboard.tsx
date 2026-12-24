@@ -10,8 +10,8 @@ import { DecorBackground } from "@/components/ui/decor-background";
 /**
  * The shell of a dashboard page: a pale blue-grey canvas with DecorBackground
  * behind a centered column. Put the content on GLASS_CARDs. Prints plain.
- * Inside a padded layout (a project's tabs), pass negative margins in
- * `className` so the canvas reaches the edges.
+ * A project's tabs don't use it: their layout (app/projects/[projectId]/
+ * layout.tsx) already lays the same canvas under every tab.
  */
 export function DashboardPage({ children, width = "max-w-7xl", className }: { children: React.ReactNode; width?: string; className?: string }) {
   return (
@@ -54,21 +54,44 @@ export const chipClass = (active: boolean) =>
     active ? "border-brand-600 bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
   );
 
+/**
+ * A keyboard-only focus ring for links and buttons: a mouse click leaves no
+ * box behind, a Tab key press shows a brand ring.
+ */
+export const FOCUS_RING = "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+
+/**
+ * A pop-up dialog's backdrop: a dimmed, softly blurred page. Its panel takes
+ * `m-auto w-full max-w-… rounded-2xl bg-white p-6 shadow-xl`: m-auto centers
+ * it, yet a panel taller than the screen still scrolls from its top.
+ */
+export const DIALOG_BACKDROP = "fixed inset-0 z-50 flex overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm";
+
+/** The frosted bar that holds a row of view tabs (PillNav, a project's sub-tabs, Reports). */
+export const PILL_BAR =
+  "inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-white bg-white/80 p-1 shadow-[0_4px_12px_rgba(15,23,42,0.06)] backdrop-blur print:hidden";
+
+/** One tab in a PILL_BAR; the open one is solid brand blue. */
+export const pillItemClass = (active: boolean) =>
+  clsx(
+    "inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
+    FOCUS_RING,
+    active ? "bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]" : "text-slate-600 hover:bg-white hover:text-slate-900"
+  );
+
+/** A count beside a PILL_BAR tab's label. */
+export const pillCountClass = (active: boolean) =>
+  clsx(
+    "inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold",
+    active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+  );
+
 /** Tabs between the views of one page (My day / All items, Overview / Summary / Timeline). */
 export function PillNav({ label, items }: { label: string; items: { href: string; label: string; active: boolean }[] }) {
   return (
-    <nav aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-white bg-white/80 p-1 shadow-[0_4px_12px_rgba(15,23,42,0.06)] backdrop-blur print:hidden">
+    <nav aria-label={label} className={PILL_BAR}>
       {items.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          prefetch={false}
-          aria-current={t.active ? "page" : undefined}
-          className={clsx(
-            "rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
-            t.active ? "bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]" : "text-slate-600 hover:bg-white hover:text-slate-900"
-          )}
-        >
+        <Link key={t.href} href={t.href} prefetch={false} aria-current={t.active ? "page" : undefined} className={pillItemClass(t.active)}>
           {t.label}
         </Link>
       ))}

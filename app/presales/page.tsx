@@ -141,7 +141,6 @@ export default async function PresalesPage() {
             label="Needs attention"
             value={String(summary.attentionCount)}
             valueColor={summary.attentionCount ? "#B91C1C" : undefined}
-            accentColor={summary.attentionCount ? "#EF4444" : undefined}
             subtitle={attentionParts.length ? attentionParts.join(" · ") : "all deals on track"}
           />
           <div className="col-span-2 lg:col-span-1">

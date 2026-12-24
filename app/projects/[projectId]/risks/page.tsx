@@ -61,7 +61,7 @@ export default async function RiskRegisterPage(props: { params: Promise<{ projec
           {canWrite && <RegisterImportButton projectId={params.projectId} register="risks" label="risks and issues" />}
           <a
             href={`/api/projects/${params.projectId}/risks/export`}
-            className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 bg-white"
           >
             Export .xlsx
           </a>
@@ -88,7 +88,6 @@ export default async function RiskRegisterPage(props: { params: Promise<{ projec
           value={String(s.openHigh)}
           subtitle={s.openHigh ? "makes the project Critical" : "risks & issues"}
           valueColor={s.openHigh ? "#B91C1C" : undefined}
-          accentColor={s.openHigh ? "#DC2626" : undefined}
         />
         <StatTile icon={<IconAlertCircle />} iconWrapClass="bg-warn-50 text-warn-600" label="Open — medium" value={String(s.openMedium)} subtitle="risks & issues" />
         <StatTile icon={<IconShield />} iconWrapClass="bg-good-50 text-good-600" label="Open — low" value={String(s.openLow)} subtitle="risks & issues" />

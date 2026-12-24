@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { completeChecklistItemWithEvidence } from "@/app/projects/[projectId]/checklist-actions";
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES, formatBytes } from "@/lib/evidence-files-core";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 const inputClass = "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 
@@ -137,10 +138,10 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
         Complete
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4" onClick={close}>
-          <div className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Complete with evidence">
+        <div className={DIALOG_BACKDROP} onClick={close}>
+          <div className="m-auto w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Complete with evidence">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Complete with evidence</h3>
+              <h3 className="text-lg font-bold text-slate-900">Complete with evidence</h3>
               <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{itemText}</p>
             </div>
             <EvidenceInput link={link} file={file} onLink={setLink} onFile={setFile} disabled={pending} />
@@ -157,7 +158,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
             <p className="text-[11px] text-slate-500">You become the owner if your account is linked to a person.</p>
             {error && <p className="text-xs text-risk-600">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} disabled={pending} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+              <button type="button" onClick={close} disabled={pending} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white">
                 Cancel
               </button>
               <button

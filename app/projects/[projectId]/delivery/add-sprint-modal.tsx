@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { createSprint } from "./delivery-actions";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 export function AddSprintModal({ projectId, suggestedName }: { projectId: string; suggestedName: string }) {
   const [open, setOpen] = useState(false);
@@ -22,7 +23,7 @@ export function AddSprintModal({ projectId, suggestedName }: { projectId: string
           setEndDate("");
           setOpen(true);
         }}
-        className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 shrink-0"
+        className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 shrink-0 bg-white"
       >
         + Add Sprint
       </button>
@@ -30,9 +31,9 @@ export function AddSprintModal({ projectId, suggestedName }: { projectId: string
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-lg max-w-sm w-full p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">Add sprint</h3>
+    <div className={DIALOG_BACKDROP}>
+      <div className="m-auto bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-3">
+        <h3 className="text-lg font-bold text-slate-900">Add sprint</h3>
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">Name</label>
           <input
@@ -67,7 +68,7 @@ export function AddSprintModal({ projectId, suggestedName }: { projectId: string
           <button
             onClick={() => setOpen(false)}
             disabled={pending}
-            className="rounded-md border border-slate-300 text-slate-600 text-sm font-medium px-3 py-1.5 hover:bg-slate-50"
+            className="rounded-md border border-slate-300 text-slate-600 text-sm font-medium px-3 py-1.5 hover:bg-slate-50 bg-white"
           >
             Cancel
           </button>
