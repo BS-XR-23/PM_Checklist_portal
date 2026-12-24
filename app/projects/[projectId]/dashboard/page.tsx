@@ -109,7 +109,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
         />
         <StatTile
           icon={<IconLayers />}
-          iconWrapClass="bg-indigo-50 text-indigo-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           label={
             <span className="inline-flex items-center gap-1">
               Stage
@@ -134,7 +134,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                 </span>
                 <span className="mt-1 block">
                   {sprint.earnedPoints.toFixed(1)} of {sprint.plannedPoints.toFixed(1)} pts ·{" "}
-                  {sprint.daysLeft > 1 ? `${sprint.daysLeft} days left` : sprint.daysLeft === 1 ? "ends tomorrow" : sprint.daysLeft === 0 ? "ends today" : <span className="font-medium text-rose-600">past end date — close it</span>}
+                  {sprint.daysLeft > 1 ? `${sprint.daysLeft} days left` : sprint.daysLeft === 1 ? "ends tomorrow" : sprint.daysLeft === 0 ? "ends today" : <span className="font-medium text-risk-600">past end date — close it</span>}
                 </span>
               </span>
             ) : (
@@ -150,7 +150,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
           subtitle={
             <>
               {data.nextMilestone ? formatDate(data.nextMilestone.date) : "Nothing upcoming"}
-              {data.overdueMilestones.length > 0 && <span className="block font-medium text-rose-600">{data.overdueMilestones.length} overdue</span>}
+              {data.overdueMilestones.length > 0 && <span className="block font-medium text-risk-600">{data.overdueMilestones.length} overdue</span>}
               <span className="block">{data.plannedEnd ? `Planned end ${formatDate(data.plannedEnd)}` : "No planned end — no dated milestones"}</span>
             </>
           }
@@ -164,11 +164,11 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
             <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-3">
               <SectionHeader
                 icon={<IconBell />}
-                iconWrapClass="bg-rose-50 text-rose-600"
+                iconWrapClass="bg-risk-50 text-risk-600"
                 title="Needs attention"
                 action={
                   overdueCount > 0 && (
-                    <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">{overdueCount} overdue</span>
+                    <span className="inline-flex items-center rounded-full bg-risk-50 px-2.5 py-0.5 text-xs font-semibold text-risk-700">{overdueCount} overdue</span>
                   )
                 }
                 className="mb-2"
@@ -182,7 +182,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                         prefetch={false}
                         className={clsx(
                           "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:opacity-90",
-                          w.tone === "red" ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-900"
+                          w.tone === "red" ? "bg-risk-50 text-risk-800" : "bg-amber-50 text-amber-900"
                         )}
                       >
                         <span aria-hidden>⚠</span>
@@ -215,7 +215,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               )}
               {data.reminders.length > 6 && (
                 <div className="mt-2 pt-2 border-t border-slate-100 text-right">
-                  <Link href="/my-work?view=all" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                  <Link href="/my-work?view=all" prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
                     +{data.reminders.length - 6} more on My Work →
                   </Link>
                 </div>
@@ -230,7 +230,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                 iconWrapClass="bg-violet-50 text-violet-600"
                 title="Recent decisions"
                 action={
-                  <Link href={`${base}/decisions`} prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                  <Link href={`${base}/decisions`} prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
                     View all →
                   </Link>
                 }
@@ -286,7 +286,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               <p className="pt-1 text-xs text-slate-500">
                 {statusCount("IN_PROGRESS")} in progress · {statusCount("NOT_STARTED")} not started
                 {statusCount("AT_RISK") > 0 && ` · ${statusCount("AT_RISK")} at risk`}
-                {overdueCount > 0 && <span className="font-medium text-rose-600"> · {overdueCount} overdue</span>}
+                {overdueCount > 0 && <span className="font-medium text-risk-600"> · {overdueCount} overdue</span>}
               </p>
             </div>
           </div>
@@ -303,7 +303,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               </span>
             }
             action={
-              <Link href={`${base}/delivery`} prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+              <Link href={`${base}/delivery`} prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
                 Open Delivery →
               </Link>
             }
@@ -368,7 +368,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
             iconWrapClass="bg-emerald-50 text-emerald-600"
             title="Contract & payments"
             action={
-              <Link href={`${base}/milestones`} prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+              <Link href={`${base}/milestones`} prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
                 Milestones &amp; Payments →
               </Link>
             }

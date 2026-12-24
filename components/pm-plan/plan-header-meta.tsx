@@ -29,7 +29,7 @@ export function PlanHeaderMeta({
     return (
       <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
         <ProjectDetailsFields pmPlanId={pmPlanId} projectId={projectId} preparedBy={preparedBy ?? ""} planDate={planDate} version={version} />
-        <button type="button" onClick={() => setEditing(false)} className="mt-2 text-xs font-medium text-indigo-600 hover:text-indigo-800">
+        <button type="button" onClick={() => setEditing(false)} className="mt-2 text-xs font-medium text-brand-600 hover:text-brand-800">
           Done
         </button>
       </div>
@@ -61,7 +61,7 @@ export function PlanHeaderMeta({
       </div>
       <div>
         <p className="text-xs text-slate-500 mb-1">Version</p>
-        <span className="inline-flex items-center rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold px-2.5 py-0.5">{version}</span>
+        <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 text-sm font-semibold px-2.5 py-0.5">{version}</span>
       </div>
       <div>
         <p className="text-xs text-slate-500 mb-1">Last Updated</p>

@@ -93,7 +93,7 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
           subtitle={overdue.count ? `oldest by ${overdue.oldestDays} day${overdue.oldestDays === 1 ? "" : "s"}` : "none late"}
           valueColor={overdue.count ? "#B91C1C" : undefined}
           icon={<IconAlertCircle />}
-          iconWrapClass={overdue.count ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500"}
+          iconWrapClass={overdue.count ? "bg-risk-50 text-risk-600" : "bg-slate-100 text-slate-500"}
         />
         <DependencyStatCard
           label="Due"
@@ -109,7 +109,7 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
           subtitle={pct(blockedCount)}
           valueColor="#7A0000"
           icon={<IconAlertTriangle />}
-          iconWrapClass="bg-rose-50 text-rose-600"
+          iconWrapClass="bg-risk-50 text-risk-600"
         />
         <DependencyStatCard
           label="Done"

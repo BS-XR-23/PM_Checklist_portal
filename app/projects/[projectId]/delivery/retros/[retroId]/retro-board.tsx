@@ -10,7 +10,7 @@ import { errorText } from "@/lib/user-error";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; hidden: boolean; votes: number; actionItem: { status: string } | null };
 
-const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-rose-400"];
+const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-risk-400"];
 const secondary = "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primary = "rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
 

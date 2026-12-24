@@ -293,7 +293,7 @@ function RiskItem({
         </div>
 
         {canWrite && (
-          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700">
             {editing ? "Done" : "Edit"}
           </button>
         )}
@@ -344,7 +344,7 @@ function RiskItem({
               if (!window.confirm(`Delete this ${row.type.toLowerCase()}? It stays in the Activity log but disappears from the register. To keep it on record, set its status to Closed instead.`)) return;
               startTransition(() => deleteRisk(row.id, projectId));
             }}
-            className="text-xs font-medium text-rose-600 hover:text-rose-700"
+            className="text-xs font-medium text-risk-600 hover:text-risk-700"
           >
             Delete
           </button>
@@ -442,7 +442,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

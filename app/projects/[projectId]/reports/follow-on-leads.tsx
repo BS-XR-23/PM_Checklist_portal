@@ -34,7 +34,7 @@ export function FollowOnLeads({ projectId, leads, canStartLead }: { projectId: s
         <ul className="mt-3 divide-y divide-slate-100 text-sm">
           {leads.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 py-1.5">
-              <Link href={`/presales/${d.id}`} prefetch={false} className="truncate font-medium text-indigo-600 hover:underline">
+              <Link href={`/presales/${d.id}`} prefetch={false} className="truncate font-medium text-brand-600 hover:underline">
                 {d.name}
               </Link>
               <span className="shrink-0 text-xs text-slate-500">

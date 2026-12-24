@@ -371,7 +371,7 @@ export function DependencyTable({ projectId, canWrite, notesHidden, rows }: { pr
                   key={n}
                   type="button"
                   onClick={() => setPage(n)}
-                  className={clsx("min-w-[1.75rem] rounded-md px-2 py-1", n === clampedPage ? "bg-indigo-600 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50")}
+                  className={clsx("min-w-[1.75rem] rounded-md px-2 py-1", n === clampedPage ? "bg-brand-600 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50")}
                 >
                   {n}
                 </button>
@@ -412,6 +412,6 @@ function DaysLeft({ row }: { row: DependencyTableRow }) {
   if (left == null) return null;
   const text = left < 0 ? `Overdue by ${-left} day${left === -1 ? "" : "s"}` : left === 0 ? "Due today" : `${left} day${left === 1 ? "" : "s"} left`;
   return (
-    <p className={clsx("mt-1 pl-5 text-[11px] font-medium", left < 0 ? "text-rose-700" : left <= 3 ? "text-amber-700" : "text-slate-400")}>{text}</p>
+    <p className={clsx("mt-1 pl-5 text-[11px] font-medium", left < 0 ? "text-risk-700" : left <= 3 ? "text-amber-700" : "text-slate-400")}>{text}</p>
   );
 }

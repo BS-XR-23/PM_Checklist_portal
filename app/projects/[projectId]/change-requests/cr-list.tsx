@@ -193,7 +193,7 @@ function CrItem({
           {(documentHref || row.timelineImpact) && (
             <p className="mt-1 text-xs text-slate-500">
               {documentHref && (
-                <a href={documentHref} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-600 hover:underline">
+                <a href={documentHref} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline">
                   Open CR document
                 </a>
               )}
@@ -207,12 +207,12 @@ function CrItem({
           {(row.leads?.length || canStartLead) && (
             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
               {row.leads?.map((l) => (
-                <Link key={l.id} href={`/presales/${l.id}`} prefetch={false} className="font-medium text-indigo-600 hover:underline">
+                <Link key={l.id} href={`/presales/${l.id}`} prefetch={false} className="font-medium text-brand-600 hover:underline">
                   Presales lead: {l.name} ({l.state})
                 </Link>
               ))}
               {canStartLead && !row.leads?.length && (
-                <Link href={`/presales/new?fromCr=${row.id}`} prefetch={false} className="font-medium text-indigo-600 hover:underline">
+                <Link href={`/presales/new?fromCr=${row.id}`} prefetch={false} className="font-medium text-brand-600 hover:underline">
                   + Create presales lead
                 </Link>
               )}
@@ -221,7 +221,7 @@ function CrItem({
           {aiImpact && row.status !== "Completed" && row.status !== "Rejected" && <CrImpactDraft projectId={projectId} cr={row} />}
         </div>
         {canWrite && (
-          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700">
             {editing ? "Done" : "Edit"}
           </button>
         )}
@@ -283,7 +283,7 @@ function CrItem({
               if (!window.confirm(`Delete ${row.crCode}? It stays in the Activity log but disappears from the CR Log. To keep it on record, set its status to Rejected instead.`)) return;
               startTransition(() => deleteChangeRequest(row.id, projectId));
             }}
-            className="text-xs font-medium text-rose-600 hover:text-rose-700"
+            className="text-xs font-medium text-risk-600 hover:text-risk-700"
           >
             Delete
           </button>
@@ -361,7 +361,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

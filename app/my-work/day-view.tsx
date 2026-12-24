@@ -36,7 +36,7 @@ export function DayView({ day, canEdit }: { day: MyDay; canEdit: boolean }) {
                   {g.who}
                   <span className="font-normal text-slate-500">
                     {g.items.length} item{g.items.length === 1 ? "" : "s"}
-                    {g.late > 0 && <span className="text-rose-700">, {g.late} overdue</span>}
+                    {g.late > 0 && <span className="text-risk-700">, {g.late} overdue</span>}
                   </span>
                 </h3>
                 <Rows items={g.items} canEdit={canEdit} first={3} />
@@ -55,7 +55,7 @@ function Section({ title, count, hint, hintLate, empty, children }: { title: str
       <header className="flex flex-wrap items-baseline gap-x-2 border-b border-slate-100 px-4 py-3">
         <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
         <span className="text-sm font-semibold tabular-nums text-slate-500">{count}</span>
-        <span className={hintLate ? "ml-auto text-xs font-medium text-rose-700" : "ml-auto text-xs text-slate-500"}>{hint}</span>
+        <span className={hintLate ? "ml-auto text-xs font-medium text-risk-700" : "ml-auto text-xs text-slate-500"}>{hint}</span>
       </header>
       {count === 0 ? <p className="px-4 py-4 text-sm text-slate-500">{empty}</p> : children}
     </section>
@@ -98,7 +98,7 @@ function Row({ item, canEdit }: { item: DayItem; canEdit: boolean }) {
         <span className="rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ backgroundColor: style.bg, color: style.text }}>
           {style.label}
         </span>
-        <span className={late ? "text-xs font-medium text-rose-700" : "text-xs text-slate-500"} title={formatDate(item.date)}>
+        <span className={late ? "text-xs font-medium text-risk-700" : "text-xs text-slate-500"} title={formatDate(item.date)}>
           {whenText(item, today)}
         </span>
         <div className="ml-auto">

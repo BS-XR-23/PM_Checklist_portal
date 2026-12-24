@@ -87,7 +87,7 @@ export function HelpPanel({ pathname, onClose }: { pathname: string; onClose: ()
         {error ? (
           <div className="text-sm text-slate-600">
             <p>{error}</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 font-medium text-indigo-600 underline">
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 font-medium text-brand-600 underline">
               Try again
             </button>
           </div>
@@ -108,7 +108,7 @@ export function HelpPanel({ pathname, onClose }: { pathname: string; onClose: ()
 
       <div className="border-t border-slate-100 px-5 py-3">
         {/* A new tab, so the page being worked on stays open. */}
-        <a href={`/help#${topic}`} target="_blank" rel="noreferrer" className="text-sm font-medium text-indigo-600 hover:underline">
+        <a href={`/help#${topic}`} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-600 hover:underline">
           Open the full guide
         </a>
       </div>

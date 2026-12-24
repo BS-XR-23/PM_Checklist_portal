@@ -25,7 +25,7 @@ export function ReleaseCodeReviewsPanel({ projectId, releaseId, canWrite, data }
     return (
       <p className="text-sm text-slate-500">
         None linked to this release yet.{" "}
-        <Link href={page} className="text-indigo-700 underline">
+        <Link href={page} className="text-brand-700 underline">
           Open Code reviews
         </Link>
       </p>
@@ -49,10 +49,10 @@ export function ReleaseCodeReviewsPanel({ projectId, releaseId, canWrite, data }
       <ul className="space-y-1 text-sm">
         {data.reviews.map((r) => (
           <li key={r.id}>
-            <Link href={page} className="text-indigo-700 underline">
+            <Link href={page} className="text-brand-700 underline">
               {r.label}
             </Link>
-            : {r.failed.length ? <span className="text-rose-800">failed {r.failed.join(", ")}</span> : "no Required check failed"}
+            : {r.failed.length ? <span className="text-risk-800">failed {r.failed.join(", ")}</span> : "no Required check failed"}
           </li>
         ))}
       </ul>
@@ -63,7 +63,7 @@ export function ReleaseCodeReviewsPanel({ projectId, releaseId, canWrite, data }
             {data.reason.by}, {data.reason.on}
           </span>{" "}
           {canWrite && (
-            <button type="button" onClick={() => setEditing(true)} className="text-xs text-indigo-700 underline">
+            <button type="button" onClick={() => setEditing(true)} className="text-xs text-brand-700 underline">
               Change
             </button>
           )}
@@ -77,7 +77,7 @@ export function ReleaseCodeReviewsPanel({ projectId, releaseId, canWrite, data }
             To approve this release without fixing {data.failed === 1 ? "it" : "them"}, write why it can go out:
             <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={pending} rows={2} maxLength={1000} className="mt-1 w-full rounded border border-amber-200 bg-white px-2 py-1.5 text-sm text-slate-900" />
           </label>
-          {error && <p className="text-xs text-rose-700">{error}</p>}
+          {error && <p className="text-xs text-risk-700">{error}</p>}
           <button type="button" onClick={save} disabled={pending || !text.trim()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50">
             {pending ? "Saving…" : "Save reason"}
           </button>

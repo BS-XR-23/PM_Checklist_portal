@@ -123,7 +123,7 @@ export function RichTextEditor({
     content: normalizeLegacyRichText(value),
     editorProps: {
       attributes: {
-        class: "prose-sm max-w-none px-2 py-1.5 text-sm text-slate-800 focus:outline-none min-h-[64px] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-indigo-600 [&_a]:underline",
+        class: "prose-sm max-w-none px-2 py-1.5 text-sm text-slate-800 focus:outline-none min-h-[64px] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-brand-600 [&_a]:underline",
       },
     },
   });

@@ -134,7 +134,7 @@ export default async function GlobalAuditLogPage(props: {
         />
         <StatTile
           icon={<IconAlertCircle />}
-          iconWrapClass="bg-rose-50 text-rose-600"
+          iconWrapClass="bg-risk-50 text-risk-600"
           label="Deletions"
           value={String(deleteCount)}
           accentColor="#9F1239"

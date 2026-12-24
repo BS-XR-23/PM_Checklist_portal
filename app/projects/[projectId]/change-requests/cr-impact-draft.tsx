@@ -199,7 +199,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
           <ModelProgress model={model} />
         </>
       )}
-      {notice && !busy && <p className={clsx("text-xs", notice.tone === "ok" ? "text-amber-800" : notice.tone === "warn" ? "text-slate-600" : "text-rose-600")}>{notice.text}</p>}
+      {notice && !busy && <p className={clsx("text-xs", notice.tone === "ok" ? "text-amber-800" : notice.tone === "warn" ? "text-slate-600" : "text-risk-600")}>{notice.text}</p>}
 
       {rows && (
         <div className="space-y-2">

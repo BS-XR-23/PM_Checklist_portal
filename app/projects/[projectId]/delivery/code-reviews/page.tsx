@@ -84,7 +84,7 @@ export default async function CodeReviewsPage(props: { params: Promise<{ project
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatTile icon={<IconLayers />} iconWrapClass="bg-violet-50 text-violet-600" label="Pull requests reviewed" value={String(current.length)} />
         <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-emerald-50 text-emerald-600" label="No Required check failed" value={String(current.filter((r) => !r.counts.failedRequired).length)} />
-        <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-rose-50 text-rose-600" label="Failed Required checks" value={String(current.reduce((n, r) => n + r.counts.failedRequired, 0))} />
+        <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-risk-50 text-risk-600" label="Failed Required checks" value={String(current.reduce((n, r) => n + r.counts.failedRequired, 0))} />
         <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="Reviews to look at" value={String(current.filter((r) => r.flags.length).length)} />
       </div>
 

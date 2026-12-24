@@ -83,7 +83,7 @@ export default async function RiskRegisterPage(props: { params: Promise<{ projec
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatTile
           icon={<IconAlertTriangle />}
-          iconWrapClass="bg-rose-50 text-rose-600"
+          iconWrapClass="bg-risk-50 text-risk-600"
           label="Open — high"
           value={String(s.openHigh)}
           subtitle={s.openHigh ? "makes the project Critical" : "risks & issues"}

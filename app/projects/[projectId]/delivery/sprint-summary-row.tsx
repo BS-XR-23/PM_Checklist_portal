@@ -650,7 +650,7 @@ export function SprintSummaryRow({
               />
               <StatTile
                 icon={<IconChart />}
-                iconWrapClass="bg-indigo-50 text-indigo-600"
+                iconWrapClass="bg-brand-50 text-brand-600"
                 label="Effort Index"
                 value={cpi == null ? "—" : cpi.toFixed(2)}
                 valueColor={cpi == null ? undefined : INDEX_BAND_COLORS[indexBand(cpi)].text}
@@ -887,7 +887,7 @@ export function SprintSummaryRow({
                           <tr>
                             <td colSpan={taskColCount} className="py-3 px-3 text-slate-400">
                               No tasks match these filters.{" "}
-                              <button onClick={clearFilters} className="font-medium text-indigo-600 hover:text-indigo-700">
+                              <button onClick={clearFilters} className="font-medium text-brand-600 hover:text-brand-700">
                                 Clear filters
                               </button>
                             </td>

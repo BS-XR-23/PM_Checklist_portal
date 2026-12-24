@@ -178,7 +178,7 @@ function PlainWords({ facts }: { facts: ExplainFacts }) {
             )}
           </div>
           {shown && !busy && <p className="text-slate-500">Written by AI from the QMS text above, on this computer. The QMS text is what the audit checks.</p>}
-          {notice && !busy && <p className={clsx(notice.tone === "warn" ? "text-slate-600" : "text-rose-600")}>{notice.text}</p>}
+          {notice && !busy && <p className={clsx(notice.tone === "warn" ? "text-slate-600" : "text-risk-600")}>{notice.text}</p>}
           <ModelProgress model={model} />
         </>
       )}

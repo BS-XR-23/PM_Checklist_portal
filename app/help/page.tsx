@@ -18,7 +18,7 @@ export default async function HelpPage() {
     <ul className="space-y-1 text-sm">
       {headings.map((h) => (
         <li key={h.slug} className={clsx(h.level === 3 && "pl-5")}>
-          <a href={`#${h.slug}`} className={clsx("hover:text-indigo-700 hover:underline", h.level === 3 ? "text-xs text-slate-500" : "text-slate-700")}>
+          <a href={`#${h.slug}`} className={clsx("hover:text-brand-700 hover:underline", h.level === 3 ? "text-xs text-slate-500" : "text-slate-700")}>
             {h.title}
           </a>
         </li>

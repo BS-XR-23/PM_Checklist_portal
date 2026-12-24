@@ -167,7 +167,7 @@ function TimelineTable({ projects, today }: { projects: TimelineProject[]; today
     return m ? (
       <>
         {m.name}
-        <span className={clsx("block whitespace-nowrap", m.state === "late" ? "font-medium text-rose-700" : "text-slate-500")}>
+        <span className={clsx("block whitespace-nowrap", m.state === "late" ? "font-medium text-risk-700" : "text-slate-500")}>
           {formatDate(m.date)}
           {m.state === "late" && ", late"}
         </span>
@@ -211,7 +211,7 @@ function TimelineTable({ projects, today }: { projects: TimelineProject[]; today
                 </td>
                 <td className="px-3 py-2">
                   <span className="whitespace-nowrap">{p.end ? formatDate(p.end) : <span className="text-slate-400">Not set</span>}</span>
-                  {problem && <span className="block text-rose-700">{problem}</span>}
+                  {problem && <span className="block text-risk-700">{problem}</span>}
                   {p.runsTo && <span className="block text-slate-500">last milestone {formatShortDate(p.runsTo)}</span>}
                 </td>
                 <td className="px-3 py-2">{next(p, "milestone")}</td>

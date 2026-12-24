@@ -21,7 +21,7 @@ const STATUS_CLASS: Record<QmsStatus, string> = {
   IN_PROGRESS: "bg-blue-50 text-blue-700",
   NOT_STARTED: "bg-slate-100 text-slate-600",
   NOT_APPLICABLE: "bg-slate-100 text-slate-500",
-  NOT_LINKED: "bg-rose-50 text-rose-700",
+  NOT_LINKED: "bg-risk-50 text-risk-700",
 };
 
 /** Where a source is edited: QMS itself is read-only, so every row points back to the work. */
@@ -41,12 +41,12 @@ function Source({ projectId, source }: { projectId: string; source: QmsSource })
   const when = source.logCount != null ? `${source.logCount} log${source.logCount === 1 ? "" : "s"}` : null;
   return (
     <div className="min-w-0">
-      <Link href={sourceHref(projectId, source.origin)} prefetch={false} className="text-xs font-medium text-slate-700 hover:text-indigo-700 hover:underline">
+      <Link href={sourceHref(projectId, source.origin)} prefetch={false} className="text-xs font-medium text-slate-700 hover:text-brand-700 hover:underline">
         {source.title}
       </Link>
       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
         {latest && (
-          <a href={latest.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline">
+          <a href={latest.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline">
             <IconExternalLink className="h-3 w-3" />
             {source.logCount != null ? "Open latest" : "Open evidence"}
           </a>
@@ -62,7 +62,7 @@ function Source({ projectId, source }: { projectId: string; source: QmsSource })
           <ul className="mt-0.5 space-y-0.5">
             {older.map((l, i) => (
               <li key={`${l.href}-${i}`}>
-                <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
                   {formatDate(l.date)}
                 </a>
               </li>

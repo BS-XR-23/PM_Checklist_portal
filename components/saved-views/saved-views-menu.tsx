@@ -126,7 +126,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
         className={clsx(
           "inline-flex max-w-[220px] items-center gap-1.5 border bg-white text-xs",
           compact ? "rounded px-2 py-1" : "rounded-md px-2.5 py-2",
-          exact || changed ? "border-indigo-300 font-medium text-indigo-700" : compact ? "border-slate-200 text-slate-600 hover:border-slate-300" : "border-slate-300 text-slate-600 hover:border-slate-400"
+          exact || changed ? "border-brand-300 font-medium text-brand-700" : compact ? "border-slate-200 text-slate-600 hover:border-slate-300" : "border-slate-300 text-slate-600 hover:border-slate-400"
         )}
       >
         <IconLayers className="shrink-0" width={13} height={13} />
@@ -197,7 +197,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
               }}
             >
               {changed && (
-                <button type="button" disabled={pending} onClick={() => save(changed.name, true)} className="w-full rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-left text-xs font-medium text-indigo-700 hover:border-indigo-300 disabled:opacity-50">
+                <button type="button" disabled={pending} onClick={() => save(changed.name, true)} className="w-full rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-left text-xs font-medium text-brand-700 hover:border-brand-300 disabled:opacity-50">
                   Update &quot;{changed.name}&quot; with these filters
                 </button>
               )}

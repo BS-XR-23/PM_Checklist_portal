@@ -48,7 +48,7 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
   const following = index >= 0 ? week.steps[index + 1] ?? null : null;
 
   return (
-    <section aria-label="First-week steps" className="space-y-3 rounded-xl border border-indigo-200 bg-white p-4">
+    <section aria-label="First-week steps" className="space-y-3 rounded-xl border border-brand-200 bg-white p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-900">
           First week: {week.stepsDone} of {week.steps.length} steps done
@@ -63,7 +63,7 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
         aria-valuemax={100}
         className="h-2 overflow-hidden rounded-full bg-slate-100"
       >
-        <div className="h-full rounded-full bg-indigo-600" style={{ width: `${week.pct}%` }} />
+        <div className="h-full rounded-full bg-brand-600" style={{ width: `${week.pct}%` }} />
       </div>
 
       <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -75,7 +75,7 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
               aria-current={s.id === current ? "step" : undefined}
               className={clsx(
                 "flex h-full items-start gap-2 rounded-lg border px-3 py-2",
-                s.id === current ? "border-indigo-300 bg-indigo-50/60" : "border-slate-200 hover:border-slate-300"
+                s.id === current ? "border-brand-300 bg-brand-50/60" : "border-slate-200 hover:border-slate-300"
               )}
             >
               <span

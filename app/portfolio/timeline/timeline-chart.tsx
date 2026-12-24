@@ -62,7 +62,7 @@ export function TimelineChart({ projects, window: w, today }: { projects: Timeli
                       <span className="truncate">{p.pmName ?? "No PM"}</span>
                     </p>
                     <p className="text-[11px] text-slate-500">{p.start && p.end ? `${formatShortDate(p.start)} to ${formatShortDate(p.end)}` : "Check the dates in Setup"}</p>
-                    {problem && <p className="text-[11px] font-medium text-rose-700">{problem}</p>}
+                    {problem && <p className="text-[11px] font-medium text-risk-700">{problem}</p>}
                   </div>
                   <div className="relative min-h-[4rem] min-w-0 flex-1">
                     {grid}
@@ -83,7 +83,7 @@ export function TimelineChart({ projects, window: w, today }: { projects: Timeli
   );
 }
 
-const SHAPE: Record<MarkState, string> = { done: "bg-slate-600 border-slate-600 text-white", open: "bg-white border-slate-600 text-slate-700", late: "bg-rose-600 border-rose-600 text-white" };
+const SHAPE: Record<MarkState, string> = { done: "bg-slate-600 border-slate-600 text-white", open: "bg-white border-slate-600 text-slate-700", late: "bg-risk-600 border-risk-600 text-white" };
 
 function Shape({ kind, state, count = 1 }: { kind: Mark["kind"]; state: MarkState; count?: number }) {
   return (
@@ -142,7 +142,7 @@ function MarkButton({ group, project }: { group: MarkGroup; project: TimelinePro
             {group.marks.map((m) => (
               <span key={m.id} className="mt-1.5 block">
                 <span className="block break-words text-slate-800">{m.name}</span>
-                <span className={clsx("block", m.state === "late" ? "font-medium text-rose-700" : "text-slate-500")}>
+                <span className={clsx("block", m.state === "late" ? "font-medium text-risk-700" : "text-slate-500")}>
                   {formatDate(m.date)}, {STATE_TEXT[m.state].toLowerCase()}
                   {m.note && ` (${m.note})`}
                 </span>

@@ -54,7 +54,7 @@ function LoginForm() {
         </div>
 
         {oauthError && oauthError !== "CredentialsSignin" && (
-          <p role="alert" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p role="alert" className="mb-4 rounded-md border border-risk-200 bg-risk-50 px-3 py-2 text-sm text-risk-700">
             {oauthError === "AccessDenied"
               ? "That Microsoft account can't sign in here. Staff accounts are linked by email; if yours is deactivated or a client account, ask your Super Admin."
               : "Microsoft sign-in didn't finish. Try again, or use your email and password."}

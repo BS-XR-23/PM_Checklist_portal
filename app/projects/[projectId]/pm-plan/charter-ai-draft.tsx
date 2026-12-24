@@ -210,7 +210,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
         </>
       )}
 
-      {notice && <p className={`text-xs ${notice.tone === "error" ? "text-rose-600" : "text-slate-700"}`}>{notice.text}</p>}
+      {notice && <p className={`text-xs ${notice.tone === "error" ? "text-risk-600" : "text-slate-700"}`}>{notice.text}</p>}
 
       {draft && (
         <div className="space-y-3">

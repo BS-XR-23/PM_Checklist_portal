@@ -58,7 +58,7 @@ export function ClosingSoon({ closing, today, showValues = true }: { closing: Cl
       {closing.deals.length > LIST_ROWS && (
         <p className="mt-2 text-xs text-slate-500">
           And {closing.deals.length - LIST_ROWS} more.{" "}
-          <Link href="/presales" prefetch={false} className="font-medium text-indigo-600 hover:text-indigo-700">
+          <Link href="/presales" prefetch={false} className="font-medium text-brand-600 hover:text-brand-700">
             See all on the pipeline
           </Link>
         </p>

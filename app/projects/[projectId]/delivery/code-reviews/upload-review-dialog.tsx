@@ -90,7 +90,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
               className="block w-full text-sm"
             />
             {pending && !preview && <p className="text-sm text-slate-500">Reading the file…</p>}
-            {error && <p className="text-sm text-rose-600">{error}</p>}
+            {error && <p className="text-sm text-risk-600">{error}</p>}
             {result && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{result}</p>}
 
             {preview && (
@@ -110,8 +110,8 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
                   </p>
                 )}
                 {preview.failed.length > 0 && (
-                  <div className="rounded-lg border border-rose-200 px-3 py-2 text-sm">
-                    <p className="font-medium text-rose-800">Failed Required checks: each becomes an action item</p>
+                  <div className="rounded-lg border border-risk-200 px-3 py-2 text-sm">
+                    <p className="font-medium text-risk-800">Failed Required checks: each becomes an action item</p>
                     <ul className="mt-1 space-y-1">
                       {preview.failed.map((c) => (
                         <li key={c.key}>

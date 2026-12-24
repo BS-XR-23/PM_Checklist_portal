@@ -102,7 +102,7 @@ export default async function PresalesPage() {
             <>
               <StatTile
                 icon={<IconDollar />}
-                iconWrapClass="bg-indigo-50 text-indigo-600"
+                iconWrapClass="bg-brand-50 text-brand-600"
                 label="Open pipeline"
                 value={formatMoney(summary.openValueUsd)}
                 subtitle={`${summary.openCount} open deal${summary.openCount === 1 ? "" : "s"}`}

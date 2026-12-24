@@ -27,7 +27,7 @@ const td = "px-2 py-2.5 whitespace-nowrap";
 const money = `${td} text-right tabular-nums`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-const KIND_STYLE = { active: "bg-emerald-50 text-emerald-700", past: "bg-slate-100 text-slate-600", prospect: "bg-indigo-50 text-indigo-700", none: "bg-slate-100 text-slate-500" } as const;
+const KIND_STYLE = { active: "bg-emerald-50 text-emerald-700", past: "bg-slate-100 text-slate-600", prospect: "bg-brand-50 text-brand-700", none: "bg-slate-100 text-slate-500" } as const;
 
 function Figure({ label, value, sub }: { label: string; value: string; sub?: React.ReactNode }) {
   return (

@@ -131,7 +131,7 @@ export async function PresalesDashboardView({ period: chosen, basePath, showValu
       <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${showValues ? "lg:grid-cols-5" : "lg:grid-cols-3"}`}>
         {showValues ? (
           <>
-            <StatTile icon={<IconDollar />} iconWrapClass="bg-indigo-50 text-indigo-600" label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} subtitle={`${pipeline.openCount} open deal${pipeline.openCount === 1 ? "" : "s"}`} nowrap />
+            <StatTile icon={<IconDollar />} iconWrapClass="bg-brand-50 text-brand-600" label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} subtitle={`${pipeline.openCount} open deal${pipeline.openCount === 1 ? "" : "s"}`} nowrap />
             <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Weighted forecast" value={formatMoney(pipeline.weightedValueUsd)} subtitle="value × stage win %" nowrap />
           </>
         ) : (

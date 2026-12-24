@@ -51,7 +51,7 @@ body {
   @apply font-semibold text-slate-900;
 }
 .guide a {
-  @apply text-indigo-600 underline;
+  @apply text-brand-600 underline;
 }
 .guide code {
   @apply break-words rounded bg-slate-100 px-1 py-0.5 text-xs;

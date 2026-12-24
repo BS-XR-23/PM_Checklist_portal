@@ -124,12 +124,12 @@ function DecisionEntry({ projectId, item, canWrite }: { projectId: string; item:
                   startTransition(() => deleteDecision(item.id, projectId));
                 }}
                 disabled={pending}
-                className="font-medium text-rose-600 hover:text-rose-700"
+                className="font-medium text-risk-600 hover:text-risk-700"
               >
                 Delete
               </button>
             )}
-            <button type="button" onClick={() => setEditing((v) => !v)} className="font-medium text-indigo-600 hover:text-indigo-700">
+            <button type="button" onClick={() => setEditing((v) => !v)} className="font-medium text-brand-600 hover:text-brand-700">
               {editing ? "Done" : "Edit"}
             </button>
           </div>
@@ -236,7 +236,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
           </div>
         </>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

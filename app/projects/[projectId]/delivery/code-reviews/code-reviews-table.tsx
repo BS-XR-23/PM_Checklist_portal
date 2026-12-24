@@ -33,7 +33,7 @@ export type ReviewRow = {
 
 const ANSWER_CLASS: Record<ReviewCheck["answer"], string> = {
   YES: "bg-emerald-50 text-emerald-800",
-  NO: "bg-rose-50 text-rose-800",
+  NO: "bg-risk-50 text-risk-800",
   NA: "bg-slate-100 text-slate-600",
   PERCENT: "bg-slate-100 text-slate-700",
   OTHER: "bg-amber-50 text-amber-800",
@@ -43,7 +43,7 @@ const ANSWER_CLASS: Record<ReviewCheck["answer"], string> = {
 export function ResultPill({ counts }: { counts: ReviewRow["counts"] }) {
   const failed = counts.failedRequired;
   return (
-    <span className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${failed ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-800"}`}>
+    <span className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${failed ? "bg-risk-50 text-risk-800" : "bg-emerald-50 text-emerald-800"}`}>
       {failed ? `${failed} Required failed` : "No Required failed"}
     </span>
   );
@@ -128,7 +128,7 @@ function Details({ projectId, canWrite, releases, r }: { projectId: string; canW
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Fact label="Pull request">
           {r.url ? (
-            <a href={r.url} target="_blank" rel="noreferrer" className="break-words text-indigo-700 underline">
+            <a href={r.url} target="_blank" rel="noreferrer" className="break-words text-brand-700 underline">
               {r.pullRequest}
             </a>
           ) : (
@@ -164,7 +164,7 @@ function Details({ projectId, canWrite, releases, r }: { projectId: string; canW
         <Fact label={r.fileId ? "Uploaded" : "Filled in on the portal"}>
           {r.uploaded}
           {" · "}
-          <a href={r.fileId ? `/api/projects/${projectId}/files/${r.fileId}` : `/api/projects/${projectId}/code-reviews/${r.id}/excel`} className="text-indigo-700 underline">
+          <a href={r.fileId ? `/api/projects/${projectId}/files/${r.fileId}` : `/api/projects/${projectId}/code-reviews/${r.id}/excel`} className="text-brand-700 underline">
             Download the Excel file
           </a>
         </Fact>

@@ -30,10 +30,10 @@ function sectionKey(type: ChecklistType, stage: string): string {
 // them all up. Kept local to this page rather than added to lib/colors.ts:
 // this is a tab-row accent, not a status/semantic color used elsewhere.
 const TYPE_COLORS: Record<ChecklistType, { icon: string; activeText: string; activeBorder: string }> = {
-  PM: { icon: "text-indigo-500", activeText: "text-indigo-600", activeBorder: "border-indigo-600" },
+  PM: { icon: "text-brand-500", activeText: "text-brand-600", activeBorder: "border-brand-600" },
   DELIVERY_QA: { icon: "text-blue-500", activeText: "text-blue-600", activeBorder: "border-blue-600" },
   DEVOPS: { icon: "text-violet-500", activeText: "text-violet-600", activeBorder: "border-violet-600" },
-  CREATIVE_XR: { icon: "text-rose-500", activeText: "text-rose-600", activeBorder: "border-rose-600" },
+  CREATIVE_XR: { icon: "text-risk-500", activeText: "text-risk-600", activeBorder: "border-risk-600" },
   DEV: { icon: "text-amber-500", activeText: "text-amber-600", activeBorder: "border-amber-600" },
 };
 
@@ -48,11 +48,11 @@ const TYPE_COLORS: Record<ChecklistType, { icon: string; activeText: string; act
 const SECTION_PALETTE = [
   { hex: "#3b82f6", badgeBg: "bg-blue-100", badgeText: "text-blue-700", pillBg: "bg-blue-50", pillText: "text-blue-700" },
   { hex: "#8b5cf6", badgeBg: "bg-violet-100", badgeText: "text-violet-700", pillBg: "bg-violet-50", pillText: "text-violet-700" },
-  { hex: "#f43f5e", badgeBg: "bg-rose-100", badgeText: "text-rose-700", pillBg: "bg-rose-50", pillText: "text-rose-700" },
+  { hex: "#f43f5e", badgeBg: "bg-risk-100", badgeText: "text-risk-700", pillBg: "bg-risk-50", pillText: "text-risk-700" },
   { hex: "#f59e0b", badgeBg: "bg-amber-100", badgeText: "text-amber-700", pillBg: "bg-amber-50", pillText: "text-amber-700" },
   { hex: "#10b981", badgeBg: "bg-emerald-100", badgeText: "text-emerald-700", pillBg: "bg-emerald-50", pillText: "text-emerald-700" },
   { hex: "#06b6d4", badgeBg: "bg-cyan-100", badgeText: "text-cyan-700", pillBg: "bg-cyan-50", pillText: "text-cyan-700" },
-  { hex: "#6366f1", badgeBg: "bg-indigo-100", badgeText: "text-indigo-700", pillBg: "bg-indigo-50", pillText: "text-indigo-700" },
+  { hex: "#6366f1", badgeBg: "bg-brand-100", badgeText: "text-brand-700", pillBg: "bg-brand-50", pillText: "text-brand-700" },
   { hex: "#14b8a6", badgeBg: "bg-teal-100", badgeText: "text-teal-700", pillBg: "bg-teal-50", pillText: "text-teal-700" },
 ] as const;
 
@@ -172,8 +172,8 @@ export function ChecklistTemplateBoard({
         />
         <StatTile
           icon={<IconClipboardList />}
-          iconWrapClass="bg-indigo-100 text-indigo-700"
-          bgClass="bg-indigo-50/60"
+          iconWrapClass="bg-brand-100 text-brand-700"
+          bgClass="bg-brand-50/60"
           accentColor="#6366f1"
           label="Checklist Items"
           value={String(itemsCount)}

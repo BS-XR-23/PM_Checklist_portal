@@ -168,7 +168,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-slate-600">{accessSummary(ALL_MODULES.map(accessFor))}</p>
-              <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+              <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs font-medium text-brand-600 hover:text-brand-700">
                 {open ? "Hide" : canTune ? "Change access" : "Show details"}
               </button>
             </div>
@@ -186,7 +186,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
                 Also email them the weekly status report
               </label>
             )}
-            {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+            {error && <p className="mt-2 text-xs text-risk-600">{error}</p>}
             {open && (
               <div className="mt-3 space-y-3">
                 {canTune && (
@@ -215,7 +215,7 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
                         type="button"
                         disabled={pending}
                         onClick={() => run(() => resetStaffingAccess(membership.id, projectId))}
-                        className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
+                        className="text-xs font-medium text-brand-600 hover:text-brand-700 disabled:opacity-50"
                         title="Back to what their roles on the staffing plan give"
                       >
                         Reset to staffing access

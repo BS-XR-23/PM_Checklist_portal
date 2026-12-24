@@ -85,7 +85,7 @@ export default async function ReleasesPage(props: { params: Promise<{ projectId:
         <StatTile icon={<IconLayers />} iconWrapClass="bg-violet-50 text-violet-600" label="Total Releases" value={String(releases.length)} />
         <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Deployed" value={String(deployed)} />
         <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="Planned" value={String(planned)} />
-        <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-rose-50 text-rose-600" label="Failed / Rolled Back" value={String(failedOrRolledBack)} />
+        <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-risk-50 text-risk-600" label="Failed / Rolled Back" value={String(failedOrRolledBack)} />
       </div>
 
       <ReleasesTable

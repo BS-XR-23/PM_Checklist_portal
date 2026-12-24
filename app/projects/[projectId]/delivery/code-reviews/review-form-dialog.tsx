@@ -156,7 +156,7 @@ export function ReviewFormDialog({
                             <div className="min-w-0 flex-1 basis-64">
                               <p className="text-sm font-medium text-slate-900">
                                 {c.short}{" "}
-                                <span className={clsx("ml-1 rounded px-1.5 py-0.5 text-[11px] font-medium", c.required ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600")}>{c.required ? "Required" : "Recommended"}</span>
+                                <span className={clsx("ml-1 rounded px-1.5 py-0.5 text-[11px] font-medium", c.required ? "bg-risk-50 text-risk-700" : "bg-slate-100 text-slate-600")}>{c.required ? "Required" : "Recommended"}</span>
                               </p>
                               <p className="text-xs text-slate-500">{c.question}</p>
                             </div>
@@ -175,7 +175,7 @@ export function ReviewFormDialog({
                                       ? v === "YES"
                                         ? "border-emerald-600 bg-emerald-600 text-white"
                                         : v === "NO"
-                                          ? "border-rose-600 bg-rose-600 text-white"
+                                          ? "border-risk-600 bg-risk-600 text-white"
                                           : "border-slate-600 bg-slate-600 text-white"
                                       : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                                   )}
@@ -208,7 +208,7 @@ export function ReviewFormDialog({
                             onChange={(e) => setCheck(c.key, { comment: e.target.value })}
                             aria-label={`${c.short}: comment`}
                             placeholder={failed ? "What's wrong, and where (required)" : "Comment (optional)"}
-                            className={clsx(field, "text-sm", failed && !a.comment.trim() && "border-rose-300")}
+                            className={clsx(field, "text-sm", failed && !a.comment.trim() && "border-risk-300")}
                           />
                         </li>
                       );
@@ -237,7 +237,7 @@ export function ReviewFormDialog({
                   </p>
                 )}
                 {preview.failed.length > 0 && (
-                  <p className="text-sm text-rose-800">
+                  <p className="text-sm text-risk-800">
                     {editing ? "Failed Required checks keep their action items: " : "Each failed Required check becomes an action item: "}
                     {preview.failed.map((c) => c.short).join(", ")}.
                   </p>
@@ -261,7 +261,7 @@ export function ReviewFormDialog({
           </>
         )}
 
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm text-risk-600">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" disabled={pending} onClick={onClose} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
             {result ? "Close" : "Cancel"}
