@@ -13,6 +13,8 @@ import { WORKER_HEARTBEAT_KEY, parseHeartbeat, schedulerStatus } from "@/lib/job
 import { RunJobButton, TestEmailButton, TestErrorButton } from "./job-buttons";
 import { SettingsSection } from "../settings-section";
 import { can } from "@/lib/access-core";
+import clsx from "clsx";
+import { TonePill, type PillTone } from "@/components/ui/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -49,48 +51,51 @@ export default async function JobsPage() {
     now,
     ago,
   });
-  const toneClass = { ok: "text-good-700", warn: "text-warn-700", bad: "text-risk-700" }[scheduler.tone];
+  const schedulerTone = ({ ok: "good", warn: "warn", bad: "risk" } as const)[scheduler.tone];
 
   return (
     <SettingsSection title="Jobs & Email" description="Background jobs that keep alerts and digests going, the email set-up they use, and what this server runs.">
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm font-medium text-slate-800">Scheduler</p>
-          <p className={`mt-1 text-sm ${toneClass}`}>{scheduler.headline}</p>
+        <StatusCard title="Scheduler" on={scheduler.headline.startsWith("On")} tone={schedulerTone} text={scheduler.headline}>
           {scheduler.notes.map((n) => (
-            <p key={n} className="mt-1 text-xs text-slate-500">
+            <p key={n} className="text-xs text-slate-500">
               {n}
             </p>
           ))}
-          <p className="mt-1 text-xs text-slate-400">Times are in {jobTimeZone()}.</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-          <p className="text-sm font-medium text-slate-800">Email</p>
-          <p className={`text-sm ${emailOn ? "text-good-700" : "text-warn-700"}`}>
-            {emailOn ? `On — sending from ${emailFrom()}.` : "Off — set SMTP_HOST (plus SMTP_USER, SMTP_PASS, EMAIL_FROM) to send email. Alerts still show in the portal."}
-          </p>
+          <p className="text-xs text-slate-400">Times are in {jobTimeZone()}.</p>
+        </StatusCard>
+        <StatusCard
+          title="Email"
+          on={emailOn}
+          offTone="warn"
+          text={emailOn ? `Sending from ${emailFrom()}.` : "Set SMTP_HOST (plus SMTP_USER, SMTP_PASS, EMAIL_FROM) to send email. Alerts still show in the portal."}
+        >
           <TestEmailButton />
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm font-medium text-slate-800">AI assistant (experimental)</p>
-          <p className={`mt-1 text-sm ${aiOn ? "text-good-700" : "text-warn-700"}`}>
-            {aiOn
-              ? "On — Super Admin and each project's PM see the AI assistant tab and the AI tools."
-              : "Off — nobody sees the AI tools. To turn it on, add AI_ASSISTANT_ENABLED=true to the server's .env and restart the app (pm2 restart <app> --update-env)."}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">The model runs in each PM&apos;s browser (Chrome or Edge with WebGPU); the server only serves the pages.</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-          <p className="text-sm font-medium text-slate-800">Error tracking</p>
-          <p className={`text-sm ${errorHost ? "text-good-700" : "text-warn-700"}`}>
-            {errorHost
-              ? `On — server and browser errors go to ${errorHost}.`
-              : "Off — errors only reach the server log. To turn it on, add NEXT_PUBLIC_SENTRY_DSN (from Sentry or GlitchTip) to the server's .env, then rebuild and restart."}
-          </p>
+        </StatusCard>
+        <StatusCard
+          title="AI assistant (experimental)"
+          on={aiOn}
+          text={
+            aiOn
+              ? "Super Admin and each project's PM see the AI assistant tab and the AI tools."
+              : "Nobody sees the AI tools. To turn it on, add AI_ASSISTANT_ENABLED=true to the server's .env and restart the app (pm2 restart <app> --update-env)."
+          }
+        >
+          <p className="text-xs text-slate-400">The model runs in each PM&apos;s browser (Chrome or Edge with WebGPU); the server only serves the pages.</p>
+        </StatusCard>
+        <StatusCard
+          title="Error tracking"
+          on={!!errorHost}
+          text={
+            errorHost
+              ? `Server and browser errors go to ${errorHost}.`
+              : "Errors only reach the server log. To turn it on, add NEXT_PUBLIC_SENTRY_DSN (from Sentry or GlitchTip) to the server's .env, then rebuild and restart."
+          }
+        >
           {errorHost && <TestErrorButton />}
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm font-medium text-slate-800">Version running</p>
+        </StatusCard>
+        <div className={CARD}>
+          <p className="text-sm font-semibold text-slate-900">Version running</p>
           <p className="mt-1 text-sm text-slate-700">
             <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{build.commit}</code>
             {build.branch && <span className="ml-2 text-xs text-slate-500">on {build.branch}</span>}
@@ -105,7 +110,7 @@ export default async function JobsPage() {
         <FileStorageCard inDb={files.inDb} inStorage={files.inStorage} />
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
         <h2 className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Jobs</h2>
         <ul className="divide-y divide-slate-100">
           {JOBS.map((j) => {
@@ -127,7 +132,7 @@ export default async function JobsPage() {
         </ul>
       </section>
 
-      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
         <h2 className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Recent runs</h2>
         {runs.length === 0 ? (
           <p className="px-4 py-6 text-sm text-slate-500">No runs yet.</p>
@@ -175,32 +180,56 @@ function FileStorageCard({ inDb, inStorage }: { inDb: number; inStorage: number 
   const bucket = fileStorageBucket();
   const n = (count: number) => `${count.toLocaleString("en-GB")} file${count === 1 ? "" : "s"}`;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-sm font-medium text-slate-800">File storage</p>
-      <p className={`mt-1 text-sm ${bucket ? "text-good-700" : "text-warn-700"}`}>
-        {bucket
-          ? `On — evidence and reports go to the Supabase Storage bucket "${bucket}".`
-          : "Off — evidence and reports are kept in the database. To move them out, add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the server's .env (bucket: SUPABASE_STORAGE_BUCKET, private) and restart."}
-      </p>
-      <p className="mt-1 text-xs text-slate-500">
+    <StatusCard
+      title="File storage"
+      on={!!bucket}
+      text={
+        bucket
+          ? `Evidence and reports go to the Supabase Storage bucket "${bucket}".`
+          : "Evidence and reports are kept in the database. To move them out, add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the server's .env (bucket: SUPABASE_STORAGE_BUCKET, private) and restart."
+      }
+    >
+      <p className="text-xs text-slate-500">
         {n(inStorage)} in Storage, {n(inDb)} in the database.
         {bucket && inDb > 0 ? " The job “Move files to Storage” moves the rest, a batch every 15 minutes." : ""}
       </p>
-    </div>
+    </StatusCard>
   );
 }
 
 function DatabasePoolCard() {
   const pool = poolSettings(process.env.DATABASE_URL);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-sm font-medium text-slate-800">Database connections</p>
+    <div className={CARD}>
+      <p className="text-sm font-semibold text-slate-900">Database connections</p>
       <p className="mt-1 text-sm text-slate-700">
         {pool ? `Up to ${pool.limit} per copy of the app (${POOL_SOURCE[pool.source]}).` : "DATABASE_URL isn't set."}
       </p>
       <p className="mt-1 text-xs text-slate-400">
         All copies (pm2 instances) together must stay below Supabase&apos;s pool size, with a few left for the dashboard, backups and migrations.
       </p>
+    </div>
+  );
+}
+
+// min-w-0 + break-words: long setting names (SUPABASE_SERVICE_ROLE_KEY) wrap instead of widening the card on a phone.
+const CARD = "min-w-0 break-words rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_14px_rgba(15,23,42,0.04)]";
+
+/**
+ * A server feature's card: its name with an On/Off pill, then what that means.
+ * On is green. Off is grey for an optional feature, amber (offTone) where
+ * something stops working without it; the scheduler passes its own tone.
+ */
+function StatusCard({ title, on, text, tone, offTone = "neutral", children }: { title: string; on: boolean; text: string; tone?: PillTone; offTone?: PillTone; children?: React.ReactNode }) {
+  return (
+    <div className={clsx(CARD, "space-y-2")}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-slate-900">{title}</p>
+        <TonePill tone={tone ?? (on ? "good" : offTone)}>{on ? "On" : "Off"}</TonePill>
+      </div>
+      {/* The pill says On or Off, so a leading "On: " / "Off: " in the text goes. */}
+      <p className="text-sm text-slate-700">{text.replace(/^(On|Off)[:—-]\s*/, "").replace(/^./, (c) => c.toUpperCase())}</p>
+      {children}
     </div>
   );
 }

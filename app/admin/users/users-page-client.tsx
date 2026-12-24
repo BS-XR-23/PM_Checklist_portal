@@ -9,6 +9,8 @@ import { IconSearch } from "@/components/layout/icons";
 import { CreateUserForm } from "./create-user-form";
 import { ImportUsersButton } from "./import-users-button";
 import { RoleGroupSection, type RoleGroupData } from "./users-directory";
+import { PageHeader } from "@/components/ui/page-header";
+import { ICONS } from "@/components/ui/dashboard";
 
 function matchesSearch(name: string, email: string, q: string): boolean {
   if (!q) return true;
@@ -80,28 +82,30 @@ export function UsersPageClient({
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Portal accounts</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Who can sign in and what they can see. Someone who works on projects also needs to be in People; clients, guests and most
-            management don&apos;t.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <div className="relative">
-            <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search accounts…"
-              className="w-72 rounded-lg border border-slate-300 pl-8 pr-3.5 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
-            />
-          </div>
-          {canCreate && <ImportUsersButton />}
-        </div>
-      </header>
+      <PageHeader
+        icon={ICONS.key}
+        title="Portal accounts"
+        subtitle={
+          <>
+            Who can sign in and what they can see. Someone who works on projects also needs to be in People; clients, guests and most management don&apos;t.
+          </>
+        }
+        actions={
+          <>
+            <div className="relative w-full sm:w-auto">
+              <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search accounts…"
+                className="w-full rounded-lg border border-slate-300 pl-8 sm:w-72 pr-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+              />
+            </div>
+            {canCreate && <ImportUsersButton />}
+          </>
+        }
+      />
       <main className="p-4 sm:p-6">
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-6 items-start">
           <div className="space-y-4 min-w-0">

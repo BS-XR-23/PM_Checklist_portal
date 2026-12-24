@@ -131,6 +131,8 @@ export function ChecklistTemplateBoard({
   const withDueRule = activeItems.filter((item) => item.dueAnchor).length;
   const oneOffCount = activeItems.filter((item) => !item.isRecurring).length;
   const dueCoveragePct = useMemo(() => (oneOffCount ? (withDueRule / oneOffCount) * 100 : 0), [withDueRule, oneOffCount]);
+  // Most one-off items should get a date on their own: green from 90%, amber from 60%, red below.
+  const coverageTone = dueCoveragePct >= 90 ? "good" : dueCoveragePct >= 60 ? "warn" : "risk";
 
   return (
     <div className="space-y-4">
@@ -165,41 +167,36 @@ export function ChecklistTemplateBoard({
         <StatTile
           icon={<IconLayers />}
           iconWrapClass="bg-brand-100 text-brand-700"
-          bgClass="bg-brand-50/60"
-          accentColor="#3b82f6"
+          accentColor="#3B82F6"
           label="Sections"
           value={String(sectionsCount)}
         />
         <StatTile
           icon={<IconClipboardList />}
-          iconWrapClass="bg-brand-100 text-brand-700"
-          bgClass="bg-brand-50/60"
-          accentColor="#6366f1"
+          iconWrapClass="bg-slate-100 text-slate-600"
+          accentColor="#94A3B8"
           label="Checklist Items"
           value={String(itemsCount)}
         />
         <StatTile
           icon={<IconCheckCircle />}
           iconWrapClass="bg-good-100 text-good-700"
-          bgClass="bg-good-50/60"
-          accentColor="#10b981"
+          accentColor="#10B981"
           label="With a Due Rule"
           value={String(withDueRule)}
         />
         <StatTile
           icon={<IconGauge />}
-          iconWrapClass="bg-warn-100 text-warn-700"
-          bgClass="bg-warn-50/60"
-          accentColor="#f59e0b"
+          iconWrapClass={COVERAGE_LOOK[coverageTone].icon}
+          accentColor={COVERAGE_LOOK[coverageTone].edge}
           label="Due-Date Coverage"
           nowrap
           value={`${dueCoveragePct.toFixed(0)}%`}
         />
         <StatTile
           icon={<IconFolder />}
-          iconWrapClass="bg-violet-100 text-violet-700"
-          bgClass="bg-violet-50/60"
-          accentColor="#8b5cf6"
+          iconWrapClass="bg-slate-100 text-slate-600"
+          accentColor="#94A3B8"
           label="Templates"
           value={String(types.length)}
         />
@@ -312,3 +309,9 @@ export function ChecklistTemplateBoard({
     </div>
   );
 }
+
+const COVERAGE_LOOK = {
+  good: { icon: "bg-good-100 text-good-700", edge: "#10B981" },
+  warn: { icon: "bg-warn-100 text-warn-700", edge: "#F59E0B" },
+  risk: { icon: "bg-risk-100 text-risk-700", edge: "#DC2626" },
+} as const;

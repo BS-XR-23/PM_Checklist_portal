@@ -15,6 +15,8 @@ import { PeopleDirectory } from "./people-directory";
 import { ImportPeopleButton } from "./import-people-button";
 import { CreateCompetencyForm } from "./create-competency-form";
 import { CompetencyRow } from "./competency-row";
+import { PageHeader } from "@/components/ui/page-header";
+import { ICONS } from "@/components/ui/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -179,27 +181,25 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
 
   return (
     <AppShell user={currentUser}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">People</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {canEdit
-              ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
-              : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex items-center gap-2.5">
-            <ImportPeopleButton />
-            <a
-              href="#add-person"
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
-            >
-              + Add Person
-            </a>
-          </div>
-        )}
-      </header>
+      <PageHeader
+        icon={ICONS.idCard}
+        title="People"
+        subtitle={
+          canEdit
+            ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
+            : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."
+        }
+        actions={
+          canEdit && (
+            <>
+              <ImportPeopleButton />
+              <a href="#add-person" className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+                + Add Person
+              </a>
+            </>
+          )
+        }
+      />
       <main className="p-4 sm:p-6">
         <PeopleDirectory
           // Keyed by ?q=, so a second result from the global search refilters the open page.
