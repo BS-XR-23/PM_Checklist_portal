@@ -102,7 +102,7 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
   if (!headline.healthBefore) notes.push(`There are no weekly health snapshots from ${period.prevLabel}, so health can't be compared yet. Snapshots are taken every Thursday evening.`);
   else if (headline.unknownBefore > 0)
     notes.push(`${headline.unknownBefore} active project${headline.unknownBefore === 1 ? " has" : "s have"} no snapshot from ${period.prevLabel}: left out of the comparison and of "Got worse".`);
-  if (view.money) notes.push("Money comes from the payment tranches on milestones (contract value × payment %). The portal doesn't keep invoice dates, so earned money is counted on the date the milestone was done.");
+  if (view.money) notes.push("Money comes from the payment tranches on milestones (contract value × payment %). Earned money is counted on the date the milestone was done. The dates each tranche was invoiced and paid are on the project's Milestones tab and on Clients.");
   else notes.push("Money is hidden: it needs Sees money.");
   notes.push("Figures marked “Today” are as of today, whatever the period.");
 
