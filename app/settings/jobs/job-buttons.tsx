@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { runJobNow, sendTestEmail, sendTestError } from "./actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export function RunJobButton({ name, label }: { name: string; label: string }) {
   const [pending, startTransition] = useActionTransition();
@@ -14,15 +15,18 @@ export function RunJobButton({ name, label }: { name: string; label: string }) {
         type="button"
         disabled={pending}
         onClick={() =>
-          window.confirm(`Run "${label}" now? It acts on live data (creates alerts, sends emails).`) &&
-          startTransition(async () => {
-            try {
-              const o = await runJobNow(name);
-              setResult(`${o.status}: ${o.message}`);
-            } catch (e) {
-              setResult(errorText(e, "Failed."));
-            }
-          })
+          void confirmAction(`Run "${label}" now? It acts on live data (creates alerts, sends emails).`).then(
+            (ok) =>
+              ok &&
+              startTransition(async () => {
+                try {
+                  const o = await runJobNow(name);
+                  setResult(`${o.status}: ${o.message}`);
+                } catch (e) {
+                  setResult(errorText(e, "Failed."));
+                }
+              })
+          )
         }
         className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
       >

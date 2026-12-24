@@ -2,16 +2,17 @@
 
 import { useActionTransition } from "@/components/ui/action-errors";
 import { deletePresalesProject, restorePresalesProject, permanentlyDeletePresalesProject } from "./actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export function DeleteButton({ id }: { id: string }) {
   const [pending, startTransition] = useActionTransition();
 
   return (
     <button
-      onClick={(e) => {
+      onClick={async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!window.confirm("Delete this presales opportunity? It can be restored later from the Deleted filter.")) return;
+        if (!(await confirmAction("Delete this presales opportunity? It can be restored later from the Deleted filter."))) return;
         startTransition(() => deletePresalesProject(id));
       }}
       disabled={pending}
@@ -45,10 +46,10 @@ export function PermanentDeleteButton({ id }: { id: string }) {
 
   return (
     <button
-      onClick={(e) => {
+      onClick={async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!window.confirm("Permanently delete this presales opportunity? This cannot be undone.")) return;
+        if (!(await confirmAction("Permanently delete this presales opportunity? This cannot be undone."))) return;
         startTransition(() => permanentlyDeletePresalesProject(id));
       }}
       disabled={pending}

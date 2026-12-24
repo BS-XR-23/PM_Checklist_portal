@@ -15,6 +15,7 @@ import { delayed, type EmailContext } from "@/lib/client-email-ai";
 import { createMilestone, updateMilestone, updateMilestonePayment, deleteMilestone } from "./milestone-actions";
 import { DelayNoticeDraft } from "./delay-notice-draft";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type MilestoneRow = {
   id: string;
@@ -313,8 +314,8 @@ function MilestoneItem({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm(`Delete milestone "${m.name}" and its payment details? This can't be undone.`)) return;
+            onClick={async () => {
+              if (!(await confirmAction(`Delete milestone "${m.name}" and its payment details? This can't be undone.`))) return;
               setError(null);
               startTransition(async () => {
                 try {

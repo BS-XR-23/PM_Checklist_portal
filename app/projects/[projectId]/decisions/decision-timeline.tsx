@@ -8,6 +8,7 @@ import { IconSearch } from "@/components/layout/icons";
 import { formatDate, formatMonthLabel, toDateInputValue } from "@/lib/format";
 import { createDecision, updateDecision, deleteDecision } from "./decision-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type DecisionData = {
   id: string;
@@ -119,8 +120,8 @@ function DecisionEntry({ projectId, item, canWrite }: { projectId: string; item:
             {editing && (
               <button
                 type="button"
-                onClick={() => {
-                  if (!window.confirm("Delete this decision from the log? It stays in the Activity log, but disappears from here.")) return;
+                onClick={async () => {
+                  if (!(await confirmAction("Delete this decision from the log? It stays in the Activity log, but disappears from here."))) return;
                   startTransition(() => deleteDecision(item.id, projectId));
                 }}
                 disabled={pending}

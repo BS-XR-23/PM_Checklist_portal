@@ -8,6 +8,7 @@ import { avatarColorFromString } from "@/lib/colors";
 import { formatDate, initials } from "@/lib/format";
 import { addRolesForTypeAction, addStaffingRow, removeStaffingRow, updateStaffingRow, type StaffingResult } from "./resourcing-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type StaffingRow = {
   id: string;
@@ -346,9 +347,9 @@ function Row({
             <button
               type="button"
               disabled={pending}
-              onClick={() => {
+              onClick={async () => {
                 const who = row.personName ? `${row.personName} as ${row.roleName}` : `the ${row.roleName} role`;
-                if (!window.confirm(`Remove ${who} from this staffing plan? Their open checklist items for this role go to the role's next owner (or the Project Manager). To keep a record, set an end date instead.`)) return;
+                if (!(await confirmAction(`Remove ${who} from this staffing plan? Their open checklist items for this role go to the role's next owner (or the Project Manager). To keep a record, set an end date instead.`))) return;
                 setError(null);
                 startTransition(async () => {
                   try {

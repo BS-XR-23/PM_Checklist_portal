@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { DEFAULT_OPEN_HOURS } from "@/lib/retro";
 import { closeRetro, deleteRetro, reopenRetro, retroCardToActionItem, rotateRetroLink, setRetroCardHidden } from "../retro-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; hidden: boolean; votes: number; actionItem: { status: string } | null };
 
@@ -92,7 +93,7 @@ export function RetroBoard({
           {canWrite && (
             <div className="flex flex-wrap gap-2">
               {open && (
-                <button type="button" className={secondary} disabled={pending} onClick={() => confirm("Close this retro? The link stops working and the summary is saved.") && run(() => closeRetro(retroId))}>
+                <button type="button" className={secondary} disabled={pending} onClick={() => void confirmAction("Close this retro? The link stops working and the summary is saved.").then((ok) => ok && run(() => closeRetro(retroId)))}>
                   Close retro
                 </button>
               )}
@@ -102,7 +103,7 @@ export function RetroBoard({
                 </button>
               )}
               {open && (
-                <button type="button" className={secondary} disabled={pending} onClick={() => confirm("Make a new link? The current link stops working.") && run(() => rotateRetroLink(retroId))}>
+                <button type="button" className={secondary} disabled={pending} onClick={() => void confirmAction("Make a new link? The current link stops working.").then((ok) => ok && run(() => rotateRetroLink(retroId)))}>
                   New link
                 </button>
               )}
@@ -110,7 +111,7 @@ export function RetroBoard({
                 type="button"
                 className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-risk-600 disabled:opacity-50"
                 disabled={pending}
-                onClick={() => confirm("Delete this retro and its cards? Action items made from it stay.") && run(() => deleteRetro(retroId), () => router.push(`/projects/${projectId}/delivery/retros`))}
+                onClick={() => void confirmAction("Delete this retro and its cards? Action items made from it stay.").then((ok) => ok && run(() => deleteRetro(retroId), () => router.push(`/projects/${projectId}/delivery/retros`)))}
               >
                 Delete
               </button>

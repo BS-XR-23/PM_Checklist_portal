@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { InlineText } from "@/components/ui/inline-edit";
 import { createProjectRole, moveProjectRole, updateProjectRole } from "./role-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type RoleRow = {
   id: string;
@@ -174,8 +175,8 @@ function RoleTableRow({ row, projectTypes, isFirst, isLast }: { row: RoleRow; pr
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (row.isActive && !window.confirm(`Retire "${row.name}"? It stops being offered on staffing plans and as an owner role. Projects that already have it keep it.`)) return;
+            onClick={async () => {
+              if (row.isActive && !(await confirmAction(`Retire "${row.name}"? It stops being offered on staffing plans and as an owner role. Projects that already have it keep it.`))) return;
               run(() => updateProjectRole(row.id, { isActive: !row.isActive }));
             }}
             className="text-xs font-medium text-slate-500 hover:text-slate-900"

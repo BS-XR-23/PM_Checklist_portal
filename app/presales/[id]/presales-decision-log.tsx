@@ -7,6 +7,7 @@ import { InlineText, InlineTextarea, InlineDate } from "@/components/ui/inline-e
 import { formatDate, toDateInputValue } from "@/lib/format";
 import { createPresalesDecision, updatePresalesDecision, deletePresalesDecision } from "./decision-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type PresalesDecisionRowData = {
   id: string;
@@ -71,8 +72,8 @@ function DecisionEntry({ presalesProjectId, item, canWrite }: { presalesProjectI
             </div>
             <button
               type="button"
-              onClick={() => {
-                if (!window.confirm("Delete this decision?")) return;
+              onClick={async () => {
+                if (!(await confirmAction("Delete this decision?"))) return;
                 startTransition(() => deletePresalesDecision(item.id, presalesProjectId));
               }}
               disabled={pending}

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { ModelProgress, useWebLlm } from "@/components/ai/use-web-llm";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 type Message = { role: "system" | "user" | "assistant"; content: string };
 
@@ -80,7 +81,7 @@ export function AiNoteDraft({
   if (gpu === "none") return <p className="mt-1 text-xs text-slate-400">AI draft needs a recent Chrome or Edge with WebGPU.</p>;
 
   async function draft() {
-    if (note.trim() && replaceQuestion && !window.confirm(replaceQuestion)) return;
+    if (note.trim() && replaceQuestion && !(await confirmAction(replaceQuestion))) return;
     setNotice(null);
     setBusy(true);
     stopped.current = false;

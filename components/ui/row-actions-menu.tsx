@@ -5,13 +5,14 @@ import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type RowAction = {
   label: string;
   pendingLabel?: string;
   onClick: () => Promise<void>;
   danger?: boolean;
-  /** When set, a native confirm() must be accepted before onClick runs — for
+  /** When set, the portal's confirm dialog (components/ui/confirm-dialog) must be accepted before onClick runs — for
    * actions (delete) that used to fire on the first click with no chance to
    * back out of a mis-click. */
   confirmMessage?: string;
@@ -118,8 +119,8 @@ function RowActionItem({ action, onDone }: { action: RowAction; onDone: () => vo
     <button
       type="button"
       disabled={pending}
-      onClick={() => {
-        if (action.confirmMessage && !window.confirm(action.confirmMessage)) return;
+      onClick={async () => {
+        if (action.confirmMessage && !(await confirmAction(action.confirmMessage))) return;
         startTransition(async () => {
           try {
             await action.onClick();

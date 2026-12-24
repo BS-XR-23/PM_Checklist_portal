@@ -22,6 +22,7 @@ import {
 } from "@/lib/uat-cases-ai";
 import { saveDraftUatCases } from "./actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 type Task = { id: string; wbsNumber: string; title: string; milestoneId: string | null; milestoneName: string | null; sprintName: string | null };
 type Result = { cases: ExtractedCase[]; requirement: string };
@@ -110,7 +111,7 @@ export function UatDraftClient({
   }
 
   async function run(only?: string[]) {
-    if (edited && !window.confirm("Running again rebuilds the draft and drops your edits to it. Continue?")) return;
+    if (edited && !(await confirmAction("Running again rebuilds the draft and drops your edits to it. Continue?"))) return;
     const engine = await ensureEngine();
     if (!engine) return;
     const todo = pickedTasks.filter((t) => !only || only.includes(t.id));
@@ -156,7 +157,7 @@ export function UatDraftClient({
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
-  function save() {
+  async function save() {
     const payload = rows
       .filter((r) => r.include && r.title.trim())
       .map((r) => {
@@ -173,7 +174,7 @@ export function UatDraftClient({
       });
     if (payload.length === 0) return;
     const release = releases.find((r) => r.id === releaseId)?.label;
-    if (!window.confirm(`Save ${payload.length} test case${payload.length === 1 ? "" : "s"} to the UAT register${release ? ` under ${release}` : " with no release"}?`)) return;
+    if (!(await confirmAction(`Save ${payload.length} test case${payload.length === 1 ? "" : "s"} to the UAT register${release ? ` under ${release}` : " with no release"}?`))) return;
     setSaveError(null);
     startSaving(async () => {
       try {

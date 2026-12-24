@@ -19,6 +19,7 @@ import { bulkUpdateRisks } from "../bulk-actions";
 import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/components/ui/use-focused-item";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type RiskRow = {
   id: string;
@@ -342,8 +343,8 @@ function RiskItem({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm(`Delete this ${row.type.toLowerCase()}? It stays in the Activity log but disappears from the register. To keep it on record, set its status to Closed instead.`)) return;
+            onClick={async () => {
+              if (!(await confirmAction(`Delete this ${row.type.toLowerCase()}? It stays in the Activity log but disappears from the register. To keep it on record, set its status to Closed instead.`))) return;
               startTransition(() => deleteRisk(row.id, projectId));
             }}
             className="text-xs font-medium text-risk-600 hover:text-risk-700"

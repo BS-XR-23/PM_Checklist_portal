@@ -2,18 +2,19 @@
 
 import { useActionTransition } from "@/components/ui/action-errors";
 import { deleteProject, restoreProject, permanentlyDeleteProject } from "./actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export function DeleteButton({ projectId }: { projectId: string }) {
   const [pending, startTransition] = useActionTransition();
 
   return (
     <button
-      onClick={(e) => {
+      onClick={async (e) => {
         // The card itself is a <Link> to the project dashboard — this
         // button lives inside it, so clicking it must never navigate.
         e.preventDefault();
         e.stopPropagation();
-        if (!window.confirm("Delete this project? It can be restored later from the Deleted tab.")) return;
+        if (!(await confirmAction("Delete this project? It can be restored later from the Deleted tab."))) return;
         startTransition(() => deleteProject(projectId));
       }}
       disabled={pending}
@@ -47,10 +48,10 @@ export function PermanentDeleteButton({ projectId }: { projectId: string }) {
 
   return (
     <button
-      onClick={(e) => {
+      onClick={async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!window.confirm("Permanently delete this project? This cannot be undone — all checklists, milestones, risks, and budget history are erased.")) return;
+        if (!(await confirmAction("Permanently delete this project? This cannot be undone — all checklists, milestones, risks, and budget history are erased."))) return;
         startTransition(() => permanentlyDeleteProject(projectId));
       }}
       disabled={pending}

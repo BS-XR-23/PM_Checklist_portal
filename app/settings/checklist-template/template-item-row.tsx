@@ -7,6 +7,7 @@ import { IconPencil, IconTrash } from "@/components/layout/icons";
 import { updateTemplateItem, deleteTemplateItem, moveTemplateItem } from "./template-actions";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 /** A role from Settings → Project roles that template items can name as their owner. */
 export type OwnerRoleOption = { key: string; name: string; isActive: boolean };
@@ -103,8 +104,8 @@ export function TemplateItemRow({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm(`Delete "${item.itemText}"? This can't be undone.`)) return;
+            onClick={async () => {
+              if (!(await confirmAction(`Delete "${item.itemText}"? This can't be undone.`))) return;
               startTransition(() => deleteTemplateItem(item.id));
             }}
             title="Delete template item"

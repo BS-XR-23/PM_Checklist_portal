@@ -5,6 +5,7 @@ import { InlineText, InlineDate, InlineSelect } from "@/components/ui/inline-edi
 import { STATUS_COLORS } from "@/lib/colors";
 import { addTimelineRow, updateTimelineRow, deleteTimelineRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
 import { TIMELINE_STATUSES } from "@/lib/pm-plan-rules";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type TimelineRowData = {
   id: string;
@@ -52,7 +53,7 @@ export function TimelineTable({ pmPlanId, projectId, rows }: { pmPlanId: string;
               </td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.phase || "this row"}"? This can't be undone.`) && startTransition(() => deleteTimelineRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.phase || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteTimelineRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

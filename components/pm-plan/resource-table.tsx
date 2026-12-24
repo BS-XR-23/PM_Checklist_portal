@@ -3,6 +3,7 @@
 import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { addResourceRow, updateResourceRow, deleteResourceRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type ResourceRowData = {
   id: string;
@@ -44,7 +45,7 @@ export function ResourceTable({ pmPlanId, projectId, rows }: { pmPlanId: string;
               </td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.role || "this row"}"? This can't be undone.`) && startTransition(() => deleteResourceRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.role || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteResourceRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

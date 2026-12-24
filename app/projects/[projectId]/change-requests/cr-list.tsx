@@ -15,6 +15,7 @@ import { createChangeRequest, updateChangeRequest, deleteChangeRequest } from ".
 import { CrImpactDraft } from "./cr-impact-draft";
 import { errorText } from "@/lib/user-error";
 import { TONE } from "@/lib/colors";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type CrRow = {
   id: string;
@@ -281,8 +282,8 @@ function CrItem({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm(`Delete ${row.crCode}? It stays in the Activity log but disappears from the CR Log. To keep it on record, set its status to Rejected instead.`)) return;
+            onClick={async () => {
+              if (!(await confirmAction(`Delete ${row.crCode}? It stays in the Activity log but disappears from the CR Log. To keep it on record, set its status to Rejected instead.`))) return;
               startTransition(() => deleteChangeRequest(row.id, projectId));
             }}
             className="text-xs font-medium text-risk-600 hover:text-risk-700"
