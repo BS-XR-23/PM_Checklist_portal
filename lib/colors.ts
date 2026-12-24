@@ -2,20 +2,42 @@ import type { AccessLevel, PresalesForecastCategory, PresalesStage, ProjectAcces
 import type { ItemStatus } from "@/lib/constants";
 import type { WorkSource } from "@/lib/my-work";
 
-// Exact hex values taken from the conditional-formatting `dxf` rules in
-// PM_Checklist_Tracker.xlsx (PM Checklist / DevOps Checklist H column).
+// Semantic tones (tailwind.config.ts): every status, severity and approval
+// pill below is built from these, so a color means the same on every page.
+//   neutral: not started, not applicable, low priority, nothing yet
+//   brand:   work in progress / active (also actions and selection)
+//   good:    done, passed, approved, healthy
+//   warn:    needs watching or waiting on someone (at risk, due, pending)
+//   risk:    gone wrong (delayed, failed, rejected, high)
+//   riskStrong: stopped or critical (blocked, critical, extreme): solid red
+// Text on each background passes 4.5:1. Hex because these feed inline
+// styles; the values are Tailwind's slate/blue/emerald/amber/red shades.
+export const TONE = {
+  neutral: { bg: "#F1F5F9", text: "#475569" }, // slate-100 / slate-600
+  muted: { bg: "#F8FAFC", text: "#64748B" }, // slate-50 / slate-500
+  brand: { bg: "#DBEAFE", text: "#1D4ED8" }, // blue-100 / blue-700
+  good: { bg: "#D1FAE5", text: "#065F46" }, // emerald-100 / emerald-800
+  warn: { bg: "#FEF3C7", text: "#92400E" }, // amber-100 / amber-800
+  risk: { bg: "#FEE2E2", text: "#991B1B" }, // red-100 / red-800
+  riskStrong: { bg: "#DC2626", text: "#FFFFFF" }, // red-600 / white
+} as const;
+export type Tone = keyof typeof TONE;
+
+const tone = (t: Tone): { bg: string; text: string } => ({ bg: TONE[t].bg, text: TONE[t].text });
+const labeled = (t: Tone, label: string) => ({ ...tone(t), label });
+
 export const STATUS_COLORS: Record<ItemStatus, { bg: string; text: string; label: string }> = {
-  NOT_STARTED: { bg: "#D9D9D9", text: "#3F3F3F", label: "Not Started" },
-  IN_PROGRESS: { bg: "#FFE699", text: "#7A5B00", label: "In Progress" },
-  COMPLETED: { bg: "#C6E0B4", text: "#2C5F2D", label: "Completed" },
-  AT_RISK: { bg: "#FFD966", text: "#7A5B00", label: "At Risk" },
-  DELAYED: { bg: "#F4B183", text: "#8A3B00", label: "Delayed" },
-  BLOCKED: { bg: "#FF7C80", text: "#7A0000", label: "Blocked" },
-  // Not from the spreadsheet — added so an item genuinely out of scope for a
-  // specific project (e.g. a 3D-only step on a 2D project) can be excluded
-  // from that project's completion % without disappearing from the fixed
-  // template. Neutral gray, matching the "Custom" item badge's color.
-  NOT_APPLICABLE: { bg: "#E2E8F0", text: "#475569", label: "Not Applicable" },
+  NOT_STARTED: labeled("neutral", "Not Started"),
+  IN_PROGRESS: labeled("brand", "In Progress"),
+  COMPLETED: labeled("good", "Completed"),
+  AT_RISK: labeled("warn", "At Risk"),
+  DELAYED: labeled("risk", "Delayed"),
+  BLOCKED: labeled("riskStrong", "Blocked"),
+  // Not from the original spreadsheet: an item genuinely out of scope for a
+  // specific project (e.g. a 3D-only step on a 2D project) is excluded from
+  // that project's completion % without disappearing from the fixed
+  // template. Paler than Not Started.
+  NOT_APPLICABLE: labeled("muted", "Not Applicable"),
 };
 
 export const STATUS_ORDER: ItemStatus[] = [
@@ -27,11 +49,11 @@ export const STATUS_ORDER: ItemStatus[] = [
   "BLOCKED",
 ];
 
-// Risk Register `G` column CF: <=2 Low, 3-4 Medium, >=6 High.
+// Risk Register score: <=2 Low, 3-4 Medium, >=6 High.
 export const RISK_SEVERITY_COLORS = {
-  low: { bg: "#C6E0B4", text: "#2C5F2D", label: "Low" },
-  medium: { bg: "#FFE699", text: "#7A5B00", label: "Medium" },
-  high: { bg: "#FF7C80", text: "#7A0000", label: "High" },
+  low: labeled("good", "Low"),
+  medium: labeled("warn", "Medium"),
+  high: labeled("risk", "High"),
 };
 
 export function riskScoreSeverity(score: number): keyof typeof RISK_SEVERITY_COLORS {
@@ -44,60 +66,62 @@ export function riskScoreSeverity(score: number): keyof typeof RISK_SEVERITY_COL
 // ItemStatus done/not-done vocabulary, so this is a dedicated map rather
 // than reusing STATUS_COLORS.
 export const UAT_CASE_STATUS_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-  NOT_STARTED: { bg: "#D9D9D9", text: "#3F3F3F", label: "Not Started" },
-  IN_PROGRESS: { bg: "#FFE699", text: "#7A5B00", label: "In Progress" },
-  PASSED: { bg: "#C6E0B4", text: "#2C5F2D", label: "Passed" },
-  FAILED: { bg: "#FF7C80", text: "#7A0000", label: "Failed" },
-  BLOCKED: { bg: "#F4B183", text: "#8A3B00", label: "Blocked" },
+  NOT_STARTED: labeled("neutral", "Not Started"),
+  IN_PROGRESS: labeled("brand", "In Progress"),
+  PASSED: labeled("good", "Passed"),
+  FAILED: labeled("risk", "Failed"),
+  BLOCKED: labeled("riskStrong", "Blocked"),
 };
 
-// UAT defect severity pills — same 4-tier idea as RISK_SEVERITY_COLORS,
-// extended with a Critical tier above High (defects, unlike risks, can be
-// launch-blocking).
+// Severity / priority ramps: Low is neutral (low priority isn't "good"),
+// then warn, risk, and solid red for the top tier.
+const SEVERITY_4 = { low: tone("neutral"), medium: tone("warn"), high: tone("risk"), top: tone("riskStrong") };
+
+// UAT defect severity pills, with a Critical tier above High (defects,
+// unlike risks, can be launch-blocking).
 export const UAT_DEFECT_SEVERITY_COLORS: Record<string, { bg: string; text: string }> = {
-  Low: { bg: "#C6E0B4", text: "#2C5F2D" },
-  Medium: { bg: "#FFE699", text: "#7A5B00" },
-  High: { bg: "#F4B183", text: "#8A3B00" },
-  Critical: { bg: "#FF7C80", text: "#7A0000" },
+  Low: SEVERITY_4.low,
+  Medium: SEVERITY_4.medium,
+  High: SEVERITY_4.high,
+  Critical: SEVERITY_4.top,
 };
 
 export const UAT_DEFECT_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  Open: { bg: "#FF7C80", text: "#7A0000" },
-  "In Progress": { bg: "#FFE699", text: "#7A5B00" },
-  Fixed: { bg: "#DBEAFE", text: "#1D4ED8" },
-  Retest: { bg: "#EDE9FE", text: "#6D28D9" },
-  Closed: { bg: "#C6E0B4", text: "#2C5F2D" },
-  Rejected: { bg: "#E2E8F0", text: "#475569" },
+  Open: tone("risk"),
+  "In Progress": tone("brand"),
+  Fixed: tone("warn"), // waiting on a retest
+  Retest: tone("warn"),
+  Closed: tone("good"),
+  Rejected: tone("neutral"),
 };
 
 // Release deployment/approval status pills.
 export const RELEASE_DEPLOYMENT_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  Planned: { bg: "#D9D9D9", text: "#3F3F3F" },
-  "In Progress": { bg: "#FFE699", text: "#7A5B00" },
-  Deployed: { bg: "#C6E0B4", text: "#2C5F2D" },
-  "Rolled Back": { bg: "#F4B183", text: "#8A3B00" },
-  Failed: { bg: "#FF7C80", text: "#7A0000" },
+  Planned: tone("neutral"),
+  "In Progress": tone("brand"),
+  Deployed: tone("good"),
+  "Rolled Back": tone("risk"),
+  Failed: tone("riskStrong"),
 };
 
 export const RELEASE_APPROVAL_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  Pending: { bg: "#FFE699", text: "#7A5B00" },
-  Approved: { bg: "#C6E0B4", text: "#2C5F2D" },
-  Rejected: { bg: "#FF7C80", text: "#7A0000" },
+  Pending: tone("warn"),
+  Approved: tone("good"),
+  Rejected: tone("risk"),
 };
 
-// Dependency Tracker priority/status pills — same traffic-light idea as
-// Risk severity, extended with an "Extreme" tier above High.
+// Dependency Tracker priority/status pills, with an "Extreme" tier above High.
 export const DEPENDENCY_PRIORITY_COLORS = {
-  Low: { bg: "#C6E0B4", text: "#2C5F2D" },
-  Medium: { bg: "#FFE699", text: "#7A5B00" },
-  High: { bg: "#F4B183", text: "#8A3B00" },
-  Extreme: { bg: "#FF7C80", text: "#7A0000" },
+  Low: SEVERITY_4.low,
+  Medium: SEVERITY_4.medium,
+  High: SEVERITY_4.high,
+  Extreme: SEVERITY_4.top,
 };
 
 export const DEPENDENCY_STATUS_COLORS = {
-  Due: { bg: "#FFE699", text: "#7A5B00" },
-  Done: { bg: "#C6E0B4", text: "#2C5F2D" },
-  Blocked: { bg: "#FF7C80", text: "#7A0000" },
+  Due: tone("warn"),
+  Done: tone("good"),
+  Blocked: tone("risk"),
 };
 
 // Reminders page — one tag color per ReminderItem source (lib/notifications.ts),
@@ -124,21 +148,20 @@ export const WORK_SOURCE_STYLE: Record<WorkSource, { bg: string; text: string; l
   ESCALATION: { bg: "#FFE4E6", text: "#9F1239", label: "Escalation" },
 };
 
-// Presales pipeline — ramps cool (early, low-commitment) to warm (late,
-// high-commitment), independent of RAG/risk semantics: further along the
-// pipeline isn't "worse," so this doesn't reuse the green/amber/red palette.
+// Presales pipeline: a one-hue ramp, paler to stronger blue as a deal moves
+// on. Further along isn't "worse", so it never uses warn or risk colors.
 export const PRESALES_STAGE_COLORS: Record<PresalesStage, { bg: string; text: string; label: string }> = {
-  LEAD: { bg: "#E0E7FF", text: "#4338CA", label: "Lead" },
-  QUALIFYING: { bg: "#DBEAFE", text: "#1D4ED8", label: "Qualifying" },
-  PROPOSAL: { bg: "#FEF3C7", text: "#92400E", label: "Proposal" },
-  NEGOTIATION: { bg: "#FFE4E6", text: "#9F1239", label: "Negotiation" },
+  LEAD: labeled("neutral", "Lead"),
+  QUALIFYING: { bg: "#EFF6FF", text: "#1D4ED8", label: "Qualifying" }, // blue-50 / blue-700
+  PROPOSAL: labeled("brand", "Proposal"),
+  NEGOTIATION: { bg: "#2563EB", text: "#FFFFFF", label: "Negotiation" }, // blue-600 / white
 };
 
 // The deal owner's manual override on top of stage-derived win probability.
 export const FORECAST_CATEGORY_COLORS: Record<PresalesForecastCategory, { bg: string; text: string; label: string }> = {
-  COMMIT: { bg: "#C6E0B4", text: "#2C5F2D", label: "Likely to Win" },
-  BEST_CASE: { bg: "#FFE699", text: "#7A5B00", label: "Possible" },
-  PIPELINE: { bg: "#E2E8F0", text: "#475569", label: "Long Shot" },
+  COMMIT: labeled("good", "Likely to Win"),
+  BEST_CASE: labeled("warn", "Possible"),
+  PIPELINE: labeled("neutral", "Long Shot"),
 };
 
 // Portfolio "Needs Management Attention" issue chips — a 4-tier severity
@@ -146,10 +169,10 @@ export const FORECAST_CATEGORY_COLORS: Record<PresalesForecastCategory, { bg: st
 // above), since a single project's attention card mixes several kinds of
 // issues that aren't all equally urgent.
 export const ATTENTION_SEVERITY_COLORS = {
-  Critical: { bg: "#FF7C80", text: "#7A0000" },
-  High: { bg: "#F4B183", text: "#8A3B00" },
-  Medium: { bg: "#FFE699", text: "#7A5B00" },
-  Low: { bg: "#E2E8F0", text: "#475569" },
+  Critical: SEVERITY_4.top,
+  High: SEVERITY_4.high,
+  Medium: SEVERITY_4.medium,
+  Low: SEVERITY_4.low,
 };
 
 // Budget Tracker H9:I28 CF: <1.0 unfavorable, >=1.0 favorable — the >=1.0
@@ -158,9 +181,9 @@ export const ATTENTION_SEVERITY_COLORS = {
 // (>=0.85) is genuinely different at a glance from one that's badly off, so
 // it gets its own "near" amber band rather than reading as equally alarming.
 export const INDEX_BAND_COLORS = {
-  favorable: { bg: "#E6F4EC", text: "#00713C", label: "On Track" },
-  near: { bg: "#FEF3C7", text: "#92400E", label: "Watch" },
-  unfavorable: { bg: "#FBE9E9", text: "#C00000", label: "Off Track" },
+  favorable: labeled("good", "On Track"),
+  near: labeled("warn", "Watch"),
+  unfavorable: labeled("risk", "Off Track"),
 };
 
 export function indexBand(value: number): keyof typeof INDEX_BAND_COLORS {
@@ -170,7 +193,7 @@ export function indexBand(value: number): keyof typeof INDEX_BAND_COLORS {
 }
 
 // Actual Date slipped past Planned Date flag (G column CF), non-blocking.
-export const SLIPPED_FLAG_COLOR = "#C00000";
+export const SLIPPED_FLAG_COLOR = "#B91C1C"; // red-700, the risk text color
 
 // Deterministic per-person avatar color — same name always gets the same
 // color (stable across reloads/pagination), spread across a fixed palette
@@ -207,14 +230,13 @@ export function tagPillStyle(s: string): { bg: string; text: string } {
 // Team Access permission grid — AccessLevel is an ordinal scale (more
 // capability moving right), so this ramps in "weight" rather than using
 // unrelated categorical hues: gray (nothing) -> amber (partial) -> blue
-// (full read) -> green (full read/write, the most trusted grant). Reuses
-// the exact hex values already established for Not Started/In Progress/
-// Checklist-tag/Completed elsewhere, rather than inventing a new palette.
+// (full read) -> green (full read/write, the most trusted grant), from the
+// shared tones above.
 export const ACCESS_LEVEL_COLORS: Record<AccessLevel, { bg: string; text: string; label: string }> = {
-  NONE: { bg: "#E2E8F0", text: "#475569", label: "No Access" },
-  READ_LIMITED: { bg: "#FFE699", text: "#7A5B00", label: "Read Limited" },
-  READ_FULL: { bg: "#DBEAFE", text: "#1D4ED8", label: "Read Full" },
-  WRITE: { bg: "#C6E0B4", text: "#2C5F2D", label: "Write" },
+  NONE: labeled("neutral", "No Access"),
+  READ_LIMITED: labeled("warn", "Read Limited"),
+  READ_FULL: labeled("brand", "Read Full"),
+  WRITE: labeled("good", "Write"),
 };
 
 // Project role pills on the Team tab — PM/Tech Lead/Member/Viewer is a fixed
@@ -236,11 +258,11 @@ export const ACCESS_ROLE_COLORS: Record<ProjectAccessRole, { bg: string; text: s
 export const AUDIT_ACTION_COLORS: Record<string, { bg: string; text: string }> = {
   create: { bg: "#D1FAE5", text: "#065F46" },
   update: { bg: "#DBEAFE", text: "#1D4ED8" },
-  delete: { bg: "#FFE4E6", text: "#9F1239" },
+  delete: tone("risk"),
   override: { bg: "#FEF3C7", text: "#92400E" },
   role_change: { bg: "#EDE9FE", text: "#6D28D9" },
 };
 // `action` is a free string (new call sites can introduce new verbs without
 // a schema change) — anything not in the map above falls back to this
 // instead of rendering unstyled.
-export const DEFAULT_AUDIT_ACTION_COLOR = { bg: "#E2E8F0", text: "#475569" };
+export const DEFAULT_AUDIT_ACTION_COLOR = tone("neutral");
