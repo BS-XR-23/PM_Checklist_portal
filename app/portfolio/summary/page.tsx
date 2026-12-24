@@ -102,7 +102,17 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
   if (!headline.healthBefore) notes.push(`There are no weekly health snapshots from ${period.prevLabel}, so health can't be compared yet. Snapshots are taken every Thursday evening.`);
   else if (headline.unknownBefore > 0)
     notes.push(`${headline.unknownBefore} active project${headline.unknownBefore === 1 ? " has" : "s have"} no snapshot from ${period.prevLabel}: left out of the comparison and of "Got worse".`);
-  if (view.money) notes.push("Money comes from the payment tranches on milestones (contract value × payment %). Earned money is counted on the date the milestone was done. The dates each tranche was invoiced and paid are on the project's Milestones tab and on Clients.");
+  if (view.money) {
+    notes.push("Money comes from the payment tranches on milestones (contract value × payment %). Earned is counted on the date the milestone was done, Invoiced on the invoice date and Collected on the date it was paid.");
+    const { invoiced: noInvoiceDate, paid: noPaidDate } = report.money.undated;
+    if (noInvoiceDate || noPaidDate)
+      notes.push(
+        `Some tranches were billed before the portal kept invoice dates and have none, so they're not in Invoiced or Collected: ${[
+          noInvoiceDate && `${noInvoiceDate} with no invoice date`,
+          noPaidDate && `${noPaidDate} paid with no paid date`,
+        ].filter(Boolean).join(", ")}. Add the dates on the project's Milestones tab.`
+      );
+  }
   else notes.push("Money is hidden: it needs Sees money.");
   notes.push("Figures marked “Today” are as of today, whatever the period.");
 
