@@ -8,9 +8,8 @@ import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
 import { INDEX_BAND_COLORS, indexBand, avatarColorFromString } from "@/lib/colors";
 import { IconSearch, IconDotsVertical, IconChevronDown, IconX } from "@/components/layout/icons";
 import type { PortfolioRow, PortfolioSummary, FinancialStatus } from "@/lib/portfolio-data";
-import { StatTile } from "@/components/ui/stat-tile";
-import { IconTarget, IconCheckCircle, IconAlertTriangle, IconDollar } from "@/components/layout/icons";
 import { HealthTrendArrow } from "@/components/ui/health-trend-arrow";
+import { GLASS_CARD, ICONS, SegmentBar, StatCard, chipClass, toneDot, type PillTone } from "@/components/ui/dashboard";
 
 type Tab = "ALL" | "ACTIVE" | "ATTENTION" | "WORSE" | "CRITICAL" | "AT_RISK" | "NO_DATA" | "HEALTHY" | "COMPLETED";
 const TAB_LABEL: Record<Tab, string> = {
@@ -161,65 +160,45 @@ export function PortfolioClient({
       {/* Headline — active projects only, each figure once */}
       <div className={clsx("grid grid-cols-2 gap-3", showMoney ? "lg:grid-cols-5" : "lg:grid-cols-3")}>
         <KpiCard onClick={() => selectTab("ACTIVE")} active={tab === "ACTIVE"}>
-          <StatTile
-            icon={<IconTarget />}
-            iconWrapClass="bg-blue-50 text-blue-600"
-            label="Active projects"
-            value={String(summary.activeProjects)}
-            accentColor="#3B82F6"
-            subtitle={<HealthSplit summary={summary} />}
-          />
+          <StatCard icon={ICONS.target} tone="brand" label="Active projects" className="h-full">
+            <Figure>{summary.activeProjects}</Figure>
+            <HealthSplit summary={summary} />
+          </StatCard>
         </KpiCard>
         <KpiCard onClick={() => selectTab("ATTENTION")} active={tab === "ATTENTION"}>
-          <StatTile
-            icon={<IconAlertTriangle />}
-            iconWrapClass={attention ? "bg-risk-50 text-risk-600" : "bg-emerald-50 text-emerald-600"}
-            label="Needs attention"
-            value={String(attention)}
-            valueColor={attention ? RAG_COLORS.RED.text : undefined}
-            accentColor={attention ? "#DC2626" : "#16A34A"}
-            subtitle={attention ? `${summary.critical} critical · ${summary.atRisk} at risk` : "None critical or at risk"}
-          />
+          <StatCard icon={attention ? ICONS.alert : ICONS.check} tone={summary.critical ? "risk" : attention ? "warn" : "good"} label="Needs attention" className="h-full">
+            <Figure className={summary.critical ? "text-risk-700" : attention ? "text-warn-700" : undefined}>{attention}</Figure>
+            <Detail>{attention ? `${summary.critical} critical · ${summary.atRisk} at risk` : "None critical or at risk"}</Detail>
+          </StatCard>
         </KpiCard>
         {showMoney && (
-        <>
-        <KpiCard onClick={() => document.getElementById("billing")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-          <StatTile
-            icon={<IconDollar />}
-            iconWrapClass="bg-brand-50 text-brand-600"
-            label="Contract value"
-            value={formatMoney(summary.totalContractValue)}
-            accentColor="#6366F1"
-            subtitle={`${formatMoney(summary.collected)} collected${summary.outstanding ? ` · ${formatMoney(summary.outstanding)} awaiting` : ""}`}
-            nowrap
-          />
-        </KpiCard>
-        <KpiCard onClick={() => document.getElementById("billing")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-          <StatTile
-            icon={<IconDollar />}
-            iconWrapClass="bg-emerald-50 text-emerald-600"
-            label="To invoice, next 90 days"
-            value={summary.billing.dueSoonCount ? formatMoney(summary.billing.dueSoonAmount) : "—"}
-            accentColor="#10B981"
-            subtitle={
-              summary.billing.dueSoonCount
-                ? `${summary.billing.dueSoonCount} tranche${summary.billing.dueSoonCount === 1 ? "" : "s"}${summary.billing.ready.amount ? ` · ${formatMoney(summary.billing.ready.amount)} ready now` : ""}`
-                : "Nothing dated in the window"
-            }
-          />
-        </KpiCard>
-        </>
+          <>
+            <KpiCard onClick={() => document.getElementById("billing")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              <StatCard icon={ICONS.money} tone="brand" label="Contract value" className="h-full">
+                <Figure>{formatMoney(summary.totalContractValue)}</Figure>
+                <Detail>
+                  <span className="font-semibold text-good-700">{formatMoney(summary.collected)} collected</span>
+                  {summary.outstanding ? <span className="font-semibold text-warn-700"> · {formatMoney(summary.outstanding)} awaiting</span> : null}
+                </Detail>
+              </StatCard>
+            </KpiCard>
+            <KpiCard onClick={() => document.getElementById("billing")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              <StatCard icon={ICONS.calendar} tone="good" label="To invoice, 90 days" className="h-full">
+                <Figure>{summary.billing.dueSoonCount ? formatMoney(summary.billing.dueSoonAmount) : "—"}</Figure>
+                <Detail>
+                  {summary.billing.dueSoonCount
+                    ? `${summary.billing.dueSoonCount} tranche${summary.billing.dueSoonCount === 1 ? "" : "s"}${summary.billing.ready.amount ? ` · ${formatMoney(summary.billing.ready.amount)} ready now` : ""}`
+                    : "Nothing dated in the window"}
+                </Detail>
+              </StatCard>
+            </KpiCard>
+          </>
         )}
         <div className="col-span-2 lg:col-span-1">
-          <StatTile
-            icon={<IconCheckCircle />}
-            iconWrapClass="bg-slate-100 text-slate-600"
-            label="Avg. SPI"
-            value={summary.avgSpi != null ? summary.avgSpi.toFixed(2) : "—"}
-            valueColor={summary.avgSpi != null ? INDEX_BAND_COLORS[indexBand(summary.avgSpi)].text : undefined}
-            accentColor="#94A3B8"
-            subtitle={summary.spiProjects ? `closed sprints, ${summary.spiProjects} project${summary.spiProjects === 1 ? "" : "s"}` : "No closed sprints yet"}
-          />
+          <StatCard icon={ICONS.chart} tone="neutral" label="Avg. SPI" className="h-full">
+            <Figure style={summary.avgSpi != null ? { color: INDEX_BAND_COLORS[indexBand(summary.avgSpi)].text } : undefined}>{summary.avgSpi != null ? summary.avgSpi.toFixed(2) : "—"}</Figure>
+            <Detail>{summary.spiProjects ? `closed sprints, ${summary.spiProjects} project${summary.spiProjects === 1 ? "" : "s"}` : "No closed sprints yet"}</Detail>
+          </StatCard>
         </div>
       </div>
 
@@ -227,7 +206,7 @@ export function PortfolioClient({
 
       {/* Project Portfolio */}
       <div id="project-portfolio" className="scroll-mt-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">Project Portfolio</h2>
+        <h2 className="mb-3 text-xl font-extrabold tracking-tight text-slate-900">Project Portfolio</h2>
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -236,12 +215,10 @@ export function PortfolioClient({
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={clsx(
-                  "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-                  tab === t ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-                )}
+                aria-pressed={tab === t}
+                className={chipClass(tab === t)}
               >
-                {TAB_LABEL[t]} <span className={tab === t ? "text-slate-300" : "text-slate-400"}>({tabCount(t)})</span>
+                {TAB_LABEL[t]} <span className={tab === t ? "text-brand-100" : "text-slate-400"}>({tabCount(t)})</span>
               </button>
             ))}
           </div>
@@ -280,13 +257,13 @@ export function PortfolioClient({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search projects…"
-                className="w-56 rounded-md border border-slate-200 pl-8 pr-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
+                className="min-h-9 w-56 rounded-full border border-slate-200 bg-white pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </div>
           </div>
 
           {activeFilters.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-slate-50 border border-slate-200 px-2.5 py-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-brand-100 bg-brand-50/90 px-3 py-2">
               <span className="text-xs text-slate-500">Filtered by:</span>
               {activeFilters.map((f, i) => (
                 <span key={i} className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2 py-0.5 text-xs text-slate-600">
@@ -302,10 +279,10 @@ export function PortfolioClient({
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+          <div className={clsx(GLASS_CARD, "overflow-x-auto")}>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400 border-b border-slate-100 bg-slate-50">
+                <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] uppercase tracking-wide text-slate-500">
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">Project</th>
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">Client</th>
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">PM</th>
@@ -342,8 +319,8 @@ function KpiCard({ children, onClick, active }: { children: React.ReactNode; onC
       type="button"
       onClick={onClick}
       className={clsx(
-        "text-left rounded-xl transition-shadow w-full h-full",
-        active ? "ring-2 ring-brand-400 ring-offset-1 rounded-xl" : "hover:shadow-sm"
+        "h-full w-full rounded-2xl text-left transition-transform",
+        active ? "rounded-2xl ring-2 ring-brand-500 ring-offset-2 ring-offset-[#F3F6FB]" : "hover:-translate-y-0.5"
       )}
     >
       {children}
@@ -370,7 +347,7 @@ function SortableHeader({
   }
   return (
     <th className="px-3 py-2.5 font-medium whitespace-nowrap">
-      <button type="button" onClick={onClick} className="flex items-center gap-1 hover:text-slate-700">
+      <button type="button" onClick={onClick} className="flex items-center gap-1 uppercase tracking-wide hover:text-slate-700">
         {label}
         <IconChevronDown className={clsx("h-3 w-3 transition-transform", active && sort!.dir === "asc" && "rotate-180", !active && "opacity-30")} />
       </button>
@@ -384,9 +361,9 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
   const effortColor = r.effortIndex != null ? INDEX_BAND_COLORS[indexBand(r.effortIndex)] : null;
 
   return (
-    <tr className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
+    <tr className="border-b border-slate-100 last:border-0 hover:bg-white">
       <td className="px-3 py-2.5 whitespace-nowrap">
-        <Link href={`/projects/${r.id}/dashboard`} prefetch={false} className="font-medium text-slate-800 hover:text-blue-600 hover:underline">
+        <Link href={`/projects/${r.id}/dashboard`} prefetch={false} className="font-semibold text-slate-800 hover:text-brand-600 hover:underline">
           {r.name}
         </Link>
         {r.status === "ARCHIVED" && (
@@ -395,7 +372,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
       </td>
       <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
         {r.client && r.clientId ? (
-          <Link href={`/clients/${r.clientId}`} prefetch={false} className="hover:text-blue-600 hover:underline">
+          <Link href={`/clients/${r.clientId}`} prefetch={false} className="hover:text-brand-600 hover:underline">
             {r.client}
           </Link>
         ) : (
@@ -447,7 +424,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
         <div className="flex items-center gap-2 w-32 mt-1" title="Delivery: story points done of total WBS points">
           <span className="text-[10px] text-slate-400 w-6 shrink-0">Del</span>
           <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-            <div className="h-full bg-blue-600" style={{ width: `${(r.deliveryPct ?? 0) * 100}%` }} />
+            <div className="h-full bg-brand-600" style={{ width: `${(r.deliveryPct ?? 0) * 100}%` }} />
           </div>
           <span className="text-xs text-slate-500 shrink-0 w-8 text-right">{r.deliveryPct != null ? `${Math.round(r.deliveryPct * 100)}%` : "—"}</span>
         </div>
@@ -480,7 +457,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
           <Link
             href={`/projects/${r.id}/dashboard`}
             prefetch={false}
-            className="inline-flex items-center rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             View Project
           </Link>
@@ -559,7 +536,7 @@ function FilterSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={`Filter by ${label}`}
-        className="appearance-none rounded-md border border-slate-200 bg-white pl-2.5 pr-7 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer"
+        className="min-h-9 cursor-pointer appearance-none rounded-full border border-slate-200 bg-white pl-3 pr-7 text-xs font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-300"
       >
         <option value="ALL">{label}: All</option>
         {options.map((o) => (
@@ -573,26 +550,35 @@ function FilterSelect({
   );
 }
 
-const HEALTH_SPLIT: { key: "critical" | "atRisk" | "noData" | "healthy"; label: string; color: string }[] = [
-  { key: "critical", label: "critical", color: "#DC2626" },
-  { key: "atRisk", label: "at risk", color: "#F59E0B" },
-  { key: "noData", label: "no data yet", color: "#94A3B8" },
-  { key: "healthy", label: "healthy", color: "#16A34A" },
+const HEALTH_SPLIT: { key: "critical" | "atRisk" | "noData" | "healthy"; label: string; tone: PillTone }[] = [
+  { key: "critical", label: "critical", tone: "risk" },
+  { key: "atRisk", label: "at risk", tone: "warn" },
+  { key: "noData", label: "no data yet", tone: "neutral" },
+  { key: "healthy", label: "healthy", tone: "good" },
 ];
 
 function HealthSplit({ summary }: { summary: PortfolioSummary }) {
   const total = HEALTH_SPLIT.reduce((sum, h) => sum + summary[h.key], 0);
-  if (!total) return <span>None in progress</span>;
+  if (!total) return <Detail>None in progress</Detail>;
   return (
-    <span className="block">
-      <span className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-        {HEALTH_SPLIT.map((h) => (summary[h.key] ? <span key={h.key} style={{ width: `${(summary[h.key] / total) * 100}%`, backgroundColor: h.color }} /> : null))}
-      </span>
-      <span className="mt-1 block">
+    <div className="space-y-1.5">
+      <SegmentBar rest={false} className="h-2 bg-slate-100" parts={HEALTH_SPLIT.map((h) => ({ share: summary[h.key] / total, className: toneDot(h.tone) }))} />
+      <Detail>
         {HEALTH_SPLIT.filter((h) => summary[h.key])
           .map((h) => `${summary[h.key]} ${h.label}`)
           .join(" · ")}
-      </span>
-    </span>
+      </Detail>
+    </div>
   );
 }
+
+/** A KPI card's big figure. */
+function Figure({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+  return (
+    <p className={clsx("truncate text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-3xl", className)} style={style}>
+      {children}
+    </p>
+  );
+}
+
+const Detail = ({ children }: { children: React.ReactNode }) => <p className="text-xs leading-snug text-slate-500">{children}</p>;

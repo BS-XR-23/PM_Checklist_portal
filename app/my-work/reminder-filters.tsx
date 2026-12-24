@@ -8,6 +8,7 @@ import { RISK_SEVERITY_COLORS, REMINDER_SOURCE_STYLE, DEPENDENCY_PRIORITY_COLORS
 import { IconSearch, IconChevronDown, IconFolder, IconTarget, IconClipboardList, IconCheckCircle, IconCalendar, IconClock } from "@/components/layout/icons";
 import type { ReminderItem } from "@/lib/notifications";
 import { ReminderQuickActions } from "./quick-actions";
+import { GLASS_CARD, chipClass } from "@/components/ui/dashboard";
 
 const SOURCE_ICON: Record<ReminderItem["source"], (props: React.SVGProps<SVGSVGElement>) => React.JSX.Element> = {
   CHECKLIST: IconClipboardList,
@@ -114,7 +115,7 @@ export function ReminderFilters({ items, canEdit }: { items: ReminderItem[]; can
           value={groupBy}
           onChange={(e) => { setGroupBy(e.target.value as "PROJECT" | "TYPE"); setExpanded(null); }}
           aria-label="Group by"
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer"
+          className="min-h-9 cursor-pointer rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-300"
         >
           <option value="PROJECT">By Project</option>
           <option value="TYPE">By Type</option>
@@ -127,15 +128,15 @@ export function ReminderFilters({ items, canEdit }: { items: ReminderItem[]; can
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by project or reminder…"
-            className="w-64 rounded-md border border-slate-200 pl-8 pr-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
+            className="min-h-9 w-64 rounded-full border border-slate-200 bg-white pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-brand-300"
           />
         </div>
       </div>
 
-      <h2 className="text-sm font-semibold text-slate-700">{groupBy === "PROJECT" ? "Grouped by Project" : "Grouped by Type"}</h2>
+      <h2 className="text-base font-bold text-slate-900">{groupBy === "PROJECT" ? "Grouped by Project" : "Grouped by Type"}</h2>
 
       {groups.length === 0 ? (
-        <p className="text-sm text-slate-400 rounded-xl border border-slate-200 bg-white p-4">
+        <p className={clsx(GLASS_CARD, "p-4 text-sm text-slate-500")}>
           {items.length === 0 ? "Nothing overdue or due soon — you're caught up." : "No reminders match the current filters."}
         </p>
       ) : (
@@ -155,7 +156,7 @@ function GroupCard({ group, expanded, onToggle, canEdit }: { group: Group; expan
   const iconStyle = tagPillStyle(group.id);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+    <div className={clsx(GLASS_CARD, "overflow-hidden")}>
       <div className="flex items-center gap-3 px-4 py-3">
         <button type="button" onClick={onToggle} className="shrink-0 text-slate-400 hover:text-slate-600" aria-label={expanded ? "Collapse" : "Expand"}>
           <IconChevronDown className={clsx("h-4 w-4 transition-transform", !expanded && "-rotate-90")} />
@@ -168,7 +169,7 @@ function GroupCard({ group, expanded, onToggle, canEdit }: { group: Group; expan
         </span>
         <button type="button" onClick={onToggle} className="flex-1 min-w-0 flex items-center gap-2 flex-wrap text-left">
           <span className="text-sm font-semibold text-slate-800 truncate">{group.label}</span>
-          <span className="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
+          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
             {group.items.length} reminder{group.items.length === 1 ? "" : "s"}
           </span>
           {overdue > 0 ? (
@@ -191,7 +192,7 @@ function GroupCard({ group, expanded, onToggle, canEdit }: { group: Group; expan
           <Link
             href={group.viewHref}
             prefetch={false}
-            className="shrink-0 rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             {group.viewLabel}
           </Link>
@@ -241,7 +242,7 @@ function ReminderRow({ item, canEdit }: { item: ReminderItem; canEdit: boolean }
         </span>
       </td>
       <td className="px-4 py-2.5 max-w-xs">
-        <Link href={item.href} prefetch={false} className="text-slate-700 hover:text-blue-600 hover:underline truncate block" title={item.itemText}>
+        <Link href={item.href} prefetch={false} className="text-slate-700 hover:text-brand-600 hover:underline truncate block" title={item.itemText}>
           {item.itemText}
         </Link>
       </td>
@@ -289,10 +290,8 @@ function FilterPill({
     <button
       type="button"
       onClick={onClick}
-      className={clsx(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-        active ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-      )}
+      aria-pressed={active}
+      className={chipClass(active)}
     >
       {label}
       {count != null && count > 0 && badge && (

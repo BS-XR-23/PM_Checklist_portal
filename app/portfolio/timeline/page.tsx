@@ -6,6 +6,7 @@ import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioRow } from "@/lib/portfolio-da
 import { toTimelineProject } from "@/lib/portfolio-timeline-core";
 import { PortfolioTabs } from "../portfolio-tabs";
 import { TimelineView } from "./timeline-view";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
@@ -30,14 +31,11 @@ export default async function PortfolioTimelinePage() {
 
   return (
     <AppShell user={user}>
-      <header className="bg-white px-4 pb-1 pt-4 sm:px-6">
-        <h1 className="text-2xl font-bold leading-tight text-slate-900">Portfolio</h1>
-        <p className="text-sm text-slate-500">When active projects run, and when their milestones and releases fall.</p>
-      </header>
-      <PortfolioTabs active="Timeline" viewer={user} />
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">
+      <DashboardPage>
+        <PageHero icon={ICONS.chart} title="Portfolio" subtitle="When active projects run, and when their milestones and releases fall." />
+        <PortfolioTabs active="Timeline" viewer={user} />
         <TimelineView projects={rows} today={today} />
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

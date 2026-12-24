@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
+import { SOLID_CARD } from "@/components/ui/dashboard";
 import { formatDate, formatShortDate } from "@/lib/format";
 import { RAG_COLORS, RAG_LABELS, type Rag } from "@/lib/rag";
 import { RANGES, dateProblem, nextMark, plural, showsIn, sortProjects, windowFor, type Range, type SortBy, type TimelineProject } from "@/lib/portfolio-timeline-core";
 import { TimelineChart } from "./timeline-chart";
 
-const control = "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-slate-400";
+const control = "min-h-9 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-400";
 const SORTS: { value: SortBy; label: string }[] = [
   { value: "end", label: "Ends soonest" },
   { value: "start", label: "Started first" },
@@ -65,9 +66,9 @@ export function TimelineView({ projects, today }: { projects: TimelineProject[];
             </option>
           ))}
         </select>
-        <div role="group" aria-label="View" className="ml-auto inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+        <div role="group" aria-label="View" className="ml-auto inline-flex rounded-full border border-slate-200 bg-white p-0.5 text-xs font-semibold">
           {[false, true].map((t) => (
-            <button key={String(t)} type="button" aria-pressed={table === t} onClick={() => setTable(t)} className={clsx("rounded-md px-3 py-1", table === t ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900")}>
+            <button key={String(t)} type="button" aria-pressed={table === t} onClick={() => setTable(t)} className={clsx("rounded-full px-3.5 py-1.5", table === t ? "bg-brand-600 text-white" : "text-slate-600 hover:text-slate-900")}>
               {t ? "Table" : "Chart"}
             </button>
           ))}
@@ -90,11 +91,11 @@ export function TimelineView({ projects, today }: { projects: TimelineProject[];
       </p>
 
       {matching.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{filtered ? "No active project matches these filters." : "No active projects yet."}</p>
+        <p className={clsx(SOLID_CARD, "p-6 text-sm text-slate-500")}>{filtered ? "No active project matches these filters." : "No active projects yet."}</p>
       ) : table ? (
         <TimelineTable projects={matching} today={today} />
       ) : (
-        <section className="rounded-xl border border-slate-200 bg-white" aria-label="Timeline">
+        <section className={SOLID_CARD} aria-label="Timeline">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2.5">
             <button type="button" className={control} onClick={() => setStep(step - 1)} aria-label="Earlier">
               ←
@@ -130,7 +131,7 @@ export function TimelineView({ projects, today }: { projects: TimelineProject[];
       )}
 
       {undated.length > 0 && !table && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-xs text-amber-900">
+        <p className="rounded-xl border border-warn-200 bg-warn-50/90 px-4 py-3 text-xs text-warn-900">
           <strong>No bar yet:</strong> set a start and an end date in Setup.{" "}
           {undated.map((p, i) => (
             <span key={p.id}>
@@ -177,7 +178,7 @@ function TimelineTable({ projects, today }: { projects: TimelineProject[]; today
     );
   };
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <div className={clsx(SOLID_CARD, "overflow-x-auto")}>
       <table className="w-full min-w-[52rem] text-xs text-slate-700">
         <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-500">
           <tr>

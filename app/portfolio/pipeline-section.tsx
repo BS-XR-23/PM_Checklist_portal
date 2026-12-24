@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { SectionHeader } from "@/components/ui/section-header";
+import clsx from "clsx";
+import { CardHeader, GLASS_CARD, ICONS } from "@/components/ui/dashboard";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
-import { IconTarget } from "@/components/layout/icons";
 import { formatMoney, formatPct } from "@/lib/format";
 import { PRESALES_STAGE_COLORS } from "@/lib/colors";
 import { STAGE_ORDER } from "@/lib/presales-stage";
@@ -19,10 +19,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  */
 export function PipelineSection({ summary, closing, showValues }: { summary: PipelineSummary; closing: ClosingWindow<PipelineDeal>; showValues: boolean }) {
   return (
-    <div id="pipeline" className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
-      <SectionHeader
-        icon={<IconTarget />}
-        iconWrapClass="bg-blue-50 text-blue-600"
+    <section id="pipeline" className={clsx(GLASS_CARD, "scroll-mt-4 p-5")}>
+      <CardHeader
+        icon={ICONS.target}
+        tone="brand"
         title={
           <span className="inline-flex items-center gap-1.5">
             Presales Pipeline
@@ -39,7 +39,7 @@ export function PipelineSection({ summary, closing, showValues }: { summary: Pip
       />
 
       {summary.openCount === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-200 p-4 text-sm text-slate-400">No open deals on the presales pipeline.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">No open deals on the presales pipeline.</p>
       ) : !showValues ? (
         <div>
           <div className="grid grid-cols-3 gap-3">
@@ -63,7 +63,7 @@ export function PipelineSection({ summary, closing, showValues }: { summary: Pip
           <NotInWindow closing={closing} />
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -71,8 +71,8 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   return (
     <div className="min-w-0">
       <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="text-xl font-bold text-slate-900 truncate">{value}</p>
-      <p className="text-[11px] text-slate-400">{detail}</p>
+      <p className="truncate text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl">{value}</p>
+      <p className="text-[11px] text-slate-500">{detail}</p>
     </div>
   );
 }

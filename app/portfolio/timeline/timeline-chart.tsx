@@ -22,7 +22,7 @@ export function TimelineChart({ projects, window: w, today }: { projects: Timeli
   const grid = (
     <>
       {months.map((m, i) => i > 0 && <span key={+m} className="absolute inset-y-0 w-px bg-slate-100" style={{ left: `${position(m, w)}%` }} />)}
-      {showNow && <span className="absolute inset-y-0 w-0.5 bg-blue-600/60" style={{ left: `${now}%` }} />}
+      {showNow && <span className="absolute inset-y-0 w-0.5 bg-brand-600/60" style={{ left: `${now}%` }} />}
     </>
   );
   return (
@@ -38,7 +38,7 @@ export function TimelineChart({ projects, window: w, today }: { projects: Timeli
                 </span>
               ))}
               {showNow && (
-                <span className="absolute bottom-0 -translate-x-1/2 rounded-t bg-blue-600 px-1 text-[10px] font-medium leading-4 text-white" style={{ left: `${now}%` }}>
+                <span className="absolute bottom-0 -translate-x-1/2 rounded-t bg-brand-600 px-1 text-[10px] font-medium leading-4 text-white" style={{ left: `${now}%` }}>
                   Today
                 </span>
               )}
@@ -132,7 +132,7 @@ function MarkButton({ group, project }: { group: MarkGroup; project: TimelinePro
       onFocus={(e) => open(e.currentTarget)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setAt(null)}
     >
-      <button type="button" aria-label={`${project.name}: ${label}`} aria-expanded={!!at} onClick={(e) => open(e.currentTarget)} className="flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+      <button type="button" aria-label={`${project.name}: ${label}`} aria-expanded={!!at} onClick={(e) => open(e.currentTarget)} className="flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600">
         <Shape kind={kind} state={group.state} count={group.marks.length} />
       </button>
       {at && (
@@ -148,7 +148,7 @@ function MarkButton({ group, project }: { group: MarkGroup; project: TimelinePro
                 </span>
               </span>
             ))}
-            <Link href={`/projects/${project.id}/${kind === "milestone" ? "milestones" : "delivery/releases"}`} prefetch={false} className="mt-2 block font-medium text-blue-700 hover:underline">
+            <Link href={`/projects/${project.id}/${kind === "milestone" ? "milestones" : "delivery/releases"}`} prefetch={false} className="mt-2 block font-medium text-brand-700 hover:underline">
               Open {kind}s
             </Link>
           </span>

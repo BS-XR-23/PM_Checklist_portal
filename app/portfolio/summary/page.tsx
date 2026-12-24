@@ -8,9 +8,9 @@ import { canViewPresales } from "@/lib/presales-pipeline";
 import { loadSummary } from "@/lib/portfolio-summary";
 import { HEALTH_ORDER, SUMMARY_PERIODS, lastDay, periodQuery, summarySections, type SummaryFigure, type SummaryReport, type SummarySection } from "@/lib/portfolio-summary-core";
 import { AppShell } from "@/components/layout/app-shell";
-import { SectionHeader } from "@/components/ui/section-header";
+import { CardHeader, DashboardPage, GLASS_CARD, ICONS, LIGHT_BUTTON, PageHero, chipClass, type PillTone } from "@/components/ui/dashboard";
 import { PrintButton } from "@/components/ui/print-button";
-import { IconAlertTriangle, IconCalendar, IconCheckCircle, IconDollar, IconDownload, IconLayers, IconShield, IconTarget } from "@/components/layout/icons";
+import { IconCalendar, IconDownload } from "@/components/layout/icons";
 import { PortfolioTabs } from "../portfolio-tabs";
 import { can } from "@/lib/access-core";
 
@@ -25,19 +25,19 @@ function show(v: number | string | null | undefined, f: SummaryFigure["format"])
   return f === "money" ? formatMoney(v) : f === "pct" ? formatPct(v) : String(v);
 }
 
-const SECTION_LOOK: Record<SummarySection["id"], { icon: React.ReactNode; wrap: string }> = {
-  headline: { icon: <IconLayers />, wrap: "bg-slate-100 text-slate-700" },
-  delivery: { icon: <IconCheckCircle />, wrap: "bg-emerald-50 text-emerald-700" },
-  money: { icon: <IconDollar />, wrap: "bg-amber-50 text-amber-700" },
-  presales: { icon: <IconTarget />, wrap: "bg-brand-50 text-brand-700" },
-  risk: { icon: <IconShield />, wrap: "bg-risk-50 text-risk-700" },
+const SECTION_LOOK: Record<SummarySection["id"], { icon: string; tone: PillTone }> = {
+  headline: { icon: ICONS.layers, tone: "neutral" },
+  delivery: { icon: ICONS.check, tone: "good" },
+  money: { icon: ICONS.money, tone: "good" },
+  presales: { icon: ICONS.target, tone: "brand" },
+  risk: { icon: ICONS.shield, tone: "risk" },
 };
 
 function Figure({ f, prevLabel }: { f: SummaryFigure; prevLabel: string }) {
   return (
-    <div className="min-w-0 rounded-lg border border-slate-100 bg-slate-50/60 p-3 break-inside-avoid">
+    <div className="min-w-0 break-inside-avoid rounded-xl border border-slate-100 bg-white/70 p-3">
       <p className="text-xs font-medium text-slate-500">{f.label}</p>
-      <p className={clsx("mt-0.5 font-bold text-slate-900", f.format === "text" ? "text-sm" : "text-xl tabular-nums")}>{show(f.now, f.format)}</p>
+      <p className={clsx("mt-0.5 font-extrabold tracking-tight text-slate-900", f.format === "text" ? "text-sm" : "text-2xl tabular-nums")}>{show(f.now, f.format)}</p>
       {f.before !== undefined && (
         <p className="mt-0.5 text-[11px] text-slate-500">
           {f.before === null ? "Nothing to compare with" : `${show(f.before, f.format)} in ${prevLabel}`}
@@ -65,7 +65,7 @@ function Health({ report, prevLabel }: { report: SummaryReport; prevLabel: strin
           <tr key={k} className="border-t border-slate-100">
             <td className="py-1.5">
               <span className="inline-flex items-center gap-2">
-                <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: RAG_COLORS[k].bg }} />
+                <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: RAG_COLORS[k].solid }} />
                 {RAG_LABELS[k]}
               </span>
             </td>
@@ -108,27 +108,23 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
 
   return (
     <AppShell user={user}>
-      <header className="flex flex-wrap items-start justify-between gap-3 bg-white px-4 pb-1 pt-4 sm:px-6">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold leading-tight text-slate-900">Portfolio Summary</h1>
-          <p className="max-w-2xl text-sm text-slate-500">What happened in a period, against the one before: for a monthly or quarterly report. The Overview is the live picture.</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 print:hidden">
-          <PrintButton />
-          <a
-            href={`/api/portfolio/summary/export${periodQuery(period)}`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
-          >
-            <IconDownload className="h-4 w-4" />
-            Excel
-          </a>
-        </div>
-      </header>
-      <div className="print:hidden">
+      <DashboardPage>
+        <PageHero
+          icon={ICONS.chart}
+          title="Portfolio Summary"
+          subtitle="What happened in a period, against the one before: for a monthly or quarterly report. The Overview is the live picture."
+          actions={
+            <>
+              <PrintButton className={LIGHT_BUTTON} />
+              <a href={`/api/portfolio/summary/export${periodQuery(period)}`} className={LIGHT_BUTTON}>
+                <IconDownload className="h-4 w-4" />
+                Excel
+              </a>
+            </>
+          }
+        />
         <PortfolioTabs active="Summary" viewer={user} />
-      </div>
 
-      <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3 print:hidden">
           <nav aria-label="Period" className="flex flex-wrap gap-1">
             {SUMMARY_PERIODS.filter((p) => p.key !== "custom").map((p) => (
@@ -137,7 +133,7 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
                 href={`/portfolio/summary${periodQuery({ key: p.key, range: period.range })}`}
                 prefetch={false}
                 aria-current={period.key === p.key ? "page" : undefined}
-                className={clsx("rounded-md border px-3 py-1.5 text-xs font-medium", period.key === p.key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50")}
+                className={chipClass(period.key === p.key)}
               >
                 {p.label}
               </Link>
@@ -147,26 +143,26 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
             <input type="hidden" name="period" value="custom" />
             <label className="text-xs text-slate-500">
               From
-              <input type="date" name="from" defaultValue={customFrom} max={todayYmd} required className="mt-0.5 block rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700" />
+              <input type="date" name="from" defaultValue={customFrom} max={todayYmd} required className="mt-0.5 block min-h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700" />
             </label>
             <label className="text-xs text-slate-500">
               To
-              <input type="date" name="to" defaultValue={customTo} required className="mt-0.5 block rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700" />
+              <input type="date" name="to" defaultValue={customTo} required className="mt-0.5 block min-h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700" />
             </label>
-            <button type="submit" className={clsx("rounded-md border px-3 py-1.5 text-xs font-medium", period.key === "custom" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50")}>
+            <button type="submit" className={chipClass(period.key === "custom")}>
               Custom range
             </button>
           </form>
         </div>
 
         {period.error && (
-          <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <p role="alert" className="rounded-xl border border-warn-200 bg-warn-50 px-3 py-2 text-sm text-warn-800">
             {period.error} Showing this month instead.
           </p>
         )}
 
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
             {period.label}
             {period.current && <span className="font-normal text-slate-500"> so far (to {day(todayYmd)})</span>}
           </h2>
@@ -176,9 +172,9 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
         </div>
 
         {report.attention.length > 0 && (
-          <section className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 break-inside-avoid">
-            <SectionHeader icon={<IconAlertTriangle />} iconWrapClass="bg-amber-100 text-amber-700" title={`Got worse since ${period.prevLabel} (${report.attention.length})`} />
-            <ul className="divide-y divide-amber-100">
+          <section className="break-inside-avoid rounded-2xl border border-warn-200 bg-warn-50/85 p-5 backdrop-blur">
+            <CardHeader icon={ICONS.alert} tone="warn" title={`Got worse since ${period.prevLabel} (${report.attention.length})`} />
+            <ul className="divide-y divide-warn-100">
               {report.attention.map((a) => (
                 <li key={a.projectId} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2 text-sm">
                   <Link href={`/projects/${a.projectId}/dashboard`} prefetch={false} className="font-semibold text-slate-900 hover:underline">
@@ -198,10 +194,10 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
           const look = SECTION_LOOK[s.id];
           const figures = s.id === "headline" ? s.figures.filter((f) => !f.label.startsWith("Health: ")) : s.figures;
           return (
-            <section key={s.id} aria-label={s.title} className="rounded-xl border border-slate-200 bg-white p-4">
-              <SectionHeader
+            <section key={s.id} aria-label={s.title} className={clsx(GLASS_CARD, "p-5 print:border-slate-200 print:shadow-none")}>
+              <CardHeader
                 icon={look.icon}
-                iconWrapClass={look.wrap}
+                tone={look.tone}
                 title={s.title}
                 action={
                   s.id === "presales" ? (
@@ -251,7 +247,7 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
             ))}
           </ul>
         </section>
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

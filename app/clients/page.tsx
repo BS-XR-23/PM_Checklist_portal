@@ -9,7 +9,7 @@ import { can } from "@/lib/access-core";
 import { canEditClients, canManageClients, canViewClientPages, projectMoney, seesAllClientMoney, sumMoney } from "@/lib/client-summary";
 import { parseClientFilter, parseClientSort, type ClientListRow } from "@/lib/client-list-core";
 import { collectedByMonth, lastMonths, projectInvoices, sumInvoices } from "@/lib/client-dashboard-core";
-import { DecorBackground } from "@/components/ui/decor-background";
+import { DashboardPage, PageHero } from "@/components/ui/dashboard";
 import { ClientsDashboard } from "./clients-table";
 import { AddClientButton, DuplicateGroup } from "./client-editors";
 
@@ -83,50 +83,38 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
 
   return (
     <AppShell user={user}>
-      <div className="relative min-h-screen overflow-hidden bg-[#F3F6FB]">
-        <DecorBackground />
-        <div className="relative mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
-          <header className="flex flex-wrap items-center gap-4 pt-1">
-            <span
-              aria-hidden
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-sky-400 text-white shadow-[0_12px_28px_rgba(37,99,235,0.35)]"
-            >
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-                <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4" />
-              </svg>
-            </span>
-            <div className="min-w-0 flex-1 basis-64">
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Clients</h1>
-              <p className="max-w-2xl text-sm text-slate-600">Signed work, money in, money owed and presales deals, client by client.</p>
-            </div>
-            {canEditClients(user) && <AddClientButton clients={clients.map((c) => ({ id: c.id, name: c.name }))} />}
-          </header>
+      <DashboardPage>
+        <PageHero
+          icon="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"
+          title="Clients"
+          subtitle="Signed work, money in, money owed and presales deals, client by client."
+          actions={canEditClients(user) ? <AddClientButton clients={clients.map((c) => ({ id: c.id, name: c.name }))} /> : undefined}
+        />
 
-          {duplicates.length > 0 && (
-            <details className="rounded-2xl border border-warn-200 bg-warn-50/90 p-4 backdrop-blur">
-              <summary className="cursor-pointer text-sm font-semibold text-slate-900">
-                Possibly the same client ({duplicates.length} {duplicates.length === 1 ? "group" : "groups"})
-              </summary>
-              <p className="mt-2 text-xs text-slate-600">
-                These names differ only in case, punctuation or words like Ltd and Limited. Pick the name to keep and merge: the others&apos; projects, deals and contacts move to it, and every one of
-                them then shows that name, in reports too. Not the same company? Leave them.
-              </p>
-              <div className="mt-3 space-y-3">
-                {duplicates.map((g) => (
-                  <DuplicateGroup key={g.map((c) => c.id).join()} clients={g} />
-                ))}
-              </div>
-            </details>
-          )}
-          <ClientsDashboard
-            rows={rows}
-            months={months}
-            ownMoneyOnly={!allMoney}
-            dealValues={dealValues}
-            initial={{ q: searchParams.q ?? "", show: parseClientFilter(searchParams.show), sort: parseClientSort(searchParams.sort) }}
-          />
-        </div>
-      </div>
+        {duplicates.length > 0 && (
+          <details className="rounded-2xl border border-warn-200 bg-warn-50/90 p-4 backdrop-blur">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-900">
+              Possibly the same client ({duplicates.length} {duplicates.length === 1 ? "group" : "groups"})
+            </summary>
+            <p className="mt-2 text-xs text-slate-600">
+              These names differ only in case, punctuation or words like Ltd and Limited. Pick the name to keep and merge: the others&apos; projects, deals and contacts move to it, and every one of
+              them then shows that name, in reports too. Not the same company? Leave them.
+            </p>
+            <div className="mt-3 space-y-3">
+              {duplicates.map((g) => (
+                <DuplicateGroup key={g.map((c) => c.id).join()} clients={g} />
+              ))}
+            </div>
+          </details>
+        )}
+        <ClientsDashboard
+          rows={rows}
+          months={months}
+          ownMoneyOnly={!allMoney}
+          dealValues={dealValues}
+          initial={{ q: searchParams.q ?? "", show: parseClientFilter(searchParams.show), sort: parseClientSort(searchParams.sort) }}
+        />
+      </DashboardPage>
     </AppShell>
   );
 }

@@ -1,11 +1,117 @@
+import Link from "next/link";
 import clsx from "clsx";
+import type { Rag } from "@/lib/rag";
+import { DecorBackground } from "@/components/ui/decor-background";
 
-// Shared building blocks of the dashboard pages (Clients first; My Work,
-// Portfolio, Presales and the project Dashboard next). Colors follow the
-// semantic rules in tailwind.config.ts: brand, good, warn, risk, slate.
+// Shared building blocks of the dashboard pages (Clients, My Work, Portfolio;
+// Presales and the project Dashboard next). Colors follow the semantic rules
+// in tailwind.config.ts: brand, good, warn, risk, slate.
+
+/**
+ * The shell of a dashboard page: a pale blue-grey canvas with DecorBackground
+ * behind a centered column. Put the content on GLASS_CARDs. Prints plain.
+ */
+export function DashboardPage({ children, width = "max-w-7xl" }: { children: React.ReactNode; width?: string }) {
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#F3F6FB] print:min-h-0 print:overflow-visible print:bg-white">
+      <div className="print:hidden">
+        <DecorBackground />
+      </div>
+      <div className={clsx("relative mx-auto space-y-5 p-4 sm:p-6 print:max-w-none print:p-0", width)}>{children}</div>
+    </div>
+  );
+}
+
+/** A dashboard page's title row: a brand icon tile, the title and a line on what it's for, then actions. */
+export function PageHero({ icon, title, subtitle, actions }: { icon: string; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-center gap-4 pt-1">
+      <span
+        aria-hidden
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-sky-400 text-white shadow-[0_12px_28px_rgba(37,99,235,0.35)] print:hidden"
+      >
+        <PathIcon d={icon} size={26} />
+      </span>
+      <div className="min-w-0 flex-1 basis-64">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+        {subtitle && <div className="max-w-2xl text-sm text-slate-600">{subtitle}</div>}
+      </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+    </header>
+  );
+}
+
+/** A secondary button on a dashboard (Export, Refresh, Activity): white, quiet. */
+export const LIGHT_BUTTON =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white bg-white/85 px-3 py-2 text-xs font-semibold text-slate-700 shadow-[0_4px_12px_rgba(15,23,42,0.06)] backdrop-blur hover:bg-white disabled:opacity-60";
+
+/** A filter chip; the chosen one is solid brand blue. */
+export const chipClass = (active: boolean) =>
+  clsx(
+    "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors",
+    active ? "border-brand-600 bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+  );
+
+/** Tabs between the views of one page (My day / All items, Overview / Summary / Timeline). */
+export function PillNav({ label, items }: { label: string; items: { href: string; label: string; active: boolean }[] }) {
+  return (
+    <nav aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-white bg-white/80 p-1 shadow-[0_4px_12px_rgba(15,23,42,0.06)] backdrop-blur print:hidden">
+      {items.map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          prefetch={false}
+          aria-current={t.active ? "page" : undefined}
+          className={clsx(
+            "rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
+            t.active ? "bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]" : "text-slate-600 hover:bg-white hover:text-slate-900"
+          )}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** A section card's title row: a tinted icon tile, the title, then an action on the right. */
+export function CardHeader({ icon, tone, title, action, className = "mb-3" }: { icon: string; tone: PillTone; title: React.ReactNode; action?: React.ReactNode; className?: string }) {
+  return (
+    <div className={clsx("flex flex-wrap items-center justify-between gap-2", className)}>
+      <div className="flex items-center gap-2.5">
+        <span className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", ICON_TILE[tone])}>
+          <PathIcon d={icon} size={16} />
+        </span>
+        <h2 className="text-base font-bold text-slate-900">{title}</h2>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Project health in the semantic tones: Critical red, At Risk amber, Healthy green, no data grey. */
+export const RAG_TONE: Record<Rag, PillTone> = { RED: "risk", AMBER: "warn", GREEN: "good", NONE: "neutral" };
+
+/** Icon paths (Lucide-style) the dashboards share. */
+export const ICONS = {
+  check: "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3",
+  chart: "M3 3v18h18M7 15l4-4 3 3 6-7",
+  alert: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  calendar: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  money: "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+  layers: "m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5",
+  inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+} as const;
 
 /** A frosted card for content on top of DecorBackground. */
 export const GLASS_CARD = "rounded-2xl border border-white bg-white/85 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur";
+
+/** The same card, opaque: for content with sticky white cells (wide charts and tables). */
+export const SOLID_CARD = "rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]";
 
 /** Grey diagonal stripes: "not yet" (still to bill, not started) in bars and legends. */
 export const STRIPES = "bg-[repeating-linear-gradient(45deg,#E2E8F0_0_6px,#CBD5E1_6px_8px)]";
@@ -71,9 +177,10 @@ export function StatCard({ icon, tone, label, children, className }: { icon: str
 /**
  * A horizontal bar split into parts, each a share (0–1) of the whole, with
  * whatever is left drawn as grey stripes. Small non-zero parts keep a 3px
- * sliver so they stay visible. Decorative: say the figures in text too.
+ * sliver so they stay visible. With `rest={false}` the parts fill the bar on
+ * their own (a full split). Decorative: say the figures in text too.
  */
-export function SegmentBar({ parts, className }: { parts: { share: number; className: string }[]; className?: string }) {
+export function SegmentBar({ parts, className, rest = true }: { parts: { share: number; className: string }[]; className?: string; rest?: boolean }) {
   return (
     <div className={clsx("flex gap-0.5 overflow-hidden rounded-full", className)} aria-hidden>
       {parts
@@ -81,7 +188,7 @@ export function SegmentBar({ parts, className }: { parts: { share: number; class
         .map((p, i) => (
           <div key={i} className={clsx("min-w-[3px]", p.className)} style={{ width: `${p.share * 100}%` }} />
         ))}
-      <div className={clsx("flex-1", STRIPES)} />
+      {rest && <div className={clsx("flex-1", STRIPES)} />}
     </div>
   );
 }
