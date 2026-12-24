@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { getProviders, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loginErrorText } from "@/lib/login-message";
+import { AUTH_CARD, AUTH_INPUT, AUTH_LABEL, AUTH_SUBMIT, AuthShell } from "@/components/ui/auth-shell";
 
 function LoginForm() {
   const router = useRouter();
@@ -46,86 +47,79 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <h1 className="text-xl font-semibold text-slate-900">XR PM Checklist Portal</h1>
-          <p className="mt-1 text-sm text-slate-500">Fixed-budget XR project governance for BS23 PMs.</p>
+    <AuthShell title="XR PM Checklist Portal" subtitle="Fixed-budget XR project governance for BS23 PMs.">
+      {oauthError && oauthError !== "CredentialsSignin" && (
+        <p role="alert" className="mb-4 rounded-xl border border-risk-200 bg-risk-50 px-3 py-2 text-sm text-risk-700">
+          {oauthError === "AccessDenied"
+            ? "That Microsoft account can't sign in here. Staff accounts are linked by email; if yours is deactivated or a client account, ask your Super Admin."
+            : "Microsoft sign-in didn't finish. Try again, or use your email and password."}
+        </p>
+      )}
+
+      {microsoft && (
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={() => signIn("azure-ad", { callbackUrl })}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white bg-white/90 py-2.5 text-sm font-semibold text-slate-800 shadow-[0_4px_12px_rgba(15,23,42,0.08)] backdrop-blur hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 21 21">
+              <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+              <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+              <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+              <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+            </svg>
+            Sign in with Microsoft
+          </button>
+          <p className="mt-2 text-center text-xs text-slate-600">BS23 staff. Clients and guests use email and password below.</p>
+        </div>
+      )}
+
+      <form onSubmit={onSubmit} className={AUTH_CARD}>
+        <div>
+          <label htmlFor="email" className={AUTH_LABEL}>
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={AUTH_INPUT}
+          />
+        </div>
+        <div>
+          <label htmlFor="password" className={AUTH_LABEL}>
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={AUTH_INPUT}
+          />
         </div>
 
-        {oauthError && oauthError !== "CredentialsSignin" && (
-          <p role="alert" className="mb-4 rounded-md border border-risk-200 bg-risk-50 px-3 py-2 text-sm text-risk-700">
-            {oauthError === "AccessDenied"
-              ? "That Microsoft account can't sign in here. Staff accounts are linked by email; if yours is deactivated or a client account, ask your Super Admin."
-              : "Microsoft sign-in didn't finish. Try again, or use your email and password."}
-          </p>
-        )}
+        {error && <p role="alert" className="text-sm text-risk-600">{error}</p>}
 
-        {microsoft && (
-          <div className="mb-4">
-            <button
-              type="button"
-              onClick={() => signIn("azure-ad", { callbackUrl })}
-              className="flex w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white py-2 text-sm font-medium text-slate-800 shadow-sm hover:bg-slate-50"
-            >
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 21 21">
-                <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-                <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-                <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-                <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-              </svg>
-              Sign in with Microsoft
-            </button>
-            <p className="mt-2 text-center text-xs text-slate-500">BS23 staff. Clients and guests use email and password below.</p>
-          </div>
-        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className={AUTH_SUBMIT}
+        >
+          {submitting ? "Signing in..." : "Sign in"}
+        </button>
+      </form>
 
-        <form onSubmit={onSubmit} className="bg-white border border-slate-200 rounded-lg shadow-sm p-6 space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-            />
-          </div>
-
-          {error && <p role="alert" className="text-sm text-risk-600">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-slate-900 text-white text-sm font-medium py-2 hover:bg-slate-800 disabled:opacity-50"
-          >
-            {submitting ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-xs text-slate-400">
-          No account? Ask your Super Admin to create one for you.
-        </p>
-      </div>
-    </div>
+      <p className="mt-4 text-center text-xs text-slate-500">
+        No account? Ask your Super Admin to create one for you.
+      </p>
+    </AuthShell>
   );
 }
 
