@@ -8,7 +8,7 @@ import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { errorText } from "@/lib/user-error";
 import { clientNameKey, similarClientNames } from "@/lib/client-core";
 import { createClientAction, deleteClientAction, mergeClientsAction, removeContactAction, saveClientNotesAction, saveContactAction, updateClientAction } from "./actions";
-import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
+import { DIALOG_BACKDROP, PRIMARY_BUTTON } from "@/components/ui/dashboard";
 
 // Editing clients on the Clients list and a client's page. Adding clients,
 // contacts and notes: Super Admin, Admin and PM; renaming, merging and
@@ -149,7 +149,7 @@ export function AddClientButton({ clients }: { clients: { id: string; name: stri
     <>
       <button
         type="button"
-        className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] hover:bg-brand-700"
+        className={PRIMARY_BUTTON}
         onClick={() => setOpen(true)}
       >
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">

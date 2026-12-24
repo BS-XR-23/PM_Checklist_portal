@@ -70,9 +70,9 @@ export function PageHero({
   );
 }
 
-/** A page's main action (New Project, + New Opportunity): solid brand blue. */
+/** A page's main action (New Project, + New Opportunity): solid brand blue, the same size as LIGHT_BUTTON beside it. */
 export const PRIMARY_BUTTON =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)] hover:bg-brand-700 disabled:opacity-60";
+  "inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)] hover:bg-brand-700 disabled:opacity-60";
 
 /** A secondary button on a dashboard (Export, Refresh, Activity): white, quiet. */
 export const LIGHT_BUTTON =
@@ -181,6 +181,13 @@ export const ICONS = {
 
 /** A frosted card for content on top of DecorBackground. */
 export const GLASS_CARD = "rounded-2xl border border-white bg-white/85 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur";
+
+/**
+ * A page-level "nothing here" box (no projects, no lessons, nothing matches):
+ * a frosted card, centered grey text. Put a bold first line in a
+ * <p className="font-medium text-slate-700"> when there's a second line.
+ */
+export const EMPTY_CARD = "rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur";
 
 /** The same card, opaque: for content with sticky white cells (wide charts and tables). */
 export const SOLID_CARD = "rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]";

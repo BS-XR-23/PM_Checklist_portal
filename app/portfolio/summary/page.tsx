@@ -17,7 +17,7 @@ import { can } from "@/lib/access-core";
 export const dynamic = "force-dynamic";
 
 /** A yyyy-mm-dd day as "24 Dec" (the date itself, whatever the server's time zone). */
-const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function show(v: number | string | null | undefined, f: SummaryFigure["format"]): string {
   if (v === null || v === undefined) return "—";
@@ -54,7 +54,7 @@ function Health({ report, prevLabel }: { report: SummaryReport; prevLabel: strin
     <table className="w-full text-sm">
       <caption className="sr-only">Health of active projects, this period and {prevLabel}</caption>
       <thead>
-        <tr className="text-left text-xs text-slate-500">
+        <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
           <th className="py-1 font-medium">Health</th>
           <th className="py-1 text-right font-medium">Now</th>
           <th className="py-1 text-right font-medium">{prevLabel}</th>

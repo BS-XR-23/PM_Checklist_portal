@@ -15,7 +15,7 @@ const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-med
 type Closure = { summary: string; satisfaction: string; certificateLink: string };
 type ReportRow = { id: string; createdAt: string; createdBy: string; sentAt: string | null; sentBy: string | null };
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 export function ClosingPanel({
   projectId,
@@ -109,12 +109,12 @@ export function ClosingPanel({
             <span className="text-slate-700">
               {fmt(r.createdAt)} by {r.createdBy}
               {r.sentAt ? (
-                <span className="ml-2 rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700">
+                <span className="ml-2 rounded-full bg-good-50 px-2 py-0.5 text-xs font-semibold text-good-700">
                   Sent {fmt(r.sentAt)}
                   {r.sentBy ? ` by ${r.sentBy}` : ""}
                 </span>
               ) : (
-                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Draft</span>
+                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Draft</span>
               )}
             </span>
             <span className="flex items-center gap-3">

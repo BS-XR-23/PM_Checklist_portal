@@ -85,7 +85,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
       )}
       {/* 1 · Where are we — every role with dashboard access */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={ICONS.shield} tone={RAG_TONE[data.rag]} label="Health" className={clsx("border-l-4", HEALTH_EDGE[data.rag])}>
+        <StatCard icon={ICONS.shield} tone={RAG_TONE[data.rag]} label="Health">
           <Figure style={{ color: RAG_COLORS[data.rag].ink }}>{RAG_LABELS[data.rag]}</Figure>
           {/* Reasons can name risks/schedule figures — never for a READ_LIMITED Client. */}
           {data.rag === "NONE" ? (
@@ -186,7 +186,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                             {r.context} · {r.source === "ACTION_ITEM" ? "Due" : "Planned"} {formatDate(r.plannedDate)}
                           </p>
                         </div>
-                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium shrink-0" style={{ backgroundColor: color.bg, color: color.text }}>
+                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold shrink-0" style={{ backgroundColor: color.bg, color: color.text }}>
                           {r.band === "OVERDUE" ? "Overdue" : "Due soon"}
                         </span>
                       </Link>
@@ -417,7 +417,6 @@ function Bar({ label, value, detail }: { label: string; value: number; detail: s
 }
 
 /** The left edge of the Health card, in the health's color. */
-const HEALTH_EDGE: Record<keyof typeof RAG_COLORS, string> = { RED: "border-l-risk-600", AMBER: "border-l-warn-500", GREEN: "border-l-good-500", NONE: "border-l-slate-300" };
 
 /** A status card's figure: a word or a name, so it may wrap to two lines. */
 function Figure({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {

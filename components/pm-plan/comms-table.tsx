@@ -33,7 +33,7 @@ export function CommsTable({
     <div className="rounded-lg border border-slate-200 overflow-x-auto scroll-shadow-x">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-xs text-slate-500 border-b border-slate-100 bg-slate-50">
+          <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <th className="px-3 py-2 font-medium min-w-[120px]">Audience</th>
             <th className="px-3 py-2 font-medium min-w-[160px]">Stakeholder</th>
             <th className="px-3 py-2 font-medium min-w-[110px]">Frequency</th>

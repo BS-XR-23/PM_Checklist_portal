@@ -96,7 +96,7 @@ export function PublicRetroBoard({
             </div>
           </div>
           <p className="text-xs text-slate-500">
-            {votesLeft} of {maxVotes} votes left · open until <span suppressHydrationWarning>{new Date(expiresAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+            {votesLeft} of {maxVotes} votes left · open until <span suppressHydrationWarning>{new Date(expiresAt).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
           </p>
         </div>
       )}
@@ -185,7 +185,7 @@ function Column({
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit();
             }}
           />
-          <button type="submit" disabled={pending || !text.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+          <button type="submit" disabled={pending || !text.trim()} className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
             Add
           </button>
         </form>

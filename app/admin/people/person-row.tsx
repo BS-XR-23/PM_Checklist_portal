@@ -113,7 +113,7 @@ export function PersonRow({
           />
         ) : linkedUser ? (
           <div className="space-y-0.5">
-            <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700">Has account</span>
+            <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-semibold text-good-700">Has account</span>
             <p className="text-xs text-slate-600">{linkedUser.name}</p>
           </div>
         ) : (
@@ -180,7 +180,7 @@ export function PersonRow({
             {person.engagements.map((e, i) => (
               <span
                 key={i}
-                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 max-w-full truncate"
+                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 max-w-full truncate"
                 title={`${e.projectName} — ${e.roleOnProject}`}
               >
                 {e.projectName} — {e.roleOnProject}

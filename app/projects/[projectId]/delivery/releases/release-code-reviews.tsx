@@ -78,7 +78,7 @@ export function ReleaseCodeReviewsPanel({ projectId, releaseId, canWrite, data }
             <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={pending} rows={2} maxLength={1000} className="mt-1 w-full rounded border border-warn-200 bg-white px-2 py-1.5 text-sm text-slate-900" />
           </label>
           {error && <p className="text-xs text-risk-700">{error}</p>}
-          <button type="button" onClick={save} disabled={pending || !text.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+          <button type="button" onClick={save} disabled={pending || !text.trim()} className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             {pending ? "Saving…" : "Save reason"}
           </button>
         </div>

@@ -189,7 +189,7 @@ export function GlobalSearch({ viewer, onClose }: { viewer: AccessSubject; onClo
                         <span className="block truncate text-sm font-medium text-slate-900">{h.label}</span>
                         {h.detail && <span className="block truncate text-xs text-slate-500">{h.detail}</span>}
                       </span>
-                      {h.tag && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{h.tag}</span>}
+                      {h.tag && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{h.tag}</span>}
                     </Link>
                   );
                 })}

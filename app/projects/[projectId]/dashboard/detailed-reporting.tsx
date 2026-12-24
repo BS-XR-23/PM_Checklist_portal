@@ -95,7 +95,7 @@ export function DetailedReporting({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-slate-500 border-b border-slate-100 bg-slate-50">
+                  <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th className="px-3 py-2 font-medium">Milestone</th>
                     <th className="px-3 py-2 font-medium">Type</th>
                     <th className="px-3 py-2 font-medium">Due</th>
@@ -119,7 +119,7 @@ export function DetailedReporting({
                       <td className="px-3 py-1.5 text-slate-500 whitespace-nowrap">{formatDate(m.actualDate)}</td>
                       <td className="px-3 py-1.5">
                         <span
-                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
                           style={{ backgroundColor: STATUS_COLORS[m.status].bg, color: STATUS_COLORS[m.status].text }}
                         >
                           {STATUS_COLORS[m.status].label}
@@ -146,7 +146,7 @@ export function DetailedReporting({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-slate-500 border-b border-slate-100 bg-slate-50">
+                  <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th className="px-3 py-2 font-medium">Stage</th>
                     <th className="px-3 py-2 font-medium w-1/3">Done</th>
                     <th className="px-3 py-2 font-medium">First planned</th>

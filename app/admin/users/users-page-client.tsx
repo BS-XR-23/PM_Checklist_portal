@@ -114,7 +114,7 @@ export function UsersPageClient({
           </div>
           <div className="space-y-4">
             {!anyResults && (
-              <p className="text-sm text-slate-400 rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
+              <p className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
                 {search
                   ? `No accounts match "${search}".`
                   : tab === "ARCHIVED"

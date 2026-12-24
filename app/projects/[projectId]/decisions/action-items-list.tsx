@@ -272,7 +272,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
             className="min-w-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm"
             disabled={pending}
           />
-          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Adding..." : "Add"}
           </button>
         </div>

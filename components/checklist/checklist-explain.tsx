@@ -25,7 +25,7 @@ export function ExplainToggle({ open, onToggle }: { open: boolean; onToggle: () 
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="inline-flex items-center rounded-full border border-warn-200 bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800 hover:border-warn-300"
+      className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800 hover:border-teal-300"
     >
       {open ? "Hide explanation" : "Explain"}
     </button>
@@ -56,7 +56,7 @@ function writeCache(key: string, text: string) {
 export function ChecklistExplainPanel({ item }: { item: ExplainItem }) {
   const facts = useMemo(() => toExplainFacts(item), [item]);
   return (
-    <div className="grid gap-4 rounded-lg border border-warn-200 bg-warn-50/40 p-4 text-xs text-slate-700 md:grid-cols-2">
+    <div className="grid gap-4 rounded-lg border border-teal-200 bg-teal-50/40 p-4 text-xs text-slate-700 md:grid-cols-2">
       <FactsBlock facts={facts} />
       <PlainWords facts={facts} />
     </div>
@@ -136,8 +136,8 @@ function PlainWords({ facts }: { facts: ExplainFacts }) {
   }
 
   return (
-    <div className="space-y-2 border-t border-warn-200 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
-      <p className="font-semibold text-warn-800">In plain words (AI, experimental)</p>
+    <div className="space-y-2 border-t border-teal-200 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
+      <p className="font-semibold text-teal-800">In plain words (AI, experimental)</p>
       {gpu === "none" ? (
         <p className="text-slate-500">This needs a recent Chrome or Edge with WebGPU.</p>
       ) : (

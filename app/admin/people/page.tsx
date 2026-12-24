@@ -160,7 +160,7 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
         <div className="rounded-lg border border-slate-100 overflow-hidden">
           <table className="w-full text-xs table-fixed">
             <thead>
-              <tr className="text-left font-semibold text-slate-500 bg-slate-50">
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-3 py-2">Level</th>
                 <th className="px-3 py-2 w-20 whitespace-nowrap">Multiplier</th>
                 {canEdit && <th className="px-3 py-2 w-6" />}

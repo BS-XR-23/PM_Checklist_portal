@@ -8,7 +8,7 @@ export type EscalationInfo = { at: string; by: string | null; note: string | nul
 /** "Escalated" pill, plus Escalate / De-escalate for the PM, TPM and Super Admin. */
 export function EscalationControl({ kind, id, escalation, canEscalate }: { kind: EscalationKind; id: string; escalation: EscalationInfo; canEscalate: boolean }) {
   const [pending, startTransition] = useActionTransition();
-  const when = escalation ? new Date(escalation.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+  const when = escalation ? new Date(escalation.at).toLocaleDateString("en-US", { day: "numeric", month: "short" }) : "";
 
   return (
     <span className="inline-flex items-center gap-1.5">

@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/rbac";
 import { computeModuleAccess, ALL_MODULES } from "@/lib/rbac-core";
 import { AppShell } from "@/components/layout/app-shell";
 import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
-import { tagPillStyle } from "@/lib/colors";
+import { TICK_PILL, tagPillStyle } from "@/lib/colors";
 import { ACCESS_ROLE_LABELS, LEVEL_LABELS, TICK_LABELS } from "@/lib/constants";
 import { can } from "@/lib/access-core";
 
@@ -25,7 +25,7 @@ function AccessPill({ level }: { level: AccessLevel }) {
   const style = ACCESS_LEVEL_STYLE[level];
   return (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
       style={{ backgroundColor: style.bg, color: style.text }}
     >
       {level.replace("_", " ")}
@@ -74,18 +74,18 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
         <PageHero icon={ICONS.key} title={targetUser.name} subtitle={targetUser.email} back={{ href: "/admin/users", label: "Portal accounts" }}>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span
-              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
               style={{ backgroundColor: levelPill.bg, color: levelPill.text }}
             >
               {LEVEL_LABELS[targetUser.level]}
             </span>
             {ticks.map((t) => (
-              <span key={t} className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
+              <span key={t} className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TICK_PILL[t]}`}>
                 {TICK_LABELS[t]}
               </span>
             ))}
             {!targetUser.isActive && (
-              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">
                 Inactive
               </span>
             )}

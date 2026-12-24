@@ -5,7 +5,7 @@ import { DealValuesContext, useDealValues } from "./deal-values";
 import { useActionTransition } from "@/components/ui/action-errors";
 import Link from "next/link";
 import clsx from "clsx";
-import { PILL_BAR, pillItemClass } from "@/components/ui/dashboard";
+import { PILL_BAR, chipClass, pillItemClass } from "@/components/ui/dashboard";
 import type { PresalesStage } from "@prisma/client";
 import { formatDate, formatMoney, formatPct, formatShortDate, initials } from "@/lib/format";
 import { PRESALES_STAGE_COLORS, FORECAST_CATEGORY_COLORS, avatarColorFromString } from "@/lib/colors";
@@ -184,10 +184,8 @@ function PresalesBoard({
           <button
             type="button"
             onClick={() => setAttentionOnly((v) => !v)}
-            className={clsx(
-              "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-              attentionOnly ? "border-risk-600 bg-risk-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
-            )}
+            aria-pressed={attentionOnly}
+            className={clsx(chipClass(attentionOnly), attentionOnly && "!border-risk-600 !bg-risk-600 !shadow-[0_4px_12px_rgba(220,38,38,0.3)]")}
           >
             ⚠ Needs attention
           </button>

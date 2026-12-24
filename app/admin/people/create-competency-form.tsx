@@ -64,7 +64,7 @@ export function CreateCompetencyForm() {
         <button
           type="submit"
           disabled={pending}
-          className="flex-1 rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700 disabled:opacity-50"
+          className="flex-1 rounded-xl bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700 disabled:opacity-50"
         >
           {pending ? "Adding..." : "Add"}
         </button>

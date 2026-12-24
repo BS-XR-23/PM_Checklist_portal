@@ -165,7 +165,7 @@ export default async function DeliverySprintsPage(props: { params: Promise<{ pro
           <SprintPlaybookModal />
           <a
             href={`/api/projects/${params.projectId}/delivery/export`}
-            className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 bg-white"
+            className="rounded-xl border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 bg-white"
           >
             Export .xlsx
           </a>

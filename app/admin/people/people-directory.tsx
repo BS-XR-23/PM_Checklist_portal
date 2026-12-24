@@ -136,7 +136,7 @@ export function PeopleDirectory({
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[980px]">
               <thead>
-                <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide border-b border-slate-100 bg-slate-50">
+                <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-4 py-3 w-52">
                     <button type="button" onClick={() => change({ nameOrder: sortAsc ? "desc" : "asc" })} className="inline-flex items-center gap-1 hover:text-slate-700">
                       Name <span className="text-[10px]">{sortAsc ? "▲" : "▼"}</span>

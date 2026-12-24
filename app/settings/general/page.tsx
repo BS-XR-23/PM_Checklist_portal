@@ -19,7 +19,7 @@ export default async function GeneralSettingsPage() {
     prisma.appSetting.findUnique({ where: { key: USD_TO_BDT_RATE_KEY }, select: { updatedAt: true, updatedById: true } }),
   ]);
   const changedBy = row?.updatedById ? await prisma.user.findUnique({ where: { id: row.updatedById }, select: { name: true } }) : null;
-  const fmt = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const fmt = (d: Date) => d.toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
   return (
     <SettingsSection title="General" description="Values that apply across the whole portal. Every change is recorded in the Audit Log." narrow>

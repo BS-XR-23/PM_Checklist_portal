@@ -47,7 +47,7 @@ export function FxRateForm({ current }: { current: number }) {
       <button
         type="submit"
         disabled={pending || value.trim() === String(current)}
-        className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+        className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {pending ? "Saving…" : "Save"}
       </button>

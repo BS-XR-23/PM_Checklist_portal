@@ -158,7 +158,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
             <p className="text-[11px] text-slate-500">You become the owner if your account is linked to a person.</p>
             {error && <p className="text-xs text-risk-600">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} disabled={pending} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white">
+              <button type="button" onClick={close} disabled={pending} className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white">
                 Cancel
               </button>
               <button

@@ -93,7 +93,7 @@ export function EstimateCheck({
                 <summary className="cursor-pointer text-xs font-medium text-brand-700">By kind of work{match.sameType ? "" : ", all project types"}</summary>
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-xs">
-                    <thead className="text-left text-slate-500">
+                    <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       <tr>
                         <th className="py-1 pr-2 font-medium">Kind of work</th>
                         <th className="py-1 pr-2 text-right font-medium">Tasks</th>

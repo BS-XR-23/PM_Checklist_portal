@@ -142,7 +142,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
                 {result ? "Close" : "Cancel"}
               </button>
               {!result && (
-                <button type="button" disabled={pending || !preview} onClick={save} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+                <button type="button" disabled={pending || !preview} onClick={save} className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                   {pending && preview ? "Saving…" : "Save review"}
                 </button>
               )}

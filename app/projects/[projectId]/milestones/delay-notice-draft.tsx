@@ -20,14 +20,14 @@ export function DelayNoticeDraft({ milestone, planned, forecast, ctx }: { milest
 
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-1.5 text-xs font-medium text-warn-700 hover:text-warn-800">
+      <button type="button" onClick={() => setOpen(true)} className="mt-1.5 text-xs font-medium text-teal-700 hover:text-teal-800">
         Draft delay notice (AI, experimental)
       </button>
     );
 
   return (
     // The same amber panel as the other AI tools (CR impact, checklist Explain).
-    <div className="mt-2 space-y-3 rounded-lg border border-warn-200 bg-warn-50/40 p-3">
+    <div className="mt-2 space-y-3 rounded-lg border border-teal-200 bg-teal-50/40 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-slate-600">
           An email telling the client this milestone moved. The dates come from the milestone; the AI writes only from what you put here, and nothing is sent.

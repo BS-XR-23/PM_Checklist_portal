@@ -221,7 +221,7 @@ function QuickAddStep({ presalesProjectId }: { presalesProjectId: string }) {
           <button
             type="submit"
             disabled={pending || !text.trim()}
-            className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40"
+            className="shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40"
           >
             {pending ? "Adding..." : "Add"}
           </button>

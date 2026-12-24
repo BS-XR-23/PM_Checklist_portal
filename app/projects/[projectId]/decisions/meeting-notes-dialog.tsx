@@ -144,7 +144,7 @@ export function MeetingNotesButton({
                 </p>
                 <div className="max-h-96 overflow-auto rounded-lg border border-slate-200">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                    <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       <tr>
                         <th className="px-2 py-2" />
                         <th className="px-2 py-2 font-medium">Type</th>
@@ -202,14 +202,14 @@ export function MeetingNotesButton({
             )}
 
             <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white" disabled={pending || aiBusy} onClick={() => setOpen(false)}>
+              <button type="button" className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white" disabled={pending || aiBusy} onClick={() => setOpen(false)}>
                 Close
               </button>
-              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 bg-white" disabled={!text.trim() || aiBusy} onClick={read}>
+              <button type="button" className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 bg-white" disabled={!text.trim() || aiBusy} onClick={read}>
                 Read notes
               </button>
               {rows && chosen.length > 0 && (
-                <button type="button" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={pending || aiBusy} onClick={save}>
+                <button type="button" className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={pending || aiBusy} onClick={save}>
                   {pending ? "Saving…" : `Save ${chosen.length} item${chosen.length === 1 ? "" : "s"}`}
                 </button>
               )}

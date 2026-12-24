@@ -139,7 +139,7 @@ export function BulkEditBar({
             </button>
             <button
               type="button"
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
               disabled={pending || Object.keys(patch).length === 0}
               onClick={apply}
             >

@@ -34,7 +34,7 @@ export function LessonsLibrary({ lessons, initial }: { lessons: LibraryLesson[];
 
   if (lessons.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
+      <div className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
         <p className="text-sm font-medium text-slate-700">No lessons yet</p>
         <p className="mt-1 text-xs text-slate-500">They appear here as soon as a project&apos;s PM adds one on Reports → Closing.</p>
       </div>
@@ -75,7 +75,7 @@ export function LessonsLibrary({ lessons, initial }: { lessons: LibraryLesson[];
       </p>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
           Nothing matches.{" "}
           <button type="button" onClick={() => set({ q: "", tag: "", type: "" })} className="font-medium text-brand-700 hover:underline">
             Clear the filters

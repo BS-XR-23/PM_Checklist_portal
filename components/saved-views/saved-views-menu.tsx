@@ -217,7 +217,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
                   placeholder="Name"
                   className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
                 />
-                <button type="submit" disabled={pending || !name.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+                <button type="submit" disabled={pending || !name.trim()} className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                   Save
                 </button>
               </div>

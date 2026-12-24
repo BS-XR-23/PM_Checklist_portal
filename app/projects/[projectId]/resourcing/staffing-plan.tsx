@@ -89,7 +89,7 @@ export function StaffingPlan({
       {notice && <p className="text-sm text-good-700">{notice}</p>}
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
           No roles on this plan yet.{canEdit ? " Add the first one above." : ""}
         </div>
       ) : (
@@ -214,7 +214,7 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
           <span className="mb-1 block text-xs text-slate-500">Until (optional)</span>
           <input type="date" value={endDate} disabled={pending} onChange={(e) => setEndDate(e.target.value)} className={field} />
         </label>
-        <button type="submit" disabled={pending || !roleId} className="rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+        <button type="submit" disabled={pending || !roleId} className="rounded-xl bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Adding…" : "Add"}
         </button>
       </div>
@@ -290,7 +290,7 @@ function Row({
             <p className="text-sm font-semibold text-slate-800">{row.roleName}</p>
             {!row.inRoleList && <span className="text-[11px] text-slate-400">(not on the role list; pick a role)</span>}
             {gap ? (
-              <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-700">Not filled</span>
+              <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-semibold text-warn-700">Not filled</span>
             ) : (
               <p className="text-sm text-slate-600">
                 {row.personName}
@@ -298,7 +298,7 @@ function Row({
               </p>
             )}
             {openItems > 0 && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600" title="Open checklist items this role owns on this project">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" title="Open checklist items this role owns on this project">
                 {plural(openItems, "open checklist item")}
               </span>
             )}

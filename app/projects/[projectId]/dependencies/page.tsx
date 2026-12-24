@@ -42,7 +42,7 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
         <div className="flex items-center gap-2 shrink-0">
           <a
             href={`/api/projects/${params.projectId}/dependencies/export`}
-            className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 bg-white"
+            className="rounded-xl border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 bg-white"
           >
             Export .xlsx
           </a>

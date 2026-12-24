@@ -104,14 +104,14 @@ export function MeetingNotesAi({
   }
 
   return (
-    <div className="space-y-1.5 rounded-lg border border-warn-200 bg-warn-50/50 p-3">
+    <div className="space-y-1.5 rounded-lg border border-teal-200 bg-teal-50/50 p-3">
       <div className="flex flex-wrap items-center gap-2">
         {!busy ? (
           <button
             type="button"
             disabled={!text.trim() || model.kind === "loading"}
             onClick={() => void run()}
-            className="rounded-md border border-warn-300 bg-white px-3 py-1.5 text-sm font-medium text-warn-800 hover:border-warn-400 disabled:opacity-50"
+            className="rounded-md border border-teal-300 bg-white px-3 py-1.5 text-sm font-medium text-teal-800 hover:border-teal-400 disabled:opacity-50"
           >
             Read with AI (experimental)
           </button>
@@ -148,7 +148,7 @@ export function MeetingNotesAi({
         {text.length > MAX_NOTES_CHARS && ` Only the first ${MAX_NOTES_CHARS.toLocaleString("en-US")} characters are read.`}
       </p>
       <ModelProgress model={model} />
-      {status && model.kind !== "loading" && <p className="text-xs text-warn-800">{status}</p>}
+      {status && model.kind !== "loading" && <p className="text-xs text-teal-800">{status}</p>}
       {error && <p className="text-xs text-risk-600">{error}</p>}
     </div>
   );

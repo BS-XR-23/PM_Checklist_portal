@@ -6,8 +6,7 @@ import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, withoutMoney } from "@/l
 import { summarizeMilestones } from "@/lib/milestones";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
 import { AppShell } from "@/components/layout/app-shell";
-import clsx from "clsx";
-import { DashboardPage, GLASS_CARD, ICONS, PageHero } from "@/components/ui/dashboard";
+import { DashboardPage, EMPTY_CARD, ICONS, PageHero } from "@/components/ui/dashboard";
 import { ProjectFilters, type ProjectCardData, type ProjectStats } from "./project-filters";
 import { NewProjectDialog } from "./new-project-form";
 import { clientNames } from "@/lib/clients";
@@ -130,7 +129,7 @@ export default async function ProjectsPage() {
         />
 
         {cards.length === 0 ? (
-          <div className={clsx(GLASS_CARD, "p-8 text-center")}>
+          <div className={EMPTY_CARD}>
             <p className="text-sm font-medium text-slate-700">No projects yet</p>
             <p className="mt-1 text-xs text-slate-500">
               {isAdmin

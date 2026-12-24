@@ -133,14 +133,14 @@ export function MemberCard({ projectId, membership, canEdit, canTune }: { projec
               </select>
             ) : (
               <span
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
                 style={{ backgroundColor: rolePill.bg, color: rolePill.text }}
               >
                 {ACCESS_ROLE_LABELS[membership.accessRole]}
               </span>
             )}
             {membership.viaStaffing && (
-              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 whitespace-nowrap" title="Given by the staffing plan; ends with their dates there.">
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap" title="Given by the staffing plan; ends with their dates there.">
                 From staffing plan{membership.accessCustomized ? " · areas changed by hand" : ""}
               </span>
             )}

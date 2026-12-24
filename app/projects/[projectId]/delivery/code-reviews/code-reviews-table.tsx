@@ -91,7 +91,7 @@ export function CodeReviewsTable({
                     {r.releaseVersion && ` · Release ${r.releaseVersion}`}
                   </span>
                   <span className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                    {r.current && r.flags.length > 0 && <span className="whitespace-nowrap rounded-full bg-warn-50 px-2.5 py-0.5 text-xs font-medium text-warn-800">{r.flags.length} to look at</span>}
+                    {r.current && r.flags.length > 0 && <span className="whitespace-nowrap rounded-full bg-warn-50 px-2.5 py-0.5 text-xs font-semibold text-warn-800">{r.flags.length} to look at</span>}
                     <ResultPill counts={r.counts} />
                   </span>
                 </div>
@@ -174,7 +174,7 @@ function Details({ projectId, canWrite, releases, r }: { projectId: string; canW
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs text-slate-500">
+          <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-2 font-medium">Check</th>
               <th className="px-3 py-2 font-medium">Preference</th>

@@ -116,7 +116,7 @@ export function MilestoneList({
 
 function Pill({ style, children, title }: { style: { bg: string; text: string }; children: React.ReactNode; title?: string }) {
   return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ backgroundColor: style.bg, color: style.text }} title={title}>
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: style.bg, color: style.text }} title={title}>
       {children}
     </span>
   );
@@ -148,7 +148,7 @@ function InvoiceDate({ m }: { m: MilestoneRow }) {
     );
   }
   return (
-    <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800" title={title}>
+    <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-semibold text-warn-800" title={title}>
       {state.days === 0 ? "Due today" : `Due in ${state.days} day${state.days === 1 ? "" : "s"}`}
     </span>
   );
@@ -399,7 +399,7 @@ function QuickAdd({ projectId, showMoney }: { projectId: string; showMoney: bool
               %
             </label>
           )}
-          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Adding..." : "Add"}
           </button>
         </div>
