@@ -105,6 +105,58 @@ export function actualDateForStatus(nextStatus: string, current: Date | null, to
   return current ? null : undefined;
 }
 
+/** Days from the invoice date to the payment due date, when nobody sets one. The migration that added the dates used the same. */
+export const DEFAULT_PAYMENT_TERMS_DAYS = 30;
+
+export type PaymentDates = { invoicedAt: Date | null; invoiceDueDate: Date | null; paidAt: Date | null };
+
+const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+
+/**
+ * The invoice dates that go with an invoice status change, like
+ * actualDateForStatus: Invoiced or Paid stamps the invoice date (today) and
+ * the due date (invoice date + terms) where empty, Paid also stamps the paid
+ * date, back to Invoiced clears the paid date, and Not Invoiced clears all
+ * three. Only the fields that change are returned; dates already set stay.
+ */
+export function paymentDatesForStatus(nextStatus: string, current: PaymentDates, today: Date, termsDays = DEFAULT_PAYMENT_TERMS_DAYS): Partial<PaymentDates> {
+  const out: Partial<PaymentDates> = {};
+  if (nextStatus === "Not Invoiced") {
+    for (const k of ["invoicedAt", "invoiceDueDate", "paidAt"] as const) if (current[k]) out[k] = null;
+    return out;
+  }
+  const invoicedAt = current.invoicedAt ?? today;
+  if (!current.invoicedAt) out.invoicedAt = today;
+  if (!current.invoiceDueDate) out.invoiceDueDate = addDays(invoicedAt, termsDays);
+  if (nextStatus === "Paid" && !current.paidAt) out.paidAt = today;
+  if (nextStatus !== "Paid" && current.paidAt) out.paidAt = null;
+  return out;
+}
+
+/** What's wrong with a payment's dates, or null: due or paid before it was invoiced. */
+export function paymentDatesProblem(d: PaymentDates): string | null {
+  if (d.invoicedAt && d.invoiceDueDate && d.invoiceDueDate < d.invoicedAt) return "The payment due date can't be before the invoice date.";
+  if (d.invoicedAt && d.paidAt && d.paidAt < d.invoicedAt) return "The paid date can't be before the invoice date.";
+  return null;
+}
+
+/**
+ * An unpaid invoice's standing: overdue by N days, or due in N days (0 =
+ * today). Null unless it is Invoiced with a due date.
+ */
+export function invoiceDueState(
+  p: { invoiceStatus: string; invoiceDueDate: Date | null },
+  today: Date = new Date()
+): { kind: "overdue" | "due"; days: number } | null {
+  if (p.invoiceStatus !== "Invoiced" || !p.invoiceDueDate) return null;
+  const startOfToday = new Date(today);
+  startOfToday.setHours(0, 0, 0, 0);
+  const due = new Date(p.invoiceDueDate);
+  due.setHours(0, 0, 0, 0);
+  const days = Math.round((due.getTime() - startOfToday.getTime()) / DAY_MS);
+  return days < 0 ? { kind: "overdue", days: -days } : { kind: "due", days };
+}
+
 export type MilestoneFlag = { tone: "red" | "amber" | "blue"; text: string };
 
 const DAY_MS = 86_400_000;

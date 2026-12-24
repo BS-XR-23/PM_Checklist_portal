@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireModuleWrite, writeAudit } from "@/lib/rbac";
 import { parseDateInput } from "@/lib/format";
 import { INVOICE_STATUSES, ITEM_STATUSES, MILESTONE_TYPES, SIGNOFF_STATUSES } from "@/lib/constants";
-import { actualDateForStatus } from "@/lib/milestones";
+import { actualDateForStatus, paymentDatesForStatus, paymentDatesProblem, type PaymentDates } from "@/lib/milestones";
 import type { MilestoneType } from "@prisma/client";
 import { UserError } from "@/lib/user-error";
 
@@ -144,11 +144,23 @@ export async function updateMilestone(
   revalidateMilestones(existing.projectId);
 }
 
-/** Payment %, invoice status, client sign-off, notes — creates the milestone's payment row on first edit. */
+/**
+ * Payment %, invoice status and dates, client sign-off, notes — creates the
+ * milestone's payment row on first edit. Dates are yyyy-mm-dd or null; a
+ * status change stamps or clears the ones not sent (paymentDatesForStatus).
+ */
 export async function updateMilestonePayment(
   milestoneId: string,
   _projectId: string,
-  data: Partial<{ paymentPct: number; invoiceStatus: string; clientSignoff: string; notes: string }>
+  data: Partial<{
+    paymentPct: number;
+    invoiceStatus: string;
+    invoicedAt: string | null;
+    invoiceDueDate: string | null;
+    paidAt: string | null;
+    clientSignoff: string;
+    notes: string;
+  }>
 ) {
   const milestone = await prisma.milestone.findUniqueOrThrow({ where: { id: milestoneId }, include: { payment: true } });
   const user = await requireModuleWrite(milestone.projectId, "MILESTONES");
@@ -156,9 +168,34 @@ export async function updateMilestonePayment(
   checkOneOf(data.clientSignoff, SIGNOFF_STATUSES, "Client sign-off");
   if (data.paymentPct !== undefined) await checkPaymentPct(milestone.projectId, milestoneId, data.paymentPct);
 
+  const current: PaymentDates = {
+    invoicedAt: milestone.payment?.invoicedAt ?? null,
+    invoiceDueDate: milestone.payment?.invoiceDueDate ?? null,
+    paidAt: milestone.payment?.paidAt ?? null,
+  };
+  const status = data.invoiceStatus ?? milestone.payment?.invoiceStatus ?? "Not Invoiced";
+  if (status === "Not Invoiced" && (data.invoicedAt || data.invoiceDueDate || data.paidAt)) {
+    throw new UserError("Set the invoice status to Invoiced or Paid before entering its dates.");
+  }
+  if (status !== "Paid" && data.paidAt) throw new UserError("Set the invoice status to Paid before entering the paid date.");
+  const typed: Partial<PaymentDates> = {
+    ...(data.invoicedAt !== undefined ? { invoicedAt: parseDateInput(data.invoicedAt) } : {}),
+    ...(data.invoiceDueDate !== undefined ? { invoiceDueDate: parseDateInput(data.invoiceDueDate) } : {}),
+    ...(data.paidAt !== undefined ? { paidAt: parseDateInput(data.paidAt) } : {}),
+  };
+  // A status change fills in or clears the dates not typed in the same edit.
+  const stamped =
+    data.invoiceStatus !== undefined && data.invoiceStatus !== milestone.payment?.invoiceStatus
+      ? paymentDatesForStatus(data.invoiceStatus, { ...current, ...typed }, new Date(new Date().setHours(0, 0, 0, 0)))
+      : {};
+  const dates = { ...stamped, ...typed };
+  const problem = paymentDatesProblem({ ...current, ...dates });
+  if (problem) throw new UserError(problem);
+
   const changes = {
     ...(data.paymentPct !== undefined ? { paymentPct: data.paymentPct } : {}),
     ...(data.invoiceStatus !== undefined ? { invoiceStatus: data.invoiceStatus } : {}),
+    ...dates,
     ...(data.clientSignoff !== undefined ? { clientSignoff: data.clientSignoff } : {}),
     ...(data.notes !== undefined ? { notes: data.notes || null } : {}),
   };
@@ -175,7 +212,7 @@ export async function updateMilestonePayment(
     entityType: "MilestonePayment",
     entityId: milestone.payment?.id ?? milestoneId,
     summary: `Updated payment for milestone "${milestone.name}"`,
-    diff: { before: milestone.payment, changes: data },
+    diff: { before: milestone.payment, changes: { ...data, ...stamped } },
   });
 
   revalidateMilestones(milestone.projectId);

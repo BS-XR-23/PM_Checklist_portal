@@ -31,6 +31,11 @@ export type MilestoneRow = {
   // Payment fields are null when the viewer can't see money (Read Limited).
   paymentPct: number | null;
   invoiceStatus: string | null;
+  invoicedAt: Date | null;
+  invoiceDueDate: Date | null;
+  paidAt: Date | null;
+  /** An Invoiced payment's standing against its due date (lib/milestones.ts invoiceDueState). */
+  invoiceDue: { kind: "overdue" | "due"; days: number } | null;
   clientSignoff: string;
   notes: string | null;
   flags: MilestoneFlag[];
@@ -127,6 +132,28 @@ function whenLine(m: MilestoneRow): string {
     : `Due ${formatDate(due)}`;
 }
 
+/** When an invoice is due or was paid, beside its status pill: amber while due, red once overdue. */
+function InvoiceDate({ m }: { m: MilestoneRow }) {
+  if (m.invoiceStatus === "Paid") {
+    return m.paidAt ? <span className="text-[11px] text-good-700">paid {formatDate(m.paidAt)}</span> : null;
+  }
+  const state = m.invoiceDue;
+  if (!state) return m.invoiceStatus === "Invoiced" ? <span className="text-[11px] text-slate-500">no due date</span> : null;
+  const title = `Invoiced ${formatDate(m.invoicedAt)}, due ${formatDate(m.invoiceDueDate)}`;
+  if (state.kind === "overdue") {
+    return (
+      <span className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-700" title={title}>
+        Overdue {state.days} day{state.days === 1 ? "" : "s"}
+      </span>
+    );
+  }
+  return (
+    <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800" title={title}>
+      {state.days === 0 ? "Due today" : `Due in ${state.days} day${state.days === 1 ? "" : "s"}`}
+    </span>
+  );
+}
+
 function MilestoneItem({
   projectId,
   row: m,
@@ -181,6 +208,7 @@ function MilestoneItem({
                   {formatMoney(trancheAmount(contractValue, m.paymentPct))} <span className="font-normal text-slate-400">({formatPct(m.paymentPct)})</span>
                 </span>
                 <Pill style={INVOICE_STYLE[m.invoiceStatus ?? "Not Invoiced"] ?? INVOICE_STYLE["Not Invoiced"]}>{m.invoiceStatus}</Pill>
+                <InvoiceDate m={m} />
               </>
             )}
             {showMoney && (m.paymentPct ?? 0) === 0 && <span className="text-[11px] text-slate-400">No payment</span>}
@@ -257,6 +285,22 @@ function MilestoneItem({
               <InlineSelect value={m.clientSignoff} options={SIGNOFF_STATUSES} onSave={(v) => saveP({ clientSignoff: v })} />
             </Field>
           </div>
+          {/* Keyed like Actual: a status change stamps or clears these on the server. */}
+          {showMoney && (m.invoiceStatus === "Invoiced" || m.invoiceStatus === "Paid") && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Field label="Invoiced on">
+                <InlineDate key={toDateInputValue(m.invoicedAt) ?? "none"} value={toDateInputValue(m.invoicedAt)} onSave={(v) => saveP({ invoicedAt: v })} />
+              </Field>
+              <Field label="Payment due">
+                <InlineDate key={toDateInputValue(m.invoiceDueDate) ?? "none"} value={toDateInputValue(m.invoiceDueDate)} onSave={(v) => saveP({ invoiceDueDate: v })} />
+              </Field>
+              {m.invoiceStatus === "Paid" && (
+                <Field label="Paid on">
+                  <InlineDate key={toDateInputValue(m.paidAt) ?? "none"} value={toDateInputValue(m.paidAt)} onSave={(v) => saveP({ paidAt: v })} />
+                </Field>
+              )}
+            </div>
+          )}
           <Field label="Description">
             <InlineTextarea value={m.description ?? ""} placeholder="What's delivered" onSave={(v) => saveM({ description: v })} />
           </Field>

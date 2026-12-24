@@ -443,6 +443,16 @@ list.
   **Edit** opens every field, including description and acceptance criteria.
 - Marking a milestone **Completed** fills in today as the actual date if
   empty; reopening clears it.
+- **Invoice dates:** setting the invoice status to **Invoiced** fills in
+  today as the invoice date and a payment due date 30 days later; **Paid**
+  also fills in the paid date. Back to Invoiced clears the paid date; back to
+  Not Invoiced clears all three. Dates already filled in are kept, and
+  **Edit** lets you change any of them (Invoiced on, Payment due, Paid on).
+  Due and paid dates can't be before the invoice date.
+- Next to an unpaid invoice: **Due in N days** (amber) or **Overdue N days**
+  (red) once past its due date; a paid one shows when it was paid. Payments
+  invoiced before these dates existed were filled in from the activity log
+  where it had the change, and are blank otherwise.
 - Payment % must be 0–100% per milestone, and all of them together **can't
   pass 100%** — lower another milestone first.
 - A milestone that's already **Invoiced or Paid can't be deleted** until its

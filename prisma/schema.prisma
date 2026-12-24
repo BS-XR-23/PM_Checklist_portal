@@ -354,6 +354,14 @@ model MilestonePayment {
   milestone     Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
   paymentPct    Float      @default(0)
   invoiceStatus String     @default("Not Invoiced")
+  // Invoice dates (lib/milestones.ts paymentDatesForStatus): stamped when the
+  // status moves to Invoiced or Paid, cleared when it goes back. The due date
+  // defaults to the invoice date plus DEFAULT_PAYMENT_TERMS_DAYS. All three
+  // can be edited. Null on payments billed before these existed and not
+  // found in the audit log.
+  invoicedAt     DateTime?
+  invoiceDueDate DateTime?
+  paidAt         DateTime?
   clientSignoff String     @default("Pending")
   notes         String?
 }
