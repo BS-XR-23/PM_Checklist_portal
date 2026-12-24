@@ -58,8 +58,8 @@ const LEVEL_GROUPS: (Omit<RoleGroupData, "users"> & { level: PortalLevel })[] = 
     label: LEVEL_LABELS.GUEST,
     description: "Outside people, clients included. They only read the areas picked for them on the projects they're added to.",
     icon: <IconLayers />,
-    iconWrapClass: "bg-indigo-50 text-indigo-600",
-    avatarClass: "bg-indigo-600",
+    iconWrapClass: "bg-brand-50 text-brand-600",
+    avatarClass: "bg-brand-600",
   },
 ];
 

@@ -68,7 +68,7 @@ const OVERDUE = "__OVERDUE__";
 const ALL = "ALL";
 
 const FLAG_CLASS: Record<ChecklistFlag["tone"], string> = {
-  red: "bg-rose-50 text-rose-700",
+  red: "bg-risk-50 text-risk-700",
   amber: "bg-amber-50 text-amber-700",
   slate: "bg-slate-100 text-slate-600",
 };
@@ -171,11 +171,11 @@ export function ChecklistTable({
           disabled={summary.overdue === 0}
           onClick={() => setActiveStage(activeStage === OVERDUE ? ALL : OVERDUE)}
           title={summary.overdue ? (activeStage === OVERDUE ? "Show everything again" : "Show only the overdue items") : undefined}
-          className={clsx("text-left rounded-xl", summary.overdue > 0 && "hover:ring-1 hover:ring-rose-200", activeStage === OVERDUE && "ring-2 ring-rose-300")}
+          className={clsx("text-left rounded-xl", summary.overdue > 0 && "hover:ring-1 hover:ring-risk-200", activeStage === OVERDUE && "ring-2 ring-risk-300")}
         >
           <StatTile
             icon={<IconClock />}
-            iconWrapClass={summary.overdue ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-400"}
+            iconWrapClass={summary.overdue ? "bg-risk-50 text-risk-600" : "bg-slate-100 text-slate-400"}
             label="Overdue"
             value={String(summary.overdue)}
             valueColor={summary.overdue ? "#BE123C" : undefined}
@@ -235,7 +235,7 @@ export function ChecklistTable({
         {qmsOnly && activeStage !== OVERDUE && visibleGroups.length === 0 && (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
             No QMS items in this stage.{" "}
-            <button type="button" onClick={() => setActiveStage(ALL)} className="font-medium text-indigo-600 hover:underline">
+            <button type="button" onClick={() => setActiveStage(ALL)} className="font-medium text-brand-600 hover:underline">
               Show all stages
             </button>
           </div>
@@ -243,7 +243,7 @@ export function ChecklistTable({
         {activeStage === OVERDUE && visibleGroups.length === 0 && (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
             Nothing is overdue any more.{" "}
-            <button type="button" onClick={() => setActiveStage(ALL)} className="font-medium text-indigo-600 hover:underline">
+            <button type="button" onClick={() => setActiveStage(ALL)} className="font-medium text-brand-600 hover:underline">
               Show everything
             </button>
           </div>
@@ -412,7 +412,7 @@ function StageGroupCard({
                       onClick={() => setPage(n)}
                       className={clsx(
                         "min-w-[1.75rem] rounded-md px-2 py-1",
-                        n === clampedPage ? "bg-indigo-600 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50"
+                        n === clampedPage ? "bg-brand-600 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50"
                       )}
                     >
                       {n}
@@ -512,7 +512,7 @@ function ChecklistItemText({ value, onSave }: { value: string; onSave: (v: strin
       >
         {draft}
       </p>
-      {error && <p className="text-[11px] text-rose-600 mt-0.5">{error}</p>}
+      {error && <p className="text-[11px] text-risk-600 mt-0.5">{error}</p>}
       {expanded &&
         coords &&
         createPortal(
@@ -582,7 +582,7 @@ function ChecklistLinkCell({ value, canWrite, onSave }: { value: string | null; 
 
   if (!canWrite) {
     return href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" title={href} className="inline-flex rounded-full bg-indigo-50 p-1.5 text-indigo-700 hover:bg-indigo-100">
+      <a href={href} target="_blank" rel="noopener noreferrer" title={href} className="inline-flex rounded-full bg-brand-50 p-1.5 text-brand-700 hover:bg-brand-100">
         <IconExternalLink className="h-3.5 w-3.5" />
       </a>
     ) : (
@@ -603,18 +603,18 @@ function ChecklistLinkCell({ value, canWrite, onSave }: { value: string | null; 
           title={value ? `${value} — click to edit` : "Add link"}
           className={clsx(
             "inline-flex rounded-full p-1.5",
-            value ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100" : "border border-dashed border-slate-300 text-slate-400 hover:border-slate-400 hover:text-slate-600"
+            value ? "bg-brand-50 text-brand-700 hover:bg-brand-100" : "border border-dashed border-slate-300 text-slate-400 hover:border-slate-400 hover:text-slate-600"
           )}
         >
           <IconExternalLink className="h-3 w-3" />
         </button>
         {href && (
-          <a href={href} target="_blank" rel="noopener noreferrer" title="Open link" className="shrink-0 text-[11px] font-medium text-indigo-600 hover:underline">
+          <a href={href} target="_blank" rel="noopener noreferrer" title="Open link" className="shrink-0 text-[11px] font-medium text-brand-600 hover:underline">
             Open
           </a>
         )}
       </div>
-      {error && <p className="text-[11px] text-rose-600 mt-0.5 w-40">{error}</p>}
+      {error && <p className="text-[11px] text-risk-600 mt-0.5 w-40">{error}</p>}
       {expanded &&
         coords &&
         createPortal(
@@ -992,7 +992,7 @@ function CadenceRow({
               </button>
             )}
             {logCount > 0 ? (
-              <button type="button" onClick={() => togglePanel("history")} className="text-xs font-medium text-indigo-600 hover:underline">
+              <button type="button" onClick={() => togglePanel("history")} className="text-xs font-medium text-brand-600 hover:underline">
                 {logCount} log{logCount === 1 ? "" : "s"}
               </button>
             ) : (
@@ -1097,7 +1097,7 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
       <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
         {pending ? (file ? "Uploading..." : "Saving...") : "Save log"}
       </button>
-      {error && <p className="basis-full text-xs text-rose-600">{error}</p>}
+      {error && <p className="basis-full text-xs text-risk-600">{error}</p>}
     </form>
   );
 }
@@ -1128,7 +1128,7 @@ function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOc
               <span className="font-medium text-slate-800">{formatDate(o.date)}</span>
               {o.sprintName && <span>{o.sprintName}</span>}
               {href && (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline">
+                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline">
                   <IconExternalLink className="h-3 w-3" />
                   Open evidence
                 </a>
@@ -1136,7 +1136,7 @@ function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOc
               {o.recordedByName && <span className="text-slate-500">by {o.recordedByName}</span>}
               {o.notes && <span className="text-slate-500">{o.notes}</span>}
               {canWrite && (
-                <button type="button" disabled={pending} onClick={() => remove(o)} className="font-medium text-rose-600 hover:text-rose-700">
+                <button type="button" disabled={pending} onClick={() => remove(o)} className="font-medium text-risk-600 hover:text-risk-700">
                   Remove
                 </button>
               )}
@@ -1144,7 +1144,7 @@ function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOc
           );
         })}
       </ul>
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-risk-600">{error}</p>}
     </div>
   );
 }
@@ -1183,7 +1183,7 @@ function AddItemForm({ projectId, checklistType, stage }: { projectId: string; c
           {pending ? "Adding..." : "Add"}
         </button>
       )}
-      {error && <p className="basis-full text-xs text-rose-600">{error}</p>}
+      {error && <p className="basis-full text-xs text-risk-600">{error}</p>}
     </form>
   );
 }
@@ -1209,10 +1209,10 @@ function StagePill({
         "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
         active
           ? danger
-            ? "bg-rose-600 text-white border-rose-600"
-            : "bg-indigo-600 text-white border-indigo-600"
+            ? "bg-risk-600 text-white border-risk-600"
+            : "bg-brand-600 text-white border-brand-600"
           : danger
-            ? "bg-rose-50 text-rose-700 border-rose-200 hover:border-rose-300"
+            ? "bg-risk-50 text-risk-700 border-risk-200 hover:border-risk-300"
             : done
               ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:border-emerald-300"
               : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"

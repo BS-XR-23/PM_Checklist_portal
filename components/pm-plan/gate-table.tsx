@@ -31,7 +31,7 @@ export function GateTable({ pmPlanId, projectId, rows }: { pmPlanId: string; pro
         <button
           onClick={() => startTransition(() => seedDefaultGateRows(pmPlanId, projectId))}
           disabled={pending}
-          className="rounded-md bg-indigo-600 text-white text-xs font-medium px-3 py-1.5 hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-md bg-brand-600 text-white text-xs font-medium px-3 py-1.5 hover:bg-brand-700 disabled:opacity-50"
         >
           Load standard PMO gates (G0–G6)
         </button>

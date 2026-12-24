@@ -233,7 +233,7 @@ function AddTaskModal({ onSubmit, onClose }: { onSubmit: (data: { wbsNumber: str
             <button
               type="submit"
               disabled={pending}
-              className="rounded-md bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-md bg-brand-600 text-white text-xs font-semibold px-3 py-1.5 hover:bg-brand-700 disabled:opacity-50"
             >
               {pending ? "Adding..." : "Add Task"}
             </button>
@@ -528,8 +528,8 @@ export function WbsTasksTable({
               )}
               {views && <SavedViewsMenu list="tasks" projectId={projectId} views={views} state={view} onShow={showView} compact />}
               {canWrite && selectedIds.size > 0 && (
-                <div className="flex items-center gap-2 rounded-md bg-indigo-50 px-2 py-1">
-                  <span className="text-xs font-medium text-indigo-700">{selectedIds.size} selected</span>
+                <div className="flex items-center gap-2 rounded-md bg-brand-50 px-2 py-1">
+                  <span className="text-xs font-medium text-brand-700">{selectedIds.size} selected</span>
                   <TaskBulkEdit projectId={projectId} ids={Array.from(selectedIds)} sprints={sprints} roster={roster} onDone={() => setSelectedIds(new Set())} />
                   <button
                     type="button"
@@ -569,7 +569,7 @@ export function WbsTasksTable({
                   <button
                     type="button"
                     onClick={() => setShowAddTask(true)}
-                    className="rounded-md bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 hover:bg-indigo-700 disabled:opacity-50"
+                    className="rounded-md bg-brand-600 text-white text-xs font-semibold px-3 py-1.5 hover:bg-brand-700 disabled:opacity-50"
                   >
                     + Add Task
                   </button>
@@ -762,7 +762,7 @@ export function WbsTasksTable({
                     key={n}
                     type="button"
                     onClick={() => setPage(n)}
-                    className={clsx("min-w-[1.75rem] rounded-md px-2 py-1", n === clampedPage ? "bg-indigo-600 text-white" : "border border-slate-200 hover:bg-slate-50")}
+                    className={clsx("min-w-[1.75rem] rounded-md px-2 py-1", n === clampedPage ? "bg-brand-600 text-white" : "border border-slate-200 hover:bg-slate-50")}
                   >
                     {n}
                   </button>
@@ -863,7 +863,7 @@ function TaskBulkEdit({
         setNote(errorText(e, "Couldn't update the tasks."));
       }
     });
-  const selectClass = "rounded border border-indigo-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 disabled:opacity-50";
+  const selectClass = "rounded border border-brand-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 disabled:opacity-50";
   return (
     <>
       <select
@@ -898,7 +898,7 @@ function TaskBulkEdit({
           </option>
         ))}
       </select>
-      {note && <span className="text-xs text-rose-600">{note}</span>}
+      {note && <span className="text-xs text-risk-600">{note}</span>}
     </>
   );
 }

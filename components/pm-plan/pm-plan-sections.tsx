@@ -70,13 +70,13 @@ export function PmPlanSections({ sections, canWrite }: { sections: PmPlanSection
                 }}
                 className={clsx(
                   "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm min-w-0",
-                  expandedId === s.id ? "bg-indigo-50 text-indigo-700 font-medium" : "text-slate-600 hover:bg-slate-50"
+                  expandedId === s.id ? "bg-brand-50 text-brand-700 font-medium" : "text-slate-600 hover:bg-slate-50"
                 )}
               >
                 <span
                   className={clsx(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
-                    expandedId === s.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500"
+                    expandedId === s.id ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500"
                   )}
                 >
                   {s.number}
@@ -116,7 +116,7 @@ export function PmPlanSections({ sections, canWrite }: { sections: PmPlanSection
                     {s.title}
                   </span>
                   {s.required && expanded && (
-                    <span className="inline-flex items-center rounded-full bg-rose-50 text-rose-600 text-[11px] font-medium px-2 py-0.5 shrink-0">
+                    <span className="inline-flex items-center rounded-full bg-risk-50 text-risk-600 text-[11px] font-medium px-2 py-0.5 shrink-0">
                       Required
                     </span>
                   )}

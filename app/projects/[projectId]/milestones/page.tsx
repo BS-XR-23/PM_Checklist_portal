@@ -154,7 +154,7 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
         />
         <StatTile
           icon={<IconAlertCircle />}
-          iconWrapClass={summary.overdue.length ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500"}
+          iconWrapClass={summary.overdue.length ? "bg-risk-50 text-risk-600" : "bg-slate-100 text-slate-500"}
           label="Overdue"
           value={String(summary.overdue.length)}
           subtitle="past their due date (forecast, else planned)"

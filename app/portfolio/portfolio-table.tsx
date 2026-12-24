@@ -173,7 +173,7 @@ export function PortfolioClient({
         <KpiCard onClick={() => selectTab("ATTENTION")} active={tab === "ATTENTION"}>
           <StatTile
             icon={<IconAlertTriangle />}
-            iconWrapClass={attention ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-600"}
+            iconWrapClass={attention ? "bg-risk-50 text-risk-600" : "bg-emerald-50 text-emerald-600"}
             label="Needs attention"
             value={String(attention)}
             valueColor={attention ? RAG_COLORS.RED.text : undefined}
@@ -186,7 +186,7 @@ export function PortfolioClient({
         <KpiCard onClick={() => document.getElementById("billing")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           <StatTile
             icon={<IconDollar />}
-            iconWrapClass="bg-indigo-50 text-indigo-600"
+            iconWrapClass="bg-brand-50 text-brand-600"
             label="Contract value"
             value={formatMoney(summary.totalContractValue)}
             accentColor="#6366F1"
@@ -296,7 +296,7 @@ export function PortfolioClient({
                   </button>
                 </span>
               ))}
-              <button type="button" onClick={clearAll} className="ml-1 text-xs font-medium text-indigo-600 hover:text-indigo-700">
+              <button type="button" onClick={clearAll} className="ml-1 text-xs font-medium text-brand-600 hover:text-brand-700">
                 Clear all
               </button>
             </div>
@@ -343,7 +343,7 @@ function KpiCard({ children, onClick, active }: { children: React.ReactNode; onC
       onClick={onClick}
       className={clsx(
         "text-left rounded-xl transition-shadow w-full h-full",
-        active ? "ring-2 ring-indigo-400 ring-offset-1 rounded-xl" : "hover:shadow-sm"
+        active ? "ring-2 ring-brand-400 ring-offset-1 rounded-xl" : "hover:shadow-sm"
       )}
     >
       {children}
@@ -463,7 +463,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
         <span
           className={clsx(
             "inline-flex items-center justify-center rounded-full min-w-[1.5rem] px-1.5 py-0.5 text-xs font-medium",
-            r.openRisks > 0 ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-500"
+            r.openRisks > 0 ? "bg-risk-50 text-risk-700" : "bg-slate-100 text-slate-500"
           )}
         >
           {r.openRisks}

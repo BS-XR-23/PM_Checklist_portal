@@ -55,7 +55,7 @@ const INVOICE_STYLE: Record<string, { bg: string; text: string }> = {
 };
 
 const FLAG_STYLE: Record<MilestoneFlag["tone"], string> = {
-  red: "bg-rose-50 text-rose-700",
+  red: "bg-risk-50 text-risk-700",
   amber: "bg-amber-50 text-amber-800",
   blue: "bg-blue-50 text-blue-700",
 };
@@ -236,7 +236,7 @@ function MilestoneItem({
           )}
         </div>
         {canWrite && (
-          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700">
             {editing ? "Done" : "Edit"}
           </button>
         )}
@@ -324,11 +324,11 @@ function MilestoneItem({
                 }
               });
             }}
-            className="text-xs font-medium text-rose-600 hover:text-rose-700"
+            className="text-xs font-medium text-risk-600 hover:text-risk-700"
           >
             Delete milestone
           </button>
-          {error && <p className="text-xs text-rose-600">{error}</p>}
+          {error && <p className="text-xs text-risk-600">{error}</p>}
         </div>
       )}
     </li>
@@ -404,7 +404,7 @@ function QuickAdd({ projectId, showMoney }: { projectId: string; showMoney: bool
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

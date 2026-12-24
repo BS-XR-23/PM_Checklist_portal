@@ -145,7 +145,7 @@ function AddTypeRoles({ projectId, typeLabel, names, onDone }: { projectId: stri
       >
         {pending ? "Adding…" : `Add ${names.length === 1 ? "it" : `these ${names.length}`}`}
       </button>
-      {error && <p className="w-full text-xs text-rose-600">{error}</p>}
+      {error && <p className="w-full text-xs text-risk-600">{error}</p>}
     </div>
   );
 }
@@ -229,7 +229,7 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
         </a>
         .
       </p>
-      {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-risk-600">{error}</p>}
     </form>
   );
 }
@@ -306,7 +306,7 @@ function Row({
           {dateRange(row) && <p className="text-xs text-slate-500">{dateRange(row)}</p>}
         </div>
         {canEdit && (
-          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700">
             {editing ? "Done" : gap ? "Fill" : "Edit"}
           </button>
         )}
@@ -359,11 +359,11 @@ function Row({
                   }
                 });
               }}
-              className="text-xs font-medium text-rose-600 hover:text-rose-700"
+              className="text-xs font-medium text-risk-600 hover:text-risk-700"
             >
               Remove from the plan
             </button>
-            {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+            {error && <p className="mt-1 text-xs text-risk-600">{error}</p>}
           </div>
         </div>
       )}

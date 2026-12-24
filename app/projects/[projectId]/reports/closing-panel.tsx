@@ -96,7 +96,7 @@ export function ClosingPanel({
           {dirty ? "Save closure details" : "Closure details saved"}
         </button>
         {message && <p className="text-sm text-emerald-700">{message}</p>}
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm text-risk-600">{error}</p>}
       </div>
     </div>
   ) : null;

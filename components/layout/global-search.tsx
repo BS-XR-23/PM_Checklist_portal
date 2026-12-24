@@ -200,7 +200,7 @@ export function GlobalSearch({ viewer, onClose }: { viewer: AccessSubject; onClo
           })}
         </div>
 
-        <p role="status" className={clsx("px-4 text-sm", error ? "py-4 text-rose-700" : "text-slate-500", !error && hits.length === 0 && "py-4")}>
+        <p role="status" className={clsx("px-4 text-sm", error ? "py-4 text-risk-700" : "text-slate-500", !error && hits.length === 0 && "py-4")}>
           {error ?? (!searchable ? "Type at least 2 letters." : hits.length > 0 ? <span className="sr-only">{hits.length} results</span> : ready ? `Nothing found for “${q}”.` : "Searching…")}
         </p>
       </div>

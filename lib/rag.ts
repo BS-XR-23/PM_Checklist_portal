@@ -1,13 +1,17 @@
+import { TONE } from "@/lib/colors";
+
 // NONE = "No data yet": nothing to judge health on — no started sprint, no
 // client milestone, no risk logged. Shown grey instead of GREEN so a project
 // that hasn't been set up yet doesn't read as "Healthy".
 export type Rag = "RED" | "AMBER" | "GREEN" | "NONE";
 
+// From the shared semantic tones (lib/colors.ts): Critical is solid red,
+// At Risk amber, Healthy green, No data grey.
 export const RAG_COLORS: Record<Rag, { bg: string; text: string; label: string }> = {
-  RED: { bg: "#FF7C80", text: "#7A0000", label: "Red" },
-  AMBER: { bg: "#FFD966", text: "#7A5B00", label: "Amber" },
-  GREEN: { bg: "#C6E0B4", text: "#2C5F2D", label: "Green" },
-  NONE: { bg: "#E2E8F0", text: "#475569", label: "No data" },
+  RED: { ...TONE.riskStrong, label: "Red" },
+  AMBER: { ...TONE.warn, label: "Amber" },
+  GREEN: { ...TONE.good, label: "Green" },
+  NONE: { ...TONE.neutral, label: "No data" },
 };
 
 /** Plain-language health label — one wording for every list, card, and export. */

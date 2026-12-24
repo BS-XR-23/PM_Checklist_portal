@@ -10,7 +10,7 @@ export function TrendBar({ label, value, max, format }: { label: string; value: 
         {label}
       </p>
       <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
-        <div className="h-full rounded-full bg-indigo-400" style={{ width: `${max ? (value / max) * 100 : 0}%` }} />
+        <div className="h-full rounded-full bg-brand-400" style={{ width: `${max ? (value / max) * 100 : 0}%` }} />
       </div>
       <p className="w-20 shrink-0 text-right text-xs text-slate-500">{format ? format(value) : value}</p>
     </div>

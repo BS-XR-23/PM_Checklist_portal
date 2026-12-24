@@ -78,7 +78,7 @@ export function EvidenceInput({
             }}
             className={clsx(
               "cursor-pointer rounded-md border border-dashed px-2.5 py-2 text-center text-xs",
-              dragging ? "border-indigo-400 bg-indigo-50 text-indigo-700" : "border-slate-300 text-slate-500 hover:bg-slate-50"
+              dragging ? "border-brand-400 bg-brand-50 text-brand-700" : "border-slate-300 text-slate-500 hover:bg-slate-50"
             )}
           >
             …or drop a file here, or click to choose one (up to {MAX_FILE_BYTES / 1024 / 1024} MB)
@@ -86,7 +86,7 @@ export function EvidenceInput({
           <input ref={inputRef} type="file" accept={ACCEPT_ATTRIBUTE} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         </>
       )}
-      {tooBig && <p className="text-xs text-rose-600">That file is over {MAX_FILE_BYTES / 1024 / 1024} MB.</p>}
+      {tooBig && <p className="text-xs text-risk-600">That file is over {MAX_FILE_BYTES / 1024 / 1024} MB.</p>}
     </div>
   );
 }
@@ -155,7 +155,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
               </label>
             </div>
             <p className="text-[11px] text-slate-500">You become the owner if your account is linked to a person.</p>
-            {error && <p className="text-xs text-rose-600">{error}</p>}
+            {error && <p className="text-xs text-risk-600">{error}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={close} disabled={pending} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
                 Cancel

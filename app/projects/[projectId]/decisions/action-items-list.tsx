@@ -70,7 +70,7 @@ export function ActionItemsList({
         <p className="text-xs text-slate-500">Small follow-ups with an owner and a due date — too light for the Checklist, too easy to forget.</p>
         <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{open.length} open</span>
-          {overdue > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">{overdue} overdue</span>}
+          {overdue > 0 && <span className="rounded-full bg-risk-50 px-2 py-0.5 text-risk-700">{overdue} overdue</span>}
           {thisWeek > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{thisWeek} due this week</span>}
           {done.length > 0 && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{done.length} done</span>}
         </div>
@@ -165,7 +165,7 @@ function ActionRow({
             <div className="w-40">
               <InlineDate value={toDateInputValue(item.dueDate)} onSave={(v) => updateActionItem(item.id, projectId, { dueDate: v })} />
             </div>
-            {overdue && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Overdue</span>}
+            {overdue && <span className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-700">Overdue</span>}
             {incomplete && (
               <span className="text-[11px] text-amber-700" title="Without an owner and a due date this never shows up in Reminders or on the Dashboard">
                 needs {!ownerName && !item.dueDate ? "an owner and a date" : !ownerName ? "an owner" : "a date"}
@@ -176,7 +176,7 @@ function ActionRow({
           <p className="text-xs text-slate-500">
             {ownerName ?? "Unassigned"}
             {item.dueDate && (
-              <span className={clsx(overdue && "font-semibold text-rose-600")} title={formatDate(item.dueDate)}>
+              <span className={clsx(overdue && "font-semibold text-risk-600")} title={formatDate(item.dueDate)}>
                 {" "}
                 · due {formatShortDate(item.dueDate)}
               </span>
@@ -207,7 +207,7 @@ function ActionRow({
           disabled={pending}
           title="Delete"
           aria-label="Delete action item"
-          className="mt-0.5 shrink-0 rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-rose-600"
+          className="mt-0.5 shrink-0 rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-risk-600"
         >
           ✕
         </button>
@@ -277,7 +277,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

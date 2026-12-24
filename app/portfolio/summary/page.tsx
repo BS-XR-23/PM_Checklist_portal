@@ -29,8 +29,8 @@ const SECTION_LOOK: Record<SummarySection["id"], { icon: React.ReactNode; wrap: 
   headline: { icon: <IconLayers />, wrap: "bg-slate-100 text-slate-700" },
   delivery: { icon: <IconCheckCircle />, wrap: "bg-emerald-50 text-emerald-700" },
   money: { icon: <IconDollar />, wrap: "bg-amber-50 text-amber-700" },
-  presales: { icon: <IconTarget />, wrap: "bg-indigo-50 text-indigo-700" },
-  risk: { icon: <IconShield />, wrap: "bg-rose-50 text-rose-700" },
+  presales: { icon: <IconTarget />, wrap: "bg-brand-50 text-brand-700" },
+  risk: { icon: <IconShield />, wrap: "bg-risk-50 text-risk-700" },
 };
 
 function Figure({ f, prevLabel }: { f: SummaryFigure; prevLabel: string }) {
@@ -205,7 +205,7 @@ export default async function PortfolioSummaryPage(props: { searchParams: Promis
                 title={s.title}
                 action={
                   s.id === "presales" ? (
-                    <Link href="/presales/dashboard" prefetch={false} className="whitespace-nowrap text-xs font-medium text-indigo-600 hover:text-indigo-700 print:hidden">
+                    <Link href="/presales/dashboard" prefetch={false} className="whitespace-nowrap text-xs font-medium text-brand-600 hover:text-brand-700 print:hidden">
                       Presales dashboard →
                     </Link>
                   ) : undefined

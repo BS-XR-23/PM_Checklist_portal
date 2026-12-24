@@ -155,7 +155,7 @@ export function BulkEditBar({
           </button>
         </>
       )}
-      {error && <p className="basis-full text-xs text-rose-600">{error}</p>}
+      {error && <p className="basis-full text-xs text-risk-600">{error}</p>}
     </div>
   );
 }

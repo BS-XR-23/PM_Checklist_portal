@@ -108,7 +108,7 @@ export function ReleasesTable({
                   </span>
                   <span className="text-xs text-slate-500">
                     {formatDate(r.releaseDate)}
-                    {r.codeReviews?.needsReason && <span className="ml-2 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-800">Code review failed</span>}
+                    {r.codeReviews?.needsReason && <span className="ml-2 whitespace-nowrap rounded-full bg-risk-50 px-2 py-0.5 font-medium text-risk-800">Code review failed</span>}
                   </span>
                 </div>
               </button>
@@ -239,7 +239,7 @@ export function ReleasesTable({
                     <ul className="space-y-1 text-sm">
                       {r.files.map((f) => (
                         <li key={f.id}>
-                          <a className="text-indigo-700 underline" href={`/api/projects/${projectId}/files/${f.id}`} target="_blank" rel="noreferrer">
+                          <a className="text-brand-700 underline" href={`/api/projects/${projectId}/files/${f.id}`} target="_blank" rel="noreferrer">
                             {f.fileName}
                           </a>{" "}
                           <span className="text-xs text-slate-500">

@@ -91,7 +91,7 @@ export default async function AdminIntegrationsPage() {
                 .map((r) => (
                   <tr key={r.id} className="align-top">
                     <td className="py-2 pr-3">
-                      <Link className="text-indigo-700 hover:underline" href={`/projects/${r.projectId}/setup/integrations`}>
+                      <Link className="text-brand-700 hover:underline" href={`/projects/${r.projectId}/setup/integrations`}>
                         {r.project.name}
                       </Link>
                     </td>

@@ -133,7 +133,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
             </div>
             <input type="file" accept=".csv,.xlsx" disabled={pending} onClick={(e) => (e.currentTarget.value = "") /* so the same file can be chosen again */} onChange={(e) => e.target.files?.[0] && choose(e.target.files[0])} className="block text-sm" />
             {pending && !plan && <p className="text-sm text-slate-500">Reading the file…</p>}
-            {error && <p className="text-sm text-rose-600">{error}</p>}
+            {error && <p className="text-sm text-risk-600">{error}</p>}
             {result && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{result}</p>}
 
             {plan && (

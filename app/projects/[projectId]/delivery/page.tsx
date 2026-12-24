@@ -126,7 +126,7 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
       <section className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-slate-900">Scope</p>
-          <Link href={`/projects/${projectId}/delivery/tasks`} className="text-xs font-medium text-indigo-600 hover:underline">
+          <Link href={`/projects/${projectId}/delivery/tasks`} className="text-xs font-medium text-brand-600 hover:underline">
             Tasks →
           </Link>
         </div>
@@ -199,7 +199,7 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
         <section className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-sm font-semibold text-slate-900">{runningIdx >= 0 ? "Current sprint" : "Next sprint"}</p>
-            <Link href={`/projects/${projectId}/delivery/sprints`} className="text-xs font-medium text-indigo-600 hover:underline">
+            <Link href={`/projects/${projectId}/delivery/sprints`} className="text-xs font-medium text-brand-600 hover:underline">
               Sprints →
             </Link>
           </div>
@@ -252,7 +252,7 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
           <Row label="Last deployed" value={latestDeployed ? `${latestDeployed.version} — ${latestDeployed.name}${latestDeployed.releaseDate ? ` · ${formatDate(latestDeployed.releaseDate)}` : ""}` : null} empty="Nothing deployed yet" />
           <Row label="Build" value={latestDeployed?.buildNumber ?? null} empty="—" />
           <Row label="Next" value={nextRelease ? `${nextRelease.version} — ${nextRelease.name}${nextRelease.releaseDate ? ` · ${formatDate(nextRelease.releaseDate)}` : " · no date"}` : null} empty="None planned" />
-          {failedRecently && <p className="text-xs font-medium text-rose-700">A release failed or was rolled back — check the Releases tab.</p>}
+          {failedRecently && <p className="text-xs font-medium text-risk-700">A release failed or was rolled back — check the Releases tab.</p>}
         </section>
 
         <section className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-4 text-sm">
@@ -271,7 +271,7 @@ function CardHead({ title, href }: { title: string; href: string }) {
   return (
     <div className="mb-1 flex items-baseline justify-between gap-2">
       <p className="font-semibold text-slate-900">{title}</p>
-      <Link href={href} className="text-xs font-medium text-indigo-600 hover:underline">
+      <Link href={href} className="text-xs font-medium text-brand-600 hover:underline">
         View →
       </Link>
     </div>
@@ -283,9 +283,9 @@ function Row({ label, value, empty, tone, href }: { label: string; value: string
     <div className="flex items-start justify-between gap-3">
       <span className="text-slate-500">{label}</span>
       {value ? (
-        <span className={clsx("text-right font-medium", tone === "red" ? "text-rose-700" : tone === "amber" ? "text-amber-700" : "text-slate-800")}>{value}</span>
+        <span className={clsx("text-right font-medium", tone === "red" ? "text-risk-700" : tone === "amber" ? "text-amber-700" : "text-slate-800")}>{value}</span>
       ) : href ? (
-        <Link href={href} className="text-right text-slate-400 hover:text-indigo-600">
+        <Link href={href} className="text-right text-slate-400 hover:text-brand-600">
           {empty}
         </Link>
       ) : (

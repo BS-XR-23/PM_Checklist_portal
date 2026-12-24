@@ -16,7 +16,7 @@ export function RichTextView({ html, emptyText = "—" }: { html: string | null;
   const clean = sanitizeHtml(normalizeLegacyRichText(html), { allowedTags: ALLOWED_TAGS, allowedAttributes: { a: ["href", "target", "rel"] } });
   return (
     <div
-      className="prose-sm max-w-none text-sm text-slate-800 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_a]:text-indigo-600 [&_a]:underline"
+      className="prose-sm max-w-none text-sm text-slate-800 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_a]:text-brand-600 [&_a]:underline"
       dangerouslySetInnerHTML={{ __html: clean }}
     />
   );

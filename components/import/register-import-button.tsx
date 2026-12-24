@@ -8,7 +8,7 @@ import type { ImportPreview } from "@/lib/register-import";
 import { applyRegisterImport, previewRegisterImport } from "@/app/projects/[projectId]/import-actions";
 import { errorText } from "@/lib/user-error";
 
-const STATUS_STYLE = { new: "bg-emerald-50 text-emerald-700", duplicate: "bg-slate-100 text-slate-500", error: "bg-rose-50 text-rose-700" };
+const STATUS_STYLE = { new: "bg-emerald-50 text-emerald-700", duplicate: "bg-slate-100 text-slate-500", error: "bg-risk-50 text-risk-700" };
 const STATUS_LABEL = { new: "Will add", duplicate: "Skip", error: "Fix first" };
 
 /**
@@ -116,7 +116,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
                 className="block text-sm"
               />
             )}
-            {error && <p className="text-sm text-rose-600">{error}</p>}
+            {error && <p className="text-sm text-risk-600">{error}</p>}
             {message && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
 
             {preview && (
@@ -144,7 +144,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
                           <td className="px-2 py-1.5 text-slate-400">{r.line}</td>
                           <td className="px-2 py-1.5">
                             <span className={clsx("rounded-full px-2 py-0.5 font-medium whitespace-nowrap", STATUS_STYLE[r.status])}>{STATUS_LABEL[r.status]}</span>
-                            {r.problems.length > 0 && <p className={clsx("mt-1", r.status === "error" ? "text-rose-600" : "text-slate-500")}>{r.problems.join("; ")}</p>}
+                            {r.problems.length > 0 && <p className={clsx("mt-1", r.status === "error" ? "text-risk-600" : "text-slate-500")}>{r.problems.join("; ")}</p>}
                           </td>
                           {preview.columns.map((c) => (
                             <td key={c.key} className="max-w-[16rem] truncate px-2 py-1.5 text-slate-700" title={r.display[c.key]}>

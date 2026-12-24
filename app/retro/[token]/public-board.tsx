@@ -9,7 +9,7 @@ import { errorText } from "@/lib/user-error";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; votes: number; mine: boolean; hasAction: boolean };
 
-const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-rose-400"];
+const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-risk-400"];
 const NAME_KEY = "pm-retro-name";
 
 export function PublicRetroBoard({

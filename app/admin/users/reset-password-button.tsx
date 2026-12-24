@@ -15,9 +15,9 @@ export function ResetPasswordButton({ userId, email }: { userId: string; email: 
     return (
       <div className="text-xs">
         {tempPassword ? (
-          <span className="font-mono font-semibold text-green-800 bg-green-50 border border-green-200 rounded px-1.5 py-0.5">{tempPassword}</span>
+          <span className="font-mono font-semibold text-good-800 bg-good-50 border border-good-200 rounded px-1.5 py-0.5">{tempPassword}</span>
         ) : (
-          <span className="font-medium text-green-800">Reset to the default password.</span>
+          <span className="font-medium text-good-800">Reset to the default password.</span>
         )}{" "}
         <span className="text-slate-500">They choose a new one when they sign in.</span>{" "}
         <button onClick={() => setTempPassword(null)} className="text-slate-400 hover:text-slate-700">

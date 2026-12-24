@@ -293,7 +293,7 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
       ),
       view: (
         <div className="space-y-3">
-          <a href={`/projects/${projectId}/milestones`} className="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <a href={`/projects/${projectId}/milestones`} className="inline-flex items-center text-xs font-medium text-brand-600 hover:text-brand-700">
             Open Milestones &amp; Payments to add or edit milestones &rarr;
           </a>
           <ReadOnlyTable
@@ -409,7 +409,7 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
       ),
       view: (
         <div className="space-y-3">
-          <a href={`/projects/${projectId}/risks`} className="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <a href={`/projects/${projectId}/risks`} className="inline-flex items-center text-xs font-medium text-brand-600 hover:text-brand-700">
             Open Risk Register to add or edit rows &rarr;
           </a>
           <ReadOnlyTable
@@ -613,7 +613,7 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
       ),
       view: (
         <div className="space-y-3">
-          <a href={`/projects/${projectId}/dependencies`} className="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-700">
+          <a href={`/projects/${projectId}/dependencies`} className="inline-flex items-center text-xs font-medium text-brand-600 hover:text-brand-700">
             Open Dependencies to add or edit rows &rarr;
           </a>
           <ReadOnlyTable
@@ -671,7 +671,7 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
             {canWrite && <AutofillButton projectId={projectId} />}
             <a
               href={`/api/projects/${projectId}/pm-plan/export`}
-              className="rounded-md bg-indigo-600 text-white text-sm font-medium px-4 py-2 hover:bg-indigo-700 shrink-0"
+              className="rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700 shrink-0"
             >
               Export .docx
             </a>

@@ -116,7 +116,7 @@ export function TpmOverrideChecklistModal({
           />
         </div>
 
-        {error && <p className="text-xs text-rose-600">{error}</p>}
+        {error && <p className="text-xs text-risk-600">{error}</p>}
 
         <div className="flex justify-end gap-2 pt-1">
           <button

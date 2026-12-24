@@ -55,7 +55,7 @@ export function ReminderQuickActions({ source, entityId, itemText, canEdit = tru
           onClose={() => setMenu("none")}
         />
       )}
-      {error && <p className="mt-1 text-right text-[11px] text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-right text-[11px] text-risk-600">{error}</p>}
     </div>
   );
 }

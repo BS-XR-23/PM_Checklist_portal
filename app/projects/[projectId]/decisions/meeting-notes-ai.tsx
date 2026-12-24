@@ -149,7 +149,7 @@ export function MeetingNotesAi({
       </p>
       <ModelProgress model={model} />
       {status && model.kind !== "loading" && <p className="text-xs text-amber-800">{status}</p>}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </div>
   );
 }

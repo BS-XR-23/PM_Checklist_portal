@@ -86,7 +86,7 @@ export function CreateUserForm({ levels }: { levels: PortalLevel[] }) {
 
       {error && <p className="text-xs text-red-600">{error}</p>}
       {result && (
-        <div className="rounded-md bg-green-50 border border-green-200 px-3 py-2 text-xs text-green-800">
+        <div className="rounded-md bg-good-50 border border-good-200 px-3 py-2 text-xs text-good-800">
           {result.tempPassword ? (
             <>
               Created {result.email}. Temporary password: <span className="font-mono font-semibold">{result.tempPassword}</span> — share this

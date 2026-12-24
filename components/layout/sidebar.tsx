@@ -293,7 +293,7 @@ function NavGroup({ items, pathname }: { items: NavItem[]; pathname: string }) {
               prefetch={false}
               className={clsx(
                 "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                active ? "bg-brand-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               )}
             >
               <Icon className="w-4.5 h-4.5 shrink-0" width={18} height={18} />

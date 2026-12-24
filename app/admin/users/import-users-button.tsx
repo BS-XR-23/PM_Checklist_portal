@@ -59,7 +59,7 @@ export function ImportUsersButton() {
                         {result.created.map((u) => (
                           <tr key={u.email} className="border-b border-slate-100 last:border-0">
                             <td className="px-2 py-1 text-slate-600 truncate max-w-[180px]">{u.email}</td>
-                            <td className={u.tempPassword ? "px-2 py-1 font-mono font-semibold text-green-800" : "px-2 py-1 text-slate-500"}>{u.tempPassword ?? DEFAULT_LABEL}</td>
+                            <td className={u.tempPassword ? "px-2 py-1 font-mono font-semibold text-good-800" : "px-2 py-1 text-slate-500"}>{u.tempPassword ?? DEFAULT_LABEL}</td>
                           </tr>
                         ))}
                       </tbody>

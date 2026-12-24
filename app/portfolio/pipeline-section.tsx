@@ -32,7 +32,7 @@ export function PipelineSection({ summary, closing, showValues }: { summary: Pip
           </span>
         }
         action={
-          <Link href="/presales/dashboard" prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap">
+          <Link href="/presales/dashboard" prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap">
             Presales dashboard →
           </Link>
         }

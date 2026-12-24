@@ -55,7 +55,7 @@ export function LessonsCard({ projectId, canWrite, lessons }: { projectId: strin
                   </div>
                   {canWrite && (
                     <div className="flex shrink-0 gap-3 text-xs font-medium">
-                      <button type="button" onClick={() => setEditing(l.id)} className="text-indigo-600 hover:text-indigo-700">
+                      <button type="button" onClick={() => setEditing(l.id)} className="text-brand-600 hover:text-brand-700">
                         Edit
                       </button>
                       <button
@@ -72,7 +72,7 @@ export function LessonsCard({ projectId, canWrite, lessons }: { projectId: strin
                             }
                           })
                         }
-                        className="text-slate-400 hover:text-rose-600 disabled:opacity-50"
+                        className="text-slate-400 hover:text-risk-600 disabled:opacity-50"
                       >
                         Delete
                       </button>
@@ -86,7 +86,7 @@ export function LessonsCard({ projectId, canWrite, lessons }: { projectId: strin
       ) : (
         !canWrite && <p className="px-5 py-4 text-sm text-slate-500">None yet.</p>
       )}
-      {error && <p className="px-5 pb-3 text-sm text-rose-600">{error}</p>}
+      {error && <p className="px-5 pb-3 text-sm text-risk-600">{error}</p>}
       {canWrite && (
         <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-4">
           <LessonForm initial={EMPTY} submit="Add lesson" onSave={(input) => addLesson(projectId, input)} />
@@ -140,7 +140,7 @@ function LessonForm({ initial, submit, onSave, onCancel }: { initial: LessonInpu
               type="button"
               aria-pressed={on}
               onClick={() => setTags(on ? tags.filter((x) => x !== t) : [...tags, t])}
-              className={clsx("rounded-full border px-3 py-1 text-xs font-medium", on ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white text-slate-600 hover:border-slate-400")}
+              className={clsx("rounded-full border px-3 py-1 text-xs font-medium", on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-600 hover:border-slate-400")}
             >
               {LESSON_TAG_LABELS[t]}
             </button>
@@ -162,7 +162,7 @@ function LessonForm({ initial, submit, onSave, onCancel }: { initial: LessonInpu
         )}
         {text.trim() && tags.length === 0 && <span className="text-xs text-slate-500">Pick at least one tag.</span>}
       </div>
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && <p className="text-sm text-risk-600">{error}</p>}
     </form>
   );
 }

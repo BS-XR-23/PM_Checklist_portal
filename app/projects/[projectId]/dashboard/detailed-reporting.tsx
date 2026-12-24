@@ -132,7 +132,7 @@ export function DetailedReporting({
             </div>
             {showMilestonesLink && (
               <div className="px-4 py-2.5 border-t border-slate-100 text-right">
-                <Link href={`/projects/${projectId}/milestones`} prefetch={false} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                <Link href={`/projects/${projectId}/milestones`} prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
                   View all milestones →
                 </Link>
               </div>

@@ -22,7 +22,7 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
 
   if (result) {
     return (
-      <p className="mt-1 rounded-md border border-green-200 bg-green-50 px-2 py-1.5 text-[11px] text-green-800">
+      <p className="mt-1 rounded-md border border-good-200 bg-good-50 px-2 py-1.5 text-[11px] text-good-800">
         {result.tempPassword ? (
           <>
             Account created for {result.email}. Temporary password: <span className="font-mono font-semibold">{result.tempPassword}</span>. Share it

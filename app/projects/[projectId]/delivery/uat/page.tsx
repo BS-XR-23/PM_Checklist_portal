@@ -64,7 +64,7 @@ export default async function UatPage(props: { params: Promise<{ projectId: stri
           value={String(passedCases)}
           subtitle={totalCases ? formatPct(passedCases / totalCases) : undefined}
         />
-        <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-rose-50 text-rose-600" label="Failed" value={String(failedCases)} />
+        <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-risk-50 text-risk-600" label="Failed" value={String(failedCases)} />
         <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="Open Defects" value={String(openDefects.length)} subtitle={`${criticalDefects.length} critical`} />
       </div>
 
@@ -116,7 +116,7 @@ export default async function UatPage(props: { params: Promise<{ projectId: stri
       <div>
         <SectionHeader
           icon={<IconAlertTriangle />}
-          iconWrapClass="bg-rose-50 text-rose-600"
+          iconWrapClass="bg-risk-50 text-risk-600"
           title="Defects"
           action={
             canWrite && (

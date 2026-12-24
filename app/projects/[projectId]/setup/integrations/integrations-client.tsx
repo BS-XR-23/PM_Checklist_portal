@@ -25,7 +25,7 @@ const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm 
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
-const danger = "rounded-md border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50";
+const danger = "rounded-md border border-risk-200 px-3 py-2 text-sm font-medium text-risk-700 hover:bg-risk-50 disabled:opacity-50";
 
 type LastRun = { lastSyncAt: string | null; lastStatus: string | null; lastMessage: string | null };
 
@@ -58,7 +58,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "nume
 const STATUS_STYLE: Record<string, string> = {
   SUCCESS: "bg-emerald-50 text-emerald-700",
   PARTIAL: "bg-amber-50 text-amber-700",
-  FAILED: "bg-rose-50 text-rose-700",
+  FAILED: "bg-risk-50 text-risk-700",
 };
 const STATUS_TEXT: Record<string, string> = { SUCCESS: "OK", PARTIAL: "Partly", FAILED: "Failed" };
 
@@ -130,7 +130,7 @@ function useRunner() {
     });
   const Message = ({ k }: { k: string }) =>
     result && result.key === k && !result.r.secret ? (
-      <p role="status" className={clsx("mt-3 text-sm", result.r.ok ? "text-emerald-700" : "text-rose-700")}>
+      <p role="status" className={clsx("mt-3 text-sm", result.r.ok ? "text-emerald-700" : "text-risk-700")}>
         {result.r.message}
       </p>
     ) : null;
@@ -290,14 +290,14 @@ function MicrosoftSection({ projectId, projectName, ms }: { projectId: string; p
         <ul className="mt-2 space-y-1 text-sm">
           <li>
             Channel:{" "}
-            <a className="text-indigo-700 underline" href={teams.channelUrl} target="_blank" rel="noreferrer">
+            <a className="text-brand-700 underline" href={teams.channelUrl} target="_blank" rel="noreferrer">
               open in Teams
             </a>
           </li>
           <li>
             Folder:{" "}
             {teams.folderUrl ? (
-              <a className="text-indigo-700 underline" href={teams.folderUrl} target="_blank" rel="noreferrer">
+              <a className="text-brand-700 underline" href={teams.folderUrl} target="_blank" rel="noreferrer">
                 open in SharePoint
               </a>
             ) : (
@@ -462,11 +462,11 @@ function SyncLog({ projectId, logs }: { projectId: string; logs: Props["logs"] }
                     {l.errors.length > 0 && (
                       <>
                         {" "}
-                        <button type="button" className="text-indigo-700 underline" onClick={() => setOpen(open === l.id ? null : l.id)}>
+                        <button type="button" className="text-brand-700 underline" onClick={() => setOpen(open === l.id ? null : l.id)}>
                           {open === l.id ? "Hide" : `${l.errors.length} problem(s)`}
                         </button>
                         {open === l.id && (
-                          <ul className="mt-1 list-disc pl-4 text-rose-700">
+                          <ul className="mt-1 list-disc pl-4 text-risk-700">
                             {l.errors.map((e, i) => (
                               <li key={i}>{e}</li>
                             ))}
@@ -477,7 +477,7 @@ function SyncLog({ projectId, logs }: { projectId: string; logs: Props["logs"] }
                   </td>
                   <td className="py-2 text-right">
                     {l.finished && l.status !== "SUCCESS" && l.kind !== "PIPELINE" && (
-                      <button type="button" className="text-xs font-medium text-indigo-700 hover:underline disabled:opacity-50" disabled={pending} onClick={() => run("log", () => retrySyncAction(projectId, l.id))}>
+                      <button type="button" className="text-xs font-medium text-brand-700 hover:underline disabled:opacity-50" disabled={pending} onClick={() => run("log", () => retrySyncAction(projectId, l.id))}>
                         Retry
                       </button>
                     )}

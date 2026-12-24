@@ -415,7 +415,7 @@ function AttentionCard({ row: r }: { row: PortfolioRow }) {
         <Link
           href={`/projects/${r.id}/dashboard`}
           prefetch={false}
-          className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+          className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
         >
           View Project →
         </Link>

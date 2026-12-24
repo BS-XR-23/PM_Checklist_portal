@@ -60,7 +60,7 @@ export function NotesCell({
           setOpen((v) => !v);
         }}
         title={iconOnly ? (value ? viewLabel : addLabel) : undefined}
-        className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline whitespace-nowrap"
+        className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline whitespace-nowrap"
       >
         {icon}
         {!iconOnly && (value ? viewLabel : addLabel)}
