@@ -7,7 +7,7 @@ export function SuggestedLessons({ suggested, open }: { suggested: { lessons: Su
   if (!suggested) return null;
   const { lessons, projectType } = suggested;
   return (
-    <details open={open} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <details open={open} className="rounded-2xl border border-white bg-white/85 px-5 py-3.5 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
       <summary className="cursor-pointer text-sm font-semibold text-slate-900">
         {lessons.length === 1 ? "A lesson" : `${lessons.length} lessons`} from similar projects
       </summary>
@@ -24,7 +24,7 @@ export function SuggestedLessons({ suggested, open }: { suggested: { lessons: Su
           </li>
         ))}
       </ul>
-      <Link href={`/lessons${projectType ? `?type=${projectType}` : ""}`} prefetch={false} className="mt-3 inline-block text-xs font-medium text-blue-700 hover:underline">
+      <Link href={`/lessons${projectType ? `?type=${projectType}` : ""}`} prefetch={false} className="mt-3 inline-block text-xs font-semibold text-brand-700 hover:underline">
         Open the lessons library
       </Link>
     </details>

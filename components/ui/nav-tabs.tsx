@@ -30,10 +30,11 @@ export function NavTabs({
             key={tab.href}
             href={href}
             prefetch={false}
+            aria-current={active ? "page" : undefined}
             className={clsx(
               "whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors",
               active
-                ? "border-slate-900 text-slate-900"
+                ? "border-brand-600 text-brand-700"
                 : "border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300"
             )}
           >

@@ -20,7 +20,7 @@ export function ClosingSoon({ closing, today, showValues = true }: { closing: Cl
   const windowEnd = new Date(today.getTime() + EXPECTED_WINS_DAYS * 86_400_000);
   return (
     <>
-      <h2 className="text-sm font-semibold text-slate-900">Expected to close in the next {EXPECTED_WINS_DAYS} days</h2>
+      <h2 className="text-base font-bold text-slate-900">Expected to close in the next {EXPECTED_WINS_DAYS} days</h2>
       <p className="mb-3 mt-0.5 text-xs text-slate-500">
         By {formatShortDate(windowEnd)}, soonest first.{" "}
         {closing.count > 0 && !showValues && <>{plural(closing.count, "deal")}.</>}
@@ -31,12 +31,12 @@ export function ClosingSoon({ closing, today, showValues = true }: { closing: Cl
         )}
       </p>
       {closing.deals.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-200 p-4 text-sm text-slate-400">No open deal is expected to close in the next {EXPECTED_WINS_DAYS} days.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">No open deal is expected to close in the next {EXPECTED_WINS_DAYS} days.</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {closing.deals.slice(0, LIST_ROWS).map((d) => (
             <li key={d.id}>
-              <Link href={`/presales/${d.id}`} prefetch={false} className="flex items-center gap-3 rounded-md px-1.5 py-1.5 hover:bg-slate-50">
+              <Link href={`/presales/${d.id}`} prefetch={false} className="flex items-center gap-3 rounded-lg px-1.5 py-1.5 hover:bg-white">
                 <span className="w-14 shrink-0 text-xs font-semibold text-slate-500">{d.closeInDays === 0 ? "Today" : formatShortDate(d.expectedCloseDate)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-800">{d.name}</span>
@@ -72,7 +72,7 @@ export function ClosingSoon({ closing, today, showValues = true }: { closing: Cl
 export function NotInWindow({ closing, showValues = true }: { closing: ClosingWindow<PipelineDeal>; showValues?: boolean }) {
   if (closing.pastDueCount === 0 && closing.noDateCount === 0) return null;
   return (
-    <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+    <p className="mt-4 rounded-xl border border-warn-200 bg-warn-50/80 p-3 text-xs text-warn-900">
       Not in the {EXPECTED_WINS_DAYS}-day figure:{" "}
       {[
         closing.pastDueCount > 0 && `${plural(closing.pastDueCount, "deal")} past the expected close date${showValues ? ` (${formatMoney(closing.pastDueValueUsd)})` : ""}`,

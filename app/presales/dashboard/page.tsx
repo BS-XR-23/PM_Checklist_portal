@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { canViewPresales } from "@/lib/presales-pipeline";
 import { PresalesDashboardView } from "./dashboard-view";
+import { DashboardPage, ICONS, LIGHT_BUTTON, PageHero } from "@/components/ui/dashboard";
 import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
@@ -16,16 +17,19 @@ export default async function PresalesDashboardPage(props: { searchParams: Promi
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <Link href="/presales" className="text-xs text-slate-400 hover:text-slate-600">
-          ← Presales pipeline
-        </Link>
-        <h1 className="text-xl font-bold text-slate-900">Presales dashboard</h1>
-        <p className="text-sm text-slate-500">How deals move through the pipeline, where the value sits and what&apos;s stuck. Values in USD at the portal rate.</p>
-      </header>
-      <main className="p-4 sm:p-6">
+      <DashboardPage>
+        <PageHero
+          icon={ICONS.target}
+          title="Presales dashboard"
+          subtitle="How deals move through the pipeline, where the value sits and what's stuck. Values in USD at the portal rate."
+          actions={
+            <Link href="/presales" prefetch={false} className={LIGHT_BUTTON}>
+              ← Presales pipeline
+            </Link>
+          }
+        />
         <PresalesDashboardView period={period} basePath="/presales/dashboard" showValues={can(user, "presales.money")} />
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

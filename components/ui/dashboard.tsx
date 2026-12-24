@@ -10,10 +10,12 @@ import { DecorBackground } from "@/components/ui/decor-background";
 /**
  * The shell of a dashboard page: a pale blue-grey canvas with DecorBackground
  * behind a centered column. Put the content on GLASS_CARDs. Prints plain.
+ * Inside a padded layout (a project's tabs), pass negative margins in
+ * `className` so the canvas reaches the edges.
  */
-export function DashboardPage({ children, width = "max-w-7xl" }: { children: React.ReactNode; width?: string }) {
+export function DashboardPage({ children, width = "max-w-7xl", className }: { children: React.ReactNode; width?: string; className?: string }) {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#F3F6FB] print:min-h-0 print:overflow-visible print:bg-white">
+    <div className={clsx("relative min-h-screen overflow-hidden bg-[#F3F6FB] print:min-h-0 print:overflow-visible print:bg-white", className)}>
       <div className="print:hidden">
         <DecorBackground />
       </div>
@@ -105,6 +107,12 @@ export const ICONS = {
   inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z",
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+  bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+  gauge: "m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0",
+  flag: "M4 22V4M4 4h13l-2 4 2 4H4",
+  message: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  award: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9 7 22l5-3 5 3-1.2-8.1",
 } as const;
 
 /** A frosted card for content on top of DecorBackground. */
@@ -160,7 +168,7 @@ const ICON_TILE: Record<PillTone, string> = {
 };
 
 /** A summary card: tinted icon, label, then the figure and any detail as children. */
-export function StatCard({ icon, tone, label, children, className }: { icon: string; tone: PillTone; label: string; children: React.ReactNode; className?: string }) {
+export function StatCard({ icon, tone, label, children, className }: { icon: string; tone: PillTone; label: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <div className={clsx(GLASS_CARD, "flex min-w-0 flex-col gap-2.5 p-4", className)}>
       <div className="flex items-center gap-2.5">
