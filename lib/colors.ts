@@ -10,23 +10,30 @@ import type { WorkSource } from "@/lib/my-work";
 //   warn:    needs watching or waiting on someone (at risk, due, pending)
 //   risk:    gone wrong (delayed, failed, rejected, high)
 //   riskStrong: stopped or critical (blocked, critical, extreme): solid red
-// Text on each background passes 4.5:1. Hex because these feed inline
-// styles; the values are Tailwind's slate/blue/emerald/amber/red shades.
+// Each tone has four colors:
+//   bg + text: a pill (text on bg passes 4.5:1)
+//   solid:     a swatch on white: dots, bars, chart slices, borders
+//   ink:       text or a figure on white, without a pill (passes 4.5:1)
+// Hex because these feed inline styles; the values are Tailwind's
+// slate/blue/emerald/amber/red shades.
 export const TONE = {
-  neutral: { bg: "#F1F5F9", text: "#475569" }, // slate-100 / slate-600
-  muted: { bg: "#F8FAFC", text: "#64748B" }, // slate-50 / slate-500
-  brand: { bg: "#DBEAFE", text: "#1D4ED8" }, // blue-100 / blue-700
-  good: { bg: "#D1FAE5", text: "#065F46" }, // emerald-100 / emerald-800
-  warn: { bg: "#FEF3C7", text: "#92400E" }, // amber-100 / amber-800
-  risk: { bg: "#FEE2E2", text: "#991B1B" }, // red-100 / red-800
-  riskStrong: { bg: "#DC2626", text: "#FFFFFF" }, // red-600 / white
+  neutral: { bg: "#F1F5F9", text: "#475569", solid: "#94A3B8", ink: "#475569" }, // slate-100 / 600 / 400
+  muted: { bg: "#F8FAFC", text: "#64748B", solid: "#CBD5E1", ink: "#64748B" }, // slate-50 / 500 / 300
+  brand: { bg: "#DBEAFE", text: "#1D4ED8", solid: "#3B82F6", ink: "#1D4ED8" }, // blue-100 / 700 / 500
+  good: { bg: "#D1FAE5", text: "#065F46", solid: "#10B981", ink: "#047857" }, // emerald-100 / 800 / 500 / 700
+  warn: { bg: "#FEF3C7", text: "#92400E", solid: "#F59E0B", ink: "#B45309" }, // amber-100 / 800 / 500 / 700
+  risk: { bg: "#FEE2E2", text: "#991B1B", solid: "#EF4444", ink: "#B91C1C" }, // red-100 / 800 / 500 / 700
+  riskStrong: { bg: "#DC2626", text: "#FFFFFF", solid: "#DC2626", ink: "#B91C1C" }, // red-600 / white / 600 / 700
 } as const;
 export type Tone = keyof typeof TONE;
 
-const tone = (t: Tone): { bg: string; text: string } => ({ bg: TONE[t].bg, text: TONE[t].text });
-const labeled = (t: Tone, label: string) => ({ ...tone(t), label });
+/** A color entry: a pill (bg + text), a swatch on white (solid) and text on white (ink). */
+export type Swatch = { bg: string; text: string; solid: string; ink: string; label: string };
 
-export const STATUS_COLORS: Record<ItemStatus, { bg: string; text: string; label: string }> = {
+const tone = (t: Tone): Omit<Swatch, "label"> => ({ ...TONE[t] });
+const labeled = (t: Tone, label: string): Swatch => ({ ...tone(t), label });
+
+export const STATUS_COLORS: Record<ItemStatus, Swatch> = {
   NOT_STARTED: labeled("neutral", "Not Started"),
   IN_PROGRESS: labeled("brand", "In Progress"),
   COMPLETED: labeled("good", "Completed"),
@@ -150,11 +157,11 @@ export const WORK_SOURCE_STYLE: Record<WorkSource, { bg: string; text: string; l
 
 // Presales pipeline: a one-hue ramp, paler to stronger blue as a deal moves
 // on. Further along isn't "worse", so it never uses warn or risk colors.
-export const PRESALES_STAGE_COLORS: Record<PresalesStage, { bg: string; text: string; label: string }> = {
+export const PRESALES_STAGE_COLORS: Record<PresalesStage, Swatch> = {
   LEAD: labeled("neutral", "Lead"),
-  QUALIFYING: { bg: "#EFF6FF", text: "#1D4ED8", label: "Qualifying" }, // blue-50 / blue-700
+  QUALIFYING: { bg: "#EFF6FF", text: "#1D4ED8", solid: "#93C5FD", ink: "#1D4ED8", label: "Qualifying" }, // blue-50 / 700 / 300
   PROPOSAL: labeled("brand", "Proposal"),
-  NEGOTIATION: { bg: "#2563EB", text: "#FFFFFF", label: "Negotiation" }, // blue-600 / white
+  NEGOTIATION: { bg: "#2563EB", text: "#FFFFFF", solid: "#2563EB", ink: "#1E40AF", label: "Negotiation" }, // blue-600 / white / 600 / 800
 };
 
 // The deal owner's manual override on top of stage-derived win probability.

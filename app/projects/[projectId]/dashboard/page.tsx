@@ -89,10 +89,10 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
         <StatTile
           icon={<IconShield />}
           iconWrapClass="bg-slate-100"
-          accentColor={RAG_COLORS[data.rag].text}
+          accentColor={RAG_COLORS[data.rag].solid}
           label="Health"
           value={RAG_LABELS[data.rag]}
-          valueColor={RAG_COLORS[data.rag].text}
+          valueColor={RAG_COLORS[data.rag].ink}
           // Reasons can name risks/schedule figures — never for a READ_LIMITED Client.
           subtitle={
             data.rag === "NONE"

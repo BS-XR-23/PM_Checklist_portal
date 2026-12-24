@@ -104,8 +104,8 @@ export default async function MyProjectsPage() {
                         </td>
                         <td className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1.5" title={r.healthReasons.join(" · ") || undefined}>
-                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: rag.bg }} />
-                            <span style={{ color: rag.text }} className="font-medium">
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: rag.solid }} />
+                            <span style={{ color: rag.ink }} className="font-medium">
                               {RAG_LABELS[r.rag]}
                             </span>
                           </span>

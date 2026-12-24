@@ -227,7 +227,7 @@ function PresalesBoard({
                 isOver ? "border-slate-400 bg-slate-200/70 ring-2 ring-slate-300" : "border-slate-200"
               )}
             >
-              <header className="rounded-t-xl border-t-4 bg-white/70 px-3 pt-2.5 pb-2" style={{ borderTopColor: color.text }} title={STAGE_INFO[stage]}>
+              <header className="rounded-t-xl border-t-4 bg-white/70 px-3 pt-2.5 pb-2" style={{ borderTopColor: color.solid }} title={STAGE_INFO[stage]}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-800">{color.label}</span>
                   <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: color.bg, color: color.text }}>

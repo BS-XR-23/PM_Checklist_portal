@@ -108,7 +108,7 @@ export function NewPresalesForm({
                   onClick={() => setStage(s)}
                   aria-pressed={active}
                   className={clsx("rounded-lg border px-3 py-2 text-left transition-colors", active ? "border-transparent shadow-sm" : "border-slate-200 hover:border-slate-400")}
-                  style={active ? { backgroundColor: color.text, color: "#fff" } : undefined}
+                  style={active ? { backgroundColor: color.ink, color: "#fff" } : undefined}
                 >
                   <span className={clsx("block text-sm font-semibold", !active && "text-slate-700")}>{color.label}</span>
                   <span className={clsx("block text-[11px]", active ? "opacity-80" : "text-slate-400")}>{formatPct(STAGE_WIN_PROBABILITY[s])} win</span>

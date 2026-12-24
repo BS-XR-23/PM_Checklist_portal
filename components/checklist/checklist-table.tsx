@@ -270,7 +270,7 @@ export function ChecklistTable({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1">
         {ITEM_STATUSES.map((s) => (
           <div key={s} className="flex items-center gap-1.5 text-xs text-slate-500">
-            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: STATUS_COLORS[s].bg }} />
+            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: STATUS_COLORS[s].solid }} />
             {STATUS_COLORS[s].label}
           </div>
         ))}
@@ -458,7 +458,7 @@ function StatusDot({ status }: { status: ItemStatus }) {
   return (
     <span
       className="h-3.5 w-3.5 rounded-full shrink-0 border-2"
-      style={hollow ? { borderColor: color.text, backgroundColor: "transparent" } : { borderColor: color.bg, backgroundColor: color.bg }}
+      style={hollow ? { borderColor: color.solid, backgroundColor: "transparent" } : { borderColor: color.solid, backgroundColor: color.solid }}
     />
   );
 }

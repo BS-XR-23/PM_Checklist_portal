@@ -106,7 +106,7 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
           style={{ backgroundColor: rag.bg, color: rag.text }}
           title={riskAccess !== "NONE" && health.reasons.length ? health.reasons.join(" · ") : undefined}
         >
-          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: rag.text }} />
+          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: rag.solid }} />
           Health: {RAG_LABELS[health.rag]}
           {riskAccess !== "NONE" && health.reasons.length > 0 && <span className="font-normal">· {health.reasons.join(" · ")}</span>}
         </span>

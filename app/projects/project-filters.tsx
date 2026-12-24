@@ -353,7 +353,7 @@ function HealthPill({ rag, className }: { rag: Rag; className?: string }) {
       className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", className)}
       style={{ backgroundColor: RAG_COLORS[rag].bg, color: RAG_COLORS[rag].text }}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: RAG_COLORS[rag].text }} />
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: RAG_COLORS[rag].solid }} />
       {RAG_LABELS[rag]}
     </span>
   );

@@ -138,7 +138,7 @@ export function PresalesHero({
           <Metric label={isOpen ? "Win probability" : "Outcome"}>
             {isOpen ? (
               <>
-                <p className="text-2xl font-bold" style={{ color: PRESALES_STAGE_COLORS[data.stage].text }}>
+                <p className="text-2xl font-bold" style={{ color: PRESALES_STAGE_COLORS[data.stage].ink }}>
                   {formatPct(STAGE_WIN_PROBABILITY[data.stage])}
                 </p>
                 <p className="text-xs text-slate-400">from {PRESALES_STAGE_COLORS[data.stage].label} stage</p>

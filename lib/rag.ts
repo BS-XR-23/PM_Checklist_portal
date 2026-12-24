@@ -1,4 +1,4 @@
-import { TONE } from "@/lib/colors";
+import { TONE, type Swatch } from "@/lib/colors";
 
 // NONE = "No data yet": nothing to judge health on — no started sprint, no
 // client milestone, no risk logged. Shown grey instead of GREEN so a project
@@ -7,7 +7,8 @@ export type Rag = "RED" | "AMBER" | "GREEN" | "NONE";
 
 // From the shared semantic tones (lib/colors.ts): Critical is solid red,
 // At Risk amber, Healthy green, No data grey.
-export const RAG_COLORS: Record<Rag, { bg: string; text: string; label: string }> = {
+// Use bg + text for a pill, solid for a dot or chart slice, ink for text on white.
+export const RAG_COLORS: Record<Rag, Swatch> = {
   RED: { ...TONE.riskStrong, label: "Red" },
   AMBER: { ...TONE.warn, label: "Amber" },
   GREEN: { ...TONE.good, label: "Green" },
