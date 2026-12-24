@@ -20,20 +20,13 @@ import {
   type SortDir,
 } from "@/lib/client-list-core";
 import { dashboardTotals, kindOf, moneySegments, type DashboardTotals, type InvoiceStanding, type MonthBucket } from "@/lib/client-dashboard-core";
+import { GLASS_CARD as CARD, Legend, PathIcon as Icon, STRIPES, SegmentBar, StatCard, TonePill, toneDot, type PillTone } from "@/components/ui/dashboard";
 
 // Colors follow the portal's rules (tailwind.config.ts): brand = action and
 // selection, good = collected / active, warn = waiting (due, prospect,
 // pipeline), risk = overdue, slate = neutral (to bill, past, no work).
 
-const CARD = "rounded-2xl border border-white bg-white/85 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur";
-const STRIPES = "bg-[repeating-linear-gradient(45deg,#E2E8F0_0_6px,#CBD5E1_6px_8px)]";
-
-const KIND_STYLE: Record<ClientKind, { pill: string; dot: string; bar: string }> = {
-  active: { pill: "bg-good-50 text-good-700", dot: "bg-good-500", bar: "bg-good-500" },
-  prospect: { pill: "bg-warn-50 text-warn-700", dot: "bg-warn-500", bar: "bg-warn-500" },
-  past: { pill: "bg-slate-100 text-slate-600", dot: "bg-slate-400", bar: "bg-slate-400" },
-  none: { pill: "bg-slate-100 text-slate-600", dot: "bg-slate-300", bar: "bg-slate-300" },
-};
+const KIND_TONE: Record<ClientKind, PillTone> = { active: "good", prospect: "warn", past: "neutral", none: "muted" };
 const KIND_ORDER: ClientKind[] = ["active", "prospect", "past", "none"];
 const KIND_SHORT: Record<ClientKind, string> = { active: "active", prospect: "prospect", past: "past", none: "no work yet" };
 
@@ -53,26 +46,20 @@ const days = (n: number) => plural(n, "day");
 /** $2.6k style, for chart labels. */
 const compact = (v: number) => (v >= 1000 ? `$${(v / 1000).toFixed(v >= 100_000 ? 0 : 1)}k` : formatMoney(v));
 
-function KindPill({ kind }: { kind: ClientKind }) {
-  const s = KIND_STYLE[kind];
-  return (
-    <span className={clsx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", s.pill)}>
-      <span className={clsx("h-1.5 w-1.5 rounded-full", s.dot)} aria-hidden />
-      {CLIENT_KIND_LABELS[kind]}
-    </span>
-  );
-}
+const KindPill = ({ kind }: { kind: ClientKind }) => <TonePill tone={KIND_TONE[kind]}>{CLIENT_KIND_LABELS[kind]}</TonePill>;
 
 /** A signed contract as one bar: collected, invoiced due, invoiced overdue, still to bill. */
 function MoneyBar({ money, invoices, className }: { money: ClientListRow["money"]; invoices: InvoiceStanding; className?: string }) {
   const s = moneySegments(money, invoices);
   return (
-    <div className={clsx("flex gap-0.5 overflow-hidden rounded-full", className)} aria-hidden>
-      {s.collected > 0 && <div className="bg-good-500" style={{ width: `${s.collected * 100}%` }} />}
-      {s.due > 0 && <div className="min-w-[3px] bg-warn-500" style={{ width: `${s.due * 100}%` }} />}
-      {s.overdue > 0 && <div className="min-w-[3px] bg-risk-500" style={{ width: `${s.overdue * 100}%` }} />}
-      <div className={clsx("flex-1", STRIPES)} />
-    </div>
+    <SegmentBar
+      className={className}
+      parts={[
+        { share: s.collected, className: "bg-good-500" },
+        { share: s.due, className: "bg-warn-500" },
+        { share: s.overdue, className: "bg-risk-500" },
+      ]}
+    />
   );
 }
 
@@ -86,33 +73,13 @@ function invoiceNote(inv: InvoiceStanding): { text: string; risk: boolean } | nu
 
 const Dash = () => <span className="text-slate-400">—</span>;
 
-function Icon({ d, className }: { d: string; className?: string }) {
-  return (
-    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d={d} />
-    </svg>
-  );
-}
-
-function Kpi({ icon, tone, label, children }: { icon: string; tone: string; label: string; children: React.ReactNode }) {
-  return (
-    <div className={clsx(CARD, "flex min-w-0 flex-col gap-2.5 p-4")}>
-      <div className="flex items-center gap-2.5">
-        <span className={clsx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", tone)}>
-          <Icon d={icon} />
-        </span>
-        <span className="text-sm font-semibold text-slate-600">{label}</span>
-      </div>
-      {children}
-    </div>
-  );
-}
+const Kpi = StatCard;
 
 function KpiCards({ t, of, ownMoneyOnly }: { t: DashboardTotals; of: number | null; ownMoneyOnly: boolean }) {
   const signedClients = t.kinds.active + t.kinds.past; // clients with projects
   return (
     <section aria-label="Totals for the clients shown" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      <Kpi icon="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3" tone="bg-brand-50 text-brand-600" label="Clients">
+      <Kpi icon="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3" tone="brand" label="Clients">
         <p className="text-3xl font-extrabold tabular-nums text-slate-900">
           {t.clients}
           {of !== null && <span className="ml-1.5 text-sm font-medium text-slate-500">of {of}</span>}
@@ -120,7 +87,7 @@ function KpiCards({ t, of, ownMoneyOnly }: { t: DashboardTotals; of: number | nu
         {t.clients > 0 && (
           <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
             {KIND_ORDER.filter((k) => t.kinds[k] > 0).map((k) => (
-              <div key={k} className={KIND_STYLE[k].bar} style={{ width: `${(t.kinds[k] / t.clients) * 100}%` }} />
+              <div key={k} className={toneDot(KIND_TONE[k])} style={{ width: `${(t.kinds[k] / t.clients) * 100}%` }} />
             ))}
           </div>
         )}
@@ -132,20 +99,20 @@ function KpiCards({ t, of, ownMoneyOnly }: { t: DashboardTotals; of: number | nu
           ))}
         </p>
       </Kpi>
-      <Kpi icon="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15l2 2 4-4" tone="bg-brand-50 text-brand-600" label="Signed contracts">
+      <Kpi icon="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15l2 2 4-4" tone="brand" label="Signed contracts">
         <p className="truncate text-3xl font-extrabold tabular-nums text-slate-900">{formatMoney(t.contract)}</p>
         <p className="text-xs text-slate-600">
           {ownMoneyOnly ? "Your projects only" : plural(signedClients, "client")} · prospects not included
         </p>
       </Kpi>
-      <Kpi icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6" tone="bg-good-50 text-good-600" label="Collected">
+      <Kpi icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6" tone="good" label="Collected">
         <p className="truncate text-3xl font-extrabold tabular-nums text-good-700">{formatMoney(t.collected)}</p>
         <div className="h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden>
           <div className="h-full rounded-full bg-good-500" style={{ width: `${t.contract ? Math.min(100, (t.collected / t.contract) * 100) : 0}%` }} />
         </div>
         <p className="text-xs text-slate-600">{t.contract ? `${formatPct(t.collected / t.contract)} of signed value` : "Nothing signed yet"}</p>
       </Kpi>
-      <Kpi icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" tone="bg-warn-50 text-warn-600" label="Invoiced, unpaid">
+      <Kpi icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" tone="warn" label="Invoiced, unpaid">
         <p className="truncate text-3xl font-extrabold tabular-nums text-warn-700">{formatMoney(t.awaiting)}</p>
         <div className="flex flex-wrap gap-1.5">
           {t.invoices.overdueCount > 0 && (
@@ -161,7 +128,7 @@ function KpiCards({ t, of, ownMoneyOnly }: { t: DashboardTotals; of: number | nu
           {t.awaiting === 0 && <span className="text-xs text-slate-600">No unpaid invoices</span>}
         </div>
       </Kpi>
-      <Kpi icon="M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18M16 14h2" tone="bg-slate-100 text-slate-600" label="Remaining to bill">
+      <Kpi icon="M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18M16 14h2" tone="neutral" label="Remaining to bill">
         <p className="truncate text-3xl font-extrabold tabular-nums text-slate-700">{formatMoney(t.notInvoiced)}</p>
         <p className="text-xs text-slate-600">Signed, not invoiced yet</p>
       </Kpi>
@@ -210,14 +177,7 @@ function WhereTheMoneyIs({ rows, t, dealValues }: { rows: ClientListRow[]; t: Da
             </div>
           ))}
           {signed.length > MAX_BARS && <p className="text-xs text-slate-600">And {plural(signed.length - MAX_BARS, "more client")} in the table below.</p>}
-          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-700">
-            {LEGEND.map((l) => (
-              <li key={l.label} className="flex items-center gap-1.5">
-                <span className={clsx("h-3 w-3 rounded", l.className)} aria-hidden />
-                {l.label}
-              </li>
-            ))}
-          </ul>
+          <Legend items={LEGEND} />
         </>
       )}
       {t.openDeals > 0 && (
