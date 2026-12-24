@@ -230,7 +230,7 @@ export function UatDraftClient({
         />
         <div className="mt-2 max-h-72 overflow-auto rounded border border-slate-100">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-slate-50 text-left text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="w-8 p-1.5" />
                 <th className="p-1.5">WBS#</th>

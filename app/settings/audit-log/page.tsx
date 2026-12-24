@@ -108,7 +108,7 @@ export default async function GlobalAuditLogPage(props: {
           <RefreshButton />
           <a
             href={`/api/audit-log/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
           >
             <IconDownload className="h-4 w-4" />
             Export
@@ -188,7 +188,7 @@ export default async function GlobalAuditLogPage(props: {
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
         >
           <IconFilter className="h-3.5 w-3.5" />
           Filter

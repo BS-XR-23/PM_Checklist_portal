@@ -119,7 +119,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
               history={
                 reports.length === 0 ? null : (
                   <table className="mt-2 w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                    <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       <tr>
                         <th className="px-5 py-2 font-medium">Period</th>
                         <th className="px-3 py-2 font-medium">Health</th>
@@ -138,7 +138,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
                               {fmtDate(r.periodStart.toISOString())} – {fmtDate(r.periodEnd.toISOString())}
                             </td>
                             <td className="px-3 py-2.5">
-                              <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: rag.bg, color: rag.text }}>
+                              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: rag.bg, color: rag.text }}>
                                 {ragText(data.rag)}
                               </span>
                             </td>
@@ -244,7 +244,7 @@ function ProjectReportTable({
 }) {
   return (
     <table className="mt-2 w-full text-sm">
-      <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+      <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
         <tr>
           <th className="px-5 py-2 font-medium">Covers</th>
           <th className="px-3 py-2 font-medium">Made</th>

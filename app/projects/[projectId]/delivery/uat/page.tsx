@@ -79,7 +79,7 @@ export default async function UatPage(props: { params: Promise<{ projectId: stri
                 {canDraftWithAi && (
                   <Link
                     href={`/projects/${projectId}/delivery/uat/draft`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-warn-200 bg-warn-50 px-3 py-1.5 text-xs font-medium text-warn-800 hover:border-warn-300"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 hover:border-teal-300"
                   >
                     Draft with AI (experimental)
                   </Link>

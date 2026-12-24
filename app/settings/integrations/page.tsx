@@ -28,7 +28,7 @@ export default async function AdminIntegrationsPage() {
   const projectNames = new Map(rows.map((r) => [r.projectId, r.project.name]));
   const ms = microsoftSettings();
   const base = appBaseUrl();
-  const fmt = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const fmt = (d: Date) => d.toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const set = (on: boolean) => (on ? <span className="text-good-700">Set</span> : <span className="text-warn-700">Not set</span>);
 
   return (
@@ -76,7 +76,7 @@ export default async function AdminIntegrationsPage() {
           <p className="mt-2 text-sm text-slate-500">No project has connected anything yet. PMs do it on their project&apos;s Setup → Integrations.</p>
         ) : (
           <table className="mt-3 w-full text-left text-sm">
-            <thead className="text-xs text-slate-500">
+            <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="py-1.5 pr-3 font-medium">Project</th>
                 <th className="py-1.5 pr-3 font-medium">Integration</th>

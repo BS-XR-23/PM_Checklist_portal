@@ -36,7 +36,7 @@ export function CharterAiDraft({ projectId, projectName, filled }: { projectId: 
   if (!open)
     return (
       <div className="mb-3">
-        <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-warn-700 hover:text-warn-800">
+        <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-teal-700 hover:text-teal-800">
           Draft from a brief (AI, experimental)
         </button>
       </div>
@@ -131,7 +131,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
     });
 
   return (
-    <div className="mb-4 space-y-3 rounded-lg border border-warn-200 bg-warn-50/40 p-3">
+    <div className="mb-4 space-y-3 rounded-lg border border-teal-200 bg-teal-50/40 p-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-slate-800">Draft the charter from a brief (AI, experimental)</p>
@@ -174,7 +174,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
                 type="button"
                 disabled={brief.trim().length < 40 || model.kind === "loading" || saving}
                 onClick={() => void run()}
-                className="rounded-md border border-warn-300 bg-white px-3 py-1.5 text-sm font-medium text-warn-800 hover:border-warn-400 disabled:opacity-50"
+                className="rounded-md border border-teal-300 bg-white px-3 py-1.5 text-sm font-medium text-teal-800 hover:border-teal-400 disabled:opacity-50"
               >
                 {draft ? "Draft again" : "Draft"}
               </button>
@@ -206,7 +206,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
             <span className="text-xs text-slate-500">{cached === null ? "" : cached ? "Downloaded in this browser." : "Not downloaded yet: the first draft downloads it."}</span>
           </div>
           <ModelProgress model={model} />
-          {busy && model.kind !== "loading" && <p className="text-xs text-warn-800">Drafting…</p>}
+          {busy && model.kind !== "loading" && <p className="text-xs text-teal-800">Drafting…</p>}
         </>
       )}
 
@@ -293,7 +293,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
               type="button"
               disabled={saving || busy || parts.length === 0}
               onClick={save}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? "Saving…" : `Save to the charter${parts.length ? ` (${parts.length} field${parts.length === 1 ? "" : "s"})` : ""}`}
             </button>

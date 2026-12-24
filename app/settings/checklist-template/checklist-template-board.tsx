@@ -259,7 +259,7 @@ export function ChecklistTemplateBoard({
                   {items.length} item{items.length === 1 ? "" : "s"}
                 </span>
                 <span className="ml-auto flex items-center gap-3">
-                  <span className="rounded-full bg-good-50 px-2.5 py-0.5 text-xs font-medium text-good-700 whitespace-nowrap">
+                  <span className="rounded-full bg-good-50 px-2.5 py-0.5 text-xs font-semibold text-good-700 whitespace-nowrap">
                     {datedInSection} with a due date
                   </span>
                   <IconChevronDown className={clsx("h-4 w-4 shrink-0 text-slate-400 transition-transform", isOpen && "rotate-180")} />
@@ -269,7 +269,7 @@ export function ChecklistTemplateBoard({
                 <div className="overflow-x-auto border-t border-slate-100">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide border-b border-slate-200 bg-slate-50">
+                      <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         <th className="px-4 py-2.5 w-12">#</th>
                         <th className="px-4 py-2.5">Item Text</th>
                         <th className="px-4 py-2.5 w-28">Type</th>

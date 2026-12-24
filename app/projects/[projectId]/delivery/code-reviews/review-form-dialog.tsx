@@ -264,16 +264,16 @@ export function ReviewFormDialog({
 
         {error && <p className="text-sm text-risk-600">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" disabled={pending} onClick={onClose} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 bg-white">
+          <button type="button" disabled={pending} onClick={onClose} className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 bg-white">
             {result ? "Close" : "Cancel"}
           </button>
           {!result &&
             (preview ? (
-              <button type="button" disabled={pending} onClick={save} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={save} className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                 {pending ? "Saving…" : editing ? "Save changes" : "Save review"}
               </button>
             ) : (
-              <button type="button" disabled={pending} onClick={check} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={check} className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                 {pending ? "Checking…" : "Check"}
               </button>
             ))}

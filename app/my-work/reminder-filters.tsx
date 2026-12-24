@@ -169,19 +169,19 @@ function GroupCard({ group, expanded, onToggle, canEdit }: { group: Group; expan
         </span>
         <button type="button" onClick={onToggle} className="flex-1 min-w-0 flex items-center gap-2 flex-wrap text-left">
           <span className="text-sm font-semibold text-slate-800 truncate">{group.label}</span>
-          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
+          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap">
             {group.items.length} reminder{group.items.length === 1 ? "" : "s"}
           </span>
           {overdue > 0 ? (
             <span
-              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
               style={{ backgroundColor: RISK_SEVERITY_COLORS.high.bg, color: RISK_SEVERITY_COLORS.high.text }}
             >
               {overdue} overdue
             </span>
           ) : dueSoon > 0 ? (
             <span
-              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
               style={{ backgroundColor: RISK_SEVERITY_COLORS.medium.bg, color: RISK_SEVERITY_COLORS.medium.text }}
             >
               {dueSoon} due soon
@@ -203,7 +203,7 @@ function GroupCard({ group, expanded, onToggle, canEdit }: { group: Group; expan
         <div className="border-t border-slate-100 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400 border-b border-slate-100">
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-2 font-medium whitespace-nowrap">Type</th>
                 <th className="px-4 py-2 font-medium">Item / Action</th>
                 <th className="px-4 py-2 font-medium whitespace-nowrap">Due Date</th>
@@ -234,7 +234,7 @@ function ReminderRow({ item, canEdit }: { item: ReminderItem; canEdit: boolean }
     <tr className="hover:bg-slate-50/70">
       <td className="px-4 py-2.5 whitespace-nowrap">
         <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: sourceStyle.bg, color: sourceStyle.text }}
         >
           <SourceIcon className="h-3 w-3" />
@@ -252,7 +252,7 @@ function ReminderRow({ item, canEdit }: { item: ReminderItem; canEdit: boolean }
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">
         <span
-          className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+          className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: priorityColor.bg, color: priorityColor.text }}
         >
           {item.priority}
@@ -260,7 +260,7 @@ function ReminderRow({ item, canEdit }: { item: ReminderItem; canEdit: boolean }
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">
         <span
-          className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+          className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: bandColor.bg, color: bandColor.text }}
         >
           {item.band === "OVERDUE" ? "Overdue" : "Due Soon"}

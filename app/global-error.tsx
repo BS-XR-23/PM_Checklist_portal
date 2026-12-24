@@ -27,7 +27,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
+                className="rounded-xl bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
               >
                 Try again
               </button>

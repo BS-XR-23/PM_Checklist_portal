@@ -135,7 +135,7 @@ function Row({ item, canEdit }: { item: DayItem; canEdit: boolean }) {
         {item.detail && ` · ${item.detail}`}
       </p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ backgroundColor: style.bg, color: style.text }}>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: style.bg, color: style.text }}>
           {style.label}
         </span>
         <span className={late ? "text-xs font-medium text-risk-700" : "text-xs text-slate-500"} title={formatDate(item.date)}>

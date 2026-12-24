@@ -75,7 +75,7 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
         ))}
       </select>
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={pending} className="rounded bg-brand-600 px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50">
           {pending ? "Creating…" : "Create"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-slate-500 hover:underline">

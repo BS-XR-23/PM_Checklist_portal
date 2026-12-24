@@ -224,7 +224,7 @@ function BoardCard({
           </div>
           <button
             type="button"
-            className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
+            className="rounded-xl bg-brand-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
             disabled={pending || !description.trim()}
             onClick={() => run(() => retroCardToActionItem(card.id, { description, ownerPersonId: owner || null, dueDate: due || null }), () => setMaking(false))}
           >

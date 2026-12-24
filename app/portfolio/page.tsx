@@ -393,7 +393,7 @@ function AttentionCard({ row: r }: { row: PortfolioRow }) {
               return (
                 <span
                   key={i}
-                  className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+                  className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
                   style={{ backgroundColor: c.bg, color: c.text }}
                   title={issue.severity}
                 >

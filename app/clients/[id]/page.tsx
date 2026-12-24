@@ -204,7 +204,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100">
+                  <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th className={th}>Project</th>
                     <th className={th}>Stage</th>
                     <th className={th}>Health</th>
@@ -230,7 +230,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                       <td className={td}>
                         {p.status === "ACTIVE" ? (
                           <span
-                            className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                            className="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
                             style={{ backgroundColor: RAG_COLORS[p.rag].bg, color: RAG_COLORS[p.rag].text }}
                             title={p.healthReasons.join("; ") || undefined}
                           >
@@ -300,7 +300,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-slate-100">
+                        <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                           <th className={th}>Deal</th>
                           <th className={th}>Stage</th>
                           <th className={th}>Owner</th>

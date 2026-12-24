@@ -8,7 +8,7 @@ import { COMPLETED_STAGE_LABEL } from "@/lib/calculations";
 import { PM_STAGES } from "@/lib/seed-data";
 import { RAG_COLORS, RAG_LABELS, type Rag } from "@/lib/rag";
 import { StatTile } from "@/components/ui/stat-tile";
-import { GLASS_CARD, PILL_BAR, SOLID_CARD, chipClass, pillItemClass } from "@/components/ui/dashboard";
+import { EMPTY_CARD, GLASS_CARD, PILL_BAR, SOLID_CARD, chipClass, pillItemClass } from "@/components/ui/dashboard";
 import { IconSearch, IconGrid, IconClipboardList, IconFilter, IconLayers, IconGauge, IconDollar, IconAlertTriangle, IconCalendar } from "@/components/layout/icons";
 import { ProjectActionsMenu } from "./project-actions-menu";
 import type { PortfolioRow } from "@/lib/portfolio-data";
@@ -308,7 +308,7 @@ export function ProjectFilters({
         )}
 
         {visible.length === 0 ? (
-          <div className={clsx(GLASS_CARD, "p-6 text-center text-sm text-slate-500")}>
+          <div className={EMPTY_CARD}>
             {statusFilter === "ATTENTION" && !q && !activeFilters ? "Nothing needs attention — every active project is on track." : "No projects match these filters."}
           </div>
         ) : view === "grid" ? (
@@ -552,7 +552,7 @@ function ProjectTable({
     <div className={clsx(SOLID_CARD, "overflow-x-auto")}>
       <table className="w-full min-w-[1080px] text-sm">
         <thead>
-          <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-400">
+          <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <Th by={by} label="Project" k="name" />
             <Th by={by} label="Health" k="health" />
             <Th by={by} label="Stage" />
@@ -571,7 +571,7 @@ function ProjectTable({
             const note = healthNote(p, showInternals);
             return (
               <tr key={p.id} className={clsx("border-b border-slate-50 last:border-0 hover:bg-slate-50/60", (isDeleted || archived) && "opacity-70")}>
-                <td className="px-3 py-2.5 max-w-[260px]" style={{ boxShadow: `inset 4px 0 0 ${isDeleted || archived ? "#CBD5E1" : HEALTH_ACCENT[p.rag]}` }}>
+                <td className="px-3 py-2.5 max-w-[260px]">
                   {isDeleted ? (
                     <p className="truncate font-medium text-slate-800">{p.name}</p>
                   ) : (

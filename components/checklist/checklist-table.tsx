@@ -234,7 +234,7 @@ export function ChecklistTable({
           />
         ))}
         {qmsOnly && activeStage !== OVERDUE && visibleGroups.length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
             No QMS items in this stage.{" "}
             <button type="button" onClick={() => setActiveStage(ALL)} className="font-medium text-brand-600 hover:underline">
               Show all stages
@@ -242,7 +242,7 @@ export function ChecklistTable({
           </div>
         )}
         {activeStage === OVERDUE && visibleGroups.length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
             Nothing is overdue any more.{" "}
             <button type="button" onClick={() => setActiveStage(ALL)} className="font-medium text-brand-600 hover:underline">
               Show everything
@@ -353,7 +353,7 @@ function StageGroupCard({
           <div className="overflow-x-auto scroll-shadow-x border-t border-slate-100">
             <table className={clsx("w-full text-sm", showActions ? "min-w-[1000px]" : "min-w-[940px]")}>
               <thead>
-                <tr className="text-left text-xs font-medium text-slate-500 bg-slate-50">
+                <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-3 py-2.5 w-14">
                     <span className="flex items-center gap-2">
                       {selection && <SelectAllBox selection={selection} ids={pageRows.map((r) => r.id)} />}#
@@ -871,10 +871,10 @@ function QmsBadge({ item }: { item: ChecklistTableItem }) {
 
   return (
     <>
-      <span title={title} className="inline-flex cursor-help items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
+      <span title={title} className="inline-flex cursor-help items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">
         QMS
       </span>
-      {missing && <span className="inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800">Not counted yet: {missing}</span>}
+      {missing && <span className="inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-semibold text-warn-800">Not counted yet: {missing}</span>}
     </>
   );
 }
@@ -915,7 +915,7 @@ function CadenceBlock({
       <div className="overflow-x-auto">
         <table className="w-full text-sm min-w-[760px]">
           <thead>
-            <tr className="text-left text-xs font-medium text-slate-500 bg-slate-50">
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-3 py-2.5">Activity</th>
               <th className="px-3 py-2.5 w-52">Owner</th>
               <th className="px-3 py-2.5 w-44">Last done</th>
@@ -966,7 +966,7 @@ function CadenceRow({
           {item.itemText}
           {(notApplicable || (showQms && item.qmsRefs.length > 0) || canExplain) && (
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              {notApplicable && <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Not applicable</span>}
+              {notApplicable && <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Not applicable</span>}
               {showQms && item.qmsRefs.length > 0 && <QmsBadge item={item} />}
               {canExplain && <ExplainToggle open={panel === "explain"} onToggle={() => togglePanel("explain")} />}
             </div>
@@ -1095,7 +1095,7 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
         <span className="mb-0.5 block text-[11px] text-slate-500">Notes (optional)</span>
         <input value={notes} disabled={pending} onChange={(e) => setNotes(e.target.value)} className={clsx(inputClass, "w-full")} />
       </label>
-      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
         {pending ? (file ? "Uploading..." : "Saving...") : "Save log"}
       </button>
       {error && <p className="basis-full text-xs text-risk-600">{error}</p>}
@@ -1180,7 +1180,7 @@ function AddItemForm({ projectId, checklistType, stage }: { projectId: string; c
         className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
       />
       {text.trim() && (
-        <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Adding..." : "Add"}
         </button>
       )}

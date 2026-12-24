@@ -151,7 +151,7 @@ export default async function PresalesPage() {
         </div>
 
         {opportunities.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <div className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
             <p className="text-sm font-medium text-slate-700">No opportunities yet</p>
             <p className="mt-1 text-xs text-slate-500">
               {canWrite ? "Add the first deal you're pitching — it takes six fields." : "Nothing in the pipeline yet."}

@@ -381,7 +381,7 @@ export function ClientsDashboard({
             <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
               <table className="w-full min-w-[960px] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50">
+                  <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     {COLUMNS.map((c) => {
                       const active = c.key !== null && sort.key === c.key;
                       const label = c.key === "pipeline" && !dealValues ? "Open deals" : c.label;

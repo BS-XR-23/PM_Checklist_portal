@@ -31,7 +31,7 @@ export function ProjectRolesClient({ rows, projectTypes }: { rows: RoleRow[]; pr
       <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs font-semibold text-slate-500 bg-slate-50">
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-3 py-2.5 w-16">Order</th>
               <th className="px-3 py-2.5 min-w-[180px]">Role</th>
               <th className="px-3 py-2.5">New projects of these types start with it</th>
@@ -109,7 +109,7 @@ function AddRoleForm({ projectTypes }: { projectTypes: TypeOption[] }) {
           </label>
         ))}
       </fieldset>
-      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
         {pending ? "Adding…" : "Add role"}
       </button>
       {error && <p className="w-full text-xs text-risk-600">{error}</p>}

@@ -24,7 +24,7 @@ export function FollowOnLeads({ projectId, leads, canStartLead }: { projectId: s
           <Link
             href={`/presales/new?fromProject=${projectId}`}
             prefetch={false}
-            className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 bg-white"
+            className="shrink-0 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 bg-white"
           >
             + Create follow-on presales lead
           </Link>

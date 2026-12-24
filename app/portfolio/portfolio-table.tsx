@@ -282,7 +282,7 @@ export function PortfolioClient({
           <div className={clsx(GLASS_CARD, "overflow-x-auto")}>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">Project</th>
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">Client</th>
                   <th className="px-3 py-2.5 font-medium whitespace-nowrap">PM</th>
@@ -401,7 +401,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
         ) : (
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
               style={{ backgroundColor: ragColor.bg, color: ragColor.text }}
               title={r.healthReasons.join(" · ") || "No issues found"}
             >
@@ -457,7 +457,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
           <Link
             href={`/projects/${r.id}/dashboard`}
             prefetch={false}
-            className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             View Project
           </Link>

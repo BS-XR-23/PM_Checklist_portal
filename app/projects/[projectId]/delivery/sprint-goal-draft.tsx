@@ -88,7 +88,7 @@ export function SprintGoalDraft({
             disabled={disabled || titles.length === 0 || model.kind === "loading" || saving !== null}
             title={titles.length === 0 ? "Add tasks to this sprint first" : undefined}
             onClick={() => void suggest()}
-            className="rounded-md border border-warn-200 bg-warn-50 px-2.5 py-1 text-xs font-medium text-warn-800 hover:border-warn-300 disabled:opacity-50"
+            className="rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 hover:border-teal-300 disabled:opacity-50"
           >
             {options.length ? "Suggest again" : "Suggest a goal (AI, experimental)"}
           </button>
@@ -123,7 +123,7 @@ export function SprintGoalDraft({
               <span className="text-slate-700">{g}</span>
             </li>
           ))}
-          <li className="text-xs text-warn-700">AI suggestions: pick one only if it fits, then edit it as needed.</li>
+          <li className="text-xs text-teal-700">AI suggestions: pick one only if it fits, then edit it as needed.</li>
         </ul>
       )}
     </div>

@@ -59,7 +59,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
               />
             </label>
           ))}
-          <button type="submit" disabled={pending || !values.current || !values.next || !values.confirm} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+          <button type="submit" disabled={pending || !values.current || !values.next || !values.confirm} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             {pending ? "Saving…" : "Change password"}
           </button>
           {result && (

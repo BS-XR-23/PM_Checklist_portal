@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { initials } from "@/lib/format";
 import { needsPersonLink, type Tick } from "@/lib/user-rules";
 import { TICK_LABELS } from "@/lib/constants";
+import { TICK_PILL } from "@/lib/colors";
 import { ResetPasswordButton } from "./reset-password-button";
 import { UserActiveToggle } from "./user-active-toggle";
 import { UserActionsMenu } from "./user-actions-menu";
@@ -81,7 +82,7 @@ export function RoleGroupSection({
         <div className="overflow-x-auto border-t border-slate-100">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide bg-slate-50">
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-3 min-w-[200px]">User</th>
                 <th className="px-4 py-3 min-w-[200px]">Email</th>
                 <th className="px-4 py-3 w-44">In People</th>
@@ -121,9 +122,9 @@ function UserRowView({ u, isSelf, canEdit, levels, givableTicks, avatarClass }: 
         </div>
         {u.level !== "SUPER_ADMIN" && u.level !== "GUEST" && (u.presalesAccess || u.viewAllProjects || u.seesMoney) && (
           <div className="mt-1 flex flex-wrap gap-1 pl-9">
-            {u.presalesAccess && <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">{TICK_LABELS.presalesAccess}</span>}
-            {u.viewAllProjects && <span className="rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{TICK_LABELS.viewAllProjects}</span>}
-            {u.seesMoney && <span className="rounded-full bg-warn-50 px-1.5 py-0.5 text-[10px] font-medium text-warn-700">{TICK_LABELS.seesMoney}</span>}
+            {u.presalesAccess && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${TICK_PILL.presalesAccess}`}>{TICK_LABELS.presalesAccess}</span>}
+            {u.viewAllProjects && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${TICK_PILL.viewAllProjects}`}>{TICK_LABELS.viewAllProjects}</span>}
+            {u.seesMoney && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${TICK_PILL.seesMoney}`}>{TICK_LABELS.seesMoney}</span>}
           </div>
         )}
       </td>
@@ -137,14 +138,14 @@ function UserRowView({ u, isSelf, canEdit, levels, givableTicks, avatarClass }: 
       </td>
       <td className="px-4 py-3.5">
         {u.personName ? (
-          <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700" title="Linked to this People record">
+          <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-semibold text-good-700" title="Linked to this People record">
             Linked to {u.personName}
           </span>
         ) : (
           <div className="space-y-1">
             {needsPersonLink(u.level) ? (
               <span
-                className="inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-xs font-medium text-warn-700"
+                className="inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-xs font-semibold text-warn-700"
                 title="Not in People, so they can't hold a project role, own checklist, risk or action items, or be staffed on a project."
               >
                 Not in People

@@ -95,7 +95,7 @@ function ActionPill({ action }: { action: string }) {
   const style = AUDIT_ACTION_COLORS[action] ?? DEFAULT_AUDIT_ACTION_COLOR;
   return (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium capitalize whitespace-nowrap"
+      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize whitespace-nowrap"
       style={{ backgroundColor: style.bg, color: style.text }}
     >
       {action.replace(/_/g, " ")}
@@ -107,7 +107,7 @@ function ProjectTag({ name }: { name: string }) {
   const style = tagPillStyle(name);
   return (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
       style={{ backgroundColor: style.bg, color: style.text }}
     >
       {name}
@@ -176,7 +176,7 @@ export function AuditLogTable({ rows, showProject = false }: { rows: AuditLogRow
                     <span className="text-xs text-slate-500">{r.entityType}</span>
                     {showProject && r.projectName && <ProjectTag name={r.projectName} />}
                     {r.isOverride && (
-                      <span className="inline-flex items-center rounded-full bg-warn-100 text-warn-800 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
+                      <span className="inline-flex items-center rounded-full bg-warn-100 text-warn-800 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap">
                         Override
                       </span>
                     )}

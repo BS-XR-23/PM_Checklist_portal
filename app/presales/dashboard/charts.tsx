@@ -54,7 +54,7 @@ export function WinRateChart({ data }: { data: WinRateBucket[] }) {
       <TableView>
         <table className="w-full">
           <thead>
-            <tr>
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className={th}>Period</th>
               <th className={th}>Won</th>
               <th className={th}>Lost</th>
@@ -117,7 +117,7 @@ export function ForecastChart({ data }: { data: ForecastBucket[] }) {
       <TableView>
         <table className="w-full">
           <thead>
-            <tr>
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className={th}>Close month</th>
               <th className={th}>Deals</th>
               {FORECAST_SERIES.map((s) => (

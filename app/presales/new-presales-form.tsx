@@ -203,7 +203,7 @@ export function NewPresalesForm({
       </details>
 
       <div className="flex gap-2">
-        <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Creating..." : "Create opportunity"}
         </button>
         <button

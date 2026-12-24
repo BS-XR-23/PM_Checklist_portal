@@ -230,7 +230,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
               className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
               disabled={pending}
             />
-            <button type="submit" disabled={pending} className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
+            <button type="submit" disabled={pending} className="shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
               {pending ? "Logging..." : "Log decision (today)"}
             </button>
           </div>

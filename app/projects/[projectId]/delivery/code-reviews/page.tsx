@@ -59,7 +59,7 @@ export default async function CodeReviewsPage(props: { params: Promise<{ project
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && <FillReviewButton projectId={projectId} checks={checks} releases={releases} today={toDateInputValue(new Date())!} reviewer={user?.name ?? ""} />}
-          <a href={`/api/projects/${projectId}/code-review-template`} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <a href={`/api/projects/${projectId}/code-review-template`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Download blank checklist
           </a>
           {canWrite && <UploadReviewButton projectId={projectId} releases={releases} />}

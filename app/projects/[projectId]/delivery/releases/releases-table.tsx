@@ -243,7 +243,7 @@ export function ReleasesTable({
                             {f.fileName}
                           </a>{" "}
                           <span className="text-xs text-slate-500">
-                            {formatBytes(f.size)} · {f.uploadedBy} · {new Date(f.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                            {formatBytes(f.size)} · {f.uploadedBy} · {new Date(f.createdAt).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}
                           </span>
                         </li>
                       ))}

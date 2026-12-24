@@ -24,7 +24,7 @@ export type PmPlanSectionData = {
 function StatusPill({ status }: { status: PmPlanSectionStatus }) {
   const s = STATUS_COLORS[status];
   return (
-    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap" style={{ backgroundColor: s.bg, color: s.text }}>
+    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: s.bg, color: s.text }}>
       {s.label}
     </span>
   );
@@ -116,7 +116,7 @@ export function PmPlanSections({ sections, canWrite }: { sections: PmPlanSection
                     {s.title}
                   </span>
                   {s.required && expanded && (
-                    <span className="inline-flex items-center rounded-full bg-risk-50 text-risk-600 text-[11px] font-medium px-2 py-0.5 shrink-0">
+                    <span className="inline-flex items-center rounded-full bg-risk-50 text-risk-600 text-[11px] font-semibold px-2 py-0.5 shrink-0">
                       Required
                     </span>
                   )}

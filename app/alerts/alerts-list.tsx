@@ -33,7 +33,7 @@ function when(iso: string): string {
   if (mins < 60) return `${mins} min ago`;
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours} h ago`;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function AlertsList({ alerts }: { alerts: AlertRow[] }) {
@@ -43,7 +43,7 @@ export function AlertsList({ alerts }: { alerts: AlertRow[] }) {
 
   if (alerts.length === 0) {
     return (
-      <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-10 text-center">
+      <div className="rounded-2xl border border-white bg-white/85 px-4 py-8 text-center text-sm text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
         <p className="text-sm font-medium text-slate-700">No alerts yet</p>
         <p className="mt-1 text-sm text-slate-500">You&apos;ll be told here when a high risk opens, a milestone goes overdue, or an urgent dependency is late.</p>
       </div>

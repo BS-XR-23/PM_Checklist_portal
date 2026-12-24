@@ -53,7 +53,7 @@ type Props = {
   logs: { id: string; kind: string; action: string; trigger: string; status: string; message: string; changes: number; errors: string[]; startedAt: string; finished: boolean }[];
 };
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const STATUS_STYLE: Record<string, string> = {
   SUCCESS: "bg-good-50 text-good-700",
@@ -63,7 +63,7 @@ const STATUS_STYLE: Record<string, string> = {
 const STATUS_TEXT: Record<string, string> = { SUCCESS: "OK", PARTIAL: "Partly", FAILED: "Failed" };
 
 function StatusPill({ status }: { status: string | null }) {
-  if (!status) return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">Not run yet</span>;
+  if (!status) return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">Not run yet</span>;
   return <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLE[status] ?? "bg-slate-100 text-slate-600")}>{STATUS_TEXT[status] ?? status}</span>;
 }
 
@@ -341,7 +341,7 @@ function MicrosoftSection({ projectId, projectName, ms }: { projectId: string; p
           </div>
         </div>
         <table className="mt-3 w-full text-left text-xs">
-          <thead className="text-slate-500">
+          <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="py-1 pr-3 font-medium">Title contains</th>
               <th className="py-1 font-medium">Logs on</th>
@@ -437,7 +437,7 @@ function SyncLog({ projectId, logs }: { projectId: string; logs: Props["logs"] }
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-500">
+            <thead className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="py-1.5 pr-3 font-medium">When</th>
                 <th className="py-1.5 pr-3 font-medium">What</th>

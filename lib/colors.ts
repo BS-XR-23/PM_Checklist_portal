@@ -273,3 +273,10 @@ export const AUDIT_ACTION_COLORS: Record<string, { bg: string; text: string }> =
 // a schema change) — anything not in the map above falls back to this
 // instead of rendering unstyled.
 export const DEFAULT_AUDIT_ACTION_COLOR = tone("neutral");
+
+/** A portal account's extra ticks, one category colour each (Portal accounts list, an account's access page). */
+export const TICK_PILL = {
+  presalesAccess: "bg-violet-50 text-violet-700",
+  viewAllProjects: "bg-cyan-50 text-cyan-700",
+  seesMoney: "bg-teal-50 text-teal-700",
+} as const;

@@ -226,7 +226,7 @@ export function PresalesFilters({
       <div className="overflow-x-auto">
         <table className="w-full text-sm min-w-[960px]">
           <thead>
-            <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400 border-b border-slate-100 bg-slate-50">
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">Opportunity</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">Deal Owner</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">
@@ -366,7 +366,7 @@ function PresalesRow({
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">
         {isDeleted ? (
-          <span className="inline-flex items-center rounded-full bg-risk-50 text-risk-600 px-2.5 py-0.5 text-xs font-medium">Deleted</span>
+          <span className="inline-flex items-center rounded-full bg-risk-50 text-risk-600 px-2.5 py-0.5 text-xs font-semibold">Deleted</span>
         ) : p.outcome === "OPEN" ? (
           canWrite ? (
             <InlineSelect
@@ -379,7 +379,7 @@ function PresalesRow({
             />
           ) : (
             <span
-              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
               style={{ backgroundColor: PRESALES_STAGE_COLORS[p.stage].bg, color: PRESALES_STAGE_COLORS[p.stage].text }}
             >
               {PRESALES_STAGE_COLORS[p.stage].label}
@@ -388,7 +388,7 @@ function PresalesRow({
         ) : (
           // Stage is meaningless once a deal is closed — show the outcome
           // instead of a stale in-flight stage.
-          <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium" style={{ backgroundColor: badge.bg, color: badge.text }}>
+          <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: badge.bg, color: badge.text }}>
             {p.outcome === "WON" ? "Won" : "Lost"}
           </span>
         )}
@@ -421,7 +421,7 @@ function PresalesRow({
             {next.dueDate && <p className="text-[11px] text-slate-400">due {formatShortDate(next.dueDate)}</p>}
           </div>
         ) : (
-          <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800">None planned</span>
+          <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-semibold text-warn-800">None planned</span>
         )}
       </td>
       <td className="px-4 py-2.5 text-right">{canWrite && <RowActionsMenu actions={actions} />}</td>

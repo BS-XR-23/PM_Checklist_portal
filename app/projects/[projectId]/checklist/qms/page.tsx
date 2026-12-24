@@ -113,7 +113,7 @@ function TopicCard({ projectId, topic, report }: { projectId: string; topic: Qms
       <div className="overflow-x-auto border-t border-slate-100">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
-            <tr className="bg-slate-50 text-left text-xs font-medium text-slate-500">
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-4 py-2">Acceptance criteria</th>
               <th className="w-36 px-3 py-2">Status</th>
               <th className="w-[46%] px-3 py-2">Evidence</th>
@@ -156,7 +156,7 @@ export default async function QmsAuditPage(props: { params: Promise<{ projectId:
           <h2 className="text-base font-semibold text-slate-900">QMS Audit</h2>
           <p className="text-sm text-slate-500">Fills itself in from the checklists and the CR log. Nothing is edited here: use each row&apos;s link to go to the work.</p>
         </div>
-        <a href={`/api/projects/${params.projectId}/checklist/qms/export`} className="shrink-0 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 bg-white">
+        <a href={`/api/projects/${params.projectId}/checklist/qms/export`} className="shrink-0 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 bg-white">
           Export .xlsx
         </a>
       </div>

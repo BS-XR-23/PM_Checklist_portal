@@ -152,7 +152,7 @@ function LessonForm({ initial, submit, onSave, onCancel }: { initial: LessonInpu
         Internal only: leave it out of the closing report, which goes to the client
       </label>
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending || !text.trim() || tags.length === 0} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+        <button type="submit" disabled={pending || !text.trim() || tags.length === 0} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Saving…" : submit}
         </button>
         {onCancel && (
