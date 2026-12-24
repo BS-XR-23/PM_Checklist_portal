@@ -84,23 +84,23 @@ export default async function CrLogPage(props: { params: Promise<{ projectId: st
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatTile
           icon={<IconTarget />}
-          iconWrapClass="bg-amber-50 text-amber-600"
+          iconWrapClass="bg-warn-50 text-warn-600"
           label="Waiting for approval"
           value={String(s.proposed.count)}
           subtitle={s.proposed.count ? `${s.proposed.plannedManDays} man-days estimated` : "proposed"}
         />
         <StatTile
           icon={<IconClock />}
-          iconWrapClass="bg-blue-50 text-blue-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           label="Approved & in progress"
           value={String(s.inWork.count)}
           subtitle={s.inWork.count ? `${s.inWork.billableManDays} billable man-days` : "being delivered"}
         />
-        <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Completed" value={String(s.completed)} subtitle={s.rejected ? `${s.rejected} rejected` : undefined} />
+        <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-good-50 text-good-600" label="Completed" value={String(s.completed)} subtitle={s.rejected ? `${s.rejected} rejected` : undefined} />
         {!financialsHidden && (
           <StatTile
             icon={<IconDollar />}
-            iconWrapClass="bg-emerald-50 text-emerald-600"
+            iconWrapClass="bg-good-50 text-good-600"
             label="Paid CR value"
             value={formatMoney(s.paidValue)}
             subtitle={project?.contractValue ? `on top of the ${formatMoney(project.contractValue)} contract` : "agreed Paid CRs"}
@@ -108,7 +108,7 @@ export default async function CrLogPage(props: { params: Promise<{ projectId: st
         )}
         <StatTile
           icon={<IconAlertCircle />}
-          iconWrapClass={needFixing ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-500"}
+          iconWrapClass={needFixing ? "bg-warn-50 text-warn-600" : "bg-slate-100 text-slate-500"}
           label="Need attention"
           value={String(needFixing)}
           subtitle="agreed but missing sign-off, WBS or amount"

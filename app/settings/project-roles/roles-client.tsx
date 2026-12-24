@@ -109,10 +109,10 @@ function AddRoleForm({ projectTypes }: { projectTypes: TypeOption[] }) {
           </label>
         ))}
       </fieldset>
-      <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
         {pending ? "Adding…" : "Add role"}
       </button>
-      {error && <p className="w-full text-xs text-red-600">{error}</p>}
+      {error && <p className="w-full text-xs text-risk-600">{error}</p>}
     </form>
   );
 }
@@ -147,7 +147,7 @@ function RoleTableRow({ row, projectTypes, isFirst, isLast }: { row: RoleRow; pr
       </td>
       <td className="px-3 py-2.5">
         <InlineText value={row.name} onSave={(v) => updateProjectRole(row.id, { name: v })} />
-        {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+        {error && <p className="mt-1 text-xs text-risk-600">{error}</p>}
       </td>
       <td className="px-3 py-2.5">
         <div className="flex flex-wrap gap-3">

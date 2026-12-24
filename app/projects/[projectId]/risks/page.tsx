@@ -90,9 +90,9 @@ export default async function RiskRegisterPage(props: { params: Promise<{ projec
           valueColor={s.openHigh ? "#B91C1C" : undefined}
           accentColor={s.openHigh ? "#DC2626" : undefined}
         />
-        <StatTile icon={<IconAlertCircle />} iconWrapClass="bg-amber-50 text-amber-600" label="Open — medium" value={String(s.openMedium)} subtitle="risks & issues" />
-        <StatTile icon={<IconShield />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Open — low" value={String(s.openLow)} subtitle="risks & issues" />
-        <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Opportunities" value={String(s.openOpportunities)} subtitle="open" />
+        <StatTile icon={<IconAlertCircle />} iconWrapClass="bg-warn-50 text-warn-600" label="Open — medium" value={String(s.openMedium)} subtitle="risks & issues" />
+        <StatTile icon={<IconShield />} iconWrapClass="bg-good-50 text-good-600" label="Open — low" value={String(s.openLow)} subtitle="risks & issues" />
+        <StatTile icon={<IconTarget />} iconWrapClass="bg-brand-50 text-brand-600" label="Opportunities" value={String(s.openOpportunities)} subtitle="open" />
         <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-slate-100 text-slate-500" label="Closed" value={String(s.closed)} subtitle="mitigated, closed, not pursued" />
       </div>
 

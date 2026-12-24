@@ -100,7 +100,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
                 <p className="text-xs text-slate-500">The standard playbook for this deal. If won, these carry into the project&apos;s PM Checklist.</p>
                 {checklistItems.length > 0 && (
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${checklistPct}%` }} />
+                    <div className="h-full rounded-full bg-good-500" style={{ width: `${checklistPct}%` }} />
                   </div>
                 )}
               </header>
@@ -114,7 +114,7 @@ export default async function PresalesDetailPage(props: { params: Promise<{ id: 
                     {can(user, "settings.manage") ? (
                       <>
                         Set the standard steps once in{" "}
-                        <Link href="/settings/checklist-template" className="font-medium text-blue-600 hover:underline">
+                        <Link href="/settings/checklist-template" className="font-medium text-brand-600 hover:underline">
                           Settings → Checklist Template
                         </Link>{" "}
                         and every new opportunity gets them.

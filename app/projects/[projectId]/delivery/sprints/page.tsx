@@ -185,7 +185,7 @@ export default async function DeliverySprintsPage(props: { params: Promise<{ pro
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-        <StatTile icon={<IconLayers />} iconWrapClass="bg-violet-50 text-violet-600" label="Total Sprints" value={String(sprints.length)} />
+        <StatTile icon={<IconLayers />} iconWrapClass="bg-brand-50 text-brand-600" label="Total Sprints" value={String(sprints.length)} />
         <StatTile
           icon={<IconClock />}
           iconWrapClass="bg-slate-50 text-slate-600"
@@ -194,17 +194,17 @@ export default async function DeliverySprintsPage(props: { params: Promise<{ pro
         />
         <StatTile
           icon={<IconClock />}
-          iconWrapClass="bg-blue-50 text-blue-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           label="Open Sprints"
           value={String(sprints.filter((s) => !!s.startedAt && !s.closedAt).length)}
         />
         <StatTile
           icon={<IconCheckCircle />}
-          iconWrapClass="bg-emerald-50 text-emerald-600"
+          iconWrapClass="bg-good-50 text-good-600"
           label="Closed Sprints"
           value={String(sprints.filter((s) => s.closedAt).length)}
         />
-        <StatTile icon={<IconClipboardList />} iconWrapClass="bg-amber-50 text-amber-600" label="Backlog Tasks" value={String(backlogTasks.length)} />
+        <StatTile icon={<IconClipboardList />} iconWrapClass="bg-warn-50 text-warn-600" label="Backlog Tasks" value={String(backlogTasks.length)} />
       </div>
 
       <div className="space-y-3">

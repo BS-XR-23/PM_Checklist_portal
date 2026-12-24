@@ -28,7 +28,7 @@ function MatchHint({ match, onPick }: { match: ReturnType<typeof useClientMatch>
   if (match.kind === "empty") return null;
   if (match.kind === "existing") return <p className="mt-1 text-xs text-slate-500">Existing client: {match.name}</p>;
   return (
-    <p className="mt-1 text-xs text-amber-700">
+    <p className="mt-1 text-xs text-warn-700">
       New client: it will be added to the client list.
       {match.similar.length > 0 && (
         <>
@@ -37,7 +37,7 @@ function MatchHint({ match, onPick }: { match: ReturnType<typeof useClientMatch>
             <span key={n}>
               {i > 0 && " or "}
               {/* mousedown kept from the input, so it doesn't lose focus and save the typed name first */}
-              <button type="button" className="font-medium underline hover:text-amber-900" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(n)}>
+              <button type="button" className="font-medium underline hover:text-warn-900" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(n)}>
                 {n}
               </button>
             </span>
@@ -110,7 +110,7 @@ export function InlineClientPicker({ value, names, onSave, placeholder }: { valu
         }}
         className={clsx(
           "w-full min-w-0 truncate bg-transparent text-sm px-1.5 py-1 rounded border border-slate-200 hover:border-slate-300 hover:bg-slate-100 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 disabled:opacity-50",
-          error && "border-red-400 focus:ring-red-400"
+          error && "border-risk-400 focus:ring-risk-400"
         )}
       />
       <datalist id={listId}>
@@ -119,7 +119,7 @@ export function InlineClientPicker({ value, names, onSave, placeholder }: { valu
         ))}
       </datalist>
       {draft.trim() !== saved.trim() && <MatchHint match={match} onPick={(n) => { setDraft(n); commit(n); }} />}
-      {error && <p className="mt-0.5 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-0.5 text-xs text-risk-600">{error}</p>}
     </div>
   );
 }

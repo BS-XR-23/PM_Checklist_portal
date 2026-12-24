@@ -17,7 +17,7 @@ export function CreateCompetencyForm() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800"
+        className="w-full rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
       >
         + Add Competency
       </button>
@@ -64,7 +64,7 @@ export function CreateCompetencyForm() {
         <button
           type="submit"
           disabled={pending}
-          className="flex-1 rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800 disabled:opacity-50"
+          className="flex-1 rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700 disabled:opacity-50"
         >
           {pending ? "Adding..." : "Add"}
         </button>
@@ -79,7 +79,7 @@ export function CreateCompetencyForm() {
           Cancel
         </button>
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

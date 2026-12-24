@@ -118,7 +118,7 @@ export function AiNoteDraft({
             type="button"
             disabled={disabled || model.kind === "loading"}
             onClick={() => void draft()}
-            className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:border-amber-300 disabled:opacity-50"
+            className="rounded-md border border-warn-200 bg-warn-50 px-2.5 py-1 text-xs font-medium text-warn-800 hover:border-warn-300 disabled:opacity-50"
           >
             {label}
           </button>
@@ -135,7 +135,7 @@ export function AiNoteDraft({
           </button>
         )}
         {notice && !busy && (
-          <span className={`text-xs ${notice.tone === "ok" ? "text-amber-700" : notice.tone === "warn" ? "text-slate-600" : "text-red-600"}`}>{notice.text}</span>
+          <span className={`text-xs ${notice.tone === "ok" ? "text-warn-700" : notice.tone === "warn" ? "text-slate-600" : "text-risk-600"}`}>{notice.text}</span>
         )}
       </div>
       <ModelProgress model={model} />

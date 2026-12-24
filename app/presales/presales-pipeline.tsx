@@ -89,7 +89,7 @@ function ViewButton({ active, onClick, icon, label }: { active: boolean; onClick
       onClick={onClick}
       className={clsx(
         "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-        active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+        active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"
       )}
     >
       {icon}
@@ -188,7 +188,7 @@ function PresalesBoard({
             onClick={() => setAttentionOnly((v) => !v)}
             className={clsx(
               "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-              attentionOnly ? "border-red-600 bg-red-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
+              attentionOnly ? "border-risk-600 bg-risk-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
             )}
           >
             ⚠ Needs attention
@@ -196,7 +196,7 @@ function PresalesBoard({
           {canWrite && <span className="hidden lg:inline text-xs text-slate-400">Drag a card to another column to change its stage.</span>}
         </div>
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         {STAGE_ORDER.map((stage) => {
@@ -227,7 +227,7 @@ function PresalesBoard({
                 isOver ? "border-slate-400 bg-slate-200/70 ring-2 ring-slate-300" : "border-slate-200"
               )}
             >
-              <header className="rounded-t-xl border-t-4 bg-white/70 px-3 pt-2.5 pb-2" style={{ borderTopColor: color.text }} title={STAGE_INFO[stage]}>
+              <header className="rounded-t-xl border-t-4 bg-white/70 px-3 pt-2.5 pb-2" style={{ borderTopColor: color.solid }} title={STAGE_INFO[stage]}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-800">{color.label}</span>
                   <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: color.bg, color: color.text }}>
@@ -306,13 +306,13 @@ function DealCard({
       onDragEnd={onDragEnd}
       className={clsx(
         "group relative rounded-lg border bg-white p-3 shadow-sm transition-all hover:shadow-md",
-        f.needsAttention ? "border-l-[3px] border-l-red-400 border-slate-200" : "border-slate-200 hover:border-slate-300",
+        f.needsAttention ? "border-l-[3px] border-l-risk-400 border-slate-200" : "border-slate-200 hover:border-slate-300",
         draggable && "cursor-grab active:cursor-grabbing",
         dragging && "opacity-40",
         c.onHold && "bg-slate-50"
       )}
     >
-      <Link href={`/presales/${c.id}`} prefetch={false} className="block text-sm font-semibold leading-snug text-slate-900 hover:text-blue-700 after:absolute after:inset-0" draggable={false}>
+      <Link href={`/presales/${c.id}`} prefetch={false} className="block text-sm font-semibold leading-snug text-slate-900 hover:text-brand-700 after:absolute after:inset-0" draggable={false}>
         {c.name}
       </Link>
       {showClient && <p className="mt-0.5 truncate text-xs text-slate-500">{c.client}</p>}
@@ -324,25 +324,25 @@ function DealCard({
 
       {(f.closeOverdue || f.stale || c.onHold || c.forecastCategory || c.pocDone) && (
         <div className="mt-2 flex flex-wrap gap-1">
-          {f.closeOverdue && <Badge className="bg-red-50 text-red-700">Past close date</Badge>}
-          {f.stale && <Badge className="bg-amber-50 text-amber-800">Idle {f.idleDays}d</Badge>}
+          {f.closeOverdue && <Badge className="bg-risk-50 text-risk-700">Past close date</Badge>}
+          {f.stale && <Badge className="bg-warn-50 text-warn-800">Idle {f.idleDays}d</Badge>}
           {c.onHold && <Badge className="bg-slate-200 text-slate-700">On hold</Badge>}
           {c.forecastCategory && (
             <Badge style={{ backgroundColor: FORECAST_CATEGORY_COLORS[c.forecastCategory].bg, color: FORECAST_CATEGORY_COLORS[c.forecastCategory].text }}>
               {FORECAST_CATEGORY_COLORS[c.forecastCategory].label}
             </Badge>
           )}
-          {c.pocDone && <Badge className="bg-emerald-50 text-emerald-700">POC ✓</Badge>}
+          {c.pocDone && <Badge className="bg-good-50 text-good-700">POC ✓</Badge>}
         </div>
       )}
 
-      <div className={clsx("mt-2.5 rounded-md px-2 py-1.5 text-xs", next ? "bg-slate-50 text-slate-700" : f.noNextStep ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-400")}>
+      <div className={clsx("mt-2.5 rounded-md px-2 py-1.5 text-xs", next ? "bg-slate-50 text-slate-700" : f.noNextStep ? "bg-warn-50 text-warn-800" : "bg-slate-50 text-slate-400")}>
         {next ? (
           <>
             <span className="text-slate-400">Next: </span>
             <span className="line-clamp-2">{next.description}</span>
             {next.dueDate && (
-              <span className={clsx("mt-0.5 block text-[11px]", nextOverdue ? "font-medium text-red-600" : "text-slate-400")}>
+              <span className={clsx("mt-0.5 block text-[11px]", nextOverdue ? "font-medium text-risk-600" : "text-slate-400")}>
                 due {formatShortDate(next.dueDate)}
                 {c.openActionCount > 1 && ` · +${c.openActionCount - 1} more`}
               </span>
@@ -369,7 +369,7 @@ function DealCard({
         )}
         {c.expectedCloseDate && (
           <span
-            className={clsx("inline-flex shrink-0 items-center gap-1", f.closeOverdue ? "font-medium text-red-600" : "text-slate-500")}
+            className={clsx("inline-flex shrink-0 items-center gap-1", f.closeOverdue ? "font-medium text-risk-600" : "text-slate-500")}
             title={`Expected close ${formatDate(c.expectedCloseDate)} — ${closeCountdownLabel(f.closeInDays)}`}
           >
             <IconCalendar className="h-3 w-3" />
@@ -410,18 +410,18 @@ function ClosedDeals({ cards }: { cards: PresalesCardData[] }) {
             <span
               className={clsx(
                 "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                c.outcome === "WON" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                c.outcome === "WON" ? "bg-good-50 text-good-700" : "bg-risk-50 text-risk-700"
               )}
             >
               {c.outcome === "WON" ? "Won" : "Lost"}
             </span>
-            <Link href={`/presales/${c.id}`} prefetch={false} className="font-medium text-slate-800 hover:text-blue-700">
+            <Link href={`/presales/${c.id}`} prefetch={false} className="font-medium text-slate-800 hover:text-brand-700">
               {c.name}
             </Link>
             {showValues && <span className="text-slate-500">{c.estimatedValue ? formatByCurrency(c.estimatedValue, c.estimatedValueCurrency) : "—"}</span>}
             <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
               {c.outcome === "WON" && c.wonProject ? (
-                <Link href={`/projects/${c.wonProject.id}/dashboard`} className="text-emerald-700 hover:underline">
+                <Link href={`/projects/${c.wonProject.id}/dashboard`} className="text-good-700 hover:underline">
                   → {c.wonProject.name}
                 </Link>
               ) : (

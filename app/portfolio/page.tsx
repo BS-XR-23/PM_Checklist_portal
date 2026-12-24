@@ -4,15 +4,15 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { formatMoney, formatPct, formatShortDate, formatDateTime, formatMonthShortLabel } from "@/lib/format";
-import { RAG_COLORS } from "@/lib/rag";
+import { RAG_LABELS } from "@/lib/rag";
 import type { BillingBucket } from "@/lib/billing-forecast";
 import { ATTENTION_SEVERITY_COLORS } from "@/lib/colors";
 import { AppShell } from "@/components/layout/app-shell";
-import { SectionHeader } from "@/components/ui/section-header";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { TrendBar } from "@/components/ui/trend-bar";
 import { SpiCpiChart } from "@/components/charts/spi-cpi-chart";
-import { IconLayers, IconClock, IconDownload, IconAlertTriangle, IconDollar, IconCheckCircle } from "@/components/layout/icons";
+import { IconDownload, IconCheckCircle } from "@/components/layout/icons";
+import { CardHeader, DashboardPage, GLASS_CARD, ICONS, LIGHT_BUTTON, PageHero, RAG_TONE, STRIPES, SegmentBar, TonePill } from "@/components/ui/dashboard";
 import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, summaryWithoutMoney, withoutMoney, type PortfolioRow, type PortfolioSummary } from "@/lib/portfolio-data";
 import { PortfolioClient } from "./portfolio-table";
 import { RefreshButton } from "@/components/ui/refresh-button";
@@ -80,10 +80,10 @@ export default async function PortfolioPage() {
     <>
       {/* Needs Management Attention — first, because it's what this page is for */}
       {attentionRows.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
-          <SectionHeader
-            icon={<IconAlertTriangle />}
-            iconWrapClass="bg-amber-100 text-amber-700"
+        <section className="rounded-2xl border border-warn-200 bg-warn-50/85 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
+          <CardHeader
+            icon={ICONS.alert}
+            tone="warn"
             title="Needs Management Attention"
             action={<span className="text-xs text-slate-500">{attentionRows.length} project{attentionRows.length > 1 ? "s" : ""} to review</span>}
           />
@@ -92,9 +92,9 @@ export default async function PortfolioPage() {
               <AttentionCard key={r.id} row={r} />
             ))}
           </div>
-        </div>
+        </section>
       ) : (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 text-sm text-emerald-800">
+        <div className="flex items-center gap-2 rounded-2xl border border-good-200 bg-good-50/85 px-4 py-3 text-sm font-medium text-good-800 backdrop-blur">
           <IconCheckCircle className="h-4 w-4" />
           No active project is Critical or At Risk.
         </div>
@@ -110,48 +110,49 @@ export default async function PortfolioPage() {
 
   return (
     <AppShell user={user}>
-      <header className="bg-white px-4 sm:px-6 pb-1 pt-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 leading-tight">Portfolio</h1>
-          <p className="text-sm text-slate-500 max-w-2xl">
-            {showMoney ? "Active projects at a glance — what needs attention, what money is due, and how delivery is tracking." : "Active projects at a glance — what needs attention and how delivery is tracking. Money is hidden: it needs Sees money."}
-          </p>
-        </div>
-        <div className="shrink-0 flex flex-col items-end gap-1.5">
-          <div className="flex items-center gap-2">
-            <RefreshButton />
-            <a
-              href="/api/portfolio/export"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
-            >
-              <IconDownload className="h-4 w-4" />
-              Export
-            </a>
-          </div>
-          <p className="text-[11px] text-slate-400">Last updated: {formatDateTime(generatedAt)}</p>
-        </div>
-      </header>
-      <PortfolioTabs active="Overview" viewer={user} />
+      <DashboardPage>
+        <PageHero
+          icon={ICONS.chart}
+          title="Portfolio"
+          subtitle={
+            <>
+              <p>
+                {showMoney
+                  ? "Active projects at a glance: what needs attention, what money is due, and how delivery is tracking."
+                  : "Active projects at a glance: what needs attention and how delivery is tracking. Money is hidden: it needs Sees money."}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">Last updated: {formatDateTime(generatedAt)}</p>
+            </>
+          }
+          actions={
+            <>
+              <RefreshButton className={LIGHT_BUTTON} />
+              <a href="/api/portfolio/export" className={LIGHT_BUTTON}>
+                <IconDownload className="h-4 w-4" />
+                Export
+              </a>
+            </>
+          }
+        />
+        <PortfolioTabs active="Overview" viewer={user} />
 
-      <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
         <PortfolioClient rows={rows} summary={summary} middleContent={middleContent} showMoney={showMoney} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           {/* Upcoming Milestones */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <SectionHeader icon={<IconClock />} iconWrapClass="bg-blue-50 text-blue-600" title="Upcoming Milestones" />
+          <section className={clsx(GLASS_CARD, "p-5")}>
+            <CardHeader icon={ICONS.clock} tone="brand" title="Upcoming Milestones" />
             {upcomingMilestones.length === 0 ? (
               <p className="text-sm text-slate-400">No dated client milestones on active projects. Add dates on each project&apos;s Milestones &amp; Payments tab.</p>
             ) : (
               <ul className="space-y-1">
                 {upcomingMilestones.slice(0, 7).map((m, i) => {
                   const daysRemaining = Math.ceil((m.date.getTime() - generatedAt.getTime()) / 86400000);
-                  const tone =
-                    daysRemaining < 0 || daysRemaining === 0 ? RAG_COLORS.RED : daysRemaining <= 7 ? RAG_COLORS.AMBER : { bg: "#E2E8F0", text: "#475569" };
+                  const tone = daysRemaining < 0 ? "risk" : daysRemaining <= 7 ? "warn" : "neutral";
                   const label = daysRemaining < 0 ? `${Math.abs(daysRemaining)}d overdue` : daysRemaining === 0 ? "Due today" : daysRemaining <= 7 ? `${daysRemaining}d left` : `in ${daysRemaining}d`;
                   return (
                     <li key={i}>
-                      <Link href={`/projects/${m.projectId}/milestones`} prefetch={false} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-slate-50">
+                      <Link href={`/projects/${m.projectId}/milestones`} prefetch={false} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white">
                         <span className="w-14 shrink-0 text-xs font-semibold text-slate-500">{formatShortDate(m.date)}</span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-slate-800 font-medium truncate">{m.name}</p>
@@ -159,23 +160,20 @@ export default async function PortfolioPage() {
                             {m.projectName} · {m.owner ?? "Unassigned"}
                           </p>
                         </div>
-                        <span
-                          className="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
-                          style={{ backgroundColor: tone.bg, color: tone.text }}
-                        >
+                        <TonePill tone={tone} dot={false} className="shrink-0">
                           {label}
-                        </span>
+                        </TonePill>
                       </Link>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </div>
+          </section>
 
           {/* Delivery trend + stage mix — only what there's real data for */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <SectionHeader icon={<IconLayers />} iconWrapClass="bg-violet-50 text-violet-600" title="Delivery Trend & Stages" />
+          <section className={clsx(GLASS_CARD, "p-5")}>
+            <CardHeader icon={ICONS.layers} tone="brand" title="Delivery Trend & Stages" />
             <div className="space-y-4">
               <div>
                 <p className="text-xs font-medium text-slate-500 mb-1.5">Portfolio avg. SPI / Effort Index by closed sprint</p>
@@ -200,9 +198,9 @@ export default async function PortfolioPage() {
                 )}
               </div>
             </div>
-          </div>
+          </section>
         </div>
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }
@@ -238,11 +236,12 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
   const b = summary.billing;
   const contract = summary.totalContractValue;
   const notInvoiced = Math.max(0, contract - summary.invoicedTotal - b.unallocated.amount);
+  // The same money colors as Clients: collected green, invoiced amber, still to bill grey stripes.
   const segments = [
-    { label: "Collected", amount: summary.collected, color: "#16A34A" },
-    { label: "Invoiced, awaiting payment", amount: summary.outstanding, color: "#F59E0B" },
-    { label: "Scheduled on milestones, not invoiced", amount: notInvoiced, color: "#93C5FD" },
-    { label: "Not tied to any milestone", amount: b.unallocated.amount, color: "#E2E8F0" },
+    { label: "Collected", amount: summary.collected, swatch: "bg-good-500" },
+    { label: "Invoiced, awaiting payment", amount: summary.outstanding, swatch: "bg-warn-500" },
+    { label: "Scheduled on milestones, not invoiced", amount: notInvoiced, swatch: STRIPES },
+    { label: "Not tied to any milestone", amount: b.unallocated.amount, swatch: "bg-slate-300" },
   ];
   const rows: { key: string; label: string; bucket: BillingBucket; tone?: "green" | "red" }[] = [
     ...(b.ready.items.length ? [{ key: "ready", label: "Ready to invoice", bucket: b.ready, tone: "green" as const }] : []),
@@ -254,10 +253,10 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
   const anyScheduled = rows.some((r) => r.bucket.items.length > 0);
 
   return (
-    <div id="billing" className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
-      <SectionHeader
-        icon={<IconDollar />}
-        iconWrapClass="bg-emerald-50 text-emerald-600"
+    <section id="billing" className={clsx(GLASS_CARD, "scroll-mt-4 p-5")}>
+      <CardHeader
+        icon={ICONS.money}
+        tone="good"
         title={
           <span className="inline-flex items-center gap-1.5">
             Billing &amp; Cash
@@ -269,16 +268,14 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
         <div className="lg:col-span-2 space-y-3">
           <div>
             <p className="text-xs font-medium text-slate-500">Contract value — active projects</p>
-            <p className="text-2xl font-bold text-slate-900">{formatMoney(contract)}</p>
+            <p className="text-3xl font-extrabold tracking-tight text-slate-900">{formatMoney(contract)}</p>
           </div>
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
-            {segments.map((sg) => (sg.amount > 0 && contract > 0 ? <div key={sg.label} title={`${sg.label}: ${formatMoney(sg.amount)}`} style={{ width: `${(sg.amount / contract) * 100}%`, backgroundColor: sg.color }} /> : null))}
-          </div>
+          <SegmentBar rest={false} className="h-3.5 bg-slate-100" parts={segments.map((sg) => ({ share: contract > 0 ? sg.amount / contract : 0, className: sg.swatch }))} />
           <ul className="space-y-1 text-xs">
             {segments.map((sg) => (
               <li key={sg.label} className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: sg.color }} />
+                  <span className={clsx("h-3 w-3 rounded", sg.swatch)} aria-hidden />
                   {sg.label}
                 </span>
                 <span className="font-semibold text-slate-800">
@@ -290,7 +287,7 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
           </ul>
 
           {(b.unallocated.projects.length > 0 || b.undated.items.length > 0) && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900 space-y-1.5">
+            <div className="space-y-1.5 rounded-xl border border-warn-200 bg-warn-50/80 p-3 text-xs text-warn-900">
               <p className="font-semibold">Can&apos;t be forecast yet</p>
               <ul className="space-y-1">
                 {b.unallocated.projects.map((p) => (
@@ -324,7 +321,7 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
             )}
           </div>
           {!anyScheduled ? (
-            <p className="rounded-lg border border-dashed border-slate-200 p-4 text-sm text-slate-400">
+            <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
               No dated, un-invoiced payment tranches on active projects. Set each milestone&apos;s payment % and date on Milestones &amp; Payments to see the forecast.
             </p>
           ) : (
@@ -332,12 +329,12 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
               {rows.map((r) => (
                 <li key={r.key}>
                   <details className="group">
-                    <summary className={clsx("flex cursor-pointer list-none items-center gap-3 rounded-md px-1.5 py-1 hover:bg-slate-50", r.bucket.items.length === 0 && "pointer-events-none")}>
-                      <span className={clsx("w-28 shrink-0 text-xs", r.tone === "red" ? "font-semibold text-red-700" : r.tone === "green" ? "font-semibold text-emerald-700" : "text-slate-600")}>{r.label}</span>
-                      <span className="h-3 flex-1 overflow-hidden rounded-full bg-slate-50">
+                    <summary className={clsx("flex cursor-pointer list-none items-center gap-3 rounded-lg px-1.5 py-1 hover:bg-white", r.bucket.items.length === 0 && "pointer-events-none")}>
+                      <span className={clsx("w-28 shrink-0 text-xs", r.tone === "red" ? "font-semibold text-risk-700" : r.tone === "green" ? "font-semibold text-good-700" : "text-slate-600")}>{r.label}</span>
+                      <span className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
                         <span
-                          className="block h-full rounded-full"
-                          style={{ width: `${(r.bucket.amount / maxBucket) * 100}%`, backgroundColor: r.tone === "red" ? "#F87171" : r.tone === "green" ? "#4ADE80" : "#93C5FD" }}
+                          className={clsx("block h-full rounded-full", r.tone === "red" ? "bg-risk-500" : r.tone === "green" ? "bg-good-500" : "bg-brand-400")}
+                          style={{ width: `${(r.bucket.amount / maxBucket) * 100}%` }}
                         />
                       </span>
                       <span className="w-28 shrink-0 text-right text-xs">
@@ -373,7 +370,7 @@ function BillingSection({ summary }: { summary: PortfolioSummary }) {
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -382,20 +379,14 @@ function AttentionCard({ row: r }: { row: PortfolioRow }) {
   const issues = r.issues.length > 0 ? r.issues : [{ severity: "Low" as const, label: "Needs review" }];
 
   return (
-    <div className="rounded-lg border bg-white p-3.5" style={{ borderColor: isCritical ? RAG_COLORS.RED.bg : RAG_COLORS.AMBER.bg }}>
+    <div className={clsx("rounded-xl border border-l-4 bg-white/90 p-3.5 shadow-sm", isCritical ? "border-risk-200 border-l-risk-600" : "border-warn-200 border-l-warn-500")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: isCritical ? RAG_COLORS.RED.text : RAG_COLORS.AMBER.text }} />
-            <p className="text-sm font-semibold text-slate-900 truncate">{r.name}</p>
+          <p className="truncate text-sm font-bold text-slate-900">{r.name}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <TonePill tone={RAG_TONE[r.rag]}>{RAG_LABELS[r.rag]}</TonePill>
+            <HealthTrendArrow trend={r.trend} label="short" />
           </div>
-          <span
-            className="mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style={{ backgroundColor: isCritical ? RAG_COLORS.RED.bg : RAG_COLORS.AMBER.bg, color: isCritical ? RAG_COLORS.RED.text : RAG_COLORS.AMBER.text }}
-          >
-            {isCritical ? "Critical" : "At Risk"}
-          </span>
-          <HealthTrendArrow trend={r.trend} label="short" className="ml-2 align-middle" />
           <div className="mt-2 flex flex-wrap gap-1">
             {issues.map((issue, i) => {
               const c = ATTENTION_SEVERITY_COLORS[issue.severity];
@@ -412,15 +403,10 @@ function AttentionCard({ row: r }: { row: PortfolioRow }) {
             })}
           </div>
         </div>
-        <Link
-          href={`/projects/${r.id}/dashboard`}
-          prefetch={false}
-          className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
-        >
+        <Link href={`/projects/${r.id}/dashboard`} prefetch={false} className="shrink-0 whitespace-nowrap text-xs font-semibold text-brand-600 hover:text-brand-700">
           View Project →
         </Link>
       </div>
     </div>
   );
 }
-

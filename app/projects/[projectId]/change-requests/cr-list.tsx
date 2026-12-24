@@ -14,6 +14,7 @@ import { FOCUSED_ITEM_CLASS, useFocusedItemId, useFocusedRow } from "@/component
 import { createChangeRequest, updateChangeRequest, deleteChangeRequest } from "./cr-actions";
 import { CrImpactDraft } from "./cr-impact-draft";
 import { errorText } from "@/lib/user-error";
+import { TONE } from "@/lib/colors";
 
 export type CrRow = {
   id: string;
@@ -41,18 +42,19 @@ const TYPE_STYLE: Record<string, { bg: string; text: string }> = {
   Exchange: { bg: "#EDE9FE", text: "#6D28D9" },
 };
 
+// The shared tones (lib/colors.ts): waiting amber, under way blue, done green, closed grey.
 const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
-  Proposed: { bg: "#FFE699", text: "#7A5B00" },
-  Approved: { bg: "#DBEAFE", text: "#1D4ED8" },
-  "In Progress": { bg: "#E0E7FF", text: "#4338CA" },
-  Completed: { bg: "#C6E0B4", text: "#2C5F2D" },
-  Rejected: { bg: "#E2E8F0", text: "#475569" },
+  Proposed: TONE.warn,
+  Approved: { bg: "#EFF6FF", text: "#1D4ED8" }, // blue-50: agreed, not started
+  "In Progress": TONE.brand,
+  Completed: TONE.good,
+  Rejected: TONE.neutral,
 };
 
 const SIGNOFF_STYLE: Record<string, { bg: string; text: string }> = {
-  Pending: { bg: "#FFE699", text: "#7A5B00" },
-  Signed: { bg: "#C6E0B4", text: "#2C5F2D" },
-  "Email Acknowledgement": { bg: "#DBEAFE", text: "#1D4ED8" },
+  Pending: TONE.warn,
+  Signed: TONE.good,
+  "Email Acknowledgement": TONE.brand,
 };
 
 /**
@@ -203,7 +205,7 @@ function CrItem({
           )}
           {row.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{row.description}</p>}
           {row.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{row.notes}</p>}
-          {warnings.length > 0 && <p className="mt-1 text-xs text-amber-700">{warnings.join(" · ")}</p>}
+          {warnings.length > 0 && <p className="mt-1 text-xs text-warn-700">{warnings.join(" · ")}</p>}
           {(row.leads?.length || canStartLead) && (
             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
               {row.leads?.map((l) => (
@@ -356,7 +358,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
             />
           </label>
           <span className="text-xs text-slate-400">Starts as Proposed, raised today.</span>
-          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Adding..." : "Add"}
           </button>
         </div>

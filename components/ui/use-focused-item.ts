@@ -9,7 +9,7 @@ export function useFocusedItemId(): string | null {
 }
 
 /** Shown on that row for as long as the link is open. */
-export const FOCUSED_ITEM_CLASS = "bg-amber-50 shadow-[inset_3px_0_0_#F59E0B]";
+export const FOCUSED_ITEM_CLASS = "bg-warn-50 shadow-[inset_3px_0_0_#F59E0B]";
 
 /**
  * For a list row: scrolls it into view when it's the one asked for. The list

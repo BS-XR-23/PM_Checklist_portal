@@ -108,7 +108,7 @@ function DecisionEntry({ projectId, item, canWrite }: { projectId: string; item:
 
   return (
     <li className={clsx("relative pl-5", pending && "opacity-60")}>
-      <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-500 ring-2 ring-blue-100" aria-hidden />
+      <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-brand-500 ring-2 ring-brand-100" aria-hidden />
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-slate-400">
           {item.date ? formatDate(item.date) : "No date"}
@@ -173,7 +173,7 @@ function DecisionEntry({ projectId, item, canWrite }: { projectId: string; item:
             </p>
           )}
           {item.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{item.notes}</p>}
-          {!who && canWrite && <p className="mt-1 text-[11px] text-amber-700">Who decided this? Add it with Edit.</p>}
+          {!who && canWrite && <p className="mt-1 text-[11px] text-warn-700">Who decided this? Add it with Edit.</p>}
         </div>
       )}
     </li>
@@ -230,7 +230,7 @@ function QuickAdd({ projectId }: { projectId: string }) {
               className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
               disabled={pending}
             />
-            <button type="submit" disabled={pending} className="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40">
+            <button type="submit" disabled={pending} className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
               {pending ? "Logging..." : "Log decision (today)"}
             </button>
           </div>

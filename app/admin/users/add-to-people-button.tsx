@@ -25,11 +25,11 @@ export function AddToPeopleButton({ userId }: { userId: string }) {
           })
         }
         title="Adds them to People so they can hold a project role and own items. Links their existing People record if one has the same email."
-        className="block text-left text-[11px] font-medium text-blue-600 hover:underline disabled:opacity-50"
+        className="block text-left text-[11px] font-medium text-brand-600 hover:underline disabled:opacity-50"
       >
         {pending ? "Adding…" : "Add to People"}
       </button>
-      {error && <p className="text-[11px] text-red-600 max-w-[12rem]">{error}</p>}
+      {error && <p className="text-[11px] text-risk-600 max-w-[12rem]">{error}</p>}
     </>
   );
 }

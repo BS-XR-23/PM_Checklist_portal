@@ -30,7 +30,7 @@ export function CompetencyRow({ competency, canEdit }: { competency: CompetencyR
             }}
             disabled={pending}
             title="Delete competency"
-            className="text-slate-300 hover:text-red-600 disabled:opacity-50"
+            className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
           >
             ✕
           </button>

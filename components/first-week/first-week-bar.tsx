@@ -33,7 +33,7 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
   }
   if (week.done) {
     return current ? (
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-good-200 bg-good-50/90 px-4 py-2.5 text-sm text-good-900">
         <span>
           <span className="font-semibold">First-week steps done.</span> Setup, team, milestones and the core of the PM Plan are in place.
         </span>
@@ -48,9 +48,9 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
   const following = index >= 0 ? week.steps[index + 1] ?? null : null;
 
   return (
-    <section aria-label="First-week steps" className="space-y-3 rounded-xl border border-brand-200 bg-white p-4">
+    <section aria-label="First-week steps" className="space-y-3 rounded-2xl border border-brand-100 bg-white/90 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-slate-900">
+        <h2 className="text-base font-bold text-slate-900">
           First week: {week.stepsDone} of {week.steps.length} steps done
         </h2>
         <HideButton projectId={projectId} hide />
@@ -74,14 +74,14 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
               prefetch={false}
               aria-current={s.id === current ? "step" : undefined}
               className={clsx(
-                "flex h-full items-start gap-2 rounded-lg border px-3 py-2",
+                "flex h-full items-start gap-2 rounded-xl border bg-white px-3 py-2",
                 s.id === current ? "border-brand-300 bg-brand-50/60" : "border-slate-200 hover:border-slate-300"
               )}
             >
               <span
                 className={clsx(
                   "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
-                  s.done ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"
+                  s.done ? "bg-good-600 text-white" : "bg-slate-100 text-slate-600"
                 )}
                 aria-hidden
               >
@@ -109,8 +109,8 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
               href={`${base}${following ? following.href : "/dashboard"}`}
               prefetch={false}
               className={clsx(
-                "rounded-md px-4 py-2 text-sm font-medium",
-                here.done ? "bg-slate-900 text-white hover:bg-slate-800" : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                "rounded-xl px-4 py-2 text-sm font-semibold",
+                here.done ? "bg-brand-600 text-white hover:bg-brand-700" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               )}
             >
               {following ? `Next: ${following.title}` : "Back to the Dashboard"}
@@ -121,7 +121,7 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
         week.next && (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <WhatsLeft left={week.next.left} done="" />
-            <Link href={`${base}${week.next.href}`} prefetch={false} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+            <Link href={`${base}${week.next.href}`} prefetch={false} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)] hover:bg-brand-700">
               {week.pct === 0 ? "Start with" : "Continue with"} {week.next.title}
             </Link>
           </div>
@@ -132,7 +132,7 @@ export function FirstWeekBar({ projectId, firstWeek, current }: { projectId: str
 }
 
 function WhatsLeft({ left, done }: { left: string[]; done: string }) {
-  if (left.length === 0) return <p className="text-sm text-emerald-700">{done}</p>;
+  if (left.length === 0) return <p className="text-sm text-good-700">{done}</p>;
   return (
     <ul className="list-inside list-disc space-y-0.5 text-sm text-slate-600">
       {left.map((t) => (

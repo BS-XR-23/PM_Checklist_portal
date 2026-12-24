@@ -9,7 +9,7 @@ import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
-const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
 type Closure = { summary: string; satisfaction: string; certificateLink: string };
@@ -71,7 +71,7 @@ export function ClosingPanel({
           <span className="mt-1 block text-[11px] text-slate-500">Also completes &quot;Obtain the formal completion certificate&quot; with this link.</span>
         </label>
       </div>
-      {gaps.length > 0 && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">Before sending, check: {gaps.join(", ")}.</p>}
+      {gaps.length > 0 && <p className="rounded-md bg-warn-50 px-3 py-2 text-xs text-warn-800">Before sending, check: {gaps.join(", ")}.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -95,7 +95,7 @@ export function ClosingPanel({
         >
           {dirty ? "Save closure details" : "Closure details saved"}
         </button>
-        {message && <p className="text-sm text-emerald-700">{message}</p>}
+        {message && <p className="text-sm text-good-700">{message}</p>}
         {error && <p className="text-sm text-risk-600">{error}</p>}
       </div>
     </div>
@@ -109,7 +109,7 @@ export function ClosingPanel({
             <span className="text-slate-700">
               {fmt(r.createdAt)} by {r.createdBy}
               {r.sentAt ? (
-                <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                <span className="ml-2 rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700">
                   Sent {fmt(r.sentAt)}
                   {r.sentBy ? ` by ${r.sentBy}` : ""}
                 </span>
@@ -119,7 +119,7 @@ export function ClosingPanel({
             </span>
             <span className="flex items-center gap-3">
               {canDownload ? (
-                <a href={`/api/projects/${projectId}/closing-reports/${r.id}`} className="font-medium text-blue-700 hover:underline">
+                <a href={`/api/projects/${projectId}/closing-reports/${r.id}`} className="font-medium text-brand-700 hover:underline">
                   Download .docx
                 </a>
               ) : (
@@ -131,13 +131,13 @@ export function ClosingPanel({
                 <>
                   <button
                     type="button"
-                    className="font-medium text-emerald-700 hover:underline disabled:opacity-50"
+                    className="font-medium text-good-700 hover:underline disabled:opacity-50"
                     disabled={pending}
                     onClick={() => confirm("Mark this report as sent to the client? It completes the checklist item.") && run(async () => (await markClosingReportSentAction(r.id), "Marked as sent."))}
                   >
                     Mark sent
                   </button>
-                  <button type="button" className="text-slate-400 hover:text-red-600" disabled={pending} onClick={() => confirm("Delete this draft?") && run(() => deleteClosingReport(r.id))}>
+                  <button type="button" className="text-slate-400 hover:text-risk-600" disabled={pending} onClick={() => confirm("Delete this draft?") && run(() => deleteClosingReport(r.id))}>
                     Delete
                   </button>
                 </>

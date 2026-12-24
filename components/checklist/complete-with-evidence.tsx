@@ -44,11 +44,11 @@ export function EvidenceInput({
   return (
     <div className="space-y-1.5">
       {file ? (
-        <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-sm text-emerald-800">
+        <div className="flex items-center gap-2 rounded-md border border-good-200 bg-good-50 px-2.5 py-1.5 text-sm text-good-800">
           <span className="min-w-0 flex-1 truncate">
-            {file.name} <span className="text-emerald-600">({formatBytes(file.size)})</span>
+            {file.name} <span className="text-good-600">({formatBytes(file.size)})</span>
           </span>
-          <button type="button" className="text-xs font-medium text-emerald-700 hover:underline" disabled={disabled} onClick={() => onFile(null)}>
+          <button type="button" className="text-xs font-medium text-good-700 hover:underline" disabled={disabled} onClick={() => onFile(null)}>
             Remove
           </button>
         </div>
@@ -131,7 +131,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+        className="rounded-md border border-good-300 bg-white px-2 py-0.5 text-xs font-medium text-good-700 hover:bg-good-50"
         title="Mark Completed with today's date, you as owner, and a link or file as evidence"
       >
         Complete
@@ -164,7 +164,7 @@ export function CompleteWithEvidenceButton({ itemId, itemText, today }: { itemId
                 type="button"
                 onClick={submit}
                 disabled={pending || (!file && !link.trim())}
-                className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="rounded-md bg-good-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-good-700 disabled:opacity-50"
               >
                 {pending ? (file ? "Uploading…" : "Saving…") : "Complete"}
               </button>

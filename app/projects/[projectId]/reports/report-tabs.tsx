@@ -46,7 +46,7 @@ export function ReportTabs({ tabs, panels }: { tabs: ReportTab[]; panels: Record
                 onClick={() => choose(t.key)}
                 className={clsx(
                   "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                  on ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+                  on ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"
                 )}
               >
                 {t.label}

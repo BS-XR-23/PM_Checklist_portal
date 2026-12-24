@@ -56,22 +56,22 @@ export default async function UatPage(props: { params: Promise<{ projectId: stri
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatTile icon={<IconClipboardList />} iconWrapClass="bg-violet-50 text-violet-600" label="Test Cases" value={String(totalCases)} />
+        <StatTile icon={<IconClipboardList />} iconWrapClass="bg-brand-50 text-brand-600" label="Test Cases" value={String(totalCases)} />
         <StatTile
           icon={<IconCheckCircle />}
-          iconWrapClass="bg-emerald-50 text-emerald-600"
+          iconWrapClass="bg-good-50 text-good-600"
           label="Passed"
           value={String(passedCases)}
           subtitle={totalCases ? formatPct(passedCases / totalCases) : undefined}
         />
         <StatTile icon={<IconAlertTriangle />} iconWrapClass="bg-risk-50 text-risk-600" label="Failed" value={String(failedCases)} />
-        <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="Open Defects" value={String(openDefects.length)} subtitle={`${criticalDefects.length} critical`} />
+        <StatTile icon={<IconClock />} iconWrapClass="bg-warn-50 text-warn-600" label="Open Defects" value={String(openDefects.length)} subtitle={`${criticalDefects.length} critical`} />
       </div>
 
       <div>
         <SectionHeader
           icon={<IconClipboardList />}
-          iconWrapClass="bg-violet-50 text-violet-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           title="Test Scenarios / Cases"
           action={
             canWrite && (
@@ -79,7 +79,7 @@ export default async function UatPage(props: { params: Promise<{ projectId: stri
                 {canDraftWithAi && (
                   <Link
                     href={`/projects/${projectId}/delivery/uat/draft`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:border-amber-300"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-warn-200 bg-warn-50 px-3 py-1.5 text-xs font-medium text-warn-800 hover:border-warn-300"
                   >
                     Draft with AI (experimental)
                   </Link>

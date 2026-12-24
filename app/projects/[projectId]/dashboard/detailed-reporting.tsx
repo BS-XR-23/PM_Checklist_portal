@@ -6,8 +6,8 @@ import clsx from "clsx";
 import { formatDate } from "@/lib/format";
 import { STATUS_COLORS } from "@/lib/colors";
 import { MILESTONE_TYPE_LABELS } from "@/lib/constants";
-import { SectionHeader } from "@/components/ui/section-header";
-import { IconChevronDown, IconLayers, IconClipboardList } from "@/components/layout/icons";
+import { CardHeader, GLASS_CARD, ICONS } from "@/components/ui/dashboard";
+import { IconChevronDown } from "@/components/layout/icons";
 import { GanttChart } from "@/components/charts/gantt-chart";
 import type { getDashboardData } from "@/lib/dashboard-data";
 
@@ -65,22 +65,22 @@ export function DetailedReporting({
   const placeholderPhases = projectGanttRows.length > 0 && projectGanttRows.every((r) => /^new phase/i.test(r.label.trim()));
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
-      <button type="button" onClick={toggle} className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left" aria-expanded={expanded}>
-        <span className="text-sm font-semibold text-slate-700">Detailed reporting</span>
-        <span className="flex items-center gap-1.5 text-xs text-slate-400">
+    <div className={GLASS_CARD}>
+      <button type="button" onClick={toggle} className="flex w-full items-center justify-between gap-2 px-5 py-3.5 text-left" aria-expanded={expanded}>
+        <span className="text-base font-bold text-slate-900">Detailed reporting</span>
+        <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
           {expanded ? "Hide" : "Show"} timeline, milestones &amp; stages
           <IconChevronDown className={clsx("h-4 w-4 transition-transform", expanded && "rotate-180")} />
         </span>
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 pt-1 space-y-4 border-t border-slate-100">
+        <div className="space-y-4 border-t border-slate-100 px-5 pb-5 pt-4">
           {showProjectGantt && projectGanttRows.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <SectionHeader icon={<IconLayers />} iconWrapClass="bg-violet-50 text-violet-600" title="Project timeline (PM Plan phases)" className="mb-2" />
+              <CardHeader icon={ICONS.layers} tone="brand" title="Project timeline (PM Plan phases)" className="mb-2" />
               {placeholderPhases && (
-                <p className="mb-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+                <p className="mb-2 rounded-lg bg-warn-50 px-2.5 py-1.5 text-xs text-warn-900">
                   These phases still have their default names — rename them in PM Plan → Timeline so this reflects the real schedule.
                 </p>
               )}
@@ -90,7 +90,7 @@ export function DetailedReporting({
 
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <SectionHeader icon={<IconClipboardList />} iconWrapClass="bg-emerald-50 text-emerald-600" title="Client milestones" className="" />
+              <CardHeader icon={ICONS.flag} tone="good" title="Client milestones" className="" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -141,7 +141,7 @@ export function DetailedReporting({
 
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <SectionHeader icon={<IconLayers />} iconWrapClass="bg-blue-50 text-blue-600" title="Checklist stages" className="" />
+              <CardHeader icon={ICONS.list} tone="brand" title="Checklist stages" className="" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
@@ -167,7 +167,7 @@ export function DetailedReporting({
                           <td className="px-3 py-1.5">
                             <div className="flex items-center gap-2">
                               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                <span className={clsx("block h-full rounded-full", st.pct >= 1 ? "bg-emerald-500" : "bg-slate-700")} style={{ width: `${st.pct * 100}%` }} />
+                                <span className={clsx("block h-full rounded-full", st.pct >= 1 ? "bg-good-500" : "bg-brand-500")} style={{ width: `${st.pct * 100}%` }} />
                               </span>
                               <span className="w-16 shrink-0 text-right text-xs text-slate-500">
                                 {st.completed}/{st.total}

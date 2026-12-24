@@ -47,7 +47,7 @@ export function ImportUsersButton() {
               </p>
               {result.created.length > 0 && (
                 <>
-                  <p className="text-xs font-medium text-amber-700">
+                  <p className="text-xs font-medium text-warn-700">
                     {result.created.some((u) => u.tempPassword)
                       ? "Temporary passwords — share these through a secure channel now, they won't be shown again."
                       : "Every account has the default password."}{" "}
@@ -117,7 +117,7 @@ export function ImportUsersButton() {
                 className="w-full text-xs text-slate-500 file:mr-2 file:rounded file:border-0 file:bg-slate-100 file:px-2 file:py-1 file:text-xs file:font-medium file:text-slate-600 hover:file:bg-slate-200 disabled:opacity-50"
               />
               {pending && <p className="text-xs text-slate-400 mt-1.5">Importing…</p>}
-              {error && <p className="text-xs text-red-600 mt-1.5">{error}</p>}
+              {error && <p className="text-xs text-risk-600 mt-1.5">{error}</p>}
             </>
           )}
         </div>

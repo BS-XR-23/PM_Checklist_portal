@@ -10,7 +10,7 @@ import { can } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
-const STATUS_STYLE: Record<string, string> = { SUCCESS: "bg-emerald-50 text-emerald-700", PARTIAL: "bg-amber-50 text-amber-700", FAILED: "bg-red-50 text-red-700" };
+const STATUS_STYLE: Record<string, string> = { SUCCESS: "bg-good-50 text-good-700", PARTIAL: "bg-warn-50 text-warn-700", FAILED: "bg-risk-50 text-risk-700" };
 
 /**
  * Super Admin overview of the free integrations (Phase 4): what IT has set up
@@ -29,7 +29,7 @@ export default async function AdminIntegrationsPage() {
   const ms = microsoftSettings();
   const base = appBaseUrl();
   const fmt = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const set = (on: boolean) => (on ? <span className="text-emerald-700">Set</span> : <span className="text-amber-700">Not set</span>);
+  const set = (on: boolean) => (on ? <span className="text-good-700">Set</span> : <span className="text-warn-700">Not set</span>);
 
   return (
     <SettingsSection
@@ -118,7 +118,7 @@ export default async function AdminIntegrationsPage() {
             {failures.map((f) => (
               <li key={f.id} className="py-2">
                 <span className="text-xs text-slate-500">{fmt(f.startedAt)}</span> · <span className="font-medium text-slate-700">{projectNames.get(f.projectId) ?? "Project"}</span> · {KIND_LABELS[f.kind as IntegrationKind] ?? f.kind} {f.action}
-                <div className="text-xs text-red-700">{f.message}</div>
+                <div className="text-xs text-risk-700">{f.message}</div>
               </li>
             ))}
           </ul>

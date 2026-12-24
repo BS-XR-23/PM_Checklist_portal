@@ -35,7 +35,7 @@ export type ProjectStats = {
 // Brighter than RAG_COLORS' text tones (those are tuned for text on a pale
 // pill) — used for the card's left edge and bar fills, where the colour has
 // to read on white at a glance.
-const HEALTH_ACCENT: Record<Rag, string> = { RED: "#DC2626", AMBER: "#F59E0B", GREEN: "#16A34A", NONE: "#94A3B8" };
+const HEALTH_ACCENT: Record<Rag, string> = { RED: "#DC2626", AMBER: "#F59E0B", GREEN: "#10B981", NONE: "#94A3B8" };
 // Worst first: Critical, At Risk, No data yet (unknown beats known-good),
 // then Healthy.
 const HEALTH_RANK: Record<Rag, number> = { RED: 3, AMBER: 2, NONE: 1, GREEN: 0 };
@@ -174,7 +174,7 @@ export function ProjectFilters({
       <div className={clsx("grid grid-cols-1 sm:grid-cols-2 gap-4", showInternals && stats.moneyShown ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
         <StatTile
           icon={<IconLayers />}
-          iconWrapClass="bg-blue-100 text-blue-700"
+          iconWrapClass="bg-brand-100 text-brand-700"
           accentColor="#3b82f6"
           label="Active projects"
           value={String(stats.activeCount)}
@@ -183,7 +183,7 @@ export function ProjectFilters({
         <button type="button" onClick={() => setStatusFilter("ATTENTION")} className="text-left" title="Show projects that need attention">
           <StatTile
             icon={<IconAlertTriangle />}
-            iconWrapClass={attention ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}
+            iconWrapClass={attention ? "bg-risk-100 text-risk-700" : "bg-good-100 text-good-700"}
             accentColor={attention ? HEALTH_ACCENT.RED : HEALTH_ACCENT.GREEN}
             label="Needs attention"
             value={String(attention)}
@@ -200,8 +200,8 @@ export function ProjectFilters({
         {showInternals && stats.moneyShown && (
           <StatTile
             icon={<IconDollar />}
-            iconWrapClass="bg-violet-100 text-violet-700"
-            accentColor="#8b5cf6"
+            iconWrapClass="bg-good-100 text-good-700"
+            accentColor="#10B981"
             label={stats.moneyPartial ? "Contract value, projects you lead" : "Contract value in flight"}
             value={formatMoney(stats.contractValue)}
             subtitle={stats.contractValue ? `${formatMoney(stats.paid)} paid (${formatPct(stats.paid / stats.contractValue)})` : "No contract values set"}
@@ -209,8 +209,8 @@ export function ProjectFilters({
         )}
         <StatTile
           icon={<IconGauge />}
-          iconWrapClass="bg-emerald-100 text-emerald-700"
-          accentColor="#10b981"
+          iconWrapClass="bg-brand-100 text-brand-700"
+          accentColor="#3B82F6"
           label="Avg. delivery"
           value={stats.avgDelivery != null ? formatPct(stats.avgDelivery) : "—"}
           subtitle={stats.deliveryProjects ? `story points done, ${stats.deliveryProjects} project${stats.deliveryProjects === 1 ? "" : "s"} with a WBS` : "No WBS on active projects yet"}
@@ -353,7 +353,7 @@ function HealthPill({ rag, className }: { rag: Rag; className?: string }) {
       className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", className)}
       style={{ backgroundColor: RAG_COLORS[rag].bg, color: RAG_COLORS[rag].text }}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: RAG_COLORS[rag].text }} />
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: RAG_COLORS[rag].solid }} />
       {RAG_LABELS[rag]}
     </span>
   );
@@ -372,7 +372,7 @@ function StageChip({ stage }: { stage: string }) {
     <span
       className={clsx(
         "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-        done ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-600"
+        done ? "border-good-200 bg-good-50 text-good-700" : "border-slate-200 bg-white text-slate-600"
       )}
       title="Current PM checklist stage"
     >
@@ -407,7 +407,7 @@ function NextMilestone({ m, compact }: { m: ProjectCardData["nextMilestone"]; co
   return (
     <span className="block min-w-0" title={`${m.name} — ${formatDate(m.date)}${m.owner ? ` · ${m.owner}` : ""}`}>
       <span className="block truncate font-medium text-slate-700">{m.name}</span>
-      <span className={clsx("inline-flex items-center gap-1 text-[11px]", overdue ? "font-semibold text-red-600" : "text-slate-400")}>
+      <span className={clsx("inline-flex items-center gap-1 text-[11px]", overdue ? "font-semibold text-risk-600" : "text-slate-400")}>
         <IconCalendar className="h-3 w-3" />
         {formatShortDate(m.date)}
         {overdue && " · overdue"}
@@ -449,12 +449,12 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
           ) : (
             // Stretched link: the whole card navigates, while the actions
             // menu (outside the <a>) stays a separate, valid control.
-            <Link href={`/projects/${p.id}/dashboard`} prefetch={false} className="font-semibold leading-snug text-slate-900 hover:text-blue-700 after:absolute after:inset-0">
+            <Link href={`/projects/${p.id}/dashboard`} prefetch={false} className="font-semibold leading-snug text-slate-900 hover:text-brand-700 after:absolute after:inset-0">
               {p.name}
             </Link>
           )}
           <p className="mt-0.5 truncate text-xs text-slate-500">
-            {p.client ?? "No client"} · PM {p.pmName ?? <span className="text-amber-700">unassigned</span>}
+            {p.client ?? "No client"} · PM {p.pmName ?? <span className="text-warn-700">unassigned</span>}
           </p>
         </div>
         {isAdmin && (
@@ -466,7 +466,7 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         {isDeleted ? (
-          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Deleted</span>
+          <span className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-600">Deleted</span>
         ) : archived ? (
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">Archived</span>
         ) : (
@@ -475,7 +475,7 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
         <StageChip stage={p.stage} />
         {p.overdueCount > 0 && (
           <span
-            className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700"
+            className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-700"
             title={`${p.overdueCount} checklist or action item${p.overdueCount > 1 ? "s" : ""} past their date`}
           >
             ⚠ {p.overdueCount} overdue
@@ -483,7 +483,7 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
         )}
       </div>
       {note && (
-        <p className={clsx("mt-1.5 text-xs", p.rag === "RED" ? "text-red-700" : p.rag === "AMBER" ? "text-amber-800" : "text-slate-500")}>{note}</p>
+        <p className={clsx("mt-1.5 text-xs", p.rag === "RED" ? "text-risk-700" : p.rag === "AMBER" ? "text-warn-800" : "text-slate-500")}>{note}</p>
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-2.5">
@@ -494,7 +494,7 @@ function ProjectCard({ p, isAdmin, showInternals }: { p: ProjectCardData; isAdmi
       <div className={clsx("mt-3 grid gap-2 text-xs", showInternals ? "grid-cols-3" : "grid-cols-1")}>
         <div title="Story points earned ÷ committed across closed sprints">
           <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">SPI</p>
-          <p className={clsx("mt-0.5 font-semibold", p.latestSpi == null ? "text-slate-400" : p.latestSpi < 0.9 ? "text-red-600" : p.latestSpi < 1 ? "text-amber-700" : "text-emerald-700")}>
+          <p className={clsx("mt-0.5 font-semibold", p.latestSpi == null ? "text-slate-400" : p.latestSpi < 0.9 ? "text-risk-600" : p.latestSpi < 1 ? "text-warn-700" : "text-good-700")}>
             {p.latestSpi != null ? p.latestSpi.toFixed(2) : "—"}
           </p>
         </div>
@@ -579,7 +579,7 @@ function ProjectTable({
                   {isDeleted ? (
                     <p className="truncate font-medium text-slate-800">{p.name}</p>
                   ) : (
-                    <Link href={`/projects/${p.id}/dashboard`} prefetch={false} className="block truncate font-medium text-slate-800 hover:text-blue-700 hover:underline" title={p.name}>
+                    <Link href={`/projects/${p.id}/dashboard`} prefetch={false} className="block truncate font-medium text-slate-800 hover:text-brand-700 hover:underline" title={p.name}>
                       {p.name}
                     </Link>
                   )}
@@ -589,13 +589,13 @@ function ProjectTable({
                 </td>
                 <td className="px-3 py-2.5 whitespace-nowrap" title={note ?? "No issues found"}>
                   {isDeleted ? (
-                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Deleted</span>
+                    <span className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-600">Deleted</span>
                   ) : archived ? (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">Archived</span>
                   ) : (
                     <div>
                       <HealthPill rag={p.rag} />
-                      {p.overdueCount > 0 && <span className="ml-1 text-[11px] font-semibold text-red-600">⚠ {p.overdueCount}</span>}
+                      {p.overdueCount > 0 && <span className="ml-1 text-[11px] font-semibold text-risk-600">⚠ {p.overdueCount}</span>}
                     </div>
                   )}
                 </td>
@@ -608,7 +608,7 @@ function ProjectTable({
                 <td className="px-3 py-2.5 w-32">
                   <ProgressBar label="" value={p.deliveryPct} color={HEALTH_ACCENT[p.rag === "NONE" ? "GREEN" : p.rag]} hint="Story points done of total WBS points" empty="No WBS" />
                 </td>
-                <td className={clsx("px-3 py-2.5 font-semibold", p.latestSpi == null ? "text-slate-400" : p.latestSpi < 0.9 ? "text-red-600" : p.latestSpi < 1 ? "text-amber-700" : "text-emerald-700")}>
+                <td className={clsx("px-3 py-2.5 font-semibold", p.latestSpi == null ? "text-slate-400" : p.latestSpi < 0.9 ? "text-risk-600" : p.latestSpi < 1 ? "text-warn-700" : "text-good-700")}>
                   {p.latestSpi != null ? p.latestSpi.toFixed(2) : "—"}
                 </td>
                 {showInternals && (
@@ -642,7 +642,7 @@ function ViewButton({ active, onClick, icon, label }: { active: boolean; onClick
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={clsx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors", active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}
+      className={clsx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors", active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100")}
     >
       {icon}
       {label}
@@ -702,8 +702,8 @@ function FilterPill({
         "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
         active
           ? tone === "red"
-            ? "bg-red-600 text-white border-red-600"
-            : "bg-slate-900 text-white border-slate-900"
+            ? "bg-risk-600 text-white border-risk-600"
+            : "bg-brand-600 text-white border-brand-600"
           : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
       )}
     >
@@ -711,7 +711,7 @@ function FilterPill({
       <span
         className={clsx(
           "inline-flex items-center justify-center rounded-full px-1.5 min-w-[1.1rem] text-[10px] font-semibold",
-          active ? "bg-white/20 text-white" : tone === "red" && count > 0 ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-500"
+          active ? "bg-white/20 text-white" : tone === "red" && count > 0 ? "bg-risk-50 text-risk-700" : "bg-slate-100 text-slate-500"
         )}
       >
         {count}

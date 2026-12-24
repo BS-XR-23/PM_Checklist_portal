@@ -69,7 +69,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
           reset();
           setOpen(true);
         }}
-        className="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+        className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
       >
         Upload a review
       </button>
@@ -91,7 +91,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
             />
             {pending && !preview && <p className="text-sm text-slate-500">Reading the file…</p>}
             {error && <p className="text-sm text-risk-600">{error}</p>}
-            {result && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{result}</p>}
+            {result && <p className="rounded-md bg-good-50 px-3 py-2 text-sm text-good-800">{result}</p>}
 
             {preview && (
               <div className="space-y-3">
@@ -105,7 +105,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
                 </div>
                 {preview.pullRequest && <p className="break-words text-sm text-slate-600">{preview.pullRequest}</p>}
                 {preview.replaces && (
-                  <p className="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                  <p className="rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-900">
                     {preview.label} already has a review, uploaded {preview.replaces.uploaded} by {preview.replaces.by}. This one will count instead; the earlier one stays in the list.
                   </p>
                 )}
@@ -141,7 +141,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
                 {result ? "Close" : "Cancel"}
               </button>
               {!result && (
-                <button type="button" disabled={pending || !preview} onClick={save} className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+                <button type="button" disabled={pending || !preview} onClick={save} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                   {pending && preview ? "Saving…" : "Save review"}
                 </button>
               )}

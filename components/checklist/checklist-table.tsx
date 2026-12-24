@@ -69,7 +69,7 @@ const ALL = "ALL";
 
 const FLAG_CLASS: Record<ChecklistFlag["tone"], string> = {
   red: "bg-risk-50 text-risk-700",
-  amber: "bg-amber-50 text-amber-700",
+  amber: "bg-warn-50 text-warn-700",
   slate: "bg-slate-100 text-slate-600",
 };
 
@@ -157,11 +157,11 @@ export function ChecklistTable({
             </p>
           </div>
         </div>
-        <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="In Progress" value={String(summary.inProgress)} subtitle={pctOf(summary.inProgress)} />
+        <StatTile icon={<IconTarget />} iconWrapClass="bg-brand-50 text-brand-600" label="In Progress" value={String(summary.inProgress)} subtitle={pctOf(summary.inProgress)} />
         <StatTile icon={<IconCircle />} iconWrapClass="bg-slate-100 text-slate-500" label="Not Started" value={String(summary.notStarted)} subtitle={pctOf(summary.notStarted)} />
         <StatTile
           icon={<IconCalendar />}
-          iconWrapClass="bg-amber-50 text-amber-600"
+          iconWrapClass="bg-warn-50 text-warn-600"
           label="Due this week"
           value={String(summary.dueThisWeek)}
           subtitle="planned within 7 days"
@@ -270,7 +270,7 @@ export function ChecklistTable({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1">
         {ITEM_STATUSES.map((s) => (
           <div key={s} className="flex items-center gap-1.5 text-xs text-slate-500">
-            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: STATUS_COLORS[s].bg }} />
+            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: STATUS_COLORS[s].solid }} />
             {STATUS_COLORS[s].label}
           </div>
         ))}
@@ -330,7 +330,7 @@ function StageGroupCard({
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <button type="button" onClick={() => setCollapsed((v) => !v)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50/60">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
           <IconCalendar className="h-4 w-4" />
         </span>
         <span className="text-sm font-bold text-slate-900">
@@ -338,7 +338,7 @@ function StageGroupCard({
         </span>
         <span className="hidden sm:flex flex-1 items-center gap-2.5 min-w-[160px] max-w-xs ml-2">
           <span className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-            <span className="block h-full rounded-full bg-violet-600" style={{ width: `${pct * 100}%` }} />
+            <span className="block h-full rounded-full bg-brand-600" style={{ width: `${pct * 100}%` }} />
           </span>
         </span>
         <span className="ml-auto shrink-0 text-xs text-slate-500">
@@ -458,7 +458,7 @@ function StatusDot({ status }: { status: ItemStatus }) {
   return (
     <span
       className="h-3.5 w-3.5 rounded-full shrink-0 border-2"
-      style={hollow ? { borderColor: color.text, backgroundColor: "transparent" } : { borderColor: color.bg, backgroundColor: color.bg }}
+      style={hollow ? { borderColor: color.solid, backgroundColor: "transparent" } : { borderColor: color.solid, backgroundColor: color.solid }}
     />
   );
 }
@@ -873,7 +873,7 @@ function QmsBadge({ item }: { item: ChecklistTableItem }) {
       <span title={title} className="inline-flex cursor-help items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
         QMS
       </span>
-      {missing && <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">Not counted yet: {missing}</span>}
+      {missing && <span className="inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800">Not counted yet: {missing}</span>}
     </>
   );
 }
@@ -1094,7 +1094,7 @@ function LogOccurrenceForm({ itemId, today, onDone }: { itemId: string; today: D
         <span className="mb-0.5 block text-[11px] text-slate-500">Notes (optional)</span>
         <input value={notes} disabled={pending} onChange={(e) => setNotes(e.target.value)} className={clsx(inputClass, "w-full")} />
       </label>
-      <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
         {pending ? (file ? "Uploading..." : "Saving...") : "Save log"}
       </button>
       {error && <p className="basis-full text-xs text-risk-600">{error}</p>}
@@ -1179,7 +1179,7 @@ function AddItemForm({ projectId, checklistType, stage }: { projectId: string; c
         className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
       />
       {text.trim() && (
-        <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Adding..." : "Add"}
         </button>
       )}
@@ -1214,7 +1214,7 @@ function StagePill({
           : danger
             ? "bg-risk-50 text-risk-700 border-risk-200 hover:border-risk-300"
             : done
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:border-emerald-300"
+              ? "bg-good-50 text-good-700 border-good-200 hover:border-good-300"
               : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
       )}
     >

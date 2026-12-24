@@ -69,16 +69,16 @@ export function ReleaseCodeReviewsPanel({ projectId, releaseId, canWrite, data }
           )}
         </p>
       )}
-      {data.needsReason && !canWrite && <p className="text-sm text-amber-800">Needs fixing, or a written reason, before it&apos;s approved.</p>}
+      {data.needsReason && !canWrite && <p className="text-sm text-warn-800">Needs fixing, or a written reason, before it&apos;s approved.</p>}
       {showBox && (
-        <div className="space-y-2 rounded-lg bg-amber-50 p-3">
-          <label className="block text-sm text-amber-900">
+        <div className="space-y-2 rounded-lg bg-warn-50 p-3">
+          <label className="block text-sm text-warn-900">
             {data.reason && data.needsReason ? "A newer review failed since the last reason. " : ""}
             To approve this release without fixing {data.failed === 1 ? "it" : "them"}, write why it can go out:
-            <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={pending} rows={2} maxLength={1000} className="mt-1 w-full rounded border border-amber-200 bg-white px-2 py-1.5 text-sm text-slate-900" />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={pending} rows={2} maxLength={1000} className="mt-1 w-full rounded border border-warn-200 bg-white px-2 py-1.5 text-sm text-slate-900" />
           </label>
           {error && <p className="text-xs text-risk-700">{error}</p>}
-          <button type="button" onClick={save} disabled={pending || !text.trim()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" onClick={save} disabled={pending || !text.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             {pending ? "Saving…" : "Save reason"}
           </button>
         </div>

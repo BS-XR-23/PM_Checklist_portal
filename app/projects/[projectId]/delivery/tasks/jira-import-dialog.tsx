@@ -134,7 +134,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
             <input type="file" accept=".csv,.xlsx" disabled={pending} onClick={(e) => (e.currentTarget.value = "") /* so the same file can be chosen again */} onChange={(e) => e.target.files?.[0] && choose(e.target.files[0])} className="block text-sm" />
             {pending && !plan && <p className="text-sm text-slate-500">Reading the file…</p>}
             {error && <p className="text-sm text-risk-600">{error}</p>}
-            {result && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{result}</p>}
+            {result && <p className="rounded-md bg-good-50 px-3 py-2 text-sm text-good-800">{result}</p>}
 
             {plan && (
               <div className="space-y-3">
@@ -142,7 +142,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
                   <strong>{adding.length}</strong> new task{adding.length === 1 ? "" : "s"} · <strong>{changed.length}</strong> will change · {plan.unchanged} already match
                 </p>
                 {plan.warnings.map((w) => (
-                  <p key={w} className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <p key={w} className="rounded-md bg-warn-50 px-3 py-2 text-xs text-warn-800">
                     {w}
                   </p>
                 ))}
@@ -193,7 +193,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
                         </div>
                       );
                     })}
-                    {sprintProblem && <p className="text-xs text-amber-700">{sprintProblem}</p>}
+                    {sprintProblem && <p className="text-xs text-warn-700">{sprintProblem}</p>}
                   </fieldset>
                 )}
                 {preview!.people.length > 0 && (
@@ -221,7 +221,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
                             <span>
                               <strong>{m.name}</strong> ({count(m.tasks, "task")})
                               {preview!.canManage && (
-                                <span className="text-xs text-amber-700">
+                                <span className="text-xs text-warn-700">
                                   {" "}
                                   {m.ambiguous
                                     ? "More than one person in People has this name: add the right one on the Team tab."
@@ -246,7 +246,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
                         </div>
                       );
                     })}
-                    {roleProblem && <p className="text-xs text-amber-700">{roleProblem}</p>}
+                    {roleProblem && <p className="text-xs text-warn-700">{roleProblem}</p>}
                   </fieldset>
                 )}
                 {plan.progressStatuses.length > 0 && (
@@ -364,7 +364,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
                 Close
               </button>
               {canApply && (
-                <button type="button" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50" disabled={pending || !!sprintProblem || !!roleProblem} onClick={apply}>
+                <button type="button" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={pending || !!sprintProblem || !!roleProblem} onClick={apply}>
                   {pending ? "Working…" : "Apply import"}
                 </button>
               )}

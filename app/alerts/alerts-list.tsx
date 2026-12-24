@@ -18,11 +18,11 @@ export type AlertRow = {
 };
 
 const TYPE_STYLE: Record<string, { label: string; className: string }> = {
-  HIGH_RISK: { label: "High risk", className: "bg-red-50 text-red-700" },
-  MILESTONE_OVERDUE: { label: "Milestone", className: "bg-amber-50 text-amber-700" },
+  HIGH_RISK: { label: "High risk", className: "bg-risk-50 text-risk-700" },
+  MILESTONE_OVERDUE: { label: "Milestone", className: "bg-warn-50 text-warn-700" },
   DEPENDENCY_OVERDUE: { label: "Dependency", className: "bg-violet-50 text-violet-700" },
-  ESCALATED: { label: "Escalated", className: "bg-red-100 text-red-800" },
-  REPORT_READY: { label: "Report", className: "bg-blue-50 text-blue-700" },
+  ESCALATED: { label: "Escalated", className: "bg-risk-100 text-risk-800" },
+  REPORT_READY: { label: "Report", className: "bg-brand-50 text-brand-700" },
   HEALTH_WARNING: { label: "Early warning", className: "bg-orange-50 text-orange-700" },
 };
 
@@ -69,8 +69,8 @@ export function AlertsList({ alerts }: { alerts: AlertRow[] }) {
         {alerts.map((a) => {
           const style = TYPE_STYLE[a.type] ?? { label: "Alert", className: "bg-slate-100 text-slate-600" };
           return (
-            <li key={a.id} className={clsx("flex gap-3 px-4 py-3", !a.read && "bg-blue-50/40")}>
-              <span className={clsx("mt-1.5 h-2 w-2 shrink-0 rounded-full", a.read ? "bg-transparent" : "bg-blue-500")} aria-hidden />
+            <li key={a.id} className={clsx("flex gap-3 px-4 py-3", !a.read && "bg-brand-50/40")}>
+              <span className={clsx("mt-1.5 h-2 w-2 shrink-0 rounded-full", a.read ? "bg-transparent" : "bg-brand-500")} aria-hidden />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-medium", style.className)}>{style.label}</span>

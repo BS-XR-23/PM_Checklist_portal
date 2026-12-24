@@ -131,7 +131,7 @@ function RowActionItem({ action, onDone }: { action: RowAction; onDone: () => vo
       }}
       className={clsx(
         "w-full text-left rounded px-2.5 py-1.5 disabled:opacity-50",
-        action.danger ? "text-red-600 hover:bg-red-50" : "text-slate-700 hover:bg-slate-50"
+        action.danger ? "text-risk-600 hover:bg-risk-50" : "text-slate-700 hover:bg-slate-50"
       )}
     >
       {pending ? action.pendingLabel ?? "Working..." : action.label}

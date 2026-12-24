@@ -3,7 +3,7 @@ import type { HealthTrend } from "@/lib/health-trend-core";
 
 const STYLE = {
   worse: { arrow: "↓", className: "text-risk-600" },
-  better: { arrow: "↑", className: "text-emerald-700" },
+  better: { arrow: "↑", className: "text-good-700" },
   same: { arrow: "→", className: "text-slate-500" },
 } as const;
 

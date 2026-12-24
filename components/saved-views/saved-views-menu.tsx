@@ -169,7 +169,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
                     title={v === opening ? "The list opens with this view. Click to stop." : "Open the list with this view"}
                     aria-label={`Open the list with "${v.name}"`}
                     onClick={() => run(() => setOpeningView(list, projectId, v.id, v !== opening))}
-                    className={clsx("shrink-0 rounded px-1.5 py-1 text-base leading-none disabled:opacity-50", v === opening ? "text-amber-500" : "text-slate-400 hover:text-amber-500")}
+                    className={clsx("shrink-0 rounded px-1.5 py-1 text-base leading-none disabled:opacity-50", v === opening ? "text-warn-500" : "text-slate-400 hover:text-warn-500")}
                   >
                     {v === opening ? "★" : "☆"}
                   </button>
@@ -181,7 +181,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
                     onClick={() => {
                       if (window.confirm(`Delete the view "${v.name}"?`)) run(() => deleteView(list, projectId, v.id));
                     }}
-                    className="shrink-0 rounded p-1.5 text-slate-400 hover:text-red-600 disabled:opacity-50"
+                    className="shrink-0 rounded p-1.5 text-slate-400 hover:text-risk-600 disabled:opacity-50"
                   >
                     <IconX width={14} height={14} />
                   </button>
@@ -217,13 +217,13 @@ export function SavedViewsMenu<L extends SavedViewList>({
                   placeholder="Name"
                   className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400"
                 />
-                <button type="submit" disabled={pending || !name.trim()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+                <button type="submit" disabled={pending || !name.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                   Save
                 </button>
               </div>
               {scopeNote && <p className="text-[11px] text-slate-500">{scopeNote}</p>}
               {error && (
-                <p role="alert" className="text-xs text-red-700">
+                <p role="alert" className="text-xs text-risk-700">
                   {error.text}{" "}
                   {error.nameTaken && (
                     <button type="button" disabled={pending} onClick={() => save(name, true)} className="font-medium underline">

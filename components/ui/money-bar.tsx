@@ -1,30 +1,34 @@
+import clsx from "clsx";
 import { formatMoney, formatPct } from "@/lib/format";
 import type { MoneySplit } from "@/lib/milestones";
+import { STRIPES, SegmentBar } from "@/components/ui/dashboard";
 
-/** The contract split four ways (lib/milestones.ts contractMoneySplit) — shared by the Dashboard and Milestones & Payments. */
+/**
+ * The contract split four ways (lib/milestones.ts contractMoneySplit), shared by
+ * the Dashboard, Milestones & Payments and a client's page. The same money
+ * colors as the Clients list: collected green, invoiced amber, still to bill
+ * grey stripes, not on any milestone plain grey.
+ */
 export function MoneyBar({ money }: { money: MoneySplit }) {
   const segments = [
-    { label: "Collected", amount: money.collected, color: "#16A34A" },
-    { label: "Invoiced, awaiting payment", amount: money.awaiting, color: "#F59E0B" },
-    { label: "On milestones, not invoiced", amount: money.scheduled, color: "#93C5FD" },
-    { label: "Not on any milestone", amount: money.unallocated, color: "#E2E8F0" },
+    { label: "Collected", amount: money.collected, swatch: "bg-good-500" },
+    { label: "Invoiced, awaiting payment", amount: money.awaiting, swatch: "bg-warn-500" },
+    { label: "On milestones, not invoiced", amount: money.scheduled, swatch: STRIPES },
+    { label: "Not on any milestone", amount: money.unallocated, swatch: "bg-slate-300" },
   ];
+  const share = (n: number) => (money.contractValue > 0 ? n / money.contractValue : 0);
   return (
     <>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
-        {segments.map((sg) =>
-          sg.amount > 0 ? <div key={sg.label} title={`${sg.label}: ${formatMoney(sg.amount)}`} style={{ width: `${(sg.amount / money.contractValue) * 100}%`, backgroundColor: sg.color }} /> : null
-        )}
-      </div>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs">
+      <SegmentBar rest={false} className="h-3.5 bg-slate-100" parts={segments.map((sg) => ({ share: share(sg.amount), className: sg.swatch }))} />
+      <ul className="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
         {segments.map((sg) => (
           <li key={sg.label} className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-slate-600">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: sg.color }} />
+              <span className={clsx("h-3 w-3 rounded", sg.swatch)} aria-hidden />
               {sg.label}
             </span>
             <span className="font-semibold text-slate-800">
-              {formatMoney(sg.amount)} <span className="font-normal text-slate-400">{formatPct(sg.amount / money.contractValue)}</span>
+              {formatMoney(sg.amount)} <span className="font-normal text-slate-400">{formatPct(share(sg.amount))}</span>
             </span>
           </li>
         ))}

@@ -119,32 +119,32 @@ export default async function GlobalAuditLogPage(props: {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatTile
           icon={<IconClipboardList />}
-          iconWrapClass="bg-blue-50 text-blue-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           label="Total Events"
           value={String(totalCount)}
-          accentColor="#2563EB"
+          accentColor="#3B82F6"
           subtitle={hasFilters ? "Matching current filters" : "All time"}
         />
         <StatTile
           icon={<IconAlertTriangle />}
-          iconWrapClass="bg-amber-50 text-amber-600"
+          iconWrapClass="bg-warn-50 text-warn-600"
           label="Overrides"
           value={String(overrideCount)}
-          accentColor="#92400E"
+          accentColor="#F59E0B"
         />
         <StatTile
           icon={<IconAlertCircle />}
           iconWrapClass="bg-risk-50 text-risk-600"
           label="Deletions"
           value={String(deleteCount)}
-          accentColor="#9F1239"
+          accentColor="#DC2626"
         />
         <StatTile
           icon={<IconUsers />}
-          iconWrapClass="bg-violet-50 text-violet-600"
+          iconWrapClass="bg-slate-100 text-slate-600"
           label="Active Actors"
           value={String(distinctActors.length)}
-          accentColor="#6D28D9"
+          accentColor="#94A3B8"
         />
       </div>
 
@@ -192,7 +192,7 @@ export default async function GlobalAuditLogPage(props: {
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800"
+          className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
         >
           <IconFilter className="h-3.5 w-3.5" />
           Filter

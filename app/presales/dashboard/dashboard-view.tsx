@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { PresalesStage } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getUsdToBdtRate } from "@/lib/app-settings";
-import { StatTile } from "@/components/ui/stat-tile";
-import { IconBadge, IconCalendar, IconClock, IconDollar, IconTarget } from "@/components/layout/icons";
+import clsx from "clsx";
+import { GLASS_CARD, ICONS, StatCard, chipClass, type PillTone } from "@/components/ui/dashboard";
 import { formatMoney, formatPct } from "@/lib/format";
 import { PRESALES_STAGE_COLORS } from "@/lib/colors";
 import { closingWithin, dealValueUsd, summarizePipeline } from "@/lib/presales-pipeline";
@@ -31,12 +31,12 @@ const AGEING_ROWS = 15;
 
 const stageLabel = (s: PresalesStage) => PRESALES_STAGE_COLORS[s].label;
 const days = (n: number | null) => (n === null ? "—" : `${Math.round(n)} day${Math.round(n) === 1 ? "" : "s"}`);
-const card = "rounded-xl border border-slate-200 bg-white p-4 sm:p-5";
+const card = clsx(GLASS_CARD, "p-4 sm:p-5");
 
 function CardTitle({ title, note }: { title: string; note?: string }) {
   return (
     <div className="mb-4">
-      <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+      <h2 className="text-base font-bold text-slate-900">{title}</h2>
       {note && <p className="mt-0.5 text-xs text-slate-500">{note}</p>}
     </div>
   );
@@ -110,60 +110,47 @@ export async function PresalesDashboardView({ period: chosen, basePath, showValu
     <div className="space-y-6">
       {/* One row of filters, above every chart (dataviz interaction rule). */}
       <nav aria-label="Period" className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-500">Won, lost and stage times over:</span>
+        <span className="text-xs font-semibold text-slate-600">Won, lost and stage times over:</span>
         {PERIODS.map((p) => (
           <Link
             key={p.key}
             href={`${basePath}?period=${p.key}`}
             aria-current={p.key === period ? "page" : undefined}
-            className={
-              p.key === period
-                ? "rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white"
-                : "rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-50"
-            }
+            className={chipClass(p.key === period)}
           >
             {p.label}
           </Link>
         ))}
-        <span className="text-xs text-slate-400">Open pipeline, forecast and ageing are as of today.</span>
+        <span className="text-xs text-slate-500">Open pipeline, forecast and ageing are as of today.</span>
       </nav>
 
       <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${showValues ? "lg:grid-cols-5" : "lg:grid-cols-3"}`}>
         {showValues ? (
           <>
-            <StatTile icon={<IconDollar />} iconWrapClass="bg-brand-50 text-brand-600" label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} subtitle={`${pipeline.openCount} open deal${pipeline.openCount === 1 ? "" : "s"}`} nowrap />
-            <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Weighted forecast" value={formatMoney(pipeline.weightedValueUsd)} subtitle="value × stage win %" nowrap />
+            <Kpi icon={ICONS.money} tone="brand" label="Open pipeline" value={formatMoney(pipeline.openValueUsd)} detail={`${pipeline.openCount} open deal${pipeline.openCount === 1 ? "" : "s"}`} />
+            <Kpi icon={ICONS.target} tone="brand" label="Weighted forecast" value={formatMoney(pipeline.weightedValueUsd)} detail="value × stage win %" />
           </>
         ) : (
-          <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="Open deals" value={String(pipeline.openCount)} subtitle="deal values need Sees money" nowrap />
+          <Kpi icon={ICONS.target} tone="brand" label="Open deals" value={String(pipeline.openCount)} detail="deal values need Sees money" />
         )}
-        <StatTile
-          icon={<IconBadge />}
-          iconWrapClass="bg-emerald-50 text-emerald-600"
-          label="Win rate"
-          value={head.winRate === null ? "—" : formatPct(head.winRate)}
-          subtitle={`${head.wonCount} won · ${head.lostCount} lost, ${periodLabel}`}
-          nowrap
-        />
+        <Kpi icon={ICONS.award} tone="good" label="Win rate" value={head.winRate === null ? "—" : formatPct(head.winRate)} detail={`${head.wonCount} won · ${head.lostCount} lost, ${periodLabel}`} />
         {showValues && (
-        <StatTile
-          icon={<IconCalendar />}
-          iconWrapClass="bg-amber-50 text-amber-600"
-          label="Average deal won"
-          value={head.avgWonUsd === null ? "—" : formatMoney(head.avgWonUsd)}
-          subtitle={head.avgOpenUsd === null ? "no open deals" : `open deals average ${formatMoney(head.avgOpenUsd)}`}
-          nowrap
-        />
-        )}
-        <div className="col-span-2 lg:col-span-1">
-          <StatTile
-            icon={<IconClock />}
-            iconWrapClass="bg-slate-100 text-slate-600"
-            label="Sales cycle"
-            value={days(head.cycleDaysAvg)}
-            subtitle={head.cycleDaysMedian === null ? "no deals won yet" : `created to won, on average · median ${days(head.cycleDaysMedian)}`}
+          <Kpi
+            icon={ICONS.check}
+            tone="neutral"
+            label="Average deal won"
+            value={head.avgWonUsd === null ? "—" : formatMoney(head.avgWonUsd)}
+            detail={head.avgOpenUsd === null ? "no open deals" : `open deals average ${formatMoney(head.avgOpenUsd)}`}
           />
-        </div>
+        )}
+        <Kpi
+          className="col-span-2 lg:col-span-1"
+          icon={ICONS.clock}
+          tone="neutral"
+          label="Sales cycle"
+          value={days(head.cycleDaysAvg)}
+          detail={head.cycleDaysMedian === null ? "no deals won yet" : `created to won, on average · median ${days(head.cycleDaysMedian)}`}
+        />
       </div>
       {head.closedWithoutDate > 0 && (
         <p className="text-xs text-slate-500">
@@ -207,7 +194,7 @@ export async function PresalesDashboardView({ period: chosen, basePath, showValu
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-slate-900">Open pipeline by…</h2>
+        <h2 className="mb-3 text-xl font-extrabold tracking-tight text-slate-900">Open pipeline by…</h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {DIMENSIONS.map((dim) => (
             <div key={dim.key} className={card}>
@@ -287,7 +274,7 @@ export async function PresalesDashboardView({ period: chosen, basePath, showValu
                   return (
                     <tr key={a.id}>
                       <td className="px-2 py-2">
-                        <Link href={`/presales/${a.id}`} className="font-medium text-blue-700 hover:underline">
+                        <Link href={`/presales/${a.id}`} className="font-semibold text-brand-700 hover:underline">
                           {a.name}
                         </Link>
                         {a.client && a.client.trim().toLowerCase() !== a.name.trim().toLowerCase() && <span className="ml-2 text-xs text-slate-500">{a.client}</span>}
@@ -297,7 +284,7 @@ export async function PresalesDashboardView({ period: chosen, basePath, showValu
                       {showValues && <td className="px-2 py-2 text-right tabular-nums">{formatMoney(a.valueUsd)}</td>}
                       <td className="px-2 py-2 text-right tabular-nums">
                         {a.stuck ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-risk-50 px-2 py-0.5 text-xs font-semibold text-risk-700">
                             <span aria-hidden>⚠</span> Stuck · {days(a.daysInStage)}
                           </span>
                         ) : (
@@ -318,5 +305,15 @@ export async function PresalesDashboardView({ period: chosen, basePath, showValu
         )}
       </section>
     </div>
+  );
+}
+
+/** A headline card: the figure and a line under it. */
+function Kpi({ value, detail, className, ...card }: { icon: string; tone: PillTone; label: string; value: string; detail: string; className?: string }) {
+  return (
+    <StatCard {...card} className={className}>
+      <p className="truncate text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-3xl">{value}</p>
+      <p className="text-xs leading-snug text-slate-500">{detail}</p>
+    </StatCard>
   );
 }

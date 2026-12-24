@@ -77,7 +77,7 @@ export function LessonsLibrary({ lessons, initial }: { lessons: LibraryLesson[];
       {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
           Nothing matches.{" "}
-          <button type="button" onClick={() => set({ q: "", tag: "", type: "" })} className="font-medium text-blue-700 hover:underline">
+          <button type="button" onClick={() => set({ q: "", tag: "", type: "" })} className="font-medium text-brand-700 hover:underline">
             Clear the filters
           </button>
         </p>
@@ -89,7 +89,7 @@ export function LessonsLibrary({ lessons, initial }: { lessons: LibraryLesson[];
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                 <LessonTags tags={l.tags} />
                 {l.href ? (
-                  <Link href={l.href} prefetch={false} className="font-medium text-blue-700 hover:underline">
+                  <Link href={l.href} prefetch={false} className="font-medium text-brand-700 hover:underline">
                     {l.projectName}
                   </Link>
                 ) : (
@@ -104,7 +104,7 @@ export function LessonsLibrary({ lessons, initial }: { lessons: LibraryLesson[];
         </ul>
       )}
       {shown.length > limit && (
-        <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="text-sm font-medium text-blue-700 hover:underline">
+        <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="text-sm font-medium text-brand-700 hover:underline">
           Show {Math.min(PAGE, shown.length - limit)} more
         </button>
       )}

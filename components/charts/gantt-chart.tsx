@@ -18,7 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // components/pm-plan/timeline-table.tsx uses for its status <select> chip.
 function statusColor(status: string | undefined): string {
   const key: ItemStatus = status === "Completed" ? "COMPLETED" : status === "In Progress" ? "IN_PROGRESS" : "NOT_STARTED";
-  return STATUS_COLORS[key].bg;
+  return STATUS_COLORS[key].solid;
 }
 
 function startOfMonth(d: Date): Date {
@@ -84,7 +84,7 @@ export function GanttChart({ rows, emptyText = "No phases with both a start and 
                 {months.map((m) => (
                   <span key={m.toISOString()} className="absolute top-0 bottom-0 w-px bg-slate-100" style={{ left: `${pct(m)}%` }} />
                 ))}
-                {todayPct !== null && <span className="absolute top-0 bottom-0 w-px bg-red-300" style={{ left: `${todayPct}%` }} />}
+                {todayPct !== null && <span className="absolute top-0 bottom-0 w-px bg-risk-300" style={{ left: `${todayPct}%` }} />}
                 {hasDates && (
                   <div
                     className="absolute h-5 rounded"
@@ -101,12 +101,12 @@ export function GanttChart({ rows, emptyText = "No phases with both a start and 
       <div className="flex items-center gap-4 pt-1 pl-40 text-xs text-slate-500">
         {(["NOT_STARTED", "IN_PROGRESS", "COMPLETED"] as const).map((key) => (
           <span key={key} className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ backgroundColor: STATUS_COLORS[key].bg }} /> {STATUS_COLORS[key].label}
+            <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ backgroundColor: STATUS_COLORS[key].solid }} /> {STATUS_COLORS[key].label}
           </span>
         ))}
         {todayPct !== null && (
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-0.5 inline-block bg-red-300" /> Today
+            <span className="w-2.5 h-0.5 inline-block bg-risk-300" /> Today
           </span>
         )}
       </div>

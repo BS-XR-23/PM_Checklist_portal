@@ -59,11 +59,11 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
               />
             </label>
           ))}
-          <button type="submit" disabled={pending || !values.current || !values.next || !values.confirm} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+          <button type="submit" disabled={pending || !values.current || !values.next || !values.confirm} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             {pending ? "Saving…" : "Change password"}
           </button>
           {result && (
-            <p role="status" className={`text-sm ${result.ok ? "text-emerald-700" : "text-red-600"}`}>
+            <p role="status" className={`text-sm ${result.ok ? "text-good-700" : "text-risk-600"}`}>
               {result.message}
             </p>
           )}

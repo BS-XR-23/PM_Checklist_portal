@@ -31,7 +31,7 @@ function formatDiffValue(v: unknown): string {
 /** Custom disclosure chevron in place of the default <details> marker, purely CSS-driven (no client JS needed for a rotate-on-open). */
 function DiffSummary({ children }: { children: React.ReactNode }) {
   return (
-    <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 [&::-webkit-details-marker]:hidden">
+    <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
       <IconChevronDown className="h-3 w-3 shrink-0 transition-transform group-open:rotate-180" />
       {children}
     </summary>
@@ -176,7 +176,7 @@ export function AuditLogTable({ rows, showProject = false }: { rows: AuditLogRow
                     <span className="text-xs text-slate-500">{r.entityType}</span>
                     {showProject && r.projectName && <ProjectTag name={r.projectName} />}
                     {r.isOverride && (
-                      <span className="inline-flex items-center rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
+                      <span className="inline-flex items-center rounded-full bg-warn-100 text-warn-800 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
                         Override
                       </span>
                     )}

@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineSelect, InlineDate } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { RISK_LEVELS, RISK_STATUSES, RISK_TYPES } from "@/lib/constants";
-import { RISK_SEVERITY_COLORS, riskScoreSeverity, tagPillStyle } from "@/lib/colors";
+import { RISK_SEVERITY_COLORS, TONE, riskScoreSeverity, tagPillStyle } from "@/lib/colors";
 import { riskScore } from "@/lib/calculations";
 import { isRiskOpen } from "@/lib/risks";
 import { formatDate, toDateInputValue } from "@/lib/format";
@@ -38,24 +38,26 @@ export type RiskRow = {
   escalation: EscalationInfo;
 };
 
+// The shared tones (lib/colors.ts): open = needs watching (amber), watched
+// = blue, realized = gone wrong (red), mitigated = green, closed = grey.
 const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
-  Open: { bg: "#E0E7FF", text: "#4338CA" },
-  Monitoring: { bg: "#DBEAFE", text: "#1D4ED8" },
-  Realized: { bg: "#FF7C80", text: "#7A0000" },
-  Mitigated: { bg: "#D1FAE5", text: "#065F46" },
-  Closed: { bg: "#E2E8F0", text: "#475569" },
-  "Not Pursued": { bg: "#E2E8F0", text: "#475569" },
+  Open: TONE.warn,
+  Monitoring: TONE.brand,
+  Realized: TONE.risk,
+  Mitigated: TONE.good,
+  Closed: TONE.neutral,
+  "Not Pursued": TONE.neutral,
 };
 
 const TYPE_STYLE: Record<string, { bg: string; text: string }> = {
-  Risk: { bg: "#FEF3C7", text: "#92400E" },
-  Issue: { bg: "#FFE4E6", text: "#9F1239" },
-  Opportunity: { bg: "#DCFCE7", text: "#166534" },
+  Risk: TONE.warn,
+  Issue: TONE.risk,
+  Opportunity: TONE.good,
 };
 
 // Opportunities are scored the same way but a high score is good news, so
 // their badge isn't painted red.
-const OPPORTUNITY_BADGE = { bg: "#DBEAFE", text: "#1D4ED8" };
+const OPPORTUNITY_BADGE = TONE.brand;
 
 const SELECT = "rounded border border-slate-200 px-1.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-slate-400";
 const PLURAL: Record<string, string> = { Risk: "Risks", Issue: "Issues", Opportunity: "Opportunities" };
@@ -129,7 +131,7 @@ export function RiskList({
                 onClick={() => change({ type: t })}
                 className={clsx(
                   "rounded-full px-2.5 py-1 text-xs font-medium",
-                  filter === t ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  filter === t ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 )}
               >
                 {t === "All" ? `All · ${matching.length}` : `${PLURAL[t]} · ${matching.filter((r) => r.type === t).length}`}
@@ -277,7 +279,7 @@ function RiskItem({
           </div>
           <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-slate-900">{row.description}</p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {row.probability} probability × {row.impact} impact · {owner ? <>owner <span className="font-medium text-slate-600">{owner}</span></> : <span className="text-amber-700">no owner</span>}
+            {row.probability} probability × {row.impact} impact · {owner ? <>owner <span className="font-medium text-slate-600">{owner}</span></> : <span className="text-warn-700">no owner</span>}
             {row.dateRaised && <> · raised {formatDate(row.dateRaised)}</>}
             {!open && row.dateClosed && <> · closed {formatDate(row.dateClosed)}</>}
           </p>
@@ -287,7 +289,7 @@ function RiskItem({
               {row.mitigation}
             </p>
           ) : (
-            needsPlan && <p className="mt-1 text-xs text-amber-700">No mitigation plan yet{canWrite ? " — add one with Edit." : "."}</p>
+            needsPlan && <p className="mt-1 text-xs text-warn-700">No mitigation plan yet{canWrite ? " — add one with Edit." : "."}</p>
           )}
           {row.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{row.notes}</p>}
         </div>
@@ -437,7 +439,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
               </option>
             ))}
           </select>
-          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Adding..." : "Add"}
           </button>
         </div>

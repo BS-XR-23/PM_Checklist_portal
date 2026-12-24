@@ -22,8 +22,8 @@ const LEVEL_GROUPS: (Omit<RoleGroupData, "users"> & { level: PortalLevel })[] = 
     label: LEVEL_LABELS.SUPER_ADMIN,
     description: "Everything: settings, accounts and every project.",
     icon: <IconShield />,
-    iconWrapClass: "bg-blue-50 text-blue-600",
-    avatarClass: "bg-blue-600",
+    iconWrapClass: "bg-brand-50 text-brand-600",
+    avatarClass: "bg-brand-600",
   },
   {
     key: "admin",
@@ -49,8 +49,8 @@ const LEVEL_GROUPS: (Omit<RoleGroupData, "users"> & { level: PortalLevel })[] = 
     label: LEVEL_LABELS.PROJECT_USER,
     description: "BS23 staff. Works on the projects they're on as PM, Tech Lead, Member or Viewer; the staffing plan adds them as Members.",
     icon: <IconUsers />,
-    iconWrapClass: "bg-emerald-50 text-emerald-600",
-    avatarClass: "bg-emerald-600",
+    iconWrapClass: "bg-good-50 text-good-600",
+    avatarClass: "bg-good-600",
   },
   {
     key: "guest",
@@ -134,10 +134,10 @@ export default async function AdminUsersPage() {
     <>
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
         <h3 className="text-sm font-semibold text-slate-900">Overview</h3>
-        <OverviewRow icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" label="Total accounts" value={totalUsers} />
-        <OverviewRow icon={<IconUser />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Active" value={activeUsers} />
+        <OverviewRow icon={<IconUsers />} iconWrapClass="bg-brand-50 text-brand-600" label="Total accounts" value={totalUsers} />
+        <OverviewRow icon={<IconUser />} iconWrapClass="bg-good-50 text-good-600" label="Active" value={activeUsers} />
         <OverviewRow icon={<IconClock />} iconWrapClass="bg-slate-100 text-slate-500" label="Archived" value={inactiveUsers} />
-        <OverviewRow icon={<IconAlertCircle />} iconWrapClass="bg-amber-50 text-amber-600" label="Staff not in People" value={unlinkedUsers} />
+        <OverviewRow icon={<IconAlertCircle />} iconWrapClass="bg-warn-50 text-warn-600" label="Staff not in People" value={unlinkedUsers} />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">

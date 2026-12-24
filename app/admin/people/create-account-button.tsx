@@ -37,7 +37,7 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="block text-left text-[11px] font-medium text-blue-600 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="block text-left text-[11px] font-medium text-brand-600 hover:underline">
         Create account
       </button>
     );
@@ -75,14 +75,14 @@ export function CreateAccountButton({ personId, personName, personEmail }: { per
         ))}
       </select>
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={pending} className="rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded bg-brand-600 px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50">
           {pending ? "Creating…" : "Create"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-slate-500 hover:underline">
           Cancel
         </button>
       </div>
-      {error && <p className="text-[11px] text-red-600">{error}</p>}
+      {error && <p className="text-[11px] text-risk-600">{error}</p>}
     </form>
   );
 }

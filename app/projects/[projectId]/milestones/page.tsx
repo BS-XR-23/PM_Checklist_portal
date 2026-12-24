@@ -121,7 +121,7 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
                 <p className="text-2xl font-bold text-slate-900">{formatMoney(project.contractValue)}</p>
               </div>
             )}
-            <p className={allocationOk ? "text-xs text-emerald-700" : "text-xs font-medium text-amber-700"}>
+            <p className={allocationOk ? "text-xs text-good-700" : "text-xs font-medium text-warn-700"}>
               {allocationOk
                 ? "100% of the contract is on milestones."
                 : allocatedPct > 1.0001
@@ -140,14 +140,14 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           icon={<IconCheckCircle />}
-          iconWrapClass="bg-emerald-50 text-emerald-600"
+          iconWrapClass="bg-good-50 text-good-600"
           label="Delivered"
           value={`${doneCount} of ${applicable.length}`}
           subtitle={applicable.length ? formatPct(doneCount / applicable.length) : "no milestones yet"}
         />
         <StatTile
           icon={<IconTarget />}
-          iconWrapClass="bg-blue-50 text-blue-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           label="Next milestone"
           value={summary.nextMilestone ? formatDate(summary.nextMilestone.date) : "—"}
           subtitle={summary.nextMilestone?.name ?? "nothing upcoming with a date"}
@@ -162,7 +162,7 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
         />
         <StatTile
           icon={<IconAlertTriangle />}
-          iconWrapClass={flagged ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-500"}
+          iconWrapClass={flagged ? "bg-warn-50 text-warn-600" : "bg-slate-100 text-slate-500"}
           label="Need attention"
           value={String(flagged)}
           subtitle="flagged below"

@@ -14,7 +14,7 @@ export function EscalationControl({ kind, id, escalation, canEscalate }: { kind:
     <span className="inline-flex items-center gap-1.5">
       {escalation && (
         <span
-          className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700"
+          className="inline-flex items-center rounded-full bg-risk-100 px-2 py-0.5 text-[11px] font-semibold text-risk-700"
           title={`Escalated ${when}${escalation.by ? ` by ${escalation.by}` : ""}${escalation.note ? `: ${escalation.note}` : ""}`}
         >
           Escalated
@@ -33,7 +33,7 @@ export function EscalationControl({ kind, id, escalation, canEscalate }: { kind:
             if (note === null) return;
             startTransition(() => setEscalation(kind, id, true, note));
           }}
-          className="text-[11px] font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+          className="text-[11px] font-medium text-risk-600 hover:text-risk-700 disabled:opacity-50"
         >
           {escalation ? "De-escalate" : "Escalate"}
         </button>

@@ -62,7 +62,7 @@ export function AddSprintModal({ projectId, suggestedName }: { projectId: string
             />
           </div>
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className="text-xs text-risk-600">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <button
             onClick={() => setOpen(false)}
@@ -84,7 +84,7 @@ export function AddSprintModal({ projectId, suggestedName }: { projectId: string
               })
             }
             disabled={pending || !name.trim() || !startDate || !endDate}
-            className="rounded-md bg-slate-900 text-white text-sm font-medium px-3 py-1.5 hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-brand-600 text-white text-sm font-medium px-3 py-1.5 hover:bg-brand-700 disabled:opacity-50"
           >
             {pending ? "Adding..." : "Add Sprint"}
           </button>

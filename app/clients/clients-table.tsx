@@ -20,7 +20,7 @@ import {
   type SortDir,
 } from "@/lib/client-list-core";
 import { dashboardTotals, kindOf, moneySegments, type DashboardTotals, type InvoiceStanding, type MonthBucket } from "@/lib/client-dashboard-core";
-import { GLASS_CARD as CARD, Legend, PathIcon as Icon, STRIPES, SegmentBar, StatCard, TonePill, toneDot, type PillTone } from "@/components/ui/dashboard";
+import { GLASS_CARD as CARD, chipClass, Legend, PathIcon as Icon, STRIPES, SegmentBar, StatCard, TonePill, toneDot, type PillTone } from "@/components/ui/dashboard";
 
 // Colors follow the portal's rules (tailwind.config.ts): brand = action and
 // selection, good = collected / active, warn = waiting (due, prospect,
@@ -317,10 +317,7 @@ export function ClientsDashboard({
                 type="button"
                 aria-pressed={show === f.key}
                 onClick={() => setShow(f.key)}
-                className={clsx(
-                  "min-h-9 rounded-full border px-3 text-xs font-semibold",
-                  show === f.key ? "border-brand-600 bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                )}
+                className={chipClass(show === f.key)}
               >
                 {f.label} <span className={show === f.key ? "text-brand-100" : "text-slate-500"}>· {counts[f.key]}</span>
               </button>

@@ -86,7 +86,7 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <DependencyStatCard label="Total Dependencies" value={String(total)} icon={<IconClipboardList />} iconWrapClass="bg-blue-50 text-blue-600" />
+        <DependencyStatCard label="Total Dependencies" value={String(total)} icon={<IconClipboardList />} iconWrapClass="bg-brand-50 text-brand-600" />
         <DependencyStatCard
           label="Overdue"
           value={String(overdue.count)}
@@ -101,13 +101,13 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
           subtitle={pct(dueCount)}
           valueColor="#7A5B00"
           icon={<IconClock />}
-          iconWrapClass="bg-amber-50 text-amber-600"
+          iconWrapClass="bg-warn-50 text-warn-600"
         />
         <DependencyStatCard
           label="Blocked"
           value={String(blockedCount)}
           subtitle={pct(blockedCount)}
-          valueColor="#7A0000"
+          valueColor="#B91C1C"
           icon={<IconAlertTriangle />}
           iconWrapClass="bg-risk-50 text-risk-600"
         />
@@ -117,7 +117,7 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
           subtitle={pct(doneCount)}
           valueColor="#2C5F2D"
           icon={<IconCheckCircle />}
-          iconWrapClass="bg-emerald-50 text-emerald-600"
+          iconWrapClass="bg-good-50 text-good-600"
         />
       </div>
 

@@ -197,7 +197,7 @@ export function UserActionsMenu({
                       }
                     })
                   }
-                  className="flex-1 rounded bg-slate-900 text-white text-xs font-medium px-2 py-1.5 hover:bg-slate-800 disabled:opacity-50"
+                  className="flex-1 rounded bg-brand-600 text-white text-xs font-medium px-2 py-1.5 hover:bg-brand-700 disabled:opacity-50"
                 >
                   {levelPending ? "Changing…" : "Change level"}
                 </button>
@@ -225,7 +225,7 @@ export function UserActionsMenu({
                       }
                     })
                   }
-                  className="flex-1 rounded bg-red-600 text-white text-xs font-medium px-2 py-1.5 hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 rounded bg-risk-600 text-white text-xs font-medium px-2 py-1.5 hover:bg-risk-700 disabled:opacity-50"
                 >
                   {activePending ? "Deactivating…" : "Confirm deactivate"}
                 </button>
@@ -238,7 +238,7 @@ export function UserActionsMenu({
             <div className="space-y-2 px-1 py-1">
               {eligibility.eligible ? (
                 <>
-                  <p className="text-xs font-medium text-red-700">
+                  <p className="text-xs font-medium text-risk-700">
                     This permanently deletes {email}. This can&apos;t be undone — unlike Deactivate, there&apos;s nothing left to restore.
                   </p>
                   <label className="block text-xs text-slate-500">
@@ -266,7 +266,7 @@ export function UserActionsMenu({
                           }
                         })
                       }
-                      className="flex-1 rounded bg-red-600 text-white text-xs font-medium px-2 py-1.5 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex-1 rounded bg-risk-600 text-white text-xs font-medium px-2 py-1.5 hover:bg-risk-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {deletePending ? "Deleting…" : "Permanently delete"}
                     </button>
@@ -400,7 +400,7 @@ export function UserActionsMenu({
                       }
                     })
                   }
-                  className="w-full text-left rounded px-2.5 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full text-left rounded px-2.5 py-1.5 text-risk-700 hover:bg-risk-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {eligibilityPending ? "Checking…" : "Delete account"}
                 </button>
@@ -408,7 +408,7 @@ export function UserActionsMenu({
               )}
             </>
           )}
-              {error && <p className="px-2.5 py-1 text-xs text-red-600">{error}</p>}
+              {error && <p className="px-2.5 py-1 text-xs text-risk-600">{error}</p>}
             </div>
           </>,
           document.body

@@ -100,7 +100,7 @@ function PersonSelect({ rowId, projectId, value, roster }: { rowId: string; proj
           </option>
         ))}
       </select>
-      {error && <p className="text-xs text-red-600 mt-0.5">{error}</p>}
+      {error && <p className="text-xs text-risk-600 mt-0.5">{error}</p>}
     </div>
   );
 }
@@ -139,7 +139,7 @@ function SprintSelect({ taskId, projectId, value, sprints }: { taskId: string; p
           </option>
         ))}
       </select>
-      {error && <p className="text-xs text-red-600 mt-0.5">{error}</p>}
+      {error && <p className="text-xs text-risk-600 mt-0.5">{error}</p>}
     </div>
   );
 }
@@ -220,7 +220,7 @@ function AddTaskModal({ onSubmit, onClose }: { onSubmit: (data: { wbsNumber: str
               />
             </div>
           </div>
-          {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+          {error && <p className="text-xs text-risk-600 mt-2">{error}</p>}
           <div className="flex justify-end gap-2 mt-5">
             <button
               type="button"
@@ -535,7 +535,7 @@ export function WbsTasksTable({
                     type="button"
                     disabled={bulkDeleting}
                     onClick={deleteSelected}
-                    className="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+                    className="text-xs font-medium text-risk-600 hover:text-risk-700 disabled:opacity-50"
                   >
                     {bulkDeleting ? "Deleting…" : "Delete selected"}
                   </button>
@@ -669,7 +669,7 @@ export function WbsTasksTable({
                     <span className="text-slate-600">{t.storyPoints}</span>
                   )}
                 </td>
-                <td className="px-4 py-2 text-emerald-700">{donePts.toFixed(2)}</td>
+                <td className="px-4 py-2 text-good-700">{donePts.toFixed(2)}</td>
                 <td className="px-4 py-2 text-slate-500">{remainingPts.toFixed(2)}</td>
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2">

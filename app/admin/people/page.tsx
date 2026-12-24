@@ -15,6 +15,8 @@ import { PeopleDirectory } from "./people-directory";
 import { ImportPeopleButton } from "./import-people-button";
 import { CreateCompetencyForm } from "./create-competency-form";
 import { CompetencyRow } from "./competency-row";
+import { PageHeader } from "@/components/ui/page-header";
+import { ICONS } from "@/components/ui/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -123,24 +125,24 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
 
   const statCards = (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-      <StatTile icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" label="Total People" value={String(totalPeople)} subtitle="All team members" />
+      <StatTile icon={<IconUsers />} iconWrapClass="bg-brand-50 text-brand-600" label="Total People" value={String(totalPeople)} subtitle="All team members" />
       <StatTile
         icon={<IconUserCheck />}
-        iconWrapClass="bg-emerald-50 text-emerald-600"
+        iconWrapClass="bg-good-50 text-good-600"
         label="On Project"
         value={String(onProject)}
         subtitle="Currently engaged"
       />
       <StatTile
         icon={<IconFolder />}
-        iconWrapClass="bg-violet-50 text-violet-600"
+        iconWrapClass="bg-brand-50 text-brand-600"
         label="Has an account"
         value={String(linkedAccountCount)}
         subtitle="Can sign in to the portal"
       />
       <StatTile
         icon={<IconAlertCircle />}
-        iconWrapClass={ownersWithoutAccount > 0 ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-400"}
+        iconWrapClass={ownersWithoutAccount > 0 ? "bg-warn-50 text-warn-600" : "bg-slate-100 text-slate-400"}
         label="Own work, no account"
         value={String(ownersWithoutAccount)}
         subtitle="Get no reminder emails"
@@ -151,7 +153,7 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
   const sidebarBottom = (
     <>
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-        <SectionHeader icon={<IconBadge />} iconWrapClass="bg-violet-50 text-violet-600" title="Competencies" className="" />
+        <SectionHeader icon={<IconBadge />} iconWrapClass="bg-brand-50 text-brand-600" title="Competencies" className="" />
         <p className="text-xs text-slate-500">
           Velocity/capacity multipliers used in Sprint Summary.{!canEdit && " Only Super Admin can see the actual multipliers."}
         </p>
@@ -179,27 +181,25 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
 
   return (
     <AppShell user={currentUser}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">People</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {canEdit
-              ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
-              : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex items-center gap-2.5">
-            <ImportPeopleButton />
-            <a
-              href="#add-person"
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800"
-            >
-              + Add Person
-            </a>
-          </div>
-        )}
-      </header>
+      <PageHeader
+        icon={ICONS.idCard}
+        title="People"
+        subtitle={
+          canEdit
+            ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
+            : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."
+        }
+        actions={
+          canEdit && (
+            <>
+              <ImportPeopleButton />
+              <a href="#add-person" className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+                + Add Person
+              </a>
+            </>
+          )
+        }
+      />
       <main className="p-4 sm:p-6">
         <PeopleDirectory
           // Keyed by ?q=, so a second result from the global search refilters the open page.

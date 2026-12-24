@@ -7,6 +7,7 @@ import { canMarkDone, canReschedule, quickDates, type WorkSource } from "@/lib/m
 import { CompleteWithEvidenceButton } from "@/components/checklist/complete-with-evidence";
 import { markReminderDone, rescheduleReminder, snoozeReminder, unsnoozeReminder } from "./actions";
 import { errorText } from "@/lib/user-error";
+import { GLASS_CARD } from "@/components/ui/dashboard";
 
 const small = "rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
@@ -98,7 +99,7 @@ export function SnoozedList({ items }: { items: { source: WorkSource; entityId: 
   const [pending, startTransition] = useActionTransition();
   if (items.length === 0) return null;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
+    <div className={GLASS_CARD}>
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-slate-700">
         <span>Snoozed ({items.length})</span>
         <span className="text-xs text-slate-400">{open ? "Hide" : "Show"}</span>

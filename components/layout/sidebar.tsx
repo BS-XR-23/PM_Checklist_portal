@@ -267,12 +267,12 @@ function AlertBell({ count, active }: { count: number; active: boolean }) {
       title="Alerts"
       className={clsx(
         "relative shrink-0 rounded-md p-1.5 transition-colors",
-        active ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        active ? "bg-brand-600 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
       )}
     >
       <IconBell className="h-4.5 w-4.5" width={18} height={18} />
       {count > 0 && (
-        <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
+        <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-risk-500 px-1 text-[10px] font-semibold text-white">
           {count > 99 ? "99+" : count}
         </span>
       )}
@@ -299,7 +299,7 @@ function NavGroup({ items, pathname }: { items: NavItem[]; pathname: string }) {
               <Icon className="w-4.5 h-4.5 shrink-0" width={18} height={18} />
               <span className="flex-1">{item.label}</span>
               {!!item.badge && (
-                <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 rounded-full bg-red-500 text-white text-[11px] font-semibold px-1">
+                <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 rounded-full bg-risk-500 text-white text-[11px] font-semibold px-1">
                   {item.badge}
                 </span>
               )}

@@ -62,8 +62,8 @@ export function ActionErrorNotice() {
   return (
     <div role="alert" className="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4">
       {message && (
-        <div className="pointer-events-auto flex max-w-lg items-start gap-2.5 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg">
-          <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+        <div className="pointer-events-auto flex max-w-lg items-start gap-2.5 rounded-lg border border-risk-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg">
+          <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-risk-600" />
           <p className="min-w-0 break-words">{message}</p>
           <button type="button" aria-label="Close message" onClick={() => setMessage(null)} className="shrink-0 rounded p-0.5 text-slate-400 hover:text-slate-700">
             <IconX className="h-4 w-4" />

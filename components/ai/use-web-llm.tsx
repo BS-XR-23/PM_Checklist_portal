@@ -126,11 +126,11 @@ export function ModelProgress({ model }: { model: ModelState }) {
     return (
       <div className="mt-2">
         <div className="h-2 w-full overflow-hidden rounded bg-slate-100">
-          <div className="h-2 bg-blue-500 transition-all" style={{ width: `${Math.round(model.progress * 100)}%` }} />
+          <div className="h-2 bg-brand-500 transition-all" style={{ width: `${Math.round(model.progress * 100)}%` }} />
         </div>
         <p className="mt-1 text-xs text-slate-500">{model.text}</p>
       </div>
     );
-  if (model.kind === "error") return <p className="mt-2 text-xs text-red-600">The AI model didn&apos;t load: {model.message}</p>;
+  if (model.kind === "error") return <p className="mt-2 text-xs text-risk-600">The AI model didn&apos;t load: {model.message}</p>;
   return null;
 }

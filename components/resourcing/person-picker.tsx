@@ -5,7 +5,7 @@ import { useActionTransition } from "@/components/ui/action-errors";
 import clsx from "clsx";
 import { errorText } from "@/lib/user-error";
 
-const errorTextClass = "text-xs text-red-600 mt-0.5";
+const errorTextClass = "text-xs text-risk-600 mt-0.5";
 function errorMessage(err: unknown): string {
   return errorText(err, "Failed to save.");
 }
@@ -41,7 +41,7 @@ export function PersonPicker({
       <select
         className={clsx(
           "w-full bg-transparent text-sm px-1.5 py-1 rounded hover:bg-slate-100 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 disabled:opacity-50",
-          error && "ring-1 ring-red-400"
+          error && "ring-1 ring-risk-400"
         )}
         value={selected}
         disabled={pending}

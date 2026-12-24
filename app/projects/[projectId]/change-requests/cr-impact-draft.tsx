@@ -45,7 +45,7 @@ export function CrImpactDraft({ projectId, cr }: { projectId: string; cr: CrRef 
   // The panel (and the model's code) loads only when opened, not for every CR on the page.
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-1.5 text-xs font-medium text-amber-700 hover:text-amber-800">
+      <button type="button" onClick={() => setOpen(true)} className="mt-1.5 text-xs font-medium text-warn-700 hover:text-warn-800">
         Check WBS impact (AI, experimental)
       </button>
     );
@@ -137,7 +137,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
     });
 
   return (
-    <div className="mt-2 space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+    <div className="mt-2 space-y-3 rounded-lg border border-warn-200 bg-warn-50/40 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-slate-600">
           Which WBS items this request touches, and what new work it needs, sized S/M/L. The AI runs on this computer and sees only WBS numbers and titles.
@@ -194,12 +194,12 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
               ))}
             </select>
             <span className="text-xs text-slate-500">{cached === null ? "" : cached ? "Downloaded in this browser." : "Not downloaded yet: the first check downloads it."}</span>
-            {busy && model.kind !== "loading" && <span className="text-xs text-amber-800">Reading the request against the WBS…</span>}
+            {busy && model.kind !== "loading" && <span className="text-xs text-warn-800">Reading the request against the WBS…</span>}
           </div>
           <ModelProgress model={model} />
         </>
       )}
-      {notice && !busy && <p className={clsx("text-xs", notice.tone === "ok" ? "text-amber-800" : notice.tone === "warn" ? "text-slate-600" : "text-risk-600")}>{notice.text}</p>}
+      {notice && !busy && <p className={clsx("text-xs", notice.tone === "ok" ? "text-warn-800" : notice.tone === "warn" ? "text-slate-600" : "text-risk-600")}>{notice.text}</p>}
 
       {rows && (
         <div className="space-y-2">
@@ -222,7 +222,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
                       <td className="px-2 py-1.5">
                         <input type="checkbox" checked={r.include} onChange={(e) => update(r.key, { include: e.target.checked })} aria-label="Include" />
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5 font-mono text-xs text-slate-600">{r.wbsNumber ?? <span className="font-sans font-medium text-emerald-700">New</span>}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 font-mono text-xs text-slate-600">{r.wbsNumber ?? <span className="font-sans font-medium text-good-700">New</span>}</td>
                       <td className="px-2 py-1.5">
                         {r.wbsNumber ? (
                           <>
@@ -233,7 +233,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
                           <input value={r.title} maxLength={200} onChange={(e) => update(r.key, { title: e.target.value })} className={clsx(cell, "w-full min-w-[14rem]")} />
                         )}
                         {r.flags.map((f) => (
-                          <p key={f} className="mt-0.5 text-xs text-amber-700">
+                          <p key={f} className="mt-0.5 text-xs text-warn-700">
                             {f}
                           </p>
                         ))}
@@ -283,7 +283,7 @@ function ImpactPanel({ projectId, cr, onClose }: { projectId: string; cr: CrRef;
             </label>
             <button
               type="button"
-              className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
               disabled={saving || busy || ticked === 0 || (!setDays && !addList)}
               onClick={save}
             >

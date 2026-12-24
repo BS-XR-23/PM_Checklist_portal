@@ -27,7 +27,7 @@ const td = "px-2 py-2.5 whitespace-nowrap";
 const money = `${td} text-right tabular-nums`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-const KIND_STYLE = { active: "bg-emerald-50 text-emerald-700", past: "bg-slate-100 text-slate-600", prospect: "bg-brand-50 text-brand-700", none: "bg-slate-100 text-slate-500" } as const;
+const KIND_STYLE = { active: "bg-good-50 text-good-700", past: "bg-slate-100 text-slate-600", prospect: "bg-brand-50 text-brand-700", none: "bg-slate-100 text-slate-500" } as const;
 
 function Figure({ label, value, sub }: { label: string; value: string; sub?: React.ReactNode }) {
   return (
@@ -123,7 +123,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
         sub={
           nextClose ? (
             <>
-              <span className={clsx(nextClose.closeInDays !== null && nextClose.closeInDays < 0 && "font-medium text-red-700")}>{closeCountdownLabel(nextClose.closeInDays)}</span> · {nextClose.name}
+              <span className={clsx(nextClose.closeInDays !== null && nextClose.closeInDays < 0 && "font-medium text-risk-700")}>{closeCountdownLabel(nextClose.closeInDays)}</span> · {nextClose.name}
             </>
           ) : openDeals.length ? (
             "no close dates set"
@@ -223,7 +223,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                   {projects.map((p) => (
                     <tr key={p.id}>
                       <td className={td}>
-                        <Link href={`/projects/${p.id}/dashboard`} prefetch={false} className="font-medium text-blue-700 hover:underline">
+                        <Link href={`/projects/${p.id}/dashboard`} prefetch={false} className="font-medium text-brand-700 hover:underline">
                           {p.name}
                         </Link>
                         {p.status === "ARCHIVED" && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Archived</span>}
@@ -256,8 +256,8 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                         {p.startDate || p.endDate ? `${formatDate(p.startDate)} – ${formatDate(p.endDate)}` : <span className="text-slate-300">—</span>}
                       </td>
                       <td className={`${money} ${p.money.contractValue > 0 ? "" : "text-slate-300"}`}>{p.money.contractValue > 0 ? formatMoney(p.money.contractValue) : "—"}</td>
-                      {cols.collected && <td className={`${money} ${p.money.collected > 0 ? "text-emerald-700" : "text-slate-300"}`}>{p.money.collected > 0 ? formatMoney(p.money.collected) : "—"}</td>}
-                      {cols.outstanding && <td className={`${money} ${p.money.awaiting > 0 ? "font-medium text-amber-800" : "text-slate-300"}`}>{p.money.awaiting > 0 ? formatMoney(p.money.awaiting) : "—"}</td>}
+                      {cols.collected && <td className={`${money} ${p.money.collected > 0 ? "text-good-700" : "text-slate-300"}`}>{p.money.collected > 0 ? formatMoney(p.money.collected) : "—"}</td>}
+                      {cols.outstanding && <td className={`${money} ${p.money.awaiting > 0 ? "font-medium text-warn-800" : "text-slate-300"}`}>{p.money.awaiting > 0 ? formatMoney(p.money.awaiting) : "—"}</td>}
                       {cols.notInvoiced && <td className={`${money} text-slate-500`}>{formatMoney(p.money.scheduled + p.money.unallocated)}</td>}
                     </tr>
                   ))}
@@ -317,7 +317,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                           return (
                             <tr key={d.id}>
                               <td className={td}>
-                                <Link href={`/presales/${d.id}`} prefetch={false} className="font-medium text-blue-700 hover:underline">
+                                <Link href={`/presales/${d.id}`} prefetch={false} className="font-medium text-brand-700 hover:underline">
                                   {d.name}
                                 </Link>
                                 {d.onHold && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">On hold</span>}
@@ -330,7 +330,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                                 {d.expectedCloseDate ? (
                                   <>
                                     {formatDate(d.expectedCloseDate)}{" "}
-                                    <span className={clsx("text-xs", overdue ? "rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700" : "text-slate-400")}>{closeCountdownLabel(d.closeInDays)}</span>
+                                    <span className={clsx("text-xs", overdue ? "rounded bg-risk-50 px-1.5 py-0.5 font-medium text-risk-700" : "text-slate-400")}>{closeCountdownLabel(d.closeInDays)}</span>
                                   </>
                                 ) : (
                                   <span className="text-slate-400">No date</span>
@@ -354,10 +354,10 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
                     {closedDeals.map((d) => (
                       <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-2">
                         <span className="min-w-0">
-                          <span className={clsx("mr-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold", d.outcome === "WON" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>
+                          <span className={clsx("mr-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold", d.outcome === "WON" ? "bg-good-50 text-good-700" : "bg-slate-100 text-slate-600")}>
                             {d.outcome === "WON" ? "Won" : "Lost"}
                           </span>
-                          <Link href={`/presales/${d.id}`} prefetch={false} className="font-medium text-blue-700 hover:underline">
+                          <Link href={`/presales/${d.id}`} prefetch={false} className="font-medium text-brand-700 hover:underline">
                             {d.name}
                           </Link>
                           <span className="ml-2 text-xs text-slate-500">

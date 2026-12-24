@@ -110,7 +110,7 @@ export function PresalesHero({
                   {FORECAST_CATEGORY_COLORS[data.forecastCategory].label}
                 </Pill>
               )}
-              {data.pocDone && <Pill className="bg-emerald-50 text-emerald-700">POC done</Pill>}
+              {data.pocDone && <Pill className="bg-good-50 text-good-700">POC done</Pill>}
             </div>
             <h1 className="text-2xl font-bold leading-tight text-slate-900">{data.name}</h1>
             {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
@@ -138,16 +138,16 @@ export function PresalesHero({
           <Metric label={isOpen ? "Win probability" : "Outcome"}>
             {isOpen ? (
               <>
-                <p className="text-2xl font-bold" style={{ color: PRESALES_STAGE_COLORS[data.stage].text }}>
+                <p className="text-2xl font-bold" style={{ color: PRESALES_STAGE_COLORS[data.stage].ink }}>
                   {formatPct(STAGE_WIN_PROBABILITY[data.stage])}
                 </p>
                 <p className="text-xs text-slate-400">from {PRESALES_STAGE_COLORS[data.stage].label} stage</p>
               </>
             ) : (
               <>
-                <p className={clsx("text-2xl font-bold", data.outcome === "WON" ? "text-emerald-600" : "text-red-600")}>{data.outcome === "WON" ? "Won" : "Lost"}</p>
+                <p className={clsx("text-2xl font-bold", data.outcome === "WON" ? "text-good-600" : "text-risk-600")}>{data.outcome === "WON" ? "Won" : "Lost"}</p>
                 {data.outcome === "WON" && data.wonProject && (
-                  <Link href={`/projects/${data.wonProject.id}/dashboard`} className="text-xs font-medium text-emerald-700 hover:underline">
+                  <Link href={`/projects/${data.wonProject.id}/dashboard`} className="text-xs font-medium text-good-700 hover:underline">
                     → {data.wonProject.name}
                   </Link>
                 )}
@@ -163,9 +163,9 @@ export function PresalesHero({
             )}
           </Metric>
           <Metric label="Expected close">
-            <p className={clsx("text-lg font-semibold", flags.closeOverdue ? "text-red-600" : "text-slate-900")}>{formatDate(data.expectedCloseDate)}</p>
+            <p className={clsx("text-lg font-semibold", flags.closeOverdue ? "text-risk-600" : "text-slate-900")}>{formatDate(data.expectedCloseDate)}</p>
             {isOpen && flags.closeInDays !== null && (
-              <p className={clsx("text-xs", flags.closeOverdue ? "font-medium text-red-600" : "text-slate-400")}>{closeCountdownLabel(flags.closeInDays)}</p>
+              <p className={clsx("text-xs", flags.closeOverdue ? "font-medium text-risk-600" : "text-slate-400")}>{closeCountdownLabel(flags.closeInDays)}</p>
             )}
           </Metric>
           <Metric label="Deal owner">
@@ -194,7 +194,7 @@ export function PresalesHero({
                 key={a.text}
                 className={clsx(
                   "flex items-start gap-2 rounded-lg px-3 py-2 text-sm",
-                  a.tone === "red" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"
+                  a.tone === "red" ? "bg-risk-50 text-risk-800" : "bg-warn-50 text-warn-900"
                 )}
               >
                 <span aria-hidden>⚠</span>
@@ -226,9 +226,9 @@ function Pill({ children, className, style }: { children: React.ReactNode; class
 }
 
 function OutcomePill({ outcome }: { outcome: PresalesOutcome }) {
-  if (outcome === "WON") return <Pill className="bg-emerald-100 text-emerald-800">Won</Pill>;
-  if (outcome === "LOST") return <Pill className="bg-red-100 text-red-800">Lost</Pill>;
-  return <Pill className="bg-blue-50 text-blue-700">In progress</Pill>;
+  if (outcome === "WON") return <Pill className="bg-good-100 text-good-800">Won</Pill>;
+  if (outcome === "LOST") return <Pill className="bg-risk-100 text-risk-800">Lost</Pill>;
+  return <Pill className="bg-brand-50 text-brand-700">In progress</Pill>;
 }
 
 /**
@@ -289,9 +289,9 @@ function StageStepper({ data, canWrite }: { data: PresalesOverviewData; canWrite
             className={clsx(
               "flex w-full flex-col items-start rounded-lg border px-3 py-2",
               data.outcome === "WON"
-                ? "border-transparent bg-emerald-600 text-white"
+                ? "border-transparent bg-good-600 text-white"
                 : data.outcome === "LOST"
-                  ? "border-transparent bg-red-600 text-white"
+                  ? "border-transparent bg-risk-600 text-white"
                   : "border-dashed border-slate-300 text-slate-400"
             )}
           >
@@ -301,7 +301,7 @@ function StageStepper({ data, canWrite }: { data: PresalesOverviewData; canWrite
         </li>
       </ol>
       {isOpen && <p className="mt-1.5 text-xs text-slate-500">{STAGE_INFO[data.stage]}</p>}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-risk-600">{error}</p>}
     </div>
   );
 }
@@ -328,7 +328,7 @@ function OutcomeActions({ data }: { data: PresalesOverviewData }) {
 
   if (showLostForm) {
     return (
-      <div className="w-full max-w-sm space-y-2 rounded-lg border border-red-200 bg-red-50/50 p-3">
+      <div className="w-full max-w-sm space-y-2 rounded-lg border border-risk-200 bg-risk-50/50 p-3">
         <label className="block text-xs font-medium text-slate-700" htmlFor="lost-category">
           Why was this lost?
         </label>
@@ -357,7 +357,7 @@ function OutcomeActions({ data }: { data: PresalesOverviewData }) {
           <button
             onClick={() => lostCategory && startTransition(() => markPresalesLost(data.id, lostReason, lostCategory))}
             disabled={pending || !lostCategory}
-            className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-md bg-risk-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-risk-700 disabled:opacity-50"
           >
             {pending ? "..." : "Confirm lost"}
           </button>
@@ -384,7 +384,7 @@ function OutcomeActions({ data }: { data: PresalesOverviewData }) {
           startTransition(() => winPresalesProject(data.id));
         }}
         disabled={pending}
-        className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+        className="rounded-md bg-good-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-good-700 disabled:opacity-50"
       >
         {pending ? "..." : "🏆 Mark as won"}
       </button>
@@ -628,7 +628,7 @@ function BooleanToggle({
       disabled={pending}
       className={
         value
-          ? "inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+          ? "inline-flex items-center rounded-full bg-good-50 px-2.5 py-1 text-xs font-medium text-good-700 hover:bg-good-100 disabled:opacity-50"
           : "inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200 disabled:opacity-50"
       }
     >
@@ -642,7 +642,7 @@ function BooleanToggle({
 function PresaleFolderLink({ value, canWrite, onSave }: { value: string | null; canWrite: boolean; onSave: (v: string) => Promise<void> }) {
   if (!canWrite) {
     return value ? (
-      <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all text-sm text-blue-600 hover:underline">
+      <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all text-sm text-brand-600 hover:underline">
         <IconExternalLink className="h-3.5 w-3.5 shrink-0" />
         Open folder
       </a>
@@ -669,7 +669,7 @@ function PresaleFolderLink({ value, canWrite, onSave }: { value: string | null; 
 function LeadOrigin({ project, cr }: { project: { id: string; name: string; deletedAt: Date | null }; cr: { crCode: string; title: string } | null }) {
   const href = project.deletedAt ? null : cr ? `/projects/${project.id}/change-requests` : `/projects/${project.id}/dashboard`;
   const target = href ? (
-    <Link href={href} prefetch={false} className="font-medium text-blue-700 hover:underline">
+    <Link href={href} prefetch={false} className="font-medium text-brand-700 hover:underline">
       {project.name}
     </Link>
   ) : (

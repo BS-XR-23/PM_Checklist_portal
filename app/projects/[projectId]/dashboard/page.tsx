@@ -8,10 +8,9 @@ import { requireModuleAccess, getModuleAccess, requireUser, seesContractMoney } 
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { prisma } from "@/lib/prisma";
 import { loadUnfilledRoleKeys } from "@/lib/staffing";
-import { StatTile } from "@/components/ui/stat-tile";
-import { SectionHeader } from "@/components/ui/section-header";
+import { CardHeader, DashboardPage as DashboardCanvas, GLASS_CARD, ICONS, RAG_TONE, StatCard } from "@/components/ui/dashboard";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
-import { IconShield, IconLayers, IconDollar, IconBell, IconBadge, IconTarget, IconCheckCircle, IconGauge } from "@/components/layout/icons";
+import { IconCheckCircle } from "@/components/layout/icons";
 import { SpiSparkline } from "@/components/charts/spi-sparkline";
 import { DeliveryProgressGauge } from "@/components/charts/delivery-progress-gauge";
 import { MoneyBar } from "@/components/ui/money-bar";
@@ -71,100 +70,82 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
   const firstWeekShown = !!firstWeek && !firstWeek.hidden && !firstWeek.week.done;
 
   return (
-    <div className="space-y-6">
+    <DashboardCanvas className="-m-4 min-h-[calc(100vh-8rem)] sm:-m-6" width="max-w-none">
       <FirstWeekBar projectId={data.project.id} firstWeek={firstWeek} />
       <SuggestedLessons suggested={lessons} open={firstWeekShown} />
       {unfilledNames.length > 0 && !firstWeekShown && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warn-200 bg-warn-50/90 px-4 py-2.5 text-sm text-warn-900 backdrop-blur">
           <span>
             <span className="font-semibold">Not filled on the staffing plan:</span> {unfilledNames.join(", ")}. Their checklist items go to the Project Manager.
           </span>
-          <Link href={`${base}/resourcing`} className="text-xs font-medium text-amber-800 underline hover:text-amber-950">
+          <Link href={`${base}/resourcing`} className="text-xs font-medium text-warn-800 underline hover:text-warn-950">
             Open the staffing plan
           </Link>
         </div>
       )}
       {/* 1 · Where are we — every role with dashboard access */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatTile
-          icon={<IconShield />}
-          iconWrapClass="bg-slate-100"
-          accentColor={RAG_COLORS[data.rag].text}
-          label="Health"
-          value={RAG_LABELS[data.rag]}
-          valueColor={RAG_COLORS[data.rag].text}
-          // Reasons can name risks/schedule figures — never for a READ_LIMITED Client.
-          subtitle={
-            data.rag === "NONE"
-              ? "Add a client milestone, start a sprint, or log risks to rate health"
-              : financialsVisible
-                ? (
-                    <>
-                      {data.healthReasons.join(" · ") || "No issues found"}
-                      {trend && <HealthTrendArrow trend={trend} label="full" className="mt-1" />}
-                    </>
-                  )
-                : undefined
-          }
-        />
-        <StatTile
-          icon={<IconLayers />}
-          iconWrapClass="bg-brand-50 text-brand-600"
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard icon={ICONS.shield} tone={RAG_TONE[data.rag]} label="Health" className={clsx("border-l-4", HEALTH_EDGE[data.rag])}>
+          <Figure style={{ color: RAG_COLORS[data.rag].ink }}>{RAG_LABELS[data.rag]}</Figure>
+          {/* Reasons can name risks/schedule figures — never for a READ_LIMITED Client. */}
+          {data.rag === "NONE" ? (
+            <Detail>Add a client milestone, start a sprint, or log risks to rate health</Detail>
+          ) : financialsVisible ? (
+            <Detail>
+              {data.healthReasons.join(" · ") || "No issues found"}
+              {trend && <HealthTrendArrow trend={trend} label="full" className="mt-1" />}
+            </Detail>
+          ) : null}
+        </StatCard>
+        <StatCard
+          icon={ICONS.layers}
+          tone="brand"
           label={
             <span className="inline-flex items-center gap-1">
               Stage
               <InfoTooltip text="The first PM checklist stage with unfinished work — same rule as the Projects list and Portfolio." />
             </span>
           }
-          value={data.stage.label}
-          subtitle={data.stage.step > 0 ? `Stage ${data.stage.step} of ${data.stage.of} · PM checklist` : data.stage.of ? "Every PM stage done" : "No PM checklist items"}
-        />
-        <StatTile
-          icon={<IconGauge />}
-          iconWrapClass="bg-blue-50 text-blue-600"
-          label={sprint?.state === "RUNNING" ? "Current sprint" : "Sprint"}
-          value={sprint ? sprint.name : "—"}
-          subtitle={
-            !sprint ? (
-              "No sprints yet"
-            ) : sprint.state === "RUNNING" ? (
-              <span className="block">
-                <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <span className="block h-full rounded-full bg-blue-500" style={{ width: `${sprint.plannedPoints ? (sprint.earnedPoints / sprint.plannedPoints) * 100 : 0}%` }} />
-                </span>
-                <span className="mt-1 block">
-                  {sprint.earnedPoints.toFixed(1)} of {sprint.plannedPoints.toFixed(1)} pts ·{" "}
-                  {sprint.daysLeft > 1 ? `${sprint.daysLeft} days left` : sprint.daysLeft === 1 ? "ends tomorrow" : sprint.daysLeft === 0 ? "ends today" : <span className="font-medium text-risk-600">past end date — close it</span>}
-                </span>
-              </span>
-            ) : (
-              `Not started · planned ${formatShortDate(sprint.startDate)} – ${formatShortDate(sprint.endDate)}`
-            )
-          }
-        />
-        <StatTile
-          icon={<IconTarget />}
-          iconWrapClass="bg-violet-50 text-violet-600"
-          label="Next milestone"
-          value={data.nextMilestone?.name ?? "—"}
-          subtitle={
-            <>
-              {data.nextMilestone ? formatDate(data.nextMilestone.date) : "Nothing upcoming"}
-              {data.overdueMilestones.length > 0 && <span className="block font-medium text-risk-600">{data.overdueMilestones.length} overdue</span>}
-              <span className="block">{data.plannedEnd ? `Planned end ${formatDate(data.plannedEnd)}` : "No planned end — no dated milestones"}</span>
-            </>
-          }
-        />
+        >
+          <Figure>{data.stage.label}</Figure>
+          <Detail>{data.stage.step > 0 ? `Stage ${data.stage.step} of ${data.stage.of} · PM checklist` : data.stage.of ? "Every PM stage done" : "No PM checklist items"}</Detail>
+        </StatCard>
+        <StatCard icon={ICONS.gauge} tone="brand" label={sprint?.state === "RUNNING" ? "Current sprint" : "Sprint"}>
+          <Figure>{sprint ? sprint.name : "—"}</Figure>
+          {!sprint ? (
+            <Detail>No sprints yet</Detail>
+          ) : sprint.state === "RUNNING" ? (
+            <div className="space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-brand-500" style={{ width: `${sprint.plannedPoints ? (sprint.earnedPoints / sprint.plannedPoints) * 100 : 0}%` }} />
+              </div>
+              <Detail>
+                {sprint.earnedPoints.toFixed(1)} of {sprint.plannedPoints.toFixed(1)} pts ·{" "}
+                {sprint.daysLeft > 1 ? `${sprint.daysLeft} days left` : sprint.daysLeft === 1 ? "ends tomorrow" : sprint.daysLeft === 0 ? "ends today" : <span className="font-semibold text-risk-700">past end date — close it</span>}
+              </Detail>
+            </div>
+          ) : (
+            <Detail>{`Not started · planned ${formatShortDate(sprint.startDate)} – ${formatShortDate(sprint.endDate)}`}</Detail>
+          )}
+        </StatCard>
+        <StatCard icon={ICONS.flag} tone={data.overdueMilestones.length ? "risk" : "neutral"} label="Next milestone">
+          <Figure>{data.nextMilestone?.name ?? "—"}</Figure>
+          <Detail>
+            {data.nextMilestone ? formatDate(data.nextMilestone.date) : "Nothing upcoming"}
+            {data.overdueMilestones.length > 0 && <span className="block font-semibold text-risk-700">{data.overdueMilestones.length} overdue</span>}
+            <span className="block">{data.plannedEnd ? `Planned end ${formatDate(data.plannedEnd)}` : "No planned end — no dated milestones"}</span>
+          </Detail>
+        </StatCard>
       </div>
 
       {/* 2 · What needs me — PM/TPM/Admin safety net, never a Client */}
       {(hasAttention || showDecisions) && (
         <div className={hasAttention && showDecisions ? "grid grid-cols-1 lg:grid-cols-5 gap-4 items-start" : undefined}>
           {hasAttention && (
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-3">
-              <SectionHeader
-                icon={<IconBell />}
-                iconWrapClass="bg-risk-50 text-risk-600"
+            <section className={clsx(GLASS_CARD, "min-w-0 p-5 lg:col-span-3")}>
+              <CardHeader
+                icon={ICONS.bell}
+                tone={overdueCount > 0 ? "risk" : "warn"}
                 title="Needs attention"
                 action={
                   overdueCount > 0 && (
@@ -181,8 +162,8 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                         href={`${base}/${w.route}`}
                         prefetch={false}
                         className={clsx(
-                          "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:opacity-90",
-                          w.tone === "red" ? "bg-risk-50 text-risk-800" : "bg-amber-50 text-amber-900"
+                          "flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:opacity-90",
+                          w.tone === "red" ? "bg-risk-50 text-risk-800" : "bg-warn-50 text-warn-900"
                         )}
                       >
                         <span aria-hidden>⚠</span>
@@ -198,7 +179,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                   {data.reminders.slice(0, 6).map((r) => {
                     const color = r.band === "OVERDUE" ? RISK_SEVERITY_COLORS.high : RISK_SEVERITY_COLORS.medium;
                     return (
-                      <Link key={r.id} href={`${base}/${r.route}`} prefetch={false} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-slate-50">
+                      <Link key={r.id} href={`${base}/${r.route}`} prefetch={false} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white">
                         <div className="min-w-0">
                           <p className="text-sm text-slate-800 truncate">{r.itemText}</p>
                           <p className="text-xs text-slate-400">
@@ -220,14 +201,14 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                   </Link>
                 </div>
               )}
-            </div>
+            </section>
           )}
 
           {showDecisions && (
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2">
-              <SectionHeader
-                icon={<IconBadge />}
-                iconWrapClass="bg-violet-50 text-violet-600"
+            <section className={clsx(GLASS_CARD, "min-w-0 p-5 lg:col-span-2")}>
+              <CardHeader
+                icon={ICONS.message}
+                tone="neutral"
                 title="Recent decisions"
                 action={
                   <Link href={`${base}/decisions`} prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
@@ -238,7 +219,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               />
               <div className="space-y-1">
                 {data.recentDecisions.map((d) => (
-                  <Link key={d.id} href={`${base}/decisions`} prefetch={false} className="block rounded-md px-2 py-1.5 hover:bg-slate-50">
+                  <Link key={d.id} href={`${base}/decisions`} prefetch={false} className="block rounded-lg px-2 py-1.5 hover:bg-white">
                     <p className="text-sm text-slate-800 line-clamp-2">{d.decision}</p>
                     <p className="text-xs text-slate-400">
                       {d.decidedByName ?? "—"}
@@ -247,12 +228,12 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
                   </Link>
                 ))}
               </div>
-            </div>
+            </section>
           )}
         </div>
       )}
       {financialsVisible && !hasAttention && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 text-sm text-emerald-800">
+        <div className="flex items-center gap-2 rounded-2xl border border-good-200 bg-good-50/85 px-4 py-3 text-sm font-medium text-good-800 backdrop-blur">
           <IconCheckCircle className="h-4 w-4" />
           Nothing overdue or due soon, and no data problems found.
         </div>
@@ -260,10 +241,10 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
 
       {/* 3 · How far along — Governance (checklists) and Delivery (story points) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <SectionHeader
-            icon={<IconCheckCircle />}
-            iconWrapClass="bg-emerald-50 text-emerald-600"
+        <section className={clsx(GLASS_CARD, "p-5")}>
+          <CardHeader
+            icon={ICONS.check}
+            tone="good"
             title={
               <span className="inline-flex items-center gap-1">
                 Governance
@@ -281,7 +262,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
             </div>
             <div className="w-full min-w-0 space-y-2">
               {data.perChecklistSummary.map((c) => (
-                <Bar key={c.name} label={c.name.replace(/ Checklist$/, "")} value={c.pct} detail={`${c.completed}/${c.total}`} color="#10B981" />
+                <Bar key={c.name} label={c.name.replace(/ Checklist$/, "")} value={c.pct} detail={`${c.completed}/${c.total}`} />
               ))}
               <p className="pt-1 text-xs text-slate-500">
                 {statusCount("IN_PROGRESS")} in progress · {statusCount("NOT_STARTED")} not started
@@ -290,12 +271,12 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <SectionHeader
-            icon={<IconTarget />}
-            iconWrapClass="bg-blue-50 text-blue-600"
+        <section className={clsx(GLASS_CARD, "p-5")}>
+          <CardHeader
+            icon={ICONS.target}
+            tone="brand"
             title={
               <span className="inline-flex items-center gap-1">
                 Delivery
@@ -314,13 +295,13 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
           ) : (
             <>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-slate-900">{formatPct(data.deliveryPct)}</span>
+                <span className="text-3xl font-extrabold tracking-tight text-slate-900">{formatPct(data.deliveryPct)}</span>
                 <span className="text-sm text-slate-500">
                   {data.donePoints.toFixed(1)} of {data.totalPoints.toFixed(1)} story points done
                 </span>
               </div>
               <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-blue-500" style={{ width: `${data.deliveryPct * 100}%` }} />
+                <div className="h-full rounded-full bg-brand-500" style={{ width: `${data.deliveryPct * 100}%` }} />
               </div>
             </>
           )}
@@ -355,17 +336,17 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       {/* 4 · Money — one bar instead of four tiles. Only for those who see
           the money on Milestones & Payments, where it lives (Read full
           there): a Member or Tech Lead follows the project without it. */}
       {financialsVisible && seesContractMoney(milestonesAccess) && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <SectionHeader
-            icon={<IconDollar />}
-            iconWrapClass="bg-emerald-50 text-emerald-600"
+        <section className={clsx(GLASS_CARD, "p-5")}>
+          <CardHeader
+            icon={ICONS.money}
+            tone="good"
             title="Contract & payments"
             action={
               <Link href={`${base}/milestones`} prefetch={false} className="text-xs font-medium text-brand-600 hover:text-brand-700">
@@ -379,7 +360,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               <div className="lg:col-span-2 space-y-2">
-                <p className="text-2xl font-bold text-slate-900">{formatMoney(data.money.contractValue)}</p>
+                <p className="text-3xl font-extrabold tracking-tight text-slate-900">{formatMoney(data.money.contractValue)}</p>
                 <MoneyBar money={data.money} />
               </div>
               <div className="space-y-3 text-sm">
@@ -405,7 +386,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
               </div>
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {/* 5 · Reporting depth, collapsed */}
@@ -417,16 +398,16 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
         projectGanttRows={data.projectGanttRows}
         milestonesList={data.milestonesList}
       />
-    </div>
+    </DashboardCanvas>
   );
 }
 
-function Bar({ label, value, detail, color }: { label: string; value: number; detail: string; color: string }) {
+function Bar({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
     <div className="flex items-center gap-3 text-xs">
       <span className="w-28 shrink-0 truncate text-slate-600">{label}</span>
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-        <span className="block h-full rounded-full" style={{ width: `${value * 100}%`, backgroundColor: color }} />
+        <span className="block h-full rounded-full bg-good-500" style={{ width: `${value * 100}%` }} />
       </span>
       <span className="w-20 shrink-0 text-right text-slate-500">
         <span className="font-semibold text-slate-700">{formatPct(value)}</span> · {detail}
@@ -434,3 +415,17 @@ function Bar({ label, value, detail, color }: { label: string; value: number; de
     </div>
   );
 }
+
+/** The left edge of the Health card, in the health's color. */
+const HEALTH_EDGE: Record<keyof typeof RAG_COLORS, string> = { RED: "border-l-risk-600", AMBER: "border-l-warn-500", GREEN: "border-l-good-500", NONE: "border-l-slate-300" };
+
+/** A status card's figure: a word or a name, so it may wrap to two lines. */
+function Figure({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <p className="line-clamp-2 text-2xl font-extrabold leading-tight tracking-tight text-slate-900" style={style}>
+      {children}
+    </p>
+  );
+}
+
+const Detail = ({ children }: { children: React.ReactNode }) => <div className="text-xs leading-snug text-slate-500">{children}</div>;

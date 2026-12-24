@@ -23,7 +23,7 @@ import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
-const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const danger = "rounded-md border border-risk-200 px-3 py-2 text-sm font-medium text-risk-700 hover:bg-risk-50 disabled:opacity-50";
 
@@ -56,8 +56,8 @@ type Props = {
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 const STATUS_STYLE: Record<string, string> = {
-  SUCCESS: "bg-emerald-50 text-emerald-700",
-  PARTIAL: "bg-amber-50 text-amber-700",
+  SUCCESS: "bg-good-50 text-good-700",
+  PARTIAL: "bg-warn-50 text-warn-700",
   FAILED: "bg-risk-50 text-risk-700",
 };
 const STATUS_TEXT: Record<string, string> = { SUCCESS: "OK", PARTIAL: "Partly", FAILED: "Failed" };
@@ -91,8 +91,8 @@ function Section({ title, subtitle, last, children }: { title: string; subtitle:
 function OneTimeSecret({ value, onDone }: { value: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3">
-      <p className="mb-2 text-xs font-medium text-amber-800">Copy it now: the portal keeps only a fingerprint and can&apos;t show it again.</p>
+    <div className="mt-3 rounded-md border border-warn-300 bg-warn-50 p-3">
+      <p className="mb-2 text-xs font-medium text-warn-800">Copy it now: the portal keeps only a fingerprint and can&apos;t show it again.</p>
       <div className="flex gap-2">
         <input readOnly value={value} className={clsx(inputClass, "font-mono text-xs")} onFocus={(e) => e.currentTarget.select()} aria-label="New secret" />
         <button
@@ -130,7 +130,7 @@ function useRunner() {
     });
   const Message = ({ k }: { k: string }) =>
     result && result.key === k && !result.r.secret ? (
-      <p role="status" className={clsx("mt-3 text-sm", result.r.ok ? "text-emerald-700" : "text-risk-700")}>
+      <p role="status" className={clsx("mt-3 text-sm", result.r.ok ? "text-good-700" : "text-risk-700")}>
         {result.r.message}
       </p>
     ) : null;
@@ -220,7 +220,7 @@ function JiraSection({ projectId, jira }: { projectId: string; jira: Props["jira
           Sync is on
         </label>
       </div>
-      {jira.problems.length > 0 && <p className="mt-2 text-xs text-amber-700">Still needed: {jira.problems.join(", ")}.</p>}
+      {jira.problems.length > 0 && <p className="mt-2 text-xs text-warn-700">Still needed: {jira.problems.join(", ")}.</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
@@ -301,7 +301,7 @@ function MicrosoftSection({ projectId, projectName, ms }: { projectId: string; p
                 open in SharePoint
               </a>
             ) : (
-              <span className="text-amber-700">not linked yet — run it again in a few minutes</span>
+              <span className="text-warn-700">not linked yet — run it again in a few minutes</span>
             )}
           </li>
         </ul>
@@ -316,7 +316,7 @@ function MicrosoftSection({ projectId, projectName, ms }: { projectId: string; p
             {teams ? (teams.folderUrl ? "Check again" : "Link the folder") : "Create channel and folder"}
           </button>
         ) : (
-          <p className="text-xs text-amber-700">IT hasn&apos;t chosen the team project channels go in yet (MS_TEAMS_TEAM_ID).</p>
+          <p className="text-xs text-warn-700">IT hasn&apos;t chosen the team project channels go in yet (MS_TEAMS_TEAM_ID).</p>
         )}
       </div>
       <Message k="teams" />

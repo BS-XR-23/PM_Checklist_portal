@@ -10,7 +10,7 @@ import clsx from "clsx";
 import { normalizeLegacyRichText } from "@/lib/rich-text";
 import { errorText } from "@/lib/user-error";
 
-const errorTextClass = "text-xs text-red-600 mt-0.5";
+const errorTextClass = "text-xs text-risk-600 mt-0.5";
 function errorMessage(err: unknown): string {
   return errorText(err, "Failed to save.");
 }
@@ -164,7 +164,7 @@ export function RichTextEditor({
         className={clsx(
           "rounded-md border overflow-hidden",
           pending ? "opacity-60" : "",
-          error ? "border-red-400 focus-within:ring-red-400" : "border-slate-300 focus-within:ring-2 focus-within:ring-slate-400"
+          error ? "border-risk-400 focus-within:ring-risk-400" : "border-slate-300 focus-within:ring-2 focus-within:ring-slate-400"
         )}
       >
         <Toolbar editor={editor} />

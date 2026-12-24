@@ -4,7 +4,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { RAG_COLORS } from "@/lib/rag";
 import { CHART_CHROME } from "@/lib/chart-colors";
 
-const COMPLETED_COLOR = { bg: "#E2E8F0", text: "#475569" };
+const COMPLETED_COLOR = { bg: "#CBD5E1", text: "#475569" }; // slate-300: done, out of the way
 
 /** Compact donut with the total in the center and a small dot-legend beside
  * it (not recharts' own Legend/on-slice labels — too cramped at this size) —
@@ -26,9 +26,9 @@ export function HealthDonutChart({
   size?: number;
 }) {
   const slices = [
-    { name: "Healthy", value: healthy, color: RAG_COLORS.GREEN.bg },
-    { name: "At Risk", value: atRisk, color: RAG_COLORS.AMBER.bg },
-    { name: "Critical", value: critical, color: RAG_COLORS.RED.bg },
+    { name: "Healthy", value: healthy, color: RAG_COLORS.GREEN.solid },
+    { name: "At Risk", value: atRisk, color: RAG_COLORS.AMBER.solid },
+    { name: "Critical", value: critical, color: RAG_COLORS.RED.solid },
     { name: "Completed", value: completed, color: COMPLETED_COLOR.bg },
   ];
   const total = healthy + atRisk + critical + completed;

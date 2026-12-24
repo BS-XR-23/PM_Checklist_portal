@@ -9,7 +9,7 @@ import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
-const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 
 export function CreateRetroForm({
   projectId,
@@ -103,7 +103,7 @@ export function CreateRetroForm({
         <button type="button" className={primary} disabled={pending || !title.trim()} onClick={create}>
           {pending ? "Creating…" : "Create retro and get the link"}
         </button>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-risk-600">{error}</p>}
       </div>
     </section>
   );
