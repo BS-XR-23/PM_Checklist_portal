@@ -244,9 +244,50 @@ describe("buildSummaryReport: money", () => {
       planned: { now: 2_000 + 3_000 + 5_000, before: 1_000 },
       earned: { now: 1_000 + 2_000 + 5_000, before: 0 },
       earnedInvoiced: 1_000,
+      invoiced: { now: 0, before: 0 }, // no invoice dates on these payments
+      collected: { now: 0, before: 0 },
+      undated: { invoiced: 2, paid: 1 },
       readyToInvoice: { amount: 2_000, count: 1 }, // active projects only
       awaitingPayment: 1_500,
     });
+  });
+
+  it("counts invoiced and collected by the payment's own dates, archived projects too", () => {
+    const pay = (paymentPct: number, invoiceStatus: string, invoicedAt: string | null, paidAt: string | null = null) => ({
+      paymentPct,
+      invoiceStatus,
+      invoicedAt: invoicedAt ? d(invoicedAt) : null,
+      paidAt: paidAt ? d(paidAt) : null,
+    });
+    const r = buildSummaryReport(
+      input({
+        projects: [
+          project("a", {
+            contractValue: 10_000,
+            milestones: [
+              // Invoiced last month, paid this month: invoiced before, collected now.
+              ms("Kick-off", { status: "COMPLETED", actualDate: d("2026-11-10"), payment: pay(0.1, "Paid", "2026-11-12", "2026-12-05") }),
+              // Invoiced this month, not paid yet.
+              ms("Design", { status: "COMPLETED", actualDate: d("2026-12-01"), payment: pay(0.2, "Invoiced", "2026-12-03") }),
+              // Billed with no dates (before the portal kept them): in neither figure.
+              ms("Legacy", { status: "COMPLETED", actualDate: d("2026-09-01"), payment: pay(0.15, "Paid", null, null) }),
+              // Set back to Not Invoiced: a leftover invoice date doesn't count.
+              ms("Reversed", { status: "COMPLETED", actualDate: d("2026-12-02"), payment: pay(0.05, "Not Invoiced", "2026-12-04") }),
+              // 0% tranches add nothing.
+              ms("Free", { status: "COMPLETED", actualDate: d("2026-12-02"), payment: pay(0, "Paid", "2026-12-02", "2026-12-02") }),
+            ],
+          }),
+          project("z", { active: false, contractValue: 5_000, milestones: [ms("Archived", { status: "COMPLETED", actualDate: d("2026-11-01"), payment: pay(1, "Paid", "2026-11-01", "2026-11-20") })] }),
+        ],
+      })
+    );
+    expect(r.money.invoiced).toEqual({ now: 2_000, before: 1_000 + 5_000 });
+    expect(r.money.collected).toEqual({ now: 1_000, before: 5_000 });
+    expect(r.money.undated).toEqual({ invoiced: 1, paid: 1 });
+
+    const money = summarySections(r).find((s) => s.id === "money")!.figures;
+    expect(money.find((f) => f.label === "Invoiced")).toMatchObject({ now: 2_000, before: 6_000, hint: "By invoice date; leaves out 1 tranche with no invoice date" });
+    expect(money.find((f) => f.label === "Collected")?.hint).toBe("By the date it was paid; leaves out 1 tranche with no paid date");
   });
 });
 

@@ -119,7 +119,8 @@ export type SummaryMilestone = {
   plannedDate: Date | null;
   forecastDate: Date | null;
   actualDate: Date | null;
-  payment: { paymentPct: number; invoiceStatus: string } | null;
+  /** invoicedAt and paidAt are null on payments billed before the portal kept them. */
+  payment: { paymentPct: number; invoiceStatus: string; invoicedAt?: Date | null; paidAt?: Date | null } | null;
 };
 export type SummaryProject = {
   id: string;
@@ -191,6 +192,12 @@ export type SummaryReport = {
     earned: Compare;
     /** Of what was earned in the period, invoiced or paid since. */
     earnedInvoiced: number;
+    /** Tranches invoiced in the period, by invoice date. */
+    invoiced: Compare;
+    /** Tranches paid in the period, by paid date. */
+    collected: Compare;
+    /** Billed tranches (any period) with no invoice date, so in neither figure; and paid ones with no paid date. */
+    undated: { invoiced: number; paid: number };
     readyToInvoice: { amount: number; count: number };
     awaitingPayment: number;
   };
@@ -278,6 +285,11 @@ export function buildSummaryReport(input: SummaryInput): SummaryReport {
   const earnedIn = (r: Range) => milestones.filter((m) => isMilestoneDone(m) && inRange(m.actualDate, r));
   const activeTranches = milestones.filter((m) => activeIds.has(m.project.id) && tranche(m) > 0);
   const ready = activeTranches.filter((m) => isMilestoneDone(m) && m.payment!.invoiceStatus === "Not Invoiced");
+  // Invoiced and collected: by the payment's own dates, every project (like earned).
+  const billed = milestones.filter((m) => tranche(m) > 0 && m.payment!.invoiceStatus !== "Not Invoiced");
+  const paid = billed.filter((m) => m.payment!.invoiceStatus === "Paid");
+  const invoicedIn = (r: Range) => billed.filter((m) => inRange(m.payment!.invoicedAt, r));
+  const collectedIn = (r: Range) => paid.filter((m) => inRange(m.payment!.paidAt, r));
 
   // Code reviews: the newest review of each pull request saved in the period.
   const latestPrs = (r: Range) => {
@@ -336,6 +348,9 @@ export function buildSummaryReport(input: SummaryInput): SummaryReport {
       planned: both((r) => sum(dueIn(r).map(tranche))),
       earned: both((r) => sum(earnedIn(r).map(tranche))),
       earnedInvoiced: sum(earnedIn(range).filter((m) => m.payment && m.payment.invoiceStatus !== "Not Invoiced").map(tranche)),
+      invoiced: both((r) => sum(invoicedIn(r).map(tranche))),
+      collected: both((r) => sum(collectedIn(r).map(tranche))),
+      undated: { invoiced: billed.filter((m) => !m.payment!.invoicedAt).length, paid: paid.filter((m) => !m.payment!.paidAt).length },
       readyToInvoice: { amount: sum(ready.map(tranche)), count: ready.length },
       awaitingPayment: sum(activeTranches.filter((m) => m.payment!.invoiceStatus === "Invoiced").map(tranche)),
     },
@@ -394,6 +409,10 @@ const HEALTH_NAMES: Record<Rag, string> = { GREEN: "Healthy", AMBER: "At Risk", 
 export type SummaryView = { money: boolean; dealValues: boolean };
 const FULL_VIEW: SummaryView = { money: true, dealValues: true };
 
+/** A figure's hint, plus how many tranches it leaves out for want of a date. */
+const undatedHint = (hint: string, n: number, which: "invoice" | "paid") =>
+  n ? `${hint}; leaves out ${n} tranche${n === 1 ? "" : "s"} with no ${which} date` : hint;
+
 export function summarySections(report: SummaryReport, view: SummaryView = FULL_VIEW): SummarySection[] {
   const { headline: h, delivery: d, money: m, presales: p, risk: r } = report;
   const sections: SummarySection[] = [
@@ -428,6 +447,8 @@ export function summarySections(report: SummaryReport, view: SummaryView = FULL_
         cmp("Tranches due", m.planned, "money", "Milestones planned in the period"),
         cmp("Earned (milestones done)", m.earned, "money", "By the date the milestone was done"),
         one("Of that, invoiced or paid", m.earnedInvoiced, "money"),
+        cmp("Invoiced", m.invoiced, "money", undatedHint("By invoice date", m.undated.invoiced, "invoice")),
+        cmp("Collected", m.collected, "money", undatedHint("By the date it was paid", m.undated.paid, "paid")),
         one("Ready to invoice", m.readyToInvoice.amount, "money", `Today: ${m.readyToInvoice.count} milestone${m.readyToInvoice.count === 1 ? "" : "s"} done, not invoiced`),
         one("Invoiced, awaiting payment", m.awaitingPayment, "money", "Today"),
       ],
