@@ -71,3 +71,28 @@ body {
 .guide-table td {
   @apply border-t border-slate-100 px-2.5 py-2 align-top;
 }
+
+/* components/ui/decor-background.tsx: the dashboard pages' decorative glows
+   drift slowly; the dot grid fades out towards the bottom. */
+@keyframes decor-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-40px, 30px) scale(1.08);
+  }
+}
+.decor-glow {
+  animation: decor-drift 14s ease-in-out infinite alternate;
+}
+.decor-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 75%);
+  mask-image: linear-gradient(to bottom, #000, transparent 75%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .decor-glow {
+    animation: none;
+  }
+}

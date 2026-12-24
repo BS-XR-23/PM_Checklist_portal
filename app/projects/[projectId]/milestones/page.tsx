@@ -3,7 +3,7 @@ import { formatDate, formatMoney, formatPct } from "@/lib/format";
 import type { ItemStatus } from "@/lib/constants";
 import { requireModuleAccess, requireUser } from "@/lib/rbac";
 import { aiAssistantAllowed } from "@/lib/ai-guard";
-import { summarizeMilestones, contractMoneySplit, milestoneFlags, milestoneDueDate, isMilestoneDone } from "@/lib/milestones";
+import { summarizeMilestones, contractMoneySplit, milestoneFlags, milestoneDueDate, isMilestoneDone, invoiceDueState } from "@/lib/milestones";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PageGuide } from "@/components/ui/page-guide";
 import { MoneyBar } from "@/components/ui/money-bar";
@@ -66,6 +66,11 @@ export default async function MilestonesPage(props: { params: Promise<{ projectI
     ownerName: m.ownerPerson?.name ?? null,
     paymentPct: showMoney ? m.payment?.paymentPct ?? 0 : null,
     invoiceStatus: showMoney ? m.payment?.invoiceStatus ?? "Not Invoiced" : null,
+    invoicedAt: showMoney ? m.payment?.invoicedAt ?? null : null,
+    invoiceDueDate: showMoney ? m.payment?.invoiceDueDate ?? null : null,
+    paidAt: showMoney ? m.payment?.paidAt ?? null : null,
+    // Worked out here, not in the browser, so server and client agree on "today".
+    invoiceDue: showMoney && m.payment ? invoiceDueState(m.payment, today) : null,
     clientSignoff: m.payment?.clientSignoff ?? "Pending",
     notes: showMoney ? m.payment?.notes ?? null : null,
     flags: milestoneFlags(

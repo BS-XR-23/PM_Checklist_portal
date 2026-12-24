@@ -15,7 +15,8 @@ import { createClientAction, deleteClientAction, mergeClientsAction, removeConta
 // every action checks again (actions.ts).
 
 const inputClass = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
-const buttonClass = "rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+// Primary actions are brand blue (tailwind.config.ts color rules).
+const buttonClass = "rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 const quietButton = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -145,7 +146,14 @@ export function AddClientButton({ clients }: { clients: { id: string; name: stri
   };
   return (
     <>
-      <button type="button" className={buttonClass} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] hover:bg-brand-700"
+        onClick={() => setOpen(true)}
+      >
+        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
         Add client
       </button>
       {open && (

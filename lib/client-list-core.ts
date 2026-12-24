@@ -3,6 +3,7 @@
 // the money comes from lib/client-summary.ts.
 
 import type { ClientMoney } from "@/lib/client-summary";
+import type { InvoiceStanding } from "@/lib/client-dashboard-core";
 
 export type ClientListRow = {
   id: string;
@@ -11,6 +12,12 @@ export type ClientListRow = {
   projects: number;
   active: number;
   money: ClientMoney;
+  /** Its unpaid invoices, overdue and due (lib/client-dashboard-core.ts). */
+  invoices: InvoiceStanding;
+  /** Collected per month, by paid date, aligned with the page's months. */
+  collectedByMonth: number[];
+  /** Paid money with no paid date: not in collectedByMonth. */
+  paidUndated: number;
   openDeals: number;
   openValue: number;
   /** Newest change to any of its projects or deals, ISO; null with neither. */
@@ -31,7 +38,8 @@ export const CLIENT_FILTERS = [
   { key: "all", label: "All" },
   { key: "active", label: "Active clients" },
   { key: "prospects", label: "Prospects" },
-  { key: "outstanding", label: "Money outstanding" },
+  { key: "outstanding", label: "Unpaid invoices" },
+  { key: "overdue", label: "Overdue" },
 ] as const;
 export type ClientFilter = (typeof CLIENT_FILTERS)[number]["key"];
 
@@ -40,6 +48,7 @@ const FILTER_TEST: Record<ClientFilter, (r: ClientListRow) => boolean> = {
   active: (r) => r.active > 0,
   prospects: (r) => r.projects === 0 && r.openDeals > 0,
   outstanding: (r) => r.money.awaiting > 0,
+  overdue: (r) => r.invoices.overdue > 0,
 };
 
 export const parseClientFilter = (v: string | null | undefined): ClientFilter => (CLIENT_FILTERS.some((f) => f.key === v) ? (v as ClientFilter) : "all");
@@ -57,7 +66,7 @@ export function filterClients(rows: ClientListRow[], q: string, show: ClientFilt
   return { rows: searched.filter(FILTER_TEST[show]), counts };
 }
 
-export const CLIENT_SORTS = ["name", "projects", "contract", "outstanding", "pipeline", "updated"] as const;
+export const CLIENT_SORTS = ["name", "projects", "contract", "collected", "outstanding", "tobill", "pipeline", "updated"] as const;
 export type ClientSort = (typeof CLIENT_SORTS)[number];
 export type SortDir = "asc" | "desc";
 
@@ -73,7 +82,9 @@ export const defaultDir = (key: ClientSort): SortDir => (key === "name" ? "asc" 
 const SORT_VALUE: Record<Exclude<ClientSort, "name">, (r: ClientListRow) => number> = {
   projects: (r) => r.projects * 1000 + r.active,
   contract: (r) => r.money.contractValue,
+  collected: (r) => r.money.collected,
   outstanding: (r) => r.money.awaiting,
+  tobill: (r) => r.money.notInvoiced,
   pipeline: (r) => r.openValue,
   updated: (r) => (r.lastUpdated ? Date.parse(r.lastUpdated) : -Infinity),
 };

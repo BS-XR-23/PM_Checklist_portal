@@ -11,12 +11,27 @@ import {
   sortClients,
   type ClientListRow,
 } from "./client-list-core";
+import { NO_INVOICES } from "./client-dashboard-core";
 
 const money = (contractValue = 0, collected = 0, awaiting = 0) => ({ contractValue, collected, awaiting, scheduled: 0, unallocated: contractValue - collected - awaiting, notInvoiced: contractValue - collected - awaiting });
-const row = (name: string, o: Partial<ClientListRow> = {}): ClientListRow => ({ id: name.toLowerCase(), name, industry: null, projects: 0, active: 0, money: money(), openDeals: 0, openValue: 0, lastUpdated: null, ...o });
+const row = (name: string, o: Partial<ClientListRow> = {}): ClientListRow => ({
+  id: name.toLowerCase(),
+  name,
+  industry: null,
+  projects: 0,
+  active: 0,
+  money: money(),
+  invoices: { ...NO_INVOICES },
+  collectedByMonth: [],
+  paidUndated: 0,
+  openDeals: 0,
+  openValue: 0,
+  lastUpdated: null,
+  ...o,
+});
 
 const ROWS = [
-  row("Northwind", { industry: "Retail", projects: 2, active: 1, money: money(100_000, 40_000, 10_000), lastUpdated: "2026-12-20T10:00:00.000Z" }),
+  row("Northwind", { industry: "Retail", projects: 2, active: 1, money: money(100_000, 40_000, 10_000), invoices: { ...NO_INVOICES, overdue: 10_000, overdueCount: 1, oldestOverdueDays: 5 }, lastUpdated: "2026-12-20T10:00:00.000Z" }),
   row("acme", { industry: "Manufacturing", projects: 1, active: 0, money: money(50_000, 50_000), openDeals: 1, openValue: 5_000, lastUpdated: "2026-06-01T00:00:00.000Z" }),
   row("Globex", { openDeals: 2, openValue: 30_000, lastUpdated: "2026-12-01T00:00:00.000Z" }),
   row("Initech", { industry: "Software" }),
@@ -40,10 +55,11 @@ describe("filterClients", () => {
 
   it("filters to active clients, prospects and money outstanding, counting each for the search", () => {
     const { counts } = filterClients(ROWS, "", "all");
-    expect(counts).toEqual({ all: 4, active: 1, prospects: 1, outstanding: 1 });
+    expect(counts).toEqual({ all: 4, active: 1, prospects: 1, outstanding: 1, overdue: 1 });
     expect(filterClients(ROWS, "", "prospects").rows.map((r) => r.name)).toEqual(["Globex"]); // acme has a deal but also a project
     expect(filterClients(ROWS, "", "outstanding").rows.map((r) => r.name)).toEqual(["Northwind"]);
-    expect(filterClients(ROWS, "soft", "active").counts).toEqual({ all: 1, active: 0, prospects: 0, outstanding: 0 });
+    expect(filterClients(ROWS, "soft", "active").counts).toEqual({ all: 1, active: 0, prospects: 0, outstanding: 0, overdue: 0 });
+    expect(filterClients(ROWS, "", "overdue").rows.map((r) => r.name)).toEqual(["Northwind"]);
   });
 
   it("reads a filter from the address, or shows all", () => {

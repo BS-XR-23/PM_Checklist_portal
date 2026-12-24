@@ -443,6 +443,16 @@ list.
   **Edit** opens every field, including description and acceptance criteria.
 - Marking a milestone **Completed** fills in today as the actual date if
   empty; reopening clears it.
+- **Invoice dates:** setting the invoice status to **Invoiced** fills in
+  today as the invoice date and a payment due date 30 days later; **Paid**
+  also fills in the paid date. Back to Invoiced clears the paid date; back to
+  Not Invoiced clears all three. Dates already filled in are kept, and
+  **Edit** lets you change any of them (Invoiced on, Payment due, Paid on).
+  Due and paid dates can't be before the invoice date.
+- Next to an unpaid invoice: **Due in N days** (amber) or **Overdue N days**
+  (red) once past its due date; a paid one shows when it was paid. Payments
+  invoiced before these dates existed were filled in from the activity log
+  where it had the change, and are blank otherwise.
 - Payment % must be 0–100% per milestone, and all of them together **can't
   pass 100%** — lower another milestone first.
 - A milestone that's already **Invoiced or Paid can't be deleted** until its
@@ -1183,22 +1193,36 @@ ends together, what slips, and which month is full of releases.
 client's name in the Portfolio table opens its page.
 
 **A PM sees every client** and all its deals, but projects and money only for
-the projects they manage. On the list, contract value, collected and
-outstanding count only those projects (a note says so); the projects count and
+the projects they manage. On the list, signed value, collected, unpaid and
+to bill count only those projects (a note says so); the projects count and
 open deals count everything. On a client's page the money card reads
 **Contract value, your projects**, and the projects they don't manage are left
 out, with a line saying how many there are.
 
 - **The list:**
-  - **Totals** at the top for the clients shown: how many, contract value,
-    collected, outstanding (invoiced, not paid yet) and the open pipeline.
+  - **Cards** at the top for the clients shown: how many (with a bar of
+    active, prospect, past and no work yet), **Signed contracts**,
+    **Collected** (with how much of the signed value), **Invoiced, unpaid**
+    (how many invoices are overdue and how many still due) and **Remaining to
+    bill** (signed, not invoiced yet). Prospects' deals aren't counted as
+    signed.
+  - **Where the money is:** one bar per client's signed work, largest
+    first: collected (green), invoiced and due (amber), invoiced and overdue
+    (red), still to bill (grey stripes). Below it, the **presales pipeline**
+    of open deals, kept apart because it isn't signed.
+  - **Collected per month:** the last six months, by the date each payment
+    was marked paid. Money paid before paid dates were recorded is noted
+    under the chart instead.
   - **Search** by name or industry as you type, and **filters**: All,
     **Active clients** (a live project), **Prospects** (open deals, no
-    project yet) and **Money outstanding**. Each shows how many it has.
-  - Each client shows its industry, projects (active / all), contract value
-    with how much is collected, outstanding, open pipeline and when anything
-    of it last changed. Prospects, past clients and clients with no work yet
-    are badged. Click a column heading to sort by it; click again to reverse.
+    project yet), **Unpaid invoices** and **Overdue** (an invoice past its
+    payment due date). Each shows how many it has. The cards and charts
+    follow the search and filter.
+  - Each client shows its status, signed value with the same bar,
+    collected, invoiced and unpaid (with "Overdue 32 days" or "Due in 15
+    days" under it), to bill, open pipeline and, on wide screens, when
+    anything of it last changed, with a total row at the bottom. Click a
+    column heading to sort by it; click again to reverse.
   - The address keeps the search, filter and sort, so a filtered list can be
     shared.
 - **A client's page:**
