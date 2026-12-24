@@ -35,6 +35,7 @@ import { SprintGoalDraft } from "./sprint-goal-draft";
 import { SprintCpiExplain } from "./sprint-cpi-explain";
 import { errorText } from "@/lib/user-error";
 import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 // Compact colored badge for the collapsed summary row's dense inline PV/EV/AV
 // bar. The modal's own SPI/CPI figures use StatTile's valueColor instead.
@@ -506,10 +507,11 @@ export function SprintSummaryRow({
     (t) => t.sprintOwnHours
   );
 
-  function handleStartSprint() {
+  async function handleStartSprint() {
+    // Ask first: the transition's pending state is for the save, not the question.
+    if (!(await confirmAction(`Start "${sprint.name}"? PV/EV/AV tracking begins now.`))) return;
     startStartTransition(async () => {
       setStartError(null);
-      if (!window.confirm(`Start "${sprint.name}"? PV/EV/AV tracking begins now.`)) return;
       try {
         await startSprint(sprint.id, projectId);
       } catch (err) {
@@ -518,11 +520,11 @@ export function SprintSummaryRow({
     });
   }
 
-  function startClose() {
+  async function startClose() {
     if (incompleteTasks.length === 0) {
+      if (!(await confirmAction(`Close "${sprint.name}"? This freezes its PV/EV/AV permanently and can't be undone.`))) return;
       startTransition(async () => {
         setError(null);
-        if (!window.confirm(`Close "${sprint.name}"? This freezes its PV/EV/AV permanently and can't be undone.`)) return;
         try {
           await closeSprint(sprint.id, projectId);
         } catch (err) {
@@ -537,10 +539,10 @@ export function SprintSummaryRow({
     setTriageOpen(true);
   }
 
-  function confirmTriageAndClose() {
+  async function confirmTriageAndClose() {
+    if (!(await confirmAction(`Close "${sprint.name}"? This freezes its PV/EV/AV permanently and can't be undone.`))) return;
     startTriageTransition(async () => {
       setTriageError(null);
-      if (!window.confirm(`Close "${sprint.name}"? This freezes its PV/EV/AV permanently and can't be undone.`)) return;
       const moves = Object.entries(triageChoices)
         .filter(([, targetSprintId]) => targetSprintId)
         .map(([taskId, targetSprintId]) => ({ taskId, targetSprintId }));
@@ -982,17 +984,17 @@ export function SprintSummaryRow({
                     />
                   </div>
                   <button
-                    onClick={() =>
+                    onClick={async () => {
+                      if (!(await confirmAction(`Delete sprint "${sprint.name}"? This can't be undone, and the sprint must have no committed tasks.`))) return;
                       startDeleteTransition(async () => {
                         setDeleteError(null);
-                        if (!window.confirm(`Delete sprint "${sprint.name}"? This can't be undone, and the sprint must have no committed tasks.`)) return;
                         try {
                           await deleteSprint(sprint.id, projectId);
                         } catch (err) {
                           setDeleteError(errorText(err, "Failed to delete sprint."));
                         }
-                      })
-                    }
+                      });
+                    }}
                     disabled={deletePending}
                     className="rounded-md border border-risk-300 text-risk-700 text-sm font-medium px-3.5 py-1.5 hover:bg-risk-50 disabled:opacity-50"
                   >
@@ -1113,17 +1115,17 @@ export function SprintSummaryRow({
                   recalculated live until it&rsquo;s closed again.
                 </p>
                 <button
-                  onClick={() =>
+                  onClick={async () => {
+                    if (!(await confirmAction(`Reopen "${sprint.name}"? Its frozen PV/EV/AV will go back to being computed live until it's closed again.`))) return;
                     startReopenTransition(async () => {
                       setReopenError(null);
-                      if (!window.confirm(`Reopen "${sprint.name}"? Its frozen PV/EV/AV will go back to being computed live until it's closed again.`)) return;
                       try {
                         await reopenSprint(sprint.id, projectId);
                       } catch (err) {
                         setReopenError(errorText(err, "Failed to reopen sprint."));
                       }
-                    })
-                  }
+                    });
+                  }}
                   disabled={reopenPending}
                   className="rounded-md bg-warn-600 text-white text-sm font-medium px-4 py-2 hover:bg-warn-700 disabled:opacity-50"
                 >

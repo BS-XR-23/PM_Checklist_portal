@@ -3,6 +3,7 @@
 import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { addDeliverableRow, updateDeliverableRow, deleteDeliverableRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type DeliverableRowData = {
   id: string;
@@ -44,7 +45,7 @@ export function DeliverableTable({ pmPlanId, projectId, rows }: { pmPlanId: stri
               </td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.deliverable || "this row"}"? This can't be undone.`) && startTransition(() => deleteDeliverableRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.deliverable || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteDeliverableRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

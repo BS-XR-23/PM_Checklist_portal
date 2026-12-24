@@ -33,6 +33,7 @@ import { PersonPicker } from "@/components/resourcing/person-picker";
 import type { AccessLevel } from "@prisma/client";
 import { errorText } from "@/lib/user-error";
 import { can, type AccessSubject } from "@/lib/access-core";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type ChecklistTableItem = {
   id: string;
@@ -1107,8 +1108,8 @@ function OccurrenceHistory({ occurrences, canWrite }: { occurrences: ChecklistOc
   const [pending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const remove = (o: ChecklistOccurrenceRow) => {
-    if (!window.confirm(`Remove the log from ${formatDate(o.date)}? This can't be undone.`)) return;
+  const remove = async (o: ChecklistOccurrenceRow) => {
+    if (!(await confirmAction(`Remove the log from ${formatDate(o.date)}? This can't be undone.`))) return;
     setError(null);
     startTransition(async () => {
       try {

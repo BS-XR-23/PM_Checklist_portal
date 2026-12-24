@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ReportCard } from "./report-card";
 import { deleteClosingReport, generateClosingReportAction, markClosingReportSentAction, saveClosureForm } from "./report-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -133,11 +134,11 @@ export function ClosingPanel({
                     type="button"
                     className="font-medium text-good-700 hover:underline disabled:opacity-50"
                     disabled={pending}
-                    onClick={() => confirm("Mark this report as sent to the client? It completes the checklist item.") && run(async () => (await markClosingReportSentAction(r.id), "Marked as sent."))}
+                    onClick={() => void confirmAction("Mark this report as sent to the client? It completes the checklist item.").then((ok) => ok && run(async () => (await markClosingReportSentAction(r.id), "Marked as sent.")))}
                   >
                     Mark sent
                   </button>
-                  <button type="button" className="text-slate-400 hover:text-risk-600" disabled={pending} onClick={() => confirm("Delete this draft?") && run(() => deleteClosingReport(r.id))}>
+                  <button type="button" className="text-slate-400 hover:text-risk-600" disabled={pending} onClick={() => void confirmAction("Delete this draft?").then((ok) => ok && run(() => deleteClosingReport(r.id)))}>
                     Delete
                   </button>
                 </>

@@ -6,6 +6,7 @@ import { PersonPicker } from "@/components/resourcing/person-picker";
 import { STAKEHOLDER_INFLUENCE_LEVELS, STAKEHOLDER_INTEREST_LEVELS } from "@/lib/constants";
 import { formatShortDate } from "@/lib/format";
 import { addStakeholderRow, updateStakeholderRow, deleteStakeholderRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type StakeholderRowData = {
   id: string;
@@ -83,7 +84,7 @@ export function StakeholdersTable({
               <td className="px-3 py-1.5 text-xs text-slate-500 whitespace-nowrap">{formatShortDate(r.updatedAt)}</td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.stakeholder || "this row"}"? This can't be undone.`) && startTransition(() => deleteStakeholderRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.stakeholder || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteStakeholderRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { deleteStatusReport, generateStatusReportAction } from "./report-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -86,8 +87,8 @@ export function DeleteReportButton({ reportId }: { reportId: string }) {
       type="button"
       className="ml-3 text-sm text-slate-400 hover:text-risk-600 disabled:opacity-50"
       disabled={pending}
-      onClick={() => {
-        if (!confirm("Delete this report? The evidence log entry stays.")) return;
+      onClick={async () => {
+        if (!(await confirmAction("Delete this report? The evidence log entry stays."))) return;
         startTransition(async () => {
           try {
             await deleteStatusReport(reportId);

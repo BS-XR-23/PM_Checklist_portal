@@ -9,6 +9,7 @@ import { formatDate, formatShortDate, toDateInputValue } from "@/lib/format";
 import { createActionItem, updateActionItem, deleteActionItem } from "../action-items/action-item-actions";
 import { EscalationControl, type EscalationInfo } from "@/components/ui/escalation-control";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type ActionItemData = {
   id: string;
@@ -200,8 +201,8 @@ function ActionRow({
       {canWrite && (
         <button
           type="button"
-          onClick={() => {
-            if (!window.confirm(`Delete "${item.description}"?`)) return;
+          onClick={async () => {
+            if (!(await confirmAction(`Delete "${item.description}"?`))) return;
             startTransition(() => deleteActionItem(item.id, projectId));
           }}
           disabled={pending}

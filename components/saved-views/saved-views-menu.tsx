@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { IconChevronDown, IconLayers, IconX } from "@/components/layout/icons";
 import { MAX_VIEW_NAME, STANDARD_VIEWS, isForOneProject, isProjectList, openingView, sameViewState, type SavedViewItem, type SavedViewList, type ViewStates } from "@/lib/saved-views-core";
 import { deleteView, saveView, setOpeningView } from "./actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 const WIDTH = 300;
 const FAILED = "That didn't work. Reload the page and try again.";
@@ -179,7 +180,7 @@ export function SavedViewsMenu<L extends SavedViewList>({
                     aria-label={`Delete "${v.name}"`}
                     title="Delete"
                     onClick={() => {
-                      if (window.confirm(`Delete the view "${v.name}"?`)) run(() => deleteView(list, projectId, v.id));
+                      void confirmAction(`Delete the view "${v.name}"?`).then((ok) => ok && run(() => deleteView(list, projectId, v.id)));
                     }}
                     className="shrink-0 rounded p-1.5 text-slate-400 hover:text-risk-600 disabled:opacity-50"
                   >

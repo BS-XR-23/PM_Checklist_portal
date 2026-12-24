@@ -7,6 +7,7 @@ import { LESSON_TAGS, LESSON_TAG_LABELS, MAX_LESSON_LENGTH, type LessonInput } f
 import { LessonTags } from "@/components/lessons/lesson-tags";
 import { addLesson, deleteLesson, updateLesson } from "./lesson-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 type Lesson = LessonInput & { id: string; createdBy: string };
 
@@ -62,15 +63,18 @@ export function LessonsCard({ projectId, canWrite, lessons }: { projectId: strin
                         type="button"
                         disabled={pending}
                         onClick={() =>
-                          window.confirm("Delete this lesson? It also leaves the lessons library.") &&
-                          startTransition(async () => {
-                            setError(null);
-                            try {
-                              await deleteLesson(projectId, l.id);
-                            } catch (e) {
-                              setError(errorText(e));
-                            }
-                          })
+                          void confirmAction("Delete this lesson? It also leaves the lessons library.").then(
+                            (ok) =>
+                              ok &&
+                              startTransition(async () => {
+                                setError(null);
+                                try {
+                                  await deleteLesson(projectId, l.id);
+                                } catch (e) {
+                                  setError(errorText(e));
+                                }
+                              })
+                          )
                         }
                         className="text-slate-400 hover:text-risk-600 disabled:opacity-50"
                       >

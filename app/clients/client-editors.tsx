@@ -9,6 +9,7 @@ import { errorText } from "@/lib/user-error";
 import { clientNameKey, similarClientNames } from "@/lib/client-core";
 import { createClientAction, deleteClientAction, mergeClientsAction, removeContactAction, saveClientNotesAction, saveContactAction, updateClientAction } from "./actions";
 import { DIALOG_BACKDROP, PRIMARY_BUTTON } from "@/components/ui/dashboard";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 // Editing clients on the Clients list and a client's page. Adding clients,
 // contacts and notes: Super Admin, Admin and PM; renaming, merging and
@@ -107,9 +108,9 @@ export function DuplicateGroup({ clients }: { clients: Counted[] }) {
         type="button"
         className={`${buttonClass} mt-2`}
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
           const others = clients.filter((c) => c.id !== keep);
-          if (!confirm(`Merge ${others.map((c) => `"${c.name}"`).join(", ")} into "${target.name}"? This can't be undone.`)) return;
+          if (!(await confirmAction(`Merge ${others.map((c) => `"${c.name}"`).join(", ")} into "${target.name}"? This can't be undone.`))) return;
           run(async () => {
             const r = must(await mergeClientsAction(keep, others.map((c) => c.id)));
             return `Merged. ${plural(r.projects, "project")} and ${plural(r.deals, "deal")} now show "${target.name}".`;
@@ -515,11 +516,14 @@ export function ContactsPanel({ clientId, contacts }: { clientId: string; contac
                     disabled={pending}
                     aria-label={`Remove ${c.name}`}
                     onClick={() =>
-                      confirm(`Remove ${c.name}?`) &&
-                      run(async () => {
-                        must(await removeContactAction(clientId, c.id));
-                        router.refresh();
-                      })
+                      void confirmAction(`Remove ${c.name}?`).then(
+                        (ok) =>
+                          ok &&
+                          run(async () => {
+                            must(await removeContactAction(clientId, c.id));
+                            router.refresh();
+                          })
+                      )
                     }
                   >
                     Remove

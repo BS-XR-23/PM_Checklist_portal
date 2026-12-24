@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { resetUserPassword } from "./user-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export function ResetPasswordButton({ userId, email }: { userId: string; email: string }) {
   // null: not reset yet; "": reset to the server's default (never sent here); else the temporary password.
@@ -30,8 +31,8 @@ export function ResetPasswordButton({ userId, email }: { userId: string; email: 
   return (
     <div>
       <button
-        onClick={() => {
-          if (!window.confirm(`Reset the password for ${email}? Their current password stops working right away. They sign in with the default reset password (or a temporary one shown here, if the server has no default) and must then choose their own.`)) return;
+        onClick={async () => {
+          if (!(await confirmAction(`Reset the password for ${email}? Their current password stops working right away. They sign in with the default reset password (or a temporary one shown here, if the server has no default) and must then choose their own.`))) return;
           startTransition(async () => {
             setError(null);
             try {

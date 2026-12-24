@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { InlineText, InlineSelect } from "@/components/ui/inline-edit";
 import { addGateRow, updateGateRow, deleteGateRow, seedDefaultGateRows } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
 import { GATE_STATUSES } from "@/lib/pm-plan-rules";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type GateRowData = {
   id: string;
@@ -82,7 +83,7 @@ export function GateTable({ pmPlanId, projectId, rows }: { pmPlanId: string; pro
               </td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.gate || "this row"}"? This can't be undone.`) && startTransition(() => deleteGateRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.gate || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteGateRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

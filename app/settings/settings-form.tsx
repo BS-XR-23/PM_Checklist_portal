@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { setEmailDigest, setEmailAlerts, regenerateCalendarToken, revokeCalendarToken } from "./actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -115,7 +116,7 @@ export function SettingsForm({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => window.confirm("Replace your calendar link? The current link stops working, so you'll need to subscribe again.") && run(regenerateCalendarToken)}
+                onClick={() => void confirmAction("Replace your calendar link? The current link stops working, so you'll need to subscribe again.").then((ok) => ok && run(regenerateCalendarToken))}
                 className="text-slate-500 underline hover:text-slate-700"
               >
                 Replace link
@@ -123,7 +124,7 @@ export function SettingsForm({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => window.confirm("Turn off your calendar link? Calendars subscribed to it stop updating.") && run(revokeCalendarToken)}
+                onClick={() => void confirmAction("Turn off your calendar link? Calendars subscribed to it stop updating.").then((ok) => ok && run(revokeCalendarToken))}
                 className="text-risk-600 underline hover:text-risk-700"
               >
                 Turn off

@@ -2,6 +2,7 @@
 
 import { useActionTransition } from "@/components/ui/action-errors";
 import { setEscalation, type EscalationKind } from "@/app/projects/[projectId]/escalation-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type EscalationInfo = { at: string; by: string | null; note: string | null } | null;
 
@@ -26,7 +27,7 @@ export function EscalationControl({ kind, id, escalation, canEscalate }: { kind:
           disabled={pending}
           onClick={() => {
             if (escalation) {
-              if (window.confirm("De-escalate this item?")) startTransition(() => setEscalation(kind, id, false));
+              void confirmAction("De-escalate this item?").then((ok) => ok && startTransition(() => setEscalation(kind, id, false)));
               return;
             }
             const note = window.prompt("Escalate: what needs attention? (optional)");

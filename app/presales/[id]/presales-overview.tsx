@@ -28,6 +28,7 @@ import { updatePresalesProject, winPresalesProject, markPresalesLost, reopenPres
 import type { PresalesOutcome, PresalesStage, PresalesForecastCategory, PresalesCurrency, PresalesSource, PresalesLeadType, PresalesLostReason } from "@prisma/client";
 import { InlineClientPicker } from "@/components/ui/client-picker";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type PresalesOverviewData = {
   id: string;
@@ -384,8 +385,8 @@ function OutcomeActions({ data }: { data: PresalesOverviewData }) {
         Mark as lost
       </button>
       <button
-        onClick={() => {
-          if (!window.confirm(`Mark "${data.name}" as Won? This creates a new active project with the standard checklist, seeded from this opportunity.`)) return;
+        onClick={async () => {
+          if (!(await confirmAction(`Mark "${data.name}" as Won? This creates a new active project with the standard checklist, seeded from this opportunity.`))) return;
           startTransition(() => winPresalesProject(data.id));
         }}
         disabled={pending}

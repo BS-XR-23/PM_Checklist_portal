@@ -5,6 +5,7 @@ import { InlineText } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { formatShortDate } from "@/lib/format";
 import { addCommsRow, updateCommsRow, deleteCommsRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type CommsRowData = {
   id: string;
@@ -64,7 +65,7 @@ export function CommsTable({
               <td className="px-3 py-1.5 text-xs text-slate-500 whitespace-nowrap">{formatShortDate(r.updatedAt)}</td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.audience || "this row"}"? This can't be undone.`) && startTransition(() => deleteCommsRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.audience || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteCommsRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

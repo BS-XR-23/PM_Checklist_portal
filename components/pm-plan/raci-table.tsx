@@ -3,6 +3,7 @@
 import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { addRaciRow, updateRaciRow, deleteRaciRow } from "@/app/projects/[projectId]/pm-plan/pmplan-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type RaciRowData = { id: string; activity: string; pm: string; tl: string; ba: string; leadEng: string; creativeLead: string };
 
@@ -46,7 +47,7 @@ export function RaciTable({ pmPlanId, projectId, rows }: { pmPlanId: string; pro
               </td>
               <td className="px-3 py-1.5">
                 <button
-                  onClick={() => window.confirm(`Delete "${r.activity || "this row"}"? This can't be undone.`) && startTransition(() => deleteRaciRow(r.id, projectId))}
+                  onClick={() => void confirmAction(`Delete "${r.activity || "this row"}"? This can't be undone.`).then((ok) => ok && startTransition(() => deleteRaciRow(r.id, projectId)))}
                   disabled={pending}
                   className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >

@@ -3,6 +3,7 @@
 import { useActionTransition } from "@/components/ui/action-errors";
 import { InlineText } from "@/components/ui/inline-edit";
 import { updatePresalesTemplateItem, deletePresalesTemplateItem } from "./presales-template-actions";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type PresalesTemplateItemRowData = {
   id: string;
@@ -20,8 +21,8 @@ export function PresalesTemplateItemRow({ item }: { item: PresalesTemplateItemRo
         <InlineText value={item.itemText} onSave={(v) => updatePresalesTemplateItem(item.id, v)} />
       </div>
       <button
-        onClick={() => {
-          if (!window.confirm(`Delete "${item.itemText}"? This can't be undone.`)) return;
+        onClick={async () => {
+          if (!(await confirmAction(`Delete "${item.itemText}"? This can't be undone.`))) return;
           startTransition(() => deletePresalesTemplateItem(item.id));
         }}
         disabled={pending}

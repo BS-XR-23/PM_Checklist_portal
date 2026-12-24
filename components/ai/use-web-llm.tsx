@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 // The experimental AI assistant's model (plan section 8), shared by every
 // page that drafts with it, so a PM downloads it once per browser. It runs
@@ -84,7 +85,7 @@ export function useWebLlm() {
     // A click before the cache check above has answered would otherwise ask
     // to download a model that's already here: ask the cache now.
     const have = cached ?? (await import("@mlc-ai/web-llm").then((w) => w.hasModelInCache(modelId)).catch(() => false));
-    if (!have && !window.confirm(`This downloads the AI model (${info.size}) into this browser, once. Later drafts use the saved copy. Continue?`)) return null;
+    if (!have && !(await confirmAction(`This downloads the AI model (${info.size}) into this browser, once. Later drafts use the saved copy. Continue?`, { confirmLabel: "Download" }))) return null;
     setModel({ kind: "loading", progress: 0, text: "Starting…" });
     try {
       await engineRef.current?.unload();
@@ -105,7 +106,7 @@ export function useWebLlm() {
   }, [cached, modelId]);
 
   const removeModel = useCallback(async () => {
-    if (!window.confirm("Remove the downloaded AI model from this browser? The next draft downloads it again.")) return;
+    if (!(await confirmAction("Remove the downloaded AI model from this browser? The next draft downloads it again."))) return;
     await engineRef.current?.unload();
     engineRef.current = null;
     loadedIdRef.current = null;

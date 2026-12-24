@@ -19,6 +19,7 @@ import { ALL, NONE, PAGE_SIZES, STANDARD_VIEWS, TASK_SORTS, openingView, type Pa
 import { createWbsTask, updateWbsTask, deleteWbsTask, assignTaskToSprint } from "./delivery-actions";
 import { errorText } from "@/lib/user-error";
 import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type WbsTaskData = {
   id: string;
@@ -436,10 +437,10 @@ export function WbsTasksTable({
     });
   };
 
-  const deleteSelected = () => {
+  const deleteSelected = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    if (!window.confirm(`Delete ${ids.length} task${ids.length === 1 ? "" : "s"}? This can't be undone.`)) return;
+    if (!(await confirmAction(`Delete ${ids.length} task${ids.length === 1 ? "" : "s"}? This can't be undone.`))) return;
     startBulkDelete(async () => {
       const results = await Promise.allSettled(ids.map((id) => deleteWbsTask(id, projectId)));
       const failed = results

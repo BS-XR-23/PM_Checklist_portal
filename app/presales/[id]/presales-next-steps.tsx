@@ -8,6 +8,7 @@ import { PersonPicker } from "@/components/resourcing/person-picker";
 import { formatDate, formatShortDate, toDateInputValue } from "@/lib/format";
 import { createPresalesActionItem, updatePresalesActionItem, deletePresalesActionItem } from "./action-item-actions";
 import { errorText } from "@/lib/user-error";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 
 export type PresalesActionItemRowData = {
   id: string;
@@ -163,8 +164,8 @@ function StepRow({
       {canWrite && (
         <button
           type="button"
-          onClick={() => {
-            if (!window.confirm("Delete this next step?")) return;
+          onClick={async () => {
+            if (!(await confirmAction("Delete this next step?"))) return;
             startTransition(() => deletePresalesActionItem(item.id, presalesProjectId));
           }}
           disabled={pending}
