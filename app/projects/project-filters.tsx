@@ -175,7 +175,6 @@ export function ProjectFilters({
         <StatTile
           icon={<IconLayers />}
           iconWrapClass="bg-brand-100 text-brand-700"
-          accentColor="#3b82f6"
           label="Active projects"
           value={String(stats.activeCount)}
           subtitle={<HealthSplit health={stats.health} />}
@@ -184,7 +183,6 @@ export function ProjectFilters({
           <StatTile
             icon={<IconAlertTriangle />}
             iconWrapClass={attention ? "bg-risk-100 text-risk-700" : "bg-good-100 text-good-700"}
-            accentColor={attention ? HEALTH_ACCENT.RED : HEALTH_ACCENT.GREEN}
             label="Needs attention"
             value={String(attention)}
             valueColor={attention ? "#B91C1C" : undefined}
@@ -201,7 +199,6 @@ export function ProjectFilters({
           <StatTile
             icon={<IconDollar />}
             iconWrapClass="bg-good-100 text-good-700"
-            accentColor="#10B981"
             label={stats.moneyPartial ? "Contract value, projects you lead" : "Contract value in flight"}
             value={formatMoney(stats.contractValue)}
             subtitle={stats.contractValue ? `${formatMoney(stats.paid)} paid (${formatPct(stats.paid / stats.contractValue)})` : "No contract values set"}
@@ -210,7 +207,6 @@ export function ProjectFilters({
         <StatTile
           icon={<IconGauge />}
           iconWrapClass="bg-brand-100 text-brand-700"
-          accentColor="#3B82F6"
           label="Avg. delivery"
           value={stats.avgDelivery != null ? formatPct(stats.avgDelivery) : "—"}
           subtitle={stats.deliveryProjects ? `story points done, ${stats.deliveryProjects} project${stats.deliveryProjects === 1 ? "" : "s"} with a WBS` : "No WBS on active projects yet"}

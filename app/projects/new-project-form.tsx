@@ -6,6 +6,7 @@ import { createProjectAction } from "./actions";
 import { PROJECT_TYPES, PROJECT_TYPE_LABELS } from "@/lib/schedule";
 import { ClientPicker } from "@/components/ui/client-picker";
 import { errorText, isRedirectSignal } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
@@ -52,7 +53,7 @@ export function NewProjectDialog({
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !pending && setOpen(false)}>
+        <div className={DIALOG_BACKDROP} onClick={() => !pending && setOpen(false)}>
           <form
             role="dialog"
             aria-modal="true"
@@ -70,10 +71,10 @@ export function NewProjectDialog({
                 }
               })
             }
-            className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            className="m-auto max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
           >
             <div>
-              <h2 id="new-project-title" className="text-lg font-semibold text-slate-900">
+              <h2 id="new-project-title" className="text-lg font-bold text-slate-900">
                 New project
               </h2>
               <p className="mt-1 text-xs text-slate-500">

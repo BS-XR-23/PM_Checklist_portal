@@ -8,6 +8,7 @@ import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { errorText } from "@/lib/user-error";
 import { clientNameKey, similarClientNames } from "@/lib/client-core";
 import { createClientAction, deleteClientAction, mergeClientsAction, removeContactAction, saveClientNotesAction, saveContactAction, updateClientAction } from "./actions";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 // Editing clients on the Clients list and a client's page. Adding clients,
 // contacts and notes: Super Admin, Admin and PM; renaming, merging and
@@ -69,8 +70,8 @@ function Modal({ title, onClose, busy, children }: { title: string; onClose: () 
     return () => document.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={() => !busy && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="my-12 w-full max-w-lg rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className={DIALOG_BACKDROP} onClick={() => !busy && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="m-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h3 className="mb-3 text-base font-semibold text-slate-900">{title}</h3>
         {children}
       </div>

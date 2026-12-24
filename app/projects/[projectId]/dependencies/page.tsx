@@ -3,44 +3,10 @@ import { RegisterImportButton } from "@/components/import/register-import-button
 import { requireModuleAccess } from "@/lib/rbac";
 import { IconClock, IconCheckCircle, IconAlertTriangle, IconClipboardList, IconAlertCircle } from "@/components/layout/icons";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { StatTile } from "@/components/ui/stat-tile";
 import { sortDependencies, summarizeOverdueDependencies } from "@/lib/dependencies";
 import { AddDependencyButton } from "./add-dependency-button";
 import { DependencyTable } from "./dependency-table";
-
-function DependencyStatCard({
-  label,
-  value,
-  subtitle,
-  valueColor,
-  icon,
-  iconWrapClass,
-}: {
-  label: string;
-  value: string;
-  subtitle?: string;
-  valueColor?: string;
-  icon: React.ReactNode;
-  iconWrapClass: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-xs text-slate-500">{label}</p>
-        <p className="text-2xl font-bold leading-tight" style={{ color: valueColor }}>
-          {value}
-        </p>
-        {subtitle && (
-          <p className="text-xs mt-0.5" style={{ color: valueColor }}>
-            {subtitle}
-          </p>
-        )}
-      </div>
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconWrapClass}`}>
-        <span className="h-5 w-5 [&>svg]:h-5 [&>svg]:w-5">{icon}</span>
-      </span>
-    </div>
-  );
-}
 
 export default async function DependenciesPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
@@ -76,7 +42,7 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
         <div className="flex items-center gap-2 shrink-0">
           <a
             href={`/api/projects/${params.projectId}/dependencies/export`}
-            className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50"
+            className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 bg-white"
           >
             Export .xlsx
           </a>
@@ -86,8 +52,8 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <DependencyStatCard label="Total Dependencies" value={String(total)} icon={<IconClipboardList />} iconWrapClass="bg-brand-50 text-brand-600" />
-        <DependencyStatCard
+        <StatTile label="Total Dependencies" value={String(total)} icon={<IconClipboardList />} iconWrapClass="bg-brand-50 text-brand-600" />
+        <StatTile
           label="Overdue"
           value={String(overdue.count)}
           subtitle={overdue.count ? `oldest by ${overdue.oldestDays} day${overdue.oldestDays === 1 ? "" : "s"}` : "none late"}
@@ -95,27 +61,26 @@ export default async function DependenciesPage(props: { params: Promise<{ projec
           icon={<IconAlertCircle />}
           iconWrapClass={overdue.count ? "bg-risk-50 text-risk-600" : "bg-slate-100 text-slate-500"}
         />
-        <DependencyStatCard
+        <StatTile
           label="Due"
           value={String(dueCount)}
           subtitle={pct(dueCount)}
-          valueColor="#7A5B00"
           icon={<IconClock />}
           iconWrapClass="bg-warn-50 text-warn-600"
         />
-        <DependencyStatCard
+        <StatTile
           label="Blocked"
           value={String(blockedCount)}
           subtitle={pct(blockedCount)}
-          valueColor="#B91C1C"
+          valueColor={blockedCount ? "#B91C1C" : undefined}
           icon={<IconAlertTriangle />}
-          iconWrapClass="bg-risk-50 text-risk-600"
+          iconWrapClass={blockedCount ? "bg-risk-50 text-risk-600" : "bg-slate-100 text-slate-500"}
         />
-        <DependencyStatCard
+        <StatTile
           label="Done"
           value={String(doneCount)}
           subtitle={pct(doneCount)}
-          valueColor="#2C5F2D"
+          valueColor={doneCount ? "#047857" : undefined}
           icon={<IconCheckCircle />}
           iconWrapClass="bg-good-50 text-good-600"
         />

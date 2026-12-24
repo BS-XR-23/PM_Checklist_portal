@@ -6,6 +6,7 @@ import { useActionTransition } from "@/components/ui/action-errors";
 import { errorText } from "@/lib/user-error";
 import { previewCodeReview, uploadCodeReview, type ReviewPreview } from "./code-review-actions";
 import { FlagList, ResultPill } from "./code-reviews-table";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -74,10 +75,10 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
         Upload a review
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={() => !pending && setOpen(false)}>
-          <div className="my-8 w-full max-w-2xl space-y-4 rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Upload a code review">
+        <div className={DIALOG_BACKDROP} onClick={() => !pending && setOpen(false)}>
+          <div className="m-auto w-full max-w-2xl space-y-4 rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Upload a code review">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Upload a code review</h3>
+              <h3 className="text-lg font-bold text-slate-900">Upload a code review</h3>
               <p className="mt-1 text-sm text-slate-600">Choose the filled BS23 checklist for one pull request (.xlsx). Nothing is saved until you press Save.</p>
             </div>
             <input
@@ -137,7 +138,7 @@ export function UploadReviewButton({ projectId, releases }: { projectId: string;
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <button type="button" disabled={pending} onClick={() => setOpen(false)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
+              <button type="button" disabled={pending} onClick={() => setOpen(false)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 bg-white">
                 {result ? "Close" : "Cancel"}
               </button>
               {!result && (

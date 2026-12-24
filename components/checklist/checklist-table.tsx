@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useActionTransition } from "@/components/ui/action-errors";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
+import { GLASS_CARD } from "@/components/ui/dashboard";
 import { InlineDate, InlineSelect } from "@/components/ui/inline-edit";
 import { useAnchoredPosition } from "@/components/ui/use-anchored-position";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -147,12 +148,12 @@ export function ChecklistTable({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 bg-white p-3.5 flex items-center gap-3">
-          <ProgressRing pct={summary.pct} size={52} stroke={6} />
+        <div className={clsx(GLASS_CARD, "col-span-2 flex items-center gap-3 p-4 sm:col-span-1")}>
+          <ProgressRing pct={summary.pct} size={60} stroke={6} />
           <div className="min-w-0">
-            <p className="text-xs text-slate-500">Overall Progress</p>
-            <p className="text-lg font-bold text-slate-900 leading-tight">{formatPct(summary.pct)}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5 leading-tight">
+            <p className="text-sm font-semibold text-slate-600">Overall Progress</p>
+            <p className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{formatPct(summary.pct)}</p>
+            <p className="text-xs leading-tight text-slate-500">
               {summary.completed} of {summary.applicable} completed
             </p>
           </div>
@@ -401,7 +402,7 @@ function StageGroupCard({
                     type="button"
                     onClick={() => setPage((v) => Math.max(1, v - 1))}
                     disabled={clampedPage <= 1}
-                    className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                    className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40 bg-white"
                   >
                     ‹
                   </button>
@@ -422,7 +423,7 @@ function StageGroupCard({
                     type="button"
                     onClick={() => setPage((v) => Math.min(pageCount, v + 1))}
                     disabled={clampedPage >= pageCount}
-                    className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                    className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40 bg-white"
                   >
                     ›
                   </button>

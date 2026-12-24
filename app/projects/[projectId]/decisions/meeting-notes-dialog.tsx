@@ -9,6 +9,7 @@ import type { AiMeetingDraft } from "@/lib/meeting-notes-ai";
 import { saveMeetingNotes } from "./meeting-notes-actions";
 import { MeetingNotesAi } from "./meeting-notes-ai";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 const KIND_LABEL: Record<DraftKind, string> = { action: "Action item", decision: "Decision", risk: "Risk" };
 const KIND_STYLE: Record<DraftKind, string> = { action: "bg-brand-50 text-brand-700", decision: "bg-violet-50 text-violet-700", risk: "bg-warn-50 text-warn-700" };
@@ -91,10 +92,10 @@ export function MeetingNotesButton({
         Import meeting notes
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={() => !pending && !aiBusy && setOpen(false)}>
-          <div className="my-8 w-full max-w-4xl space-y-4 rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Import meeting notes">
+        <div className={DIALOG_BACKDROP} onClick={() => !pending && !aiBusy && setOpen(false)}>
+          <div className="m-auto w-full max-w-4xl space-y-4 rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Import meeting notes">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Import meeting notes</h3>
+              <h3 className="text-lg font-bold text-slate-900">Import meeting notes</h3>
               <p className="mt-1 text-sm text-slate-600">
                 Paste the minutes. Lines starting <code>Action:</code>, <code>Decision:</code> or <code>Risk:</code> become items; <code>@name</code> is the owner and{" "}
                 <code>by Friday</code>, <code>by 15 Dec</code> or <code>by 15/12</code> the due date. Check them before saving.
@@ -201,10 +202,10 @@ export function MeetingNotesButton({
             )}
 
             <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50" disabled={pending || aiBusy} onClick={() => setOpen(false)}>
+              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white" disabled={pending || aiBusy} onClick={() => setOpen(false)}>
                 Close
               </button>
-              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50" disabled={!text.trim() || aiBusy} onClick={read}>
+              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 bg-white" disabled={!text.trim() || aiBusy} onClick={read}>
                 Read notes
               </button>
               {rows && chosen.length > 0 && (

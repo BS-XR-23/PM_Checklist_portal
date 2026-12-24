@@ -7,6 +7,7 @@ import clsx from "clsx";
 import type { ImportPreview } from "@/lib/register-import";
 import { applyRegisterImport, previewRegisterImport } from "@/app/projects/[projectId]/import-actions";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 const STATUS_STYLE = { new: "bg-good-50 text-good-700", duplicate: "bg-slate-100 text-slate-500", error: "bg-risk-50 text-risk-700" };
 const STATUS_LABEL = { new: "Will add", duplicate: "Skip", error: "Fix first" };
@@ -65,11 +66,11 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
         Paste or import
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={() => !pending && setOpen(false)}>
-          <div className="my-8 w-full max-w-5xl space-y-4 rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Import ${label}`}>
+        <div className={DIALOG_BACKDROP} onClick={() => !pending && setOpen(false)}>
+          <div className="m-auto w-full max-w-5xl space-y-4 rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Import ${label}`}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">Add {label} in bulk</h3>
+                <h3 className="text-lg font-bold text-slate-900">Add {label} in bulk</h3>
                 <p className="mt-1 text-sm text-slate-600">
                   Copy the rows from Excel, <strong>including the heading row</strong>, and paste them here, or fill in the template and upload it. Rows already in the register are
                   skipped.
@@ -160,12 +161,12 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
             )}
 
             <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50" disabled={pending} onClick={() => setOpen(false)}>
+              <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white" disabled={pending} onClick={() => setOpen(false)}>
                 Close
               </button>
               <button
                 type="button"
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 bg-white"
                 disabled={pending || (mode === "paste" ? !text.trim() : !file)}
                 onClick={check}
               >

@@ -8,6 +8,7 @@ import { errorText } from "@/lib/user-error";
 import type { ReviewForm } from "@/lib/code-review-core";
 import { editCodeReview, fillCodeReview, previewCodeReviewForm, type ReviewPreview } from "./code-review-actions";
 import { FlagList, ResultPill } from "./code-reviews-table";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 /** A standard check as the form shows it (from lib/code-review-core.ts, passed in so the Excel reader stays on the server). */
 export type CheckDef = { key: string; feature: string; question: string; short: string; required: boolean; percent: boolean };
@@ -103,10 +104,10 @@ export function ReviewFormDialog({
   const answered = checks.filter((c) => answer(c.key).value).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-2 sm:p-4" onClick={() => !pending && onClose()}>
-      <div className="my-4 w-full max-w-4xl space-y-4 rounded-xl bg-white p-4 shadow-xl sm:my-8 sm:p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={editing ? "Edit code review" : "Fill in a code review"}>
+    <div className={DIALOG_BACKDROP} onClick={() => !pending && onClose()}>
+      <div className="m-auto w-full max-w-4xl space-y-4 rounded-2xl bg-white p-4 shadow-xl sm:p-6" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={editing ? "Edit code review" : "Fill in a code review"}>
         <div>
-          <h3 className="text-base font-semibold text-slate-900">{editing ? `Edit the review of ${editing.label}` : "Fill in a code review"}</h3>
+          <h3 className="text-lg font-bold text-slate-900">{editing ? `Edit the review of ${editing.label}` : "Fill in a code review"}</h3>
           <p className="mt-1 text-sm text-slate-600">
             BS23&apos;s code review checklist for one pull request. Answer every Required check, and say what&apos;s wrong for each one that fails: it becomes an action item. The portal keeps an Excel copy in the BS23 layout.
           </p>
@@ -263,7 +264,7 @@ export function ReviewFormDialog({
 
         {error && <p className="text-sm text-risk-600">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" disabled={pending} onClick={onClose} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
+          <button type="button" disabled={pending} onClick={onClose} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 bg-white">
             {result ? "Close" : "Cancel"}
           </button>
           {!result &&

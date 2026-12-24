@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import clsx from "clsx";
+import { PILL_BAR, pillCountClass, pillItemClass } from "@/components/ui/dashboard";
 
 export type ReportTab = { key: string; label: string; count: number };
 
@@ -31,8 +31,8 @@ export function ReportTabs({ tabs, panels }: { tabs: ReportTab[]; panels: Record
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Report type">
+      <div>
+        <div className={PILL_BAR} role="tablist" aria-label="Report type">
           {tabs.map((t) => {
             const on = t.key === active;
             return (
@@ -44,14 +44,11 @@ export function ReportTabs({ tabs, panels }: { tabs: ReportTab[]; panels: Record
                 aria-selected={on}
                 aria-controls={`report-panel-${t.key}`}
                 onClick={() => choose(t.key)}
-                className={clsx(
-                  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                  on ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"
-                )}
+                className={pillItemClass(on)}
               >
                 {t.label}
                 {t.count > 0 && (
-                  <span className={clsx("rounded-full px-1.5 text-[11px] font-semibold", on ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.count}</span>
+                  <span className={pillCountClass(on)}>{t.count}</span>
                 )}
               </button>
             );

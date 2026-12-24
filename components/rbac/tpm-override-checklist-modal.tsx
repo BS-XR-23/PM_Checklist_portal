@@ -7,6 +7,7 @@ import { STATUS_COLORS } from "@/lib/colors";
 import { toDateInputValue } from "@/lib/format";
 import { tpmOverrideChecklistItem } from "@/app/projects/[projectId]/checklist-actions";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 export function TpmOverrideChecklistModal({
   item,
@@ -48,10 +49,10 @@ export function TpmOverrideChecklistModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-5 space-y-3">
+    <div className={DIALOG_BACKDROP}>
+      <div className="m-auto bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">TPM Override</h3>
+          <h3 className="text-lg font-bold text-slate-900">TPM Override</h3>
           <p className="text-xs text-slate-500 mt-0.5">{item.itemText}</p>
         </div>
 

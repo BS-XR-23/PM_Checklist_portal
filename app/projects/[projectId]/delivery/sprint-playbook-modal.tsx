@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { IconClipboardList } from "@/components/layout/icons";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 type Scenario = { situation: string; action: React.ReactNode };
 
@@ -57,15 +58,15 @@ export function SprintPlaybookModal() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 inline-flex items-center gap-1.5"
+        className="rounded-md border border-slate-300 text-slate-700 text-sm font-medium px-4 py-2 hover:bg-slate-50 inline-flex items-center gap-1.5 bg-white"
       >
         <IconClipboardList className="h-4 w-4" />
         Sprint Playbook
       </button>
       {open && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setOpen(false)}>
+        <div className={DIALOG_BACKDROP} onClick={() => setOpen(false)}>
           <div
-            className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-7"
+            className="m-auto bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 mb-2">

@@ -170,7 +170,7 @@ export function Sidebar({
         )}
       >
         <div className="px-4 py-4 border-b border-slate-100 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-sky-400 text-xs font-extrabold tracking-tight text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)]">
             XR
           </span>
           <div className="min-w-0 flex-1">
@@ -238,7 +238,7 @@ export function Sidebar({
         </div>
         <div className="px-3 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
               {initials(user.name)}
             </span>
             <div className="min-w-0 flex-1">

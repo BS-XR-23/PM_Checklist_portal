@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { newSprintProblem, type NewSprint } from "@/lib/jira-new-sprint";
 import { applyJiraImport, previewJiraImport, type JiraPreview } from "./jira-actions";
 import { errorText } from "@/lib/user-error";
+import { DIALOG_BACKDROP } from "@/components/ui/dashboard";
 
 const FIELD_LABEL: Record<string, string> = { title: "Title", storyPoints: "Story points", pctComplete: "% complete", actualHours: "Actual hours", sprint: "Sprint", assignee: "Assignee" };
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -121,10 +122,10 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
         Import from Jira
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={() => !pending && setOpen(false)}>
-          <div className="my-8 w-full max-w-4xl space-y-4 rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Import from Jira">
+        <div className={DIALOG_BACKDROP} onClick={() => !pending && setOpen(false)}>
+          <div className="m-auto w-full max-w-4xl space-y-4 rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Import from Jira">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Import from Jira</h3>
+              <h3 className="text-lg font-bold text-slate-900">Import from Jira</h3>
               <p className="mt-1 text-sm text-slate-600">
                 In Jira, filter the project&apos;s issues and choose Export → CSV (all fields). Issues match tasks by Jira key = WBS#. Story points, sprint, assignee, status and time spent come
                 in together, for new and existing tasks. Status sets % complete: Done 100%, To Do 0%, in progress keeps your figure or 50%. Where Jira has no points, hours or assignee, yours stay.
@@ -354,7 +355,7 @@ export function JiraImportButton({ projectId }: { projectId: string }) {
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 bg-white"
                 disabled={pending}
                 onClick={() => {
                   reset();

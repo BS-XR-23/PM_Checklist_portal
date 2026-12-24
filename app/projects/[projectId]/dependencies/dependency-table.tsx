@@ -362,7 +362,7 @@ export function DependencyTable({ projectId, canWrite, notesHidden, rows }: { pr
                 type="button"
                 onClick={() => setPage((v) => Math.max(1, v - 1))}
                 disabled={clampedPage <= 1}
-                className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40 bg-white"
               >
                 ‹
               </button>
@@ -380,7 +380,7 @@ export function DependencyTable({ projectId, canWrite, notesHidden, rows }: { pr
                 type="button"
                 onClick={() => setPage((v) => Math.min(pageCount, v + 1))}
                 disabled={clampedPage >= pageCount}
-                className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-md border border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 disabled:opacity-40 bg-white"
               >
                 ›
               </button>

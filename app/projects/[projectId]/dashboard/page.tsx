@@ -8,7 +8,7 @@ import { requireModuleAccess, getModuleAccess, requireUser, seesContractMoney } 
 import { canViewResourcing } from "@/lib/resourcing-rbac";
 import { prisma } from "@/lib/prisma";
 import { loadUnfilledRoleKeys } from "@/lib/staffing";
-import { CardHeader, DashboardPage as DashboardCanvas, GLASS_CARD, ICONS, RAG_TONE, StatCard } from "@/components/ui/dashboard";
+import { CardHeader, GLASS_CARD, ICONS, RAG_TONE, StatCard } from "@/components/ui/dashboard";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { IconCheckCircle } from "@/components/layout/icons";
 import { SpiSparkline } from "@/components/charts/spi-sparkline";
@@ -70,7 +70,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
   const firstWeekShown = !!firstWeek && !firstWeek.hidden && !firstWeek.week.done;
 
   return (
-    <DashboardCanvas className="-m-4 min-h-[calc(100vh-8rem)] sm:-m-6" width="max-w-none">
+    <div className="space-y-5">
       <FirstWeekBar projectId={data.project.id} firstWeek={firstWeek} />
       <SuggestedLessons suggested={lessons} open={firstWeekShown} />
       {unfilledNames.length > 0 && !firstWeekShown && (
@@ -398,7 +398,7 @@ export default async function DashboardPage(props: { params: Promise<{ projectId
         projectGanttRows={data.projectGanttRows}
         milestonesList={data.milestonesList}
       />
-    </DashboardCanvas>
+    </div>
   );
 }
 
