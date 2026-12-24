@@ -5,6 +5,7 @@ import { DealValuesContext, useDealValues } from "./deal-values";
 import { useActionTransition } from "@/components/ui/action-errors";
 import Link from "next/link";
 import clsx from "clsx";
+import { PILL_BAR, pillItemClass } from "@/components/ui/dashboard";
 import type { PresalesStage } from "@prisma/client";
 import { formatDate, formatMoney, formatPct, formatShortDate, initials } from "@/lib/format";
 import { PRESALES_STAGE_COLORS, FORECAST_CATEGORY_COLORS, avatarColorFromString } from "@/lib/colors";
@@ -62,7 +63,7 @@ export function PresalesPipeline({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Opportunities</h2>
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Pipeline view">
+        <div className={PILL_BAR} role="tablist" aria-label="Pipeline view">
           <ViewButton active={view === "board"} onClick={() => choose("board")} icon={<IconGrid className="h-3.5 w-3.5" />} label="Board" />
           <ViewButton active={view === "table"} onClick={() => choose("table")} icon={<IconClipboardList className="h-3.5 w-3.5" />} label="Table" />
         </div>
@@ -87,10 +88,7 @@ function ViewButton({ active, onClick, icon, label }: { active: boolean; onClick
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={clsx(
-        "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-        active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"
-      )}
+      className={pillItemClass(active)}
     >
       {icon}
       {label}

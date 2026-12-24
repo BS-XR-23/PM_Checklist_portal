@@ -417,7 +417,7 @@ function ProjectRow({ row: r, showMoney }: { row: PortfolioRow; showMoney: boole
         <div className="flex items-center gap-2 w-32" title="Governance: checklist items completed">
           <span className="text-[10px] text-slate-400 w-6 shrink-0">Gov</span>
           <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-            <div className="h-full bg-slate-800" style={{ width: `${r.progress * 100}%` }} />
+            <div className="h-full bg-brand-600" style={{ width: `${r.progress * 100}%` }} />
           </div>
           <span className="text-xs text-slate-500 shrink-0 w-8 text-right">{Math.round(r.progress * 100)}%</span>
         </div>

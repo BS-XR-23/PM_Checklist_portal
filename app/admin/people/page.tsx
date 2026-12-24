@@ -15,8 +15,7 @@ import { PeopleDirectory } from "./people-directory";
 import { ImportPeopleButton } from "./import-people-button";
 import { CreateCompetencyForm } from "./create-competency-form";
 import { CompetencyRow } from "./competency-row";
-import { PageHeader } from "@/components/ui/page-header";
-import { ICONS } from "@/components/ui/dashboard";
+import { DashboardPage, ICONS, PRIMARY_BUTTON, PageHero } from "@/components/ui/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -181,26 +180,26 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
 
   return (
     <AppShell user={currentUser}>
-      <PageHeader
-        icon={ICONS.idCard}
-        title="People"
-        subtitle={
-          canEdit
-            ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
-            : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."
-        }
-        actions={
-          canEdit && (
-            <>
-              <ImportPeopleButton />
-              <a href="#add-person" className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
-                + Add Person
-              </a>
-            </>
-          )
-        }
-      />
-      <main className="p-4 sm:p-6">
+      <DashboardPage>
+        <PageHero
+          icon={ICONS.idCard}
+          title="People"
+          subtitle={
+            canEdit
+              ? "Everyone designated to work on projects. Only people here can hold a project role or own checklist, risk and action items. They don't need a portal account."
+              : "Everyone designated to work on projects. Only people here can hold a project role or own items. Rate and competency figures are visible to Super Admin only."
+          }
+          actions={
+            canEdit && (
+              <>
+                <ImportPeopleButton />
+                <a href="#add-person" className={PRIMARY_BUTTON}>
+                  + Add Person
+                </a>
+              </>
+            )
+          }
+        />
         <PeopleDirectory
           // Keyed by ?q=, so a second result from the global search refilters the open page.
           key={initialSearch}
@@ -213,7 +212,7 @@ export default async function AdminPeoplePage(props: { searchParams: Promise<{ q
           sidebarBottom={sidebarBottom}
           canEdit={canEdit}
         />
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

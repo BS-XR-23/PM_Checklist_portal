@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { InlineText, InlineTextarea, InlineNumber, InlineDate, InlineSelect } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
 import { IconExternalLink } from "@/components/layout/icons";
+import { ICONS, PathIcon, SOLID_CARD } from "@/components/ui/dashboard";
 import { formatDate, formatPct, initials, toDateInputValue } from "@/lib/format";
 import { PRESALES_STAGE_COLORS, FORECAST_CATEGORY_COLORS, avatarColorFromString } from "@/lib/colors";
 import {
@@ -64,8 +65,6 @@ export type PresalesOverviewData = {
   sourceChangeRequest?: { crCode: string; title: string } | null;
 };
 
-const OUTCOME_ACCENT: Record<PresalesOutcome, string> = { OPEN: "", WON: "#10B981", LOST: "#EF4444" };
-
 // ---------------------------------------------------------------------------
 // Hero — the at-a-glance summary: what it's worth, how likely, when, who,
 // where it sits in the pipeline, and what's wrong with it right now.
@@ -84,7 +83,6 @@ export function PresalesHero({
   usdToBdtRate: number;
 }) {
   const isOpen = data.outcome === "OPEN";
-  const accent = isOpen ? PRESALES_STAGE_COLORS[data.stage].text : OUTCOME_ACCENT[data.outcome];
   const subtitle = [data.client && data.client.trim().toLowerCase() !== data.name.trim().toLowerCase() ? data.client : null, data.industry, data.technology]
     .filter(Boolean)
     .join(" · ");
@@ -97,24 +95,31 @@ export function PresalesHero({
   if (flags.noNextStep) alerts.push({ tone: "amber", text: "No next step planned — add one below so this deal doesn't drift." });
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="h-1.5" style={{ backgroundColor: accent }} />
+    <section className={clsx(SOLID_CARD, "overflow-hidden")}>
       <div className="space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-              <OutcomePill outcome={data.outcome} />
-              {data.onHold && isOpen && <Pill className="bg-slate-200 text-slate-700">On hold</Pill>}
-              {data.forecastCategory && isOpen && (
-                <Pill style={{ backgroundColor: FORECAST_CATEGORY_COLORS[data.forecastCategory].bg, color: FORECAST_CATEGORY_COLORS[data.forecastCategory].text }}>
-                  {FORECAST_CATEGORY_COLORS[data.forecastCategory].label}
-                </Pill>
-              )}
-              {data.pocDone && <Pill className="bg-good-50 text-good-700">POC done</Pill>}
+          <div className="flex min-w-0 items-start gap-4">
+            <span
+              aria-hidden
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-sky-400 text-white shadow-[0_12px_28px_rgba(37,99,235,0.35)] print:hidden"
+            >
+              <PathIcon d={ICONS.briefcase} size={26} />
+            </span>
+            <div className="min-w-0">
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                <OutcomePill outcome={data.outcome} />
+                {data.onHold && isOpen && <Pill className="bg-slate-200 text-slate-700">On hold</Pill>}
+                {data.forecastCategory && isOpen && (
+                  <Pill style={{ backgroundColor: FORECAST_CATEGORY_COLORS[data.forecastCategory].bg, color: FORECAST_CATEGORY_COLORS[data.forecastCategory].text }}>
+                    {FORECAST_CATEGORY_COLORS[data.forecastCategory].label}
+                  </Pill>
+                )}
+                {data.pocDone && <Pill className="bg-good-50 text-good-700">POC done</Pill>}
+              </div>
+              <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">{data.name}</h1>
+              {subtitle && <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>}
+              {data.sourceProject && <LeadOrigin project={data.sourceProject} cr={data.sourceChangeRequest ?? null} />}
             </div>
-            <h1 className="text-2xl font-bold leading-tight text-slate-900">{data.name}</h1>
-            {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
-            {data.sourceProject && <LeadOrigin project={data.sourceProject} cr={data.sourceChangeRequest ?? null} />}
           </div>
           {canWrite && <OutcomeActions data={data} />}
         </div>
@@ -416,7 +421,7 @@ export function PresalesDetails({
     canWrite ? <InlineText value={value ?? ""} onSave={(v) => save({ [field]: v })} placeholder={placeholder} /> : <ReadValue>{value}</ReadValue>;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
       <header className="border-b border-slate-100 px-5 py-3.5">
         <h2 className="text-base font-semibold text-slate-900">Deal details</h2>
       </header>

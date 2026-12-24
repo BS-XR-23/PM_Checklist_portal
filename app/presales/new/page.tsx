@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { NewPresalesForm } from "../new-presales-form";
 import { clientNames } from "@/lib/clients";
 import { canViewPresales, canWritePresales } from "@/lib/presales-pipeline";
@@ -32,15 +33,13 @@ export default async function NewPresalesPage(props: { searchParams: Promise<{ f
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <Link href="/presales" className="text-xs text-slate-400 hover:text-slate-600">← Presales</Link>
-        <h1 className="text-lg font-semibold text-slate-900">
-          {source ? (source.source.crCode ? `New lead from ${source.source.crCode}` : "New follow-on lead") : "New opportunity"}
-        </h1>
-        <p className="text-sm text-slate-500">Get the deal on the pipeline board — next steps, decisions, and the rest of the details go on the deal page.</p>
-      </header>
-
-      <main className="p-4 sm:p-6 space-y-4">
+      <DashboardPage width="max-w-3xl">
+        <PageHero
+          icon={ICONS.plus}
+          title={source ? (source.source.crCode ? `New lead from ${source.source.crCode}` : "New follow-on lead") : "New opportunity"}
+          back={{ href: "/presales", label: "Presales" }}
+          subtitle="Get the deal on the pipeline board — next steps, decisions, and the rest of the details go on the deal page."
+        />
         {loaded && !loaded.ok ? (
           <div className="max-w-3xl rounded-xl border border-warn-200 bg-warn-50 p-4 text-sm text-warn-900">
             {loaded.reason === "not-allowed"
@@ -53,7 +52,7 @@ export default async function NewPresalesPage(props: { searchParams: Promise<{ f
         ) : (
           <NewPresalesForm people={people} clientNames={clients} prefill={source?.prefill} source={source?.source} />
         )}
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

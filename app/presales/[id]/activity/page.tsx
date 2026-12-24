@@ -1,8 +1,8 @@
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { AuditLogTable } from "@/components/rbac/audit-log-table";
 import { canViewPresales } from "@/lib/presales-pipeline";
 
@@ -49,15 +49,13 @@ export default async function PresalesActivityPage(props: { params: Promise<{ id
 
   return (
     <AppShell user={user}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <Link href={`/presales/${presales.id}`} className="text-xs text-slate-400 hover:text-slate-600">← {presales.name}</Link>
-        <h1 className="text-lg font-semibold text-slate-900">Activity</h1>
-      </header>
-
-      <main className="max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
-        <p className="text-sm text-slate-500">
-          Every write to this opportunity — decisions, action items, checklist edits, and stage/owner changes — who made it, and when.
-        </p>
+      <DashboardPage width="max-w-3xl">
+        <PageHero
+          icon={ICONS.activity}
+          title="Activity"
+          back={{ href: `/presales/${presales.id}`, label: presales.name }}
+          subtitle="Every write to this opportunity — decisions, action items, checklist edits, and stage/owner changes — who made it, and when."
+        />
         <AuditLogTable
           rows={logs.map((l) => ({
             id: l.id,
@@ -71,7 +69,7 @@ export default async function PresalesActivityPage(props: { params: Promise<{ id
             diff: l.diff,
           }))}
         />
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

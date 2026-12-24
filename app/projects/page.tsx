@@ -6,6 +6,8 @@ import { PORTFOLIO_PROJECT_INCLUDE, buildPortfolioData, withoutMoney } from "@/l
 import { summarizeMilestones } from "@/lib/milestones";
 import { CHECKLIST_TYPE_BY_KEY, type ChecklistType } from "@/lib/checklist-types";
 import { AppShell } from "@/components/layout/app-shell";
+import clsx from "clsx";
+import { DashboardPage, GLASS_CARD, ICONS, PageHero } from "@/components/ui/dashboard";
 import { ProjectFilters, type ProjectCardData, type ProjectStats } from "./project-filters";
 import { NewProjectDialog } from "./new-project-form";
 import { clientNames } from "@/lib/clients";
@@ -115,19 +117,20 @@ export default async function ProjectsPage() {
 
   return (
     <AppShell user={user}>
-      <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Projects</h1>
-            <p className="text-sm text-slate-500 max-w-xl">
-              {canSeeAll ? "Every signed project — worst health first, so what needs you is at the top." : "Your projects — worst health first, so what needs you is at the top."}
-            </p>
-          </div>
-          {isAdmin && <NewProjectDialog pmUsers={pmUsers} people={people} roles={wizardRoles} clientNames={clientList} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />}
-        </div>
+      <DashboardPage>
+        <PageHero
+          icon={ICONS.folder}
+          title="Projects"
+          subtitle={canSeeAll ? "Every signed project — worst health first, so what needs you is at the top." : "Your projects — worst health first, so what needs you is at the top."}
+          actions={
+            isAdmin ? (
+              <NewProjectDialog pmUsers={pmUsers} people={people} roles={wizardRoles} clientNames={clientList} checklistSummary={checklistSummary} offerWorkspace={microsoftStatus().teams} />
+            ) : undefined
+          }
+        />
 
         {cards.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <div className={clsx(GLASS_CARD, "p-8 text-center")}>
             <p className="text-sm font-medium text-slate-700">No projects yet</p>
             <p className="mt-1 text-xs text-slate-500">
               {isAdmin
@@ -140,7 +143,7 @@ export default async function ProjectsPage() {
         ) : (
           <ProjectFilters cards={cards} isAdmin={isAdmin} showInternals={showInternals} stats={stats} />
         )}
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

@@ -33,7 +33,7 @@ export function EstimateCheck({
     .sort(([a, x], [c, y]) => Number(a === "other") - Number(c === "other") || y.actualDays - x.actualDays);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
       <header className="border-b border-slate-100 px-5 py-3.5">
         <h2 className="text-base font-semibold text-slate-900">Estimate check</h2>
         <p className="text-xs text-slate-500">How long finished work really took against its estimate, on past projects.</p>

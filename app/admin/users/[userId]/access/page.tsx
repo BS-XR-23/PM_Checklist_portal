@@ -5,8 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { computeModuleAccess, ALL_MODULES } from "@/lib/rbac-core";
 import { AppShell } from "@/components/layout/app-shell";
-import { avatarColorFromString, tagPillStyle } from "@/lib/colors";
-import { initials } from "@/lib/format";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
+import { tagPillStyle } from "@/lib/colors";
 import { ACCESS_ROLE_LABELS, LEVEL_LABELS, TICK_LABELS } from "@/lib/constants";
 import { can } from "@/lib/access-core";
 
@@ -70,48 +70,34 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
 
   return (
     <AppShell user={currentUser}>
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
-        <Link href="/admin/users" className="text-xs text-slate-400 hover:text-slate-600">
-          ← Back to Users
-        </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
-            style={{ backgroundColor: avatarColorFromString(targetUser.name) }}
-          >
-            {initials(targetUser.name)}
-          </span>
-          <div>
-            <h1 className="text-lg font-bold text-slate-900">{targetUser.name}</h1>
-            <p className="text-sm text-slate-500">{targetUser.email}</p>
+      <DashboardPage width="max-w-4xl">
+        <PageHero icon={ICONS.key} title={targetUser.name} subtitle={targetUser.email} back={{ href: "/admin/users", label: "Portal accounts" }}>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              style={{ backgroundColor: levelPill.bg, color: levelPill.text }}
+            >
+              {LEVEL_LABELS[targetUser.level]}
+            </span>
+            {ticks.map((t) => (
+              <span key={t} className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
+                {TICK_LABELS[t]}
+              </span>
+            ))}
+            {!targetUser.isActive && (
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+                Inactive
+              </span>
+            )}
           </div>
-          <span
-            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-            style={{ backgroundColor: levelPill.bg, color: levelPill.text }}
-          >
-            {LEVEL_LABELS[targetUser.level]}
-          </span>
-          {ticks.map((t) => (
-            <span key={t} className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
-              {TICK_LABELS[t]}
-            </span>
-          ))}
-          {!targetUser.isActive && (
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-              Inactive
-            </span>
-          )}
-        </div>
-      </header>
-
-      <main className="p-4 sm:p-6 space-y-4 max-w-4xl">
+        </PageHero>
         {blanketNote ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-4">
             <h2 className="text-sm font-semibold text-slate-900 mb-1">Effective access</h2>
             <p className="text-sm text-slate-600">{blanketNote}</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <div className="rounded-2xl border border-white bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
               <h2 className="text-sm font-semibold text-slate-900">Per-project access</h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -155,7 +141,7 @@ export default async function UserAccessPage(props: { params: Promise<{ userId: 
             )}
           </div>
         )}
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }

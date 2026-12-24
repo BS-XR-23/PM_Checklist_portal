@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/rbac";
 import { getUsdToBdtRate } from "@/lib/app-settings";
 import { AppShell } from "@/components/layout/app-shell";
+import { DashboardPage, ICONS, PageHero } from "@/components/ui/dashboard";
 import { MoneyBar } from "@/components/ui/money-bar";
 import { formatDate, formatMoney, formatPct, formatShortDate } from "@/lib/format";
 import { RAG_COLORS, RAG_LABELS } from "@/lib/rag";
@@ -20,7 +21,7 @@ import { DealTabs } from "./deal-tabs";
 
 export const dynamic = "force-dynamic";
 
-const card = "rounded-xl border border-slate-200 bg-white p-4 sm:p-5";
+const card = "rounded-2xl border border-white bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.06)] sm:p-5";
 const th = "px-2 py-2 text-left text-xs font-medium uppercase tracking-wide text-slate-500";
 const thRight = `${th} text-right`;
 const td = "px-2 py-2.5 whitespace-nowrap";
@@ -140,26 +141,23 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
 
   return (
     <AppShell user={user}>
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
-        <div className="min-w-0">
-          <Link href="/clients" className="text-xs text-slate-500 hover:text-slate-800">
-            ← All clients
-          </Link>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h1 className="text-xl font-bold text-slate-900">{client.name}</h1>
-            <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", KIND_STYLE[kind])}>{CLIENT_KIND_LABELS[kind]}</span>
-          </div>
-          <p className="text-sm text-slate-500">{[client.industry, plural(allProjects.length, "project"), plural(deals.length, "presales deal")].filter(Boolean).join(" · ")}</p>
-        </div>
-        {canManage && (
-          <div className="flex shrink-0 items-center gap-2">
-            <EditClientButton client={info} />
-            <ClientMenu client={info} others={others} />
-          </div>
-        )}
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+      <DashboardPage>
+        <PageHero
+          icon={ICONS.building}
+          title={client.name}
+          back={{ href: "/clients", label: "All clients" }}
+          subtitle={[client.industry, plural(allProjects.length, "project"), plural(deals.length, "presales deal")].filter(Boolean).join(" · ")}
+          actions={
+            canManage ? (
+              <>
+                <EditClientButton client={info} />
+                <ClientMenu client={info} others={others} />
+              </>
+            ) : undefined
+          }
+        >
+          <span className={clsx("mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium", KIND_STYLE[kind])}>{CLIENT_KIND_LABELS[kind]}</span>
+        </PageHero>
         {projects.length > 0 ? (
           <div className={clsx("grid gap-4", deals.length > 0 && "lg:grid-cols-3")}>
             <section aria-label="Money" className={clsx(card, "space-y-3", deals.length > 0 && "lg:col-span-2")}>
@@ -194,7 +192,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
         )}
 
         <section className={card}>
-          <h2 className="text-sm font-semibold text-slate-900">Projects</h2>
+          <h2 className="text-base font-bold text-slate-900">Projects</h2>
           <p className="mb-3 text-xs text-slate-500">Current projects first, then archived ones. Money is from each project&apos;s Milestones &amp; Payments, as on the Portfolio.</p>
           {projects.length === 0 ? (
             <p className="py-2 text-sm text-slate-400">
@@ -287,7 +285,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
         </section>
 
         <section className={card}>
-          <h2 className="text-sm font-semibold text-slate-900">Presales deals</h2>
+          <h2 className="text-base font-bold text-slate-900">Presales deals</h2>
           <p className="mb-2 text-xs text-slate-500">Values in USD at the portal&apos;s dollar rate.</p>
           {deals.length === 0 ? (
             <p className="py-2 text-sm text-slate-400">No presales deals for this client.</p>
@@ -390,7 +388,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={card}>
-            <h2 className="text-sm font-semibold text-slate-900">Contacts</h2>
+            <h2 className="text-base font-bold text-slate-900">Contacts</h2>
             <p className="mb-2 text-xs text-slate-500">People at the client, not portal accounts. To give someone access to a project, add them under Portal accounts.</p>
             {canEdit ? (
               <ContactsPanel clientId={client.id} contacts={client.contacts} />
@@ -407,7 +405,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
             )}
           </section>
           <section className={card}>
-            <h2 className="mb-2 text-sm font-semibold text-slate-900">Notes</h2>
+            <h2 className="mb-2 text-base font-bold text-slate-900">Notes</h2>
             {canEdit ? (
               <NotesEditor clientId={client.id} notes={client.notes} />
             ) : client.notes ? (
@@ -417,7 +415,7 @@ export default async function ClientPage(props: { params: Promise<{ id: string }
             )}
           </section>
         </div>
-      </main>
+      </DashboardPage>
     </AppShell>
   );
 }
