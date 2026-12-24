@@ -8,7 +8,7 @@ import type { ImportPreview } from "@/lib/register-import";
 import { applyRegisterImport, previewRegisterImport } from "@/app/projects/[projectId]/import-actions";
 import { errorText } from "@/lib/user-error";
 
-const STATUS_STYLE = { new: "bg-emerald-50 text-emerald-700", duplicate: "bg-slate-100 text-slate-500", error: "bg-risk-50 text-risk-700" };
+const STATUS_STYLE = { new: "bg-good-50 text-good-700", duplicate: "bg-slate-100 text-slate-500", error: "bg-risk-50 text-risk-700" };
 const STATUS_LABEL = { new: "Will add", duplicate: "Skip", error: "Fix first" };
 
 /**
@@ -75,7 +75,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
                   skipped.
                 </p>
               </div>
-              <a href={`/api/projects/${projectId}/import-template/${register}`} className="shrink-0 text-sm font-medium text-blue-700 hover:underline">
+              <a href={`/api/projects/${projectId}/import-template/${register}`} className="shrink-0 text-sm font-medium text-brand-700 hover:underline">
                 Download template
               </a>
             </div>
@@ -89,7 +89,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
                     setMode(m);
                     setPreview(null);
                   }}
-                  className={clsx("rounded-full border px-3 py-1", mode === m ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-600")}
+                  className={clsx("rounded-full border px-3 py-1", mode === m ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 text-slate-600")}
                 >
                   {m === "paste" ? "Paste rows" : "Upload file"}
                 </button>
@@ -117,7 +117,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
               />
             )}
             {error && <p className="text-sm text-risk-600">{error}</p>}
-            {message && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
+            {message && <p className="rounded-md bg-good-50 px-3 py-2 text-sm text-good-800">{message}</p>}
 
             {preview && (
               <div className="space-y-2">
@@ -172,7 +172,7 @@ export function RegisterImportButton({ projectId, register, label }: { projectId
                 {pending && !preview ? "Checking…" : "Check rows"}
               </button>
               {preview && preview.counts.new > 0 && (
-                <button type="button" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50" disabled={pending} onClick={add}>
+                <button type="button" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={pending} onClick={add}>
                   {pending ? "Adding…" : `Add ${preview.counts.new} row${preview.counts.new === 1 ? "" : "s"}`}
                 </button>
               )}

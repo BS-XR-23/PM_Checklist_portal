@@ -110,7 +110,7 @@ function LoginForm() {
             />
           </div>
 
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-risk-600">{error}</p>}
 
           <button
             type="submit"

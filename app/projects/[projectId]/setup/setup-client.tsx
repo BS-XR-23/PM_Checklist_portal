@@ -9,7 +9,7 @@ import { errorText } from "@/lib/user-error";
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
 const card = "rounded-xl border border-slate-200 bg-white p-5 space-y-4";
-const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 const secondary = "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n} day${Math.abs(n) === 1 ? "" : "s"}`;
@@ -127,8 +127,8 @@ function DetailsCard({ projectId, initial }: { projectId: string; initial: Detai
       </div>
 
       {preview ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
-          <p className="text-sm text-amber-900">
+        <div className="rounded-lg border border-warn-200 bg-warn-50 p-3 space-y-2">
+          <p className="text-sm text-warn-900">
             {preview.count} not-started item{preview.count === 1 ? "" : "s"} have planned dates.
             {preview.startDelta !== 0 && ` Items timed from the start move ${signed(preview.startDelta)}.`}
             {preview.endDelta !== 0 && ` Items timed from the end move ${signed(preview.endDelta)}.`} Move them too?
@@ -150,10 +150,10 @@ function DetailsCard({ projectId, initial }: { projectId: string; initial: Detai
           <button type="button" disabled={pending || !dirty} onClick={onSave} className={primary}>
             {pending ? "Saving…" : "Save"}
           </button>
-          {message && <p className="text-sm text-emerald-700">{message}</p>}
+          {message && <p className="text-sm text-good-700">{message}</p>}
         </div>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-risk-600">{error}</p>}
     </section>
   );
 }
@@ -168,7 +168,7 @@ function ItemOwnersCard({ projectId, owners, pmName }: { projectId: string; owne
         <h2 className="text-base font-semibold text-slate-900">Who owns the checklist items</h2>
         <p className="text-sm text-slate-500">
           Each checklist item has an owner role. Its owner is whoever fills that role on the{" "}
-          <a href={`/projects/${projectId}/resourcing`} className="font-medium text-blue-600 hover:underline">
+          <a href={`/projects/${projectId}/resourcing`} className="font-medium text-brand-600 hover:underline">
             staffing plan
           </a>
           ; a role nobody fills hands its items to the Project Manager. Changing who fills a role moves their open items, except ones
@@ -184,7 +184,7 @@ function ItemOwnersCard({ projectId, owners, pmName }: { projectId: string; owne
               <span className="font-medium text-slate-800">{o.roleName}</span>
               <span className="text-slate-600">
                 {o.holderName ?? (
-                  <span className="text-amber-700">Not filled: items go to {pmName ?? "the Project Manager (also not filled)"}</span>
+                  <span className="text-warn-700">Not filled: items go to {pmName ?? "the Project Manager (also not filled)"}</span>
                 )}
                 <span className="ml-2 text-xs text-slate-400">{o.openItems} open</span>
               </span>
@@ -242,9 +242,9 @@ function ScheduleCard({ projectId, gaps, naCount, hasDates }: { projectId: strin
         >
           {pending ? "Filling…" : "Fill empty dates and owners"}
         </button>
-        {message && <p className="text-sm text-emerald-700">{message}</p>}
+        {message && <p className="text-sm text-good-700">{message}</p>}
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-risk-600">{error}</p>}
     </section>
   );
 }

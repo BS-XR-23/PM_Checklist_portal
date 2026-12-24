@@ -25,7 +25,7 @@ function TabButton({ label, count, active, onClick }: { label: string; count: nu
       onClick={onClick}
       className={clsx(
         "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-        active ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+        active ? "bg-brand-600 text-white border-brand-600" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
       )}
     >
       {label}

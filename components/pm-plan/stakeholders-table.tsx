@@ -85,7 +85,7 @@ export function StakeholdersTable({
                 <button
                   onClick={() => window.confirm(`Delete "${r.stakeholder || "this row"}"? This can't be undone.`) && startTransition(() => deleteStakeholderRow(r.id, projectId))}
                   disabled={pending}
-                  className="text-slate-300 hover:text-red-600 disabled:opacity-50"
+                  className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >
                   ✕
                 </button>

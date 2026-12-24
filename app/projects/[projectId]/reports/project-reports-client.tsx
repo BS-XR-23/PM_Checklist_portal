@@ -11,7 +11,7 @@ import { errorText } from "@/lib/user-error";
 
 const inputClass = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1";
-const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 
 type Result = { text: string; href?: string } | null;
 
@@ -38,7 +38,7 @@ function Outcome({ message, error }: { message: Result; error: string | null }) 
   return (
     <>
       {message && (
-        <p className="text-sm text-emerald-700">
+        <p className="text-sm text-good-700">
           {message.text}{" "}
           {message.href && (
             <a href={message.href} className="font-medium underline">
@@ -47,7 +47,7 @@ function Outcome({ message, error }: { message: Result; error: string | null }) 
           )}
         </p>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-risk-600">{error}</p>}
     </>
   );
 }
@@ -231,7 +231,7 @@ export function DeleteProjectReportButton({ reportId }: { reportId: string }) {
   return (
     <button
       type="button"
-      className="ml-3 text-sm text-slate-400 hover:text-red-600 disabled:opacity-50"
+      className="ml-3 text-sm text-slate-400 hover:text-risk-600 disabled:opacity-50"
       disabled={pending}
       onClick={() => {
         if (!confirm("Delete this report?")) return;

@@ -15,9 +15,9 @@ export function AiModelStatus() {
   if (gpu === "checking") return <section className="h-[92px] rounded-xl border border-slate-200 bg-white" aria-busy="true" />;
   if (gpu === "none")
     return (
-      <section className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
-        <h3 className="text-sm font-semibold text-amber-900">This browser can&apos;t run the AI assistant</h3>
-        <p className="mt-0.5 text-xs text-amber-800">It needs WebGPU: use a recent Chrome or Edge on a laptop or desktop. The tools below won&apos;t show until then.</p>
+      <section className="rounded-xl border border-warn-200 bg-warn-50 px-5 py-4">
+        <h3 className="text-sm font-semibold text-warn-900">This browser can&apos;t run the AI assistant</h3>
+        <p className="mt-0.5 text-xs text-warn-800">It needs WebGPU: use a recent Chrome or Edge on a laptop or desktop. The tools below won&apos;t show until then.</p>
       </section>
     );
 
@@ -56,7 +56,7 @@ export function AiModelStatus() {
           type="button"
           onClick={() => void ensureEngine()}
           disabled={busy || cached === null}
-          className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {busy ? "Downloading…" : "Download now"}
         </button>

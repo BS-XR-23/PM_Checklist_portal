@@ -25,7 +25,7 @@ export function SettingsTabs({ sections }: { sections: { href: string; label: st
             href={s.href}
             prefetch={false}
             aria-current={active ? "page" : undefined}
-            className={clsx("whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium", active ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}
+            className={clsx("whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium", active ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}
           >
             {s.label}
           </Link>

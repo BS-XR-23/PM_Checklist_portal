@@ -12,7 +12,7 @@ export function AddUatDefectModal({ projectId, cases }: { projectId: string; cas
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="rounded-md bg-slate-900 text-white text-xs font-medium px-3 py-1.5 hover:bg-slate-800">
+      <button onClick={() => setOpen(true)} className="rounded-md bg-brand-600 text-white text-xs font-medium px-3 py-1.5 hover:bg-brand-700">
         + Log Defect
       </button>
     );
@@ -53,7 +53,7 @@ export function AddUatDefectModal({ projectId, cases }: { projectId: string; cas
               })
             }
             disabled={pending || !title.trim()}
-            className="rounded-md bg-slate-900 text-white text-sm font-medium px-3 py-1.5 hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-brand-600 text-white text-sm font-medium px-3 py-1.5 hover:bg-brand-700 disabled:opacity-50"
           >
             {pending ? "Logging..." : "Log Defect"}
           </button>

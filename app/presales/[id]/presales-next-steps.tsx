@@ -106,7 +106,7 @@ function StepRow({
         aria-label={isDone ? "Mark as open" : "Mark as done"}
         className={clsx(
           "mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold transition-colors",
-          isDone ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500",
+          isDone ? "border-good-500 bg-good-500 text-white" : "border-slate-300 text-transparent hover:border-good-500 hover:text-good-500",
           !canWrite && "cursor-default"
         )}
       >
@@ -133,13 +133,13 @@ function StepRow({
             <div className="w-40">
               <InlineDate value={toDateInputValue(item.dueDate)} onSave={(v) => updatePresalesActionItem(item.id, presalesProjectId, { dueDate: v })} />
             </div>
-            {overdue && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Overdue</span>}
+            {overdue && <span className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-700">Overdue</span>}
           </div>
         ) : (
           <p className="text-xs text-slate-500">
             {item.ownerPersonName || item.owner || "Unassigned"}
             {item.dueDate && (
-              <span className={clsx(overdue && "font-semibold text-red-600")} title={formatDate(item.dueDate)}>
+              <span className={clsx(overdue && "font-semibold text-risk-600")} title={formatDate(item.dueDate)}>
                 {" "}
                 · due {formatShortDate(item.dueDate)}
               </span>
@@ -169,7 +169,7 @@ function StepRow({
           }}
           disabled={pending}
           title="Delete"
-          className="mt-0.5 shrink-0 rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-red-600"
+          className="mt-0.5 shrink-0 rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-risk-600"
         >
           ✕
         </button>
@@ -221,13 +221,13 @@ function QuickAddStep({ presalesProjectId }: { presalesProjectId: string }) {
           <button
             type="submit"
             disabled={pending || !text.trim()}
-            className="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+            className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40"
           >
             {pending ? "Adding..." : "Add"}
           </button>
         </div>
       </div>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

@@ -223,7 +223,7 @@ function AssigneeSelect({ taskId, projectId, value, roster }: { taskId: string; 
           </option>
         ))}
       </select>
-      {error && <p className="text-xs text-red-600 mt-0.5">{error}</p>}
+      {error && <p className="text-xs text-risk-600 mt-0.5">{error}</p>}
     </div>
   );
 }
@@ -261,7 +261,7 @@ function TeamAllocationPanel({
     <div className="mb-7">
       <SectionHeader
         icon={<IconUsers />}
-        iconWrapClass="bg-violet-50 text-violet-600"
+        iconWrapClass="bg-brand-50 text-brand-600"
         title={
           <>
             Team Allocation <span className="font-normal text-slate-400">(reference only — not part of PV/EV/AV)</span>
@@ -360,11 +360,11 @@ function TeamAllocationPanel({
               })
             }
             disabled={pending || !selected}
-            className="rounded-md bg-slate-900 text-white text-sm font-medium px-3.5 py-1.5 hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-brand-600 text-white text-sm font-medium px-3.5 py-1.5 hover:bg-brand-700 disabled:opacity-50"
           >
             + Add
           </button>
-          {error && <span className="text-xs text-red-600">{error}</span>}
+          {error && <span className="text-xs text-risk-600">{error}</span>}
         </div>
       )}
     </div>
@@ -562,7 +562,7 @@ export function SprintSummaryRow({
         className="w-full flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 cursor-pointer hover:bg-slate-50/60"
       >
         <div className="flex items-center gap-3">
-          <span className={`h-2 w-2 rounded-full ${closed ? "bg-slate-400" : draft ? "bg-amber-400" : "bg-emerald-500"}`} />
+          <span className={`h-2 w-2 rounded-full ${closed ? "bg-slate-400" : draft ? "bg-warn-400" : "bg-good-500"}`} />
           <span className="text-sm font-semibold text-slate-800">{sprint.name}</span>
           <span className="text-xs text-slate-400">
             {formatDate(sprint.startDate)} – {formatDate(sprint.endDate)}
@@ -572,7 +572,7 @@ export function SprintSummaryRow({
           ) : draft ? (
             <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">Draft</span>
           ) : (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Open</span>
+            <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700">Open</span>
           )}
         </div>
         <div className="flex items-center gap-4 text-xs text-slate-500">
@@ -595,14 +595,14 @@ export function SprintSummaryRow({
               {/* Takes the row's width, so the goal box isn't squeezed to its minimum. */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2.5">
-                  <span className={`h-2.5 w-2.5 rounded-full ${closed ? "bg-slate-400" : draft ? "bg-amber-400" : "bg-emerald-500"}`} />
+                  <span className={`h-2.5 w-2.5 rounded-full ${closed ? "bg-slate-400" : draft ? "bg-warn-400" : "bg-good-500"}`} />
                   <h3 className="text-xl font-bold text-slate-900">{sprint.name}</h3>
                   {closed ? (
                     <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">Closed</span>
                   ) : draft ? (
                     <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">Draft</span>
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Open</span>
+                    <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700">Open</span>
                   )}
                 </div>
                 <p className="text-sm text-slate-500 mt-1">
@@ -638,12 +638,12 @@ export function SprintSummaryRow({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-7">
-              <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="PV" value={sprint.pv.toFixed(1)} />
-              <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-emerald-50 text-emerald-600" label="EV" value={sprint.ev.toFixed(1)} />
-              <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="AV" value={sprint.av.toFixed(1)} />
+              <StatTile icon={<IconTarget />} iconWrapClass="bg-brand-50 text-brand-600" label="PV" value={sprint.pv.toFixed(1)} />
+              <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-good-50 text-good-600" label="EV" value={sprint.ev.toFixed(1)} />
+              <StatTile icon={<IconClock />} iconWrapClass="bg-warn-50 text-warn-600" label="AV" value={sprint.av.toFixed(1)} />
               <StatTile
                 icon={<IconChart />}
-                iconWrapClass="bg-violet-50 text-violet-600"
+                iconWrapClass="bg-slate-100 text-slate-600"
                 label="SPI"
                 value={spi == null ? "—" : spi.toFixed(2)}
                 valueColor={spi == null ? undefined : INDEX_BAND_COLORS[indexBand(spi)].text}
@@ -676,7 +676,7 @@ export function SprintSummaryRow({
             )}
 
             <div className="mb-7">
-              <SectionHeader icon={<IconClipboardList />} iconWrapClass="bg-blue-50 text-blue-600" title="Tasks" className="mb-2" />
+              <SectionHeader icon={<IconClipboardList />} iconWrapClass="bg-brand-50 text-brand-600" title="Tasks" className="mb-2" />
               <div className="rounded-xl border border-slate-200 overflow-hidden">
                 <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5">
                   <select
@@ -936,11 +936,11 @@ export function SprintSummaryRow({
                           })
                         }
                         disabled={importPending || !selectedBacklogId}
-                        className="rounded-md bg-slate-900 text-white text-sm font-medium px-3.5 py-1.5 hover:bg-slate-800 disabled:opacity-50"
+                        className="rounded-md bg-brand-600 text-white text-sm font-medium px-3.5 py-1.5 hover:bg-brand-700 disabled:opacity-50"
                       >
                         {importPending ? "Adding..." : "+ Add"}
                       </button>
-                      {importError && <span className="text-xs text-red-600">{importError}</span>}
+                      {importError && <span className="text-xs text-risk-600">{importError}</span>}
                     </div>
                   ) : (
                     <p className="text-xs text-slate-400">No unassigned backlog tasks — define a new one on the Tasks tab.</p>
@@ -993,17 +993,17 @@ export function SprintSummaryRow({
                       })
                     }
                     disabled={deletePending}
-                    className="rounded-md border border-red-300 text-red-700 text-sm font-medium px-3.5 py-1.5 hover:bg-red-50 disabled:opacity-50"
+                    className="rounded-md border border-risk-300 text-risk-700 text-sm font-medium px-3.5 py-1.5 hover:bg-risk-50 disabled:opacity-50"
                   >
                     {deletePending ? "Deleting..." : "Delete Sprint"}
                   </button>
                 </div>
-                {deleteError && <p className="mt-1.5 text-xs text-red-600">{deleteError}</p>}
+                {deleteError && <p className="mt-1.5 text-xs text-risk-600">{deleteError}</p>}
 
                 {started ? (
                   triageOpen ? (
                   <div className="mt-4 pt-4 border-t border-slate-200">
-                    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3.5 space-y-3">
+                    <div className="rounded-lg border border-warn-200 bg-warn-50/60 p-3.5 space-y-3">
                       <div>
                         <p className="text-sm font-medium text-slate-800">
                           {incompleteTasks.length} task{incompleteTasks.length === 1 ? "" : "s"} not done — decide before closing
@@ -1039,7 +1039,7 @@ export function SprintSummaryRow({
                         ))}
                       </div>
                       {otherOpenSprints.length === 0 && (
-                        <p className="text-xs text-amber-700">
+                        <p className="text-xs text-warn-700">
                           No other open sprint to move tasks into — create one first, or leave everything as spillover.
                         </p>
                       )}
@@ -1047,7 +1047,7 @@ export function SprintSummaryRow({
                         <button
                           onClick={confirmTriageAndClose}
                           disabled={triagePending}
-                          className="rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800 disabled:opacity-50"
+                          className="rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700 disabled:opacity-50"
                         >
                           {triagePending ? "Closing..." : "Confirm & Close"}
                         </button>
@@ -1058,7 +1058,7 @@ export function SprintSummaryRow({
                         >
                           Cancel
                         </button>
-                        {triageError && <span className="text-xs text-red-600">{triageError}</span>}
+                        {triageError && <span className="text-xs text-risk-600">{triageError}</span>}
                       </div>
                     </div>
                   </div>
@@ -1071,7 +1071,7 @@ export function SprintSummaryRow({
                       >
                         {pending ? "Closing..." : "Close Sprint"}
                       </button>
-                      {error && <span className="text-xs text-red-600">{error}</span>}
+                      {error && <span className="text-xs text-risk-600">{error}</span>}
                     </div>
                   )
                 ) : (
@@ -1083,7 +1083,7 @@ export function SprintSummaryRow({
                     >
                       {startPending ? "Starting..." : "Start Sprint"}
                     </button>
-                    {startError && <span className="text-xs text-red-600">{startError}</span>}
+                    {startError && <span className="text-xs text-risk-600">{startError}</span>}
                   </div>
                 )}
               </div>
@@ -1105,9 +1105,9 @@ export function SprintSummaryRow({
             )}
 
             {closed && isAdmin && (
-              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-                <h4 className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-2">Admin — sprint is closed</h4>
-                <p className="text-xs text-amber-700 mb-3">
+              <div className="mt-5 rounded-xl border border-warn-200 bg-warn-50/60 p-4">
+                <h4 className="text-xs font-semibold text-warn-800 uppercase tracking-wide mb-2">Admin — sprint is closed</h4>
+                <p className="text-xs text-warn-700 mb-3">
                   Its PV/EV/AV are frozen and locked from editing. Reopen it to make it editable again — the numbers will be
                   recalculated live until it&rsquo;s closed again.
                 </p>
@@ -1124,11 +1124,11 @@ export function SprintSummaryRow({
                     })
                   }
                   disabled={reopenPending}
-                  className="rounded-md bg-amber-600 text-white text-sm font-medium px-4 py-2 hover:bg-amber-700 disabled:opacity-50"
+                  className="rounded-md bg-warn-600 text-white text-sm font-medium px-4 py-2 hover:bg-warn-700 disabled:opacity-50"
                 >
                   {reopenPending ? "Reopening..." : "Reopen Sprint"}
                 </button>
-                {reopenError && <p className="mt-1.5 text-xs text-red-600">{reopenError}</p>}
+                {reopenError && <p className="mt-1.5 text-xs text-risk-600">{reopenError}</p>}
               </div>
             )}
           </div>

@@ -84,7 +84,7 @@ export function GanttChart({ rows, emptyText = "No phases with both a start and 
                 {months.map((m) => (
                   <span key={m.toISOString()} className="absolute top-0 bottom-0 w-px bg-slate-100" style={{ left: `${pct(m)}%` }} />
                 ))}
-                {todayPct !== null && <span className="absolute top-0 bottom-0 w-px bg-red-300" style={{ left: `${todayPct}%` }} />}
+                {todayPct !== null && <span className="absolute top-0 bottom-0 w-px bg-risk-300" style={{ left: `${todayPct}%` }} />}
                 {hasDates && (
                   <div
                     className="absolute h-5 rounded"
@@ -106,7 +106,7 @@ export function GanttChart({ rows, emptyText = "No phases with both a start and 
         ))}
         {todayPct !== null && (
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-0.5 inline-block bg-red-300" /> Today
+            <span className="w-2.5 h-0.5 inline-block bg-risk-300" /> Today
           </span>
         )}
       </div>

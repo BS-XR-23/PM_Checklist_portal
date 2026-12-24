@@ -16,9 +16,9 @@ import { loadQmsReport } from "@/lib/qms-data";
 export const dynamic = "force-dynamic";
 
 const STATUS_CLASS: Record<QmsStatus, string> = {
-  DONE: "bg-emerald-50 text-emerald-700",
-  EVIDENCE_MISSING: "bg-amber-50 text-amber-800",
-  IN_PROGRESS: "bg-blue-50 text-blue-700",
+  DONE: "bg-good-50 text-good-700",
+  EVIDENCE_MISSING: "bg-warn-50 text-warn-800",
+  IN_PROGRESS: "bg-brand-50 text-brand-700",
   NOT_STARTED: "bg-slate-100 text-slate-600",
   NOT_APPLICABLE: "bg-slate-100 text-slate-500",
   NOT_LINKED: "bg-risk-50 text-risk-700",
@@ -55,7 +55,7 @@ function Source({ projectId, source }: { projectId: string; source: QmsSource })
         {when && <span>{when}</span>}
         {source.date && <span>{source.logCount != null ? `last on ${formatDate(source.date)}` : formatDate(source.date)}</span>}
       </div>
-      {source.note && <p className={clsx("mt-0.5 text-[11px]", source.status === "EVIDENCE_MISSING" ? "text-amber-700" : "text-slate-500")}>{source.note}</p>}
+      {source.note && <p className={clsx("mt-0.5 text-[11px]", source.status === "EVIDENCE_MISSING" ? "text-warn-700" : "text-slate-500")}>{source.note}</p>}
       {older.length > 0 && (
         <details className="mt-0.5 text-[11px] text-slate-500">
           <summary className="cursor-pointer select-none hover:text-slate-700">Earlier logs ({older.length})</summary>
@@ -106,7 +106,7 @@ function TopicCard({ projectId, topic, report }: { projectId: string; topic: Qms
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <h4 className="text-sm font-bold text-slate-900">{topic.topic}</h4>
-        <span className={clsx("shrink-0 text-xs", applicable.length > 0 && done === applicable.length ? "font-medium text-emerald-700" : "text-slate-500")}>
+        <span className={clsx("shrink-0 text-xs", applicable.length > 0 && done === applicable.length ? "font-medium text-good-700" : "text-slate-500")}>
           {applicable.length > 0 ? `${done} of ${applicable.length} done` : "N/A"}
         </span>
       </div>
@@ -175,12 +175,12 @@ export default async function QmsAuditPage(props: { params: Promise<{ projectId:
         </div>
         <StatTile
           icon={<IconAlertCircle />}
-          iconWrapClass={s.evidenceMissing ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-500"}
+          iconWrapClass={s.evidenceMissing ? "bg-warn-50 text-warn-600" : "bg-slate-100 text-slate-500"}
           label="Evidence missing"
           value={String(s.evidenceMissing)}
           subtitle="done, but needs owner, date or link"
         />
-        <StatTile icon={<IconTarget />} iconWrapClass="bg-blue-50 text-blue-600" label="In progress" value={String(s.inProgress)} />
+        <StatTile icon={<IconTarget />} iconWrapClass="bg-brand-50 text-brand-600" label="In progress" value={String(s.inProgress)} />
         <StatTile icon={<IconCircle />} iconWrapClass="bg-slate-100 text-slate-500" label="Not started" value={String(s.notStarted)} />
       </div>
 

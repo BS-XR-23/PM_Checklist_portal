@@ -62,7 +62,7 @@ export function UploadWbsTasksForm({ projectId }: { projectId: string }) {
         />
       </label>
       {pending && <span className="text-xs text-slate-400">Uploading…</span>}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
       {notice && <p className={missingWbsNoticeClass(notice)}>{notice}</p>}
       {duplicateTaskIds.length > 0 && !undoDone && (
         <button
@@ -74,17 +74,17 @@ export function UploadWbsTasksForm({ projectId }: { projectId: string }) {
               setUndoDone(true);
             })
           }
-          className="rounded bg-red-50 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+          className="rounded bg-risk-50 px-2 py-1 text-xs font-medium text-risk-700 hover:bg-risk-100 disabled:opacity-50"
         >
           {undoPending ? "Removing…" : `Remove ${duplicateTaskIds.length} duplicate import${duplicateTaskIds.length === 1 ? "" : "s"}`}
         </button>
       )}
-      {undoDone && <span className="text-xs text-emerald-700">Duplicates removed.</span>}
+      {undoDone && <span className="text-xs text-good-700">Duplicates removed.</span>}
     </div>
   );
 }
 
 function missingWbsNoticeClass(notice: string): string {
   const hasIssue = notice.includes("wasn't recognized") || notice.includes("look like duplicates") || notice.includes("skipped");
-  return hasIssue ? "text-xs text-amber-700" : "text-xs text-emerald-700";
+  return hasIssue ? "text-xs text-warn-700" : "text-xs text-good-700";
 }

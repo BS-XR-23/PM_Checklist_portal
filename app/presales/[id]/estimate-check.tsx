@@ -69,7 +69,7 @@ export function EstimateCheck({
                 ) : null}
                 .
               </p>
-              {type && !match.sameType && <p className="text-xs text-amber-700">Too few finished tasks on {label(type)}, so this is every type together.</p>}
+              {type && !match.sameType && <p className="text-xs text-warn-700">Too few finished tasks on {label(type)}, so this is every type together.</p>}
               {estimate > 0 && (
                 <p className="text-sm text-slate-800">
                   At that rate, {plural(estimate, "man-day")} would take about <strong>{Math.round(estimate * match.benchmark.ratio)}</strong>.
@@ -90,7 +90,7 @@ export function EstimateCheck({
 
             {kinds.length > 0 && (
               <details>
-                <summary className="cursor-pointer text-xs font-medium text-blue-700">By kind of work{match.sameType ? "" : ", all project types"}</summary>
+                <summary className="cursor-pointer text-xs font-medium text-brand-700">By kind of work{match.sameType ? "" : ", all project types"}</summary>
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="text-left text-slate-500">

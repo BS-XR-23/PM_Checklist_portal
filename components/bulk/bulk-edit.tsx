@@ -139,7 +139,7 @@ export function BulkEditBar({
             </button>
             <button
               type="button"
-              className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
               disabled={pending || Object.keys(patch).length === 0}
               onClick={apply}
             >
@@ -149,7 +149,7 @@ export function BulkEditBar({
         </>
       ) : (
         <>
-          <span className="text-sm text-emerald-700">{message}</span>
+          <span className="text-sm text-good-700">{message}</span>
           <button type="button" className="ml-auto text-xs text-slate-500 hover:text-slate-700" onClick={() => setMessage(null)}>
             Dismiss
           </button>

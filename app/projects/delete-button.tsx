@@ -17,7 +17,7 @@ export function DeleteButton({ projectId }: { projectId: string }) {
         startTransition(() => deleteProject(projectId));
       }}
       disabled={pending}
-      className="text-xs font-medium text-red-400 hover:text-red-700 disabled:opacity-50"
+      className="text-xs font-medium text-risk-400 hover:text-risk-700 disabled:opacity-50"
     >
       {pending ? "..." : "Delete"}
     </button>
@@ -54,7 +54,7 @@ export function PermanentDeleteButton({ projectId }: { projectId: string }) {
         startTransition(() => permanentlyDeleteProject(projectId));
       }}
       disabled={pending}
-      className="text-xs font-medium text-red-500 hover:text-red-700 disabled:opacity-50"
+      className="text-xs font-medium text-risk-500 hover:text-risk-700 disabled:opacity-50"
     >
       {pending ? "..." : "Delete Permanently"}
     </button>

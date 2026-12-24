@@ -47,11 +47,11 @@ export function FxRateForm({ current }: { current: number }) {
       <button
         type="submit"
         disabled={pending || value.trim() === String(current)}
-        className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+        className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {pending ? "Saving…" : "Save"}
       </button>
-      {result && <p className={`w-full text-xs ${result.ok ? "text-emerald-700" : "text-red-600"}`}>{result.message}</p>}
+      {result && <p className={`w-full text-xs ${result.ok ? "text-good-700" : "text-risk-600"}`}>{result.message}</p>}
     </form>
   );
 }

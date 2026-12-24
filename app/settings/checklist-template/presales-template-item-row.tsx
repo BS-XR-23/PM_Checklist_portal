@@ -26,7 +26,7 @@ export function PresalesTemplateItemRow({ item }: { item: PresalesTemplateItemRo
         }}
         disabled={pending}
         title="Delete template item"
-        className="text-slate-300 hover:text-red-600 disabled:opacity-50 shrink-0"
+        className="text-slate-300 hover:text-risk-600 disabled:opacity-50 shrink-0"
       >
         ✕
       </button>

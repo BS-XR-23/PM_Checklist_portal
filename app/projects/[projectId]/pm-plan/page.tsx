@@ -701,9 +701,9 @@ export default async function PmPlanPage(props: { params: Promise<{ projectId: s
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatTile icon={<IconLayers />} iconWrapClass="bg-violet-50 text-violet-600" label="Sections" value={String(sections.length)} />
-        <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-emerald-50 text-emerald-600" label="Completed" value={String(completedCount)} />
-        <StatTile icon={<IconClock />} iconWrapClass="bg-amber-50 text-amber-600" label="In Progress" value={String(inProgressCount)} />
+        <StatTile icon={<IconLayers />} iconWrapClass="bg-brand-50 text-brand-600" label="Sections" value={String(sections.length)} />
+        <StatTile icon={<IconCheckCircle />} iconWrapClass="bg-good-50 text-good-600" label="Completed" value={String(completedCount)} />
+        <StatTile icon={<IconClock />} iconWrapClass="bg-warn-50 text-warn-600" label="In Progress" value={String(inProgressCount)} />
         <StatTile icon={<IconCircle />} iconWrapClass="bg-slate-100 text-slate-500" label="Not Started" value={String(notStartedCount)} />
       </div>
 

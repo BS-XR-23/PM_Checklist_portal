@@ -75,7 +75,7 @@ export default async function RetrosPage(props: { params: Promise<{ projectId: s
                   <span
                     className={
                       state === "Open"
-                        ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                        ? "rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700"
                         : "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
                     }
                   >

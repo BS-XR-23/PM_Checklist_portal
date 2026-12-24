@@ -9,7 +9,7 @@ import { errorText } from "@/lib/user-error";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; votes: number; mine: boolean; hasAction: boolean };
 
-const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-risk-400"];
+const COLUMN_TINT = ["border-t-good-400", "border-t-warn-400", "border-t-sky-400", "border-t-violet-400", "border-t-risk-400"];
 const NAME_KEY = "pm-retro-name";
 
 export function PublicRetroBoard({
@@ -87,7 +87,7 @@ export function PublicRetroBoard({
                   type="button"
                   disabled={pending}
                   onClick={() => run(() => rateRetroSprint(token, n))}
-                  className={clsx("h-9 w-9 rounded-md border text-sm font-medium", myRating === n ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}
+                  className={clsx("h-9 w-9 rounded-md border text-sm font-medium", myRating === n ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}
                   aria-label={`${n} out of 5`}
                 >
                   {n}
@@ -100,7 +100,7 @@ export function PublicRetroBoard({
           </p>
         </div>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-risk-600">{error}</p>}
 
       {carryOver && carryOver.items.length > 0 && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
@@ -185,7 +185,7 @@ function Column({
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit();
             }}
           />
-          <button type="submit" disabled={pending || !text.trim()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+          <button type="submit" disabled={pending || !text.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
             Add
           </button>
         </form>
@@ -200,7 +200,7 @@ function Column({
                 <span>{c.authorName ?? "Anonymous"}{c.hasAction ? " · action item" : ""}</span>
                 <span className="flex items-center gap-2">
                   {open && c.mine && !c.hasAction && (
-                    <button type="button" className="hover:text-red-600" disabled={pending} onClick={() => onDelete(c.id)}>
+                    <button type="button" className="hover:text-risk-600" disabled={pending} onClick={() => onDelete(c.id)}>
                       Delete
                     </button>
                   )}
@@ -208,7 +208,7 @@ function Column({
                     type="button"
                     disabled={!open || pending || (!voted && votesLeft <= 0)}
                     onClick={() => onVote(c.id)}
-                    className={clsx("rounded-full px-2 py-0.5 font-medium", voted ? "bg-slate-900 text-white" : "bg-white border border-slate-300 text-slate-600 disabled:opacity-50")}
+                    className={clsx("rounded-full px-2 py-0.5 font-medium", voted ? "bg-brand-600 text-white" : "bg-white border border-slate-300 text-slate-600 disabled:opacity-50")}
                     aria-pressed={voted}
                     title={voted ? "Take your vote back" : "Vote for this"}
                   >

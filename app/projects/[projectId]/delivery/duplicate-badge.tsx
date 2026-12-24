@@ -78,7 +78,7 @@ export function DuplicateBadge({
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={`Possible duplicate — same title as WBS ${otherRefs.join(", ")}`}
-        className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-200"
+        className="rounded bg-warn-100 px-1.5 py-0.5 text-[10px] font-semibold text-warn-700 hover:bg-warn-200"
       >
         ⚠ dup?
       </button>
@@ -96,7 +96,7 @@ export function DuplicateBadge({
               }}
             >
               <p className="text-slate-600">Same title as WBS {otherRefs.join(", ")}.</p>
-              {error && <p className="mt-1 text-red-600">{error}</p>}
+              {error && <p className="mt-1 text-risk-600">{error}</p>}
               <div className="mt-2 flex items-center gap-2">
                 {canWrite && (
                   <button
@@ -113,7 +113,7 @@ export function DuplicateBadge({
                         }
                       })
                     }
-                    className="rounded bg-red-600 px-2 py-1 text-white font-medium hover:bg-red-700 disabled:opacity-50"
+                    className="rounded bg-risk-600 px-2 py-1 text-white font-medium hover:bg-risk-700 disabled:opacity-50"
                   >
                     {pending ? "Deleting…" : "Delete this task"}
                   </button>

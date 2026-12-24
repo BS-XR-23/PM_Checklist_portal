@@ -11,7 +11,7 @@ import { MeetingNotesAi } from "./meeting-notes-ai";
 import { errorText } from "@/lib/user-error";
 
 const KIND_LABEL: Record<DraftKind, string> = { action: "Action item", decision: "Decision", risk: "Risk" };
-const KIND_STYLE: Record<DraftKind, string> = { action: "bg-blue-50 text-blue-700", decision: "bg-violet-50 text-violet-700", risk: "bg-amber-50 text-amber-700" };
+const KIND_STYLE: Record<DraftKind, string> = { action: "bg-brand-50 text-brand-700", decision: "bg-violet-50 text-violet-700", risk: "bg-warn-50 text-warn-700" };
 const cell = "rounded-md border border-slate-300 px-2 py-1 text-sm";
 
 type Row = MeetingDraft & { include: boolean; flags?: string[] };
@@ -133,13 +133,13 @@ export function MeetingNotesButton({
               />
             )}
             {error && <p className="text-sm text-risk-600">{error}</p>}
-            {message && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
+            {message && <p className="rounded-md bg-good-50 px-3 py-2 text-sm text-good-800">{message}</p>}
 
             {rows && rows.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm text-slate-700">
                   {rows.length} item{rows.length === 1 ? "" : "s"} found{ignored ? ` · ${ignored} other line${ignored === 1 ? "" : "s"} left out` : ""}
-                  {fromAi && <span className="text-amber-700"> · read by AI: check the type, wording, owner and date of every row</span>}
+                  {fromAi && <span className="text-warn-700"> · read by AI: check the type, wording, owner and date of every row</span>}
                 </p>
                 <div className="max-h-96 overflow-auto rounded-lg border border-slate-200">
                   <table className="w-full text-sm">
@@ -170,7 +170,7 @@ export function MeetingNotesButton({
                           <td className="px-2 py-1.5">
                             <input value={r.text} onChange={(e) => update(i, { text: e.target.value })} className={clsx(cell, "w-full min-w-[16rem]")} />
                             {r.flags?.map((f) => (
-                              <p key={f} className="mt-0.5 text-xs text-amber-700">
+                              <p key={f} className="mt-0.5 text-xs text-warn-700">
                                 {f}
                               </p>
                             ))}
@@ -208,7 +208,7 @@ export function MeetingNotesButton({
                 Read notes
               </button>
               {rows && chosen.length > 0 && (
-                <button type="button" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50" disabled={pending || aiBusy} onClick={save}>
+                <button type="button" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={pending || aiBusy} onClick={save}>
                   {pending ? "Saving…" : `Save ${chosen.length} item${chosen.length === 1 ? "" : "s"}`}
                 </button>
               )}

@@ -59,7 +59,7 @@ function DecisionEntry({ presalesProjectId, item, canWrite }: { presalesProjectI
 
   return (
     <li className={clsx("relative pl-5", pending && "opacity-60")}>
-      <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-500 ring-2 ring-blue-100" aria-hidden />
+      <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-brand-500 ring-2 ring-brand-100" aria-hidden />
       {canWrite ? (
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -77,7 +77,7 @@ function DecisionEntry({ presalesProjectId, item, canWrite }: { presalesProjectI
               }}
               disabled={pending}
               title="Delete decision"
-              className="ml-auto rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-red-600"
+              className="ml-auto rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-risk-600"
             >
               ✕
             </button>
@@ -142,12 +142,12 @@ function QuickAddDecision({ presalesProjectId }: { presalesProjectId: string }) 
             className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
             disabled={pending}
           />
-          <button type="submit" disabled={pending} className="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Logging..." : "Log decision"}
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </form>
   );
 }

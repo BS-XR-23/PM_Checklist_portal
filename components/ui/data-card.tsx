@@ -48,7 +48,7 @@ export function CardIconButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity text-slate-300 hover:text-red-600 disabled:opacity-50 shrink-0"
+      className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity text-slate-300 hover:text-risk-600 disabled:opacity-50 shrink-0"
     >
       {children}
     </button>

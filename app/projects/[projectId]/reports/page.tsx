@@ -147,7 +147,7 @@ export default async function ReportsPage(props: { params: Promise<{ projectId: 
                               {fmtDate(r.createdAt.toISOString())} by {r.trigger === "schedule" ? "the weekly schedule" : r.createdBy}
                             </td>
                             <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                              <a href={`/api/projects/${projectId}/reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
+                              <a href={`/api/projects/${projectId}/reports/${r.id}`} className="text-sm font-medium text-brand-700 hover:underline">
                                 Download .docx
                               </a>
                               {canGenerate && <DeleteReportButton reportId={r.id} />}
@@ -259,7 +259,7 @@ function ProjectReportTable({
               {fmtDate(r.createdAt.toISOString())} by {r.trigger === "sprint-close" ? "the portal when the sprint closed" : r.createdBy}
             </td>
             <td className="px-5 py-2.5 text-right whitespace-nowrap">
-              <a href={`/api/projects/${projectId}/project-reports/${r.id}`} className="text-sm font-medium text-blue-700 hover:underline">
+              <a href={`/api/projects/${projectId}/project-reports/${r.id}`} className="text-sm font-medium text-brand-700 hover:underline">
                 {download}
               </a>
               {canGenerate && <DeleteProjectReportButton reportId={r.id} />}

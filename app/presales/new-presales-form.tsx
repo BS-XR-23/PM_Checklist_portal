@@ -41,7 +41,7 @@ export function NewPresalesForm({
   return (
     <form action={(formData) => startTransition(() => createPresalesProject(formData))} className="max-w-3xl space-y-5">
       {source && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
           {source.crCode ? (
             <>
               Starting from <strong>{source.crCode}</strong> &ldquo;{source.crTitle}&rdquo; on <strong>{source.projectName}</strong>.
@@ -203,7 +203,7 @@ export function NewPresalesForm({
       </details>
 
       <div className="flex gap-2">
-        <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Creating..." : "Create opportunity"}
         </button>
         <button

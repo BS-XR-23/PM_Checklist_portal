@@ -113,7 +113,7 @@ export function PersonRow({
           />
         ) : linkedUser ? (
           <div className="space-y-0.5">
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Has account</span>
+            <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700">Has account</span>
             <p className="text-xs text-slate-600">{linkedUser.name}</p>
           </div>
         ) : (
@@ -121,7 +121,7 @@ export function PersonRow({
             <span
               className={
                 person.openOwnedItems > 0
-                  ? "inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+                  ? "inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-xs font-medium text-warn-700"
                   : "inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
               }
               title="No portal account: they can't sign in, see My Engagement, or get reminder emails. That's fine for people who don't need the portal."
@@ -129,7 +129,7 @@ export function PersonRow({
               No account
             </span>
             {person.openOwnedItems > 0 && (
-              <p className="text-[11px] leading-snug text-amber-700">
+              <p className="text-[11px] leading-snug text-warn-700">
                 Owns {plural(person.openOwnedItems, "open item")} but has no account, so they get no reminder emails.
               </p>
             )}
@@ -148,7 +148,7 @@ export function PersonRow({
                     }
                   })
                 }
-                className="block text-left text-[11px] font-medium text-blue-600 hover:underline disabled:opacity-50"
+                className="block text-left text-[11px] font-medium text-brand-600 hover:underline disabled:opacity-50"
               >
                 {linkPending ? "Linking…" : `Link to ${person.suggestion.label.split(" (")[0]}?`}
               </button>
@@ -190,7 +190,7 @@ export function PersonRow({
         ) : (
           <span className="text-slate-400">No current engagement</span>
         )}
-        {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+        {error && <p className="mt-1 text-xs text-risk-600">{error}</p>}
       </td>
       {canEdit && (
         <td className="px-4 py-3.5">

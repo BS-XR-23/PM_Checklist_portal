@@ -118,25 +118,25 @@ export default async function DeliveryTasksPage(props: { params: Promise<{ proje
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatTile
           icon={<IconFileText />}
-          iconWrapClass="bg-blue-50 text-blue-600"
+          iconWrapClass="bg-brand-50 text-brand-600"
           label="Total Story Points"
           value={totalPts.toFixed(1)}
         />
         <StatTile
           icon={<IconCheckCircle />}
-          iconWrapClass="bg-emerald-50 text-emerald-600"
+          iconWrapClass="bg-good-50 text-good-600"
           label="Done Points"
           value={donePts.toFixed(1)}
           subtitle={totalPts ? `${((donePts / totalPts) * 100).toFixed(1)}%` : undefined}
         />
         <StatTile
           icon={<IconClock />}
-          iconWrapClass="bg-amber-50 text-amber-600"
+          iconWrapClass="bg-warn-50 text-warn-600"
           label="Remaining Points"
           value={remainingPts.toFixed(1)}
           subtitle={totalPts ? `${((remainingPts / totalPts) * 100).toFixed(1)}%` : undefined}
         />
-        <StatTile icon={<IconClipboardList />} iconWrapClass="bg-violet-50 text-violet-600" label="Total Tasks" value={String(tasks.length)} />
+        <StatTile icon={<IconClipboardList />} iconWrapClass="bg-brand-50 text-brand-600" label="Total Tasks" value={String(tasks.length)} />
       </div>
 
       <WbsTasksTable

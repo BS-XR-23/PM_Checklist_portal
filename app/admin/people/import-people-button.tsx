@@ -61,8 +61,8 @@ export function ImportPeopleButton() {
             className="w-full text-xs text-slate-500 file:mr-2 file:rounded file:border-0 file:bg-slate-100 file:px-2 file:py-1 file:text-xs file:font-medium file:text-slate-600 hover:file:bg-slate-200 disabled:opacity-50"
           />
           {pending && <p className="text-xs text-slate-400 mt-1.5">Importing…</p>}
-          {error && <p className="text-xs text-red-600 mt-1.5">{error}</p>}
-          {notice && <p className="text-xs text-emerald-700 mt-1.5">{notice}</p>}
+          {error && <p className="text-xs text-risk-600 mt-1.5">{error}</p>}
+          {notice && <p className="text-xs text-good-700 mt-1.5">{notice}</p>}
         </div>
       )}
     </span>

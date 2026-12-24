@@ -123,28 +123,28 @@ function UserRowView({ u, isSelf, canEdit, levels, givableTicks, avatarClass }: 
           <div className="mt-1 flex flex-wrap gap-1 pl-9">
             {u.presalesAccess && <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">{TICK_LABELS.presalesAccess}</span>}
             {u.viewAllProjects && <span className="rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{TICK_LABELS.viewAllProjects}</span>}
-            {u.seesMoney && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">{TICK_LABELS.seesMoney}</span>}
+            {u.seesMoney && <span className="rounded-full bg-warn-50 px-1.5 py-0.5 text-[10px] font-medium text-warn-700">{TICK_LABELS.seesMoney}</span>}
           </div>
         )}
       </td>
       <td className="px-4 py-3.5 text-slate-500">
         {editing ? <UserProfileField userId={u.id} field="email" value={u.email} /> : <span className="break-all">{u.email}</span>}
         {canEdit && (
-          <button type="button" onClick={() => setEditing((v) => !v)} className="mt-0.5 block text-[11px] font-medium text-blue-600 hover:underline">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="mt-0.5 block text-[11px] font-medium text-brand-600 hover:underline">
             {editing ? "Done" : "Edit name & email"}
           </button>
         )}
       </td>
       <td className="px-4 py-3.5">
         {u.personName ? (
-          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700" title="Linked to this People record">
+          <span className="inline-flex items-center rounded-full bg-good-50 px-2 py-0.5 text-xs font-medium text-good-700" title="Linked to this People record">
             Linked to {u.personName}
           </span>
         ) : (
           <div className="space-y-1">
             {needsPersonLink(u.level) ? (
               <span
-                className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+                className="inline-flex items-center rounded-full bg-warn-50 px-2 py-0.5 text-xs font-medium text-warn-700"
                 title="Not in People, so they can't hold a project role, own checklist, risk or action items, or be staffed on a project."
               >
                 Not in People
@@ -184,7 +184,7 @@ function UserRowView({ u, isSelf, canEdit, levels, givableTicks, avatarClass }: 
             isSelf={isSelf}
           />
         ) : (
-          <Link href={`/admin/users/${u.id}/access`} className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline">
+          <Link href={`/admin/users/${u.id}/access`} className="text-xs font-medium text-brand-600 hover:text-brand-800 hover:underline">
             View access
           </Link>
         )}

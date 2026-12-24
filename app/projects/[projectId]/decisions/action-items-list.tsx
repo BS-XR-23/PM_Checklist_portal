@@ -71,8 +71,8 @@ export function ActionItemsList({
         <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{open.length} open</span>
           {overdue > 0 && <span className="rounded-full bg-risk-50 px-2 py-0.5 text-risk-700">{overdue} overdue</span>}
-          {thisWeek > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{thisWeek} due this week</span>}
-          {done.length > 0 && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{done.length} done</span>}
+          {thisWeek > 0 && <span className="rounded-full bg-warn-50 px-2 py-0.5 text-warn-800">{thisWeek} due this week</span>}
+          {done.length > 0 && <span className="rounded-full bg-good-50 px-2 py-0.5 text-good-700">{done.length} done</span>}
         </div>
       </header>
 
@@ -135,7 +135,7 @@ function ActionRow({
         aria-label={isDone ? "Mark as open" : "Mark as done"}
         className={clsx(
           "mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold transition-colors",
-          isDone ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500",
+          isDone ? "border-good-500 bg-good-500 text-white" : "border-slate-300 text-transparent hover:border-good-500 hover:text-good-500",
           !canWrite && "cursor-default"
         )}
       >
@@ -167,7 +167,7 @@ function ActionRow({
             </div>
             {overdue && <span className="rounded-full bg-risk-50 px-2 py-0.5 text-[11px] font-semibold text-risk-700">Overdue</span>}
             {incomplete && (
-              <span className="text-[11px] text-amber-700" title="Without an owner and a due date this never shows up in Reminders or on the Dashboard">
+              <span className="text-[11px] text-warn-700" title="Without an owner and a due date this never shows up in Reminders or on the Dashboard">
                 needs {!ownerName && !item.dueDate ? "an owner and a date" : !ownerName ? "an owner" : "a date"}
               </span>
             )}
@@ -272,7 +272,7 @@ function QuickAdd({ projectId, people }: { projectId: string; people: { id: stri
             className="min-w-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm"
             disabled={pending}
           />
-          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Adding..." : "Add"}
           </button>
         </div>

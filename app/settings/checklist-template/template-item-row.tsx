@@ -51,7 +51,7 @@ export function TemplateItemRow({
           className={
             item.isRecurring
               ? "inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700"
-              : "inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600"
+              : "inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600"
           }
           title={item.isRecurring ? "Recurring cadence item — excluded from completion % and stage progress" : undefined}
         >
@@ -108,7 +108,7 @@ export function TemplateItemRow({
               startTransition(() => deleteTemplateItem(item.id));
             }}
             title="Delete template item"
-            className="rounded p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
+            className="rounded p-1 text-slate-400 hover:text-risk-600 hover:bg-risk-50 disabled:opacity-50"
           >
             <IconTrash className="h-3.5 w-3.5" />
           </button>

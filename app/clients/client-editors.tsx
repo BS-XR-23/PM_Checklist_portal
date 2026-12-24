@@ -48,13 +48,13 @@ function useRun() {
 function Status({ error, note }: { error: string | null; note: string | null }) {
   if (error)
     return (
-      <p role="alert" className="mt-2 text-xs text-red-600">
+      <p role="alert" className="mt-2 text-xs text-risk-600">
         {error}
       </p>
     );
   if (note)
     return (
-      <p role="status" className="mt-2 text-xs text-emerald-700">
+      <p role="status" className="mt-2 text-xs text-good-700">
         {note}
       </p>
     );
@@ -185,7 +185,7 @@ export function AddClientButton({ clients }: { clients: { id: string; name: stri
             </label>
             <div id="new-client-match" aria-live="polite">
               {exact ? (
-                <p className="text-xs text-red-700">
+                <p className="text-xs text-risk-700">
                   There&apos;s already a client called{" "}
                   <Link href={`/clients/${exact.id}`} className="font-medium underline">
                     {exact.name}
@@ -193,12 +193,12 @@ export function AddClientButton({ clients }: { clients: { id: string; name: stri
                   .
                 </p>
               ) : similar.length > 0 ? (
-                <div className="rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                <div className="rounded-md border border-warn-200 bg-warn-50 p-2.5 text-xs text-warn-900">
                   <p className="font-medium">This looks like an existing client:</p>
                   <ul className="mt-1 space-y-0.5">
                     {similar.map((c) => (
                       <li key={c.id}>
-                        <Link href={`/clients/${c.id}`} className="font-medium underline hover:text-amber-950">
+                        <Link href={`/clients/${c.id}`} className="font-medium underline hover:text-warn-950">
                           {c.name}
                         </Link>
                       </li>
@@ -278,7 +278,7 @@ export function EditClientButton({ client }: { client: ClientInfo }) {
               <input value={industry} onChange={(e) => setIndustry(e.target.value)} className={`${inputClass} mt-1`} />
             </label>
             {renamed && client.linked > 0 && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-warn-700">
                 Renaming changes the client name on its {client.linked === 1 ? "project or deal" : `${client.linked} projects and deals`}, including reports made from now on.
               </p>
             )}
@@ -476,7 +476,7 @@ export function ContactLine({ c }: { c: Contact }) {
       {(c.email || c.phone) && (
         <p className="break-words text-xs text-slate-600">
           {c.email && (
-            <a href={`mailto:${c.email}`} className="text-blue-700 hover:underline">
+            <a href={`mailto:${c.email}`} className="text-brand-700 hover:underline">
               {c.email}
             </a>
           )}
@@ -510,7 +510,7 @@ export function ContactsPanel({ clientId, contacts }: { clientId: string; contac
                   </button>
                   <button
                     type="button"
-                    className="text-slate-400 hover:text-red-600"
+                    className="text-slate-400 hover:text-risk-600"
                     disabled={pending}
                     aria-label={`Remove ${c.name}`}
                     onClick={() =>

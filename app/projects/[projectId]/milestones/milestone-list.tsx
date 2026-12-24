@@ -6,7 +6,7 @@ import clsx from "clsx";
 import type { MilestoneType } from "@prisma/client";
 import { InlineDate, InlinePercent, InlineSelect, InlineText, InlineTextarea } from "@/components/ui/inline-edit";
 import { PersonPicker } from "@/components/resourcing/person-picker";
-import { STATUS_COLORS } from "@/lib/colors";
+import { STATUS_COLORS, TONE } from "@/lib/colors";
 import { INVOICE_STATUSES, ITEM_STATUSES, MILESTONE_TYPES, MILESTONE_TYPE_LABELS, SIGNOFF_STATUSES, type ItemStatus } from "@/lib/constants";
 import { formatDate, formatMoney, formatPct, toDateInputValue } from "@/lib/format";
 import { trancheAmount } from "@/lib/calculations";
@@ -42,22 +42,22 @@ export type MilestoneRow = {
 };
 
 const SIGNOFF_STYLE: Record<string, { bg: string; text: string }> = {
-  Pending: { bg: "#FEF3C7", text: "#92400E" },
-  Signed: { bg: "#DCFCE7", text: "#166534" },
-  Acknowledged: { bg: "#DBEAFE", text: "#1D4ED8" },
-  "N/A": { bg: "#F1F5F9", text: "#475569" },
+  Pending: TONE.warn,
+  Signed: TONE.good,
+  Acknowledged: TONE.brand,
+  "N/A": TONE.neutral,
 };
 
 const INVOICE_STYLE: Record<string, { bg: string; text: string }> = {
-  "Not Invoiced": { bg: "#F1F5F9", text: "#475569" },
-  Invoiced: { bg: "#FEF3C7", text: "#92400E" },
-  Paid: { bg: "#DCFCE7", text: "#166534" },
+  "Not Invoiced": TONE.neutral,
+  Invoiced: TONE.warn,
+  Paid: TONE.good,
 };
 
 const FLAG_STYLE: Record<MilestoneFlag["tone"], string> = {
   red: "bg-risk-50 text-risk-700",
-  amber: "bg-amber-50 text-amber-800",
-  blue: "bg-blue-50 text-blue-700",
+  amber: "bg-warn-50 text-warn-800",
+  blue: "bg-brand-50 text-brand-700",
 };
 
 /**
@@ -186,7 +186,7 @@ function MilestoneItem({
       {!last && <span className="absolute left-[7px] top-4 bottom-0 w-0.5 bg-slate-100" aria-hidden />}
       <span
         className="absolute left-0 top-1 h-4 w-4 rounded-full border-2 border-white ring-2"
-        style={{ backgroundColor: done ? "#16A34A" : status.bg, ["--tw-ring-color" as string]: done ? "#BBF7D0" : "#E2E8F0" }}
+        style={{ backgroundColor: done ? TONE.good.solid : status.bg, ["--tw-ring-color" as string]: done ? "#A7F3D0" : "#E2E8F0" }}
         aria-hidden
       />
       <div className="flex items-start justify-between gap-3">
@@ -399,7 +399,7 @@ function QuickAdd({ projectId, showMoney }: { projectId: string; showMoney: bool
               %
             </label>
           )}
-          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40">
+          <button type="submit" disabled={pending} className="ml-auto shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
             {pending ? "Adding..." : "Add"}
           </button>
         </div>

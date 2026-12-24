@@ -32,18 +32,18 @@ export type ReviewRow = {
 };
 
 const ANSWER_CLASS: Record<ReviewCheck["answer"], string> = {
-  YES: "bg-emerald-50 text-emerald-800",
+  YES: "bg-good-50 text-good-800",
   NO: "bg-risk-50 text-risk-800",
   NA: "bg-slate-100 text-slate-600",
   PERCENT: "bg-slate-100 text-slate-700",
-  OTHER: "bg-amber-50 text-amber-800",
-  BLANK: "bg-amber-50 text-amber-800",
+  OTHER: "bg-warn-50 text-warn-800",
+  BLANK: "bg-warn-50 text-warn-800",
 };
 
 export function ResultPill({ counts }: { counts: ReviewRow["counts"] }) {
   const failed = counts.failedRequired;
   return (
-    <span className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${failed ? "bg-risk-50 text-risk-800" : "bg-emerald-50 text-emerald-800"}`}>
+    <span className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${failed ? "bg-risk-50 text-risk-800" : "bg-good-50 text-good-800"}`}>
       {failed ? `${failed} Required failed` : "No Required failed"}
     </span>
   );
@@ -91,7 +91,7 @@ export function CodeReviewsTable({
                     {r.releaseVersion && ` · Release ${r.releaseVersion}`}
                   </span>
                   <span className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                    {r.current && r.flags.length > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">{r.flags.length} to look at</span>}
+                    {r.current && r.flags.length > 0 && <span className="whitespace-nowrap rounded-full bg-warn-50 px-2.5 py-0.5 text-xs font-medium text-warn-800">{r.flags.length} to look at</span>}
                     <ResultPill counts={r.counts} />
                   </span>
                 </div>
@@ -207,7 +207,7 @@ function Details({ projectId, canWrite, releases, r }: { projectId: string; canW
 
 export function FlagList({ flags }: { flags: string[] }) {
   return (
-    <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <div className="rounded-lg bg-warn-50 px-3 py-2 text-sm text-warn-900">
       <p className="font-medium">Worth a look</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
         {flags.map((f) => (

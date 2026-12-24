@@ -47,21 +47,21 @@ export function PageGuide({ id, title, points }: { id: string; title: string; po
   }
 
   return (
-    <div className="rounded-xl border border-blue-100 bg-blue-50/50">
+    <div className="rounded-xl border border-brand-100 bg-brand-50/50">
       <button
         type="button"
         onClick={toggle}
         className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left"
         aria-expanded={expanded}
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-blue-900">
+        <span className="flex items-center gap-2 text-sm font-medium text-brand-900">
           <IconInfo className="h-4 w-4 shrink-0" />
           {title}
         </span>
-        <IconChevronDown className={`h-4 w-4 shrink-0 text-blue-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
+        <IconChevronDown className={`h-4 w-4 shrink-0 text-brand-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
       </button>
       {expanded && (
-        <ul className="px-4 pb-3.5 pt-0.5 space-y-1.5 text-sm text-blue-900/80 list-disc list-inside">
+        <ul className="px-4 pb-3.5 pt-0.5 space-y-1.5 text-sm text-brand-900/80 list-disc list-inside">
           {points.map((p, i) => (
             <li key={i}>{p}</li>
           ))}

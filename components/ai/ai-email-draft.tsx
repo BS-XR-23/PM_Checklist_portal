@@ -95,7 +95,7 @@ export function AiEmailDraft({
             type="button"
             disabled={disabled || model.kind === "loading"}
             onClick={() => void draft()}
-            className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:border-amber-300 disabled:opacity-50"
+            className="rounded-md border border-warn-200 bg-warn-50 px-2.5 py-1 text-xs font-medium text-warn-800 hover:border-warn-300 disabled:opacity-50"
           >
             {body === null ? label : "Draft again"}
           </button>
@@ -112,12 +112,12 @@ export function AiEmailDraft({
           </button>
         )}
         {notice && !busy && (
-          <span className={`text-xs ${notice.tone === "ok" ? "text-amber-700" : notice.tone === "warn" ? "text-slate-600" : "text-red-600"}`}>{notice.text}</span>
+          <span className={`text-xs ${notice.tone === "ok" ? "text-warn-700" : notice.tone === "warn" ? "text-slate-600" : "text-risk-600"}`}>{notice.text}</span>
         )}
       </div>
       <ModelProgress model={model} />
       {body !== null && (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+        <div className="space-y-2 rounded-lg border border-warn-200 bg-warn-50/40 p-3">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-slate-600">Subject</span>
             <input

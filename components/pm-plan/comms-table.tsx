@@ -66,7 +66,7 @@ export function CommsTable({
                 <button
                   onClick={() => window.confirm(`Delete "${r.audience || "this row"}"? This can't be undone.`) && startTransition(() => deleteCommsRow(r.id, projectId))}
                   disabled={pending}
-                  className="text-slate-300 hover:text-red-600 disabled:opacity-50"
+                  className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >
                   ✕
                 </button>

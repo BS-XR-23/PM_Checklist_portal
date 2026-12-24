@@ -45,7 +45,7 @@ export function ChangePasswordForm() {
         <input id="confirm-password" type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={INPUT} />
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-risk-600">
           {error}
         </p>
       )}

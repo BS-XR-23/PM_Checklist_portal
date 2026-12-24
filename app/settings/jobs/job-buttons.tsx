@@ -42,11 +42,11 @@ export function TestEmailButton() {
         type="button"
         disabled={pending}
         onClick={() => startTransition(async () => setResult(await sendTestEmail()))}
-        className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+        className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {pending ? "Sending…" : "Send me a test email"}
       </button>
-      {result && <p className={`text-xs ${result.ok ? "text-emerald-700" : "text-red-600"}`}>{result.message}</p>}
+      {result && <p className={`text-xs ${result.ok ? "text-good-700" : "text-risk-600"}`}>{result.message}</p>}
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function TestErrorButton() {
       >
         {pending ? "Sending…" : "Send a test error"}
       </button>
-      {result && <p className={`text-xs ${result.ok ? "text-emerald-700" : "text-red-600"}`}>{result.message}</p>}
+      {result && <p className={`text-xs ${result.ok ? "text-good-700" : "text-risk-600"}`}>{result.message}</p>}
     </div>
   );
 }

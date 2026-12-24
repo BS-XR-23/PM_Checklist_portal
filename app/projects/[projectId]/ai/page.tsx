@@ -126,7 +126,7 @@ export default async function AiAssistantPage(props: { params: Promise<{ project
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h2 className="text-base font-semibold text-slate-900">
-          AI assistant <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Experimental</span>
+          AI assistant <span className="ml-1 rounded bg-warn-100 px-1.5 py-0.5 text-[11px] font-medium text-warn-800">Experimental</span>
         </h2>
         <p className="text-sm text-slate-500">
           A small AI model that runs in your browser drafts text and lists for you. Nothing leaves your computer, and nothing is saved or sent until you check it.
@@ -163,7 +163,7 @@ export default async function AiAssistantPage(props: { params: Promise<{ project
                     <Link
                       href={`/projects/${projectId}${t.href}`}
                       prefetch={false}
-                      className="mt-3 inline-flex w-fit items-center rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
+                      className="mt-3 inline-flex w-fit items-center rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700"
                     >
                       Open →
                     </Link>

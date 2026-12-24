@@ -14,7 +14,7 @@ function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disa
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-emerald-600" : "bg-slate-300"}`}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-good-600" : "bg-slate-300"}`}
     >
       <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`} />
     </button>
@@ -52,7 +52,7 @@ export function SettingsForm({
   return (
     <div className="space-y-6">
       {!emailConfigured && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="rounded-lg border border-warn-200 bg-warn-50 px-4 py-3 text-sm text-warn-800">
           Email isn&apos;t set up on this server yet, so nothing is emailed. Alerts still appear under Alerts in the sidebar. Your choices below are saved
           and take effect once email is on.
         </p>
@@ -106,7 +106,7 @@ export function SettingsForm({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
               >
                 {copied ? "Copied" : "Copy link"}
               </button>
@@ -124,20 +124,20 @@ export function SettingsForm({
                 type="button"
                 disabled={pending}
                 onClick={() => window.confirm("Turn off your calendar link? Calendars subscribed to it stop updating.") && run(revokeCalendarToken)}
-                className="text-red-600 underline hover:text-red-700"
+                className="text-risk-600 underline hover:text-risk-700"
               >
                 Turn off
               </button>
             </div>
           </div>
         ) : (
-          <button type="button" disabled={pending} onClick={() => run(regenerateCalendarToken)} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" disabled={pending} onClick={() => run(regenerateCalendarToken)} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             Create my calendar link
           </button>
         )}
       </section>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-risk-600">{error}</p>}
     </div>
   );
 }

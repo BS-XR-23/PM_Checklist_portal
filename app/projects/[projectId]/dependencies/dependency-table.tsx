@@ -181,7 +181,7 @@ export function DependencyTable({ projectId, canWrite, notesHidden, rows }: { pr
               // Always resolve a chip color, even with no category yet, so the
               // icon-chip look (not a plain box) is what's on screen the moment a
               // write-capable user sees the row, not just once they save a value.
-              const categoryColor = d.category ? tagPillStyle(d.category) : { bg: "#F1F5F9", text: "#94A3B8" };
+              const categoryColor = d.category ? tagPillStyle(d.category) : { bg: "#F1F5F9", text: "#64748B" };
               const expanded = expandedId === d.id;
 
               return (
@@ -412,6 +412,6 @@ function DaysLeft({ row }: { row: DependencyTableRow }) {
   if (left == null) return null;
   const text = left < 0 ? `Overdue by ${-left} day${left === -1 ? "" : "s"}` : left === 0 ? "Due today" : `${left} day${left === 1 ? "" : "s"} left`;
   return (
-    <p className={clsx("mt-1 pl-5 text-[11px] font-medium", left < 0 ? "text-risk-700" : left <= 3 ? "text-amber-700" : "text-slate-400")}>{text}</p>
+    <p className={clsx("mt-1 pl-5 text-[11px] font-medium", left < 0 ? "text-risk-700" : left <= 3 ? "text-warn-700" : "text-slate-400")}>{text}</p>
   );
 }

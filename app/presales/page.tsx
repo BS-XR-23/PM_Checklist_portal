@@ -87,7 +87,7 @@ export default async function PresalesPage() {
             {canWrite && (
               <Link
                 href="/presales/new"
-                className="inline-block rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800"
+                className="inline-block rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700"
               >
                 + New Opportunity
               </Link>
@@ -110,7 +110,7 @@ export default async function PresalesPage() {
               />
               <StatTile
                 icon={<IconTarget />}
-                iconWrapClass="bg-blue-50 text-blue-600"
+                iconWrapClass="bg-brand-50 text-brand-600"
                 label="Weighted forecast"
                 value={formatMoney(summary.weightedValueUsd)}
                 subtitle="value × stage win %"
@@ -120,7 +120,7 @@ export default async function PresalesPage() {
           ) : (
             <StatTile
               icon={<IconTarget />}
-              iconWrapClass="bg-blue-50 text-blue-600"
+              iconWrapClass="bg-brand-50 text-brand-600"
               label="Open deals"
               value={String(summary.openCount)}
               subtitle="deal values need Sees money"
@@ -129,7 +129,7 @@ export default async function PresalesPage() {
           )}
           <StatTile
             icon={<IconCalendar />}
-            iconWrapClass="bg-amber-50 text-amber-600"
+            iconWrapClass="bg-warn-50 text-warn-600"
             label={`Closing in ${CLOSING_SOON_DAYS} days`}
             value={String(summary.closingSoonCount)}
             subtitle={summary.closingSoonCount ? (showValues ? formatMoney(summary.closingSoonValueUsd) : `${summary.closingSoonCount} deal${summary.closingSoonCount === 1 ? "" : "s"}`) : "nothing due"}
@@ -137,7 +137,7 @@ export default async function PresalesPage() {
           />
           <StatTile
             icon={<IconAlertTriangle />}
-            iconWrapClass={summary.attentionCount ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"}
+            iconWrapClass={summary.attentionCount ? "bg-risk-50 text-risk-600" : "bg-good-50 text-good-600"}
             label="Needs attention"
             value={String(summary.attentionCount)}
             valueColor={summary.attentionCount ? "#B91C1C" : undefined}
@@ -147,7 +147,7 @@ export default async function PresalesPage() {
           <div className="col-span-2 lg:col-span-1">
             <StatTile
               icon={<IconBadge />}
-              iconWrapClass="bg-emerald-50 text-emerald-600"
+              iconWrapClass="bg-good-50 text-good-600"
               label="Win rate"
               value={summary.winRate === null ? "—" : formatPct(summary.winRate)}
               subtitle={`${summary.wonCount} won · ${summary.lostCount} lost${summary.wonCount && showValues ? ` · ${formatMoney(summary.wonValueUsd)} won` : ""}`}

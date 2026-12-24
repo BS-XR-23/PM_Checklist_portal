@@ -74,7 +74,7 @@ export function StaffingPlan({
   return (
     <div className="space-y-4">
       {unfilled.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="rounded-lg border border-warn-200 bg-warn-50 px-4 py-3 text-sm text-warn-900">
           <span className="font-semibold">
             {plural(unfilled.length, "role")} not filled: {unfilled.join(", ")}.
           </span>{" "}
@@ -86,7 +86,7 @@ export function StaffingPlan({
       {canEdit && missingTypeRoles.length > 0 && <AddTypeRoles projectId={projectId} typeLabel={typeLabel} names={missingTypeRoles} onDone={setNotice} />}
 
       {canEdit && <AddRowForm projectId={projectId} roles={roles} people={people} onDone={setNotice} />}
-      {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+      {notice && <p className="text-sm text-good-700">{notice}</p>}
 
       {rows.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
@@ -214,17 +214,17 @@ function AddRowForm({ projectId, roles, people, onDone }: { projectId: string; r
           <span className="mb-1 block text-xs text-slate-500">Until (optional)</span>
           <input type="date" value={endDate} disabled={pending} onChange={(e) => setEndDate(e.target.value)} className={field} />
         </label>
-        <button type="submit" disabled={pending || !roleId} className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+        <button type="submit" disabled={pending || !roleId} className="rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Adding…" : "Add"}
         </button>
       </div>
       <p className="mt-2 text-xs text-slate-500">
         People only (everyone designated to work on projects). Not in the list? A Super Admin adds them in{" "}
-        <a href="/admin/people" className="font-medium text-blue-600 hover:underline">
+        <a href="/admin/people" className="font-medium text-brand-600 hover:underline">
           People
         </a>
         . Roles come from{" "}
-        <a href="/settings/project-roles" className="font-medium text-blue-600 hover:underline">
+        <a href="/settings/project-roles" className="font-medium text-brand-600 hover:underline">
           Project roles
         </a>
         .
@@ -283,14 +283,14 @@ function Row({
             {initials(row.personName)}
           </span>
         ) : (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-amber-300 text-xs font-semibold text-amber-500">?</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-warn-300 text-xs font-semibold text-warn-500">?</span>
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <p className="text-sm font-semibold text-slate-800">{row.roleName}</p>
             {!row.inRoleList && <span className="text-[11px] text-slate-400">(not on the role list; pick a role)</span>}
             {gap ? (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Not filled</span>
+              <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-700">Not filled</span>
             ) : (
               <p className="text-sm text-slate-600">
                 {row.personName}

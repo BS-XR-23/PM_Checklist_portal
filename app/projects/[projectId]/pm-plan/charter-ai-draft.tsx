@@ -36,7 +36,7 @@ export function CharterAiDraft({ projectId, projectName, filled }: { projectId: 
   if (!open)
     return (
       <div className="mb-3">
-        <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-amber-700 hover:text-amber-800">
+        <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-warn-700 hover:text-warn-800">
           Draft from a brief (AI, experimental)
         </button>
       </div>
@@ -131,7 +131,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
     });
 
   return (
-    <div className="mb-4 space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+    <div className="mb-4 space-y-3 rounded-lg border border-warn-200 bg-warn-50/40 p-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-slate-800">Draft the charter from a brief (AI, experimental)</p>
@@ -162,7 +162,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
               className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
               placeholder="What the client wants built, for whom, by when, what's excluded, and what the project depends on."
             />
-            <p className={`text-xs ${brief.length > MAX_BRIEF_CHARS ? "text-amber-700" : "text-slate-400"}`}>
+            <p className={`text-xs ${brief.length > MAX_BRIEF_CHARS ? "text-warn-700" : "text-slate-400"}`}>
               {brief.length.toLocaleString("en-US")} / {MAX_BRIEF_CHARS.toLocaleString("en-US")} characters
               {brief.length > MAX_BRIEF_CHARS && ": only the first part is read. Paste the parts about scope, goals and constraints."}
             </p>
@@ -174,7 +174,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
                 type="button"
                 disabled={brief.trim().length < 40 || model.kind === "loading" || saving}
                 onClick={() => void run()}
-                className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:border-amber-400 disabled:opacity-50"
+                className="rounded-md border border-warn-300 bg-white px-3 py-1.5 text-sm font-medium text-warn-800 hover:border-warn-400 disabled:opacity-50"
               >
                 {draft ? "Draft again" : "Draft"}
               </button>
@@ -206,7 +206,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
             <span className="text-xs text-slate-500">{cached === null ? "" : cached ? "Downloaded in this browser." : "Not downloaded yet: the first draft downloads it."}</span>
           </div>
           <ModelProgress model={model} />
-          {busy && model.kind !== "loading" && <p className="text-xs text-amber-800">Drafting…</p>}
+          {busy && model.kind !== "loading" && <p className="text-xs text-warn-800">Drafting…</p>}
         </>
       )}
 
@@ -271,7 +271,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
                             />
                           )}
                           {l.flags.map((f) => (
-                            <p key={f} className="text-xs text-amber-700">
+                            <p key={f} className="text-xs text-warn-700">
                               {f}
                             </p>
                           ))}
@@ -293,7 +293,7 @@ function DraftPanel({ projectId, projectName, filled, onClose }: { projectId: st
               type="button"
               disabled={saving || busy || parts.length === 0}
               onClick={save}
-              className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? "Saving…" : `Save to the charter${parts.length ? ` (${parts.length} field${parts.length === 1 ? "" : "s"})` : ""}`}
             </button>

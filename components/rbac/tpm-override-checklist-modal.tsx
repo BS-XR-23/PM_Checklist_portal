@@ -40,7 +40,7 @@ export function TpmOverrideChecklistModal({
       <button
         onClick={() => setOpen(true)}
         title="TPM override — edits this PM's data directly, logged distinctly"
-        className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 hover:bg-amber-100 whitespace-nowrap"
+        className="text-xs font-medium text-warn-700 bg-warn-50 border border-warn-200 rounded px-2 py-1 hover:bg-warn-100 whitespace-nowrap"
       >
         Override
       </button>
@@ -55,7 +55,7 @@ export function TpmOverrideChecklistModal({
           <p className="text-xs text-slate-500 mt-0.5">{item.itemText}</p>
         </div>
 
-        <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+        <div className="rounded-md bg-warn-50 border border-warn-200 px-3 py-2 text-xs text-warn-800">
           This edits the PM&apos;s data directly. It will be logged and shown as a distinct &quot;TPM Override&quot;
           in the Activity log — never blended in as if the PM made the change.
         </div>
@@ -112,7 +112,7 @@ export function TpmOverrideChecklistModal({
             rows={2}
             required
             placeholder="Why is a TPM changing this instead of the PM?"
-            className="w-full rounded border border-amber-300 px-2 py-1.5 text-sm"
+            className="w-full rounded border border-warn-300 px-2 py-1.5 text-sm"
           />
         </div>
 
@@ -143,7 +143,7 @@ export function TpmOverrideChecklistModal({
               })
             }
             disabled={pending || !reason.trim()}
-            className="rounded-md bg-amber-600 text-white text-sm font-medium px-3 py-1.5 hover:bg-amber-700 disabled:opacity-50"
+            className="rounded-md bg-warn-600 text-white text-sm font-medium px-3 py-1.5 hover:bg-warn-700 disabled:opacity-50"
           >
             {pending ? "Saving..." : "Save Override"}
           </button>

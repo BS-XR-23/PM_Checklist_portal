@@ -31,10 +31,10 @@ function sectionKey(type: ChecklistType, stage: string): string {
 // this is a tab-row accent, not a status/semantic color used elsewhere.
 const TYPE_COLORS: Record<ChecklistType, { icon: string; activeText: string; activeBorder: string }> = {
   PM: { icon: "text-brand-500", activeText: "text-brand-600", activeBorder: "border-brand-600" },
-  DELIVERY_QA: { icon: "text-blue-500", activeText: "text-blue-600", activeBorder: "border-blue-600" },
+  DELIVERY_QA: { icon: "text-brand-500", activeText: "text-brand-600", activeBorder: "border-brand-600" },
   DEVOPS: { icon: "text-violet-500", activeText: "text-violet-600", activeBorder: "border-violet-600" },
   CREATIVE_XR: { icon: "text-risk-500", activeText: "text-risk-600", activeBorder: "border-risk-600" },
-  DEV: { icon: "text-amber-500", activeText: "text-amber-600", activeBorder: "border-amber-600" },
+  DEV: { icon: "text-warn-500", activeText: "text-warn-600", activeBorder: "border-warn-600" },
 };
 
 // Rotates per section (by position, not tied to any meaning) purely so a
@@ -46,11 +46,11 @@ const TYPE_COLORS: Record<ChecklistType, { icon: string; activeText: string; act
 // element's own `border-slate-200` shorthand depending on Tailwind's
 // generated CSS order — inline style always wins).
 const SECTION_PALETTE = [
-  { hex: "#3b82f6", badgeBg: "bg-blue-100", badgeText: "text-blue-700", pillBg: "bg-blue-50", pillText: "text-blue-700" },
+  { hex: "#3b82f6", badgeBg: "bg-brand-100", badgeText: "text-brand-700", pillBg: "bg-brand-50", pillText: "text-brand-700" },
   { hex: "#8b5cf6", badgeBg: "bg-violet-100", badgeText: "text-violet-700", pillBg: "bg-violet-50", pillText: "text-violet-700" },
   { hex: "#f43f5e", badgeBg: "bg-risk-100", badgeText: "text-risk-700", pillBg: "bg-risk-50", pillText: "text-risk-700" },
-  { hex: "#f59e0b", badgeBg: "bg-amber-100", badgeText: "text-amber-700", pillBg: "bg-amber-50", pillText: "text-amber-700" },
-  { hex: "#10b981", badgeBg: "bg-emerald-100", badgeText: "text-emerald-700", pillBg: "bg-emerald-50", pillText: "text-emerald-700" },
+  { hex: "#f59e0b", badgeBg: "bg-warn-100", badgeText: "text-warn-700", pillBg: "bg-warn-50", pillText: "text-warn-700" },
+  { hex: "#10b981", badgeBg: "bg-good-100", badgeText: "text-good-700", pillBg: "bg-good-50", pillText: "text-good-700" },
   { hex: "#06b6d4", badgeBg: "bg-cyan-100", badgeText: "text-cyan-700", pillBg: "bg-cyan-50", pillText: "text-cyan-700" },
   { hex: "#6366f1", badgeBg: "bg-brand-100", badgeText: "text-brand-700", pillBg: "bg-brand-50", pillText: "text-brand-700" },
   { hex: "#14b8a6", badgeBg: "bg-teal-100", badgeText: "text-teal-700", pillBg: "bg-teal-50", pillText: "text-teal-700" },
@@ -164,8 +164,8 @@ export function ChecklistTemplateBoard({
       <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
         <StatTile
           icon={<IconLayers />}
-          iconWrapClass="bg-blue-100 text-blue-700"
-          bgClass="bg-blue-50/60"
+          iconWrapClass="bg-brand-100 text-brand-700"
+          bgClass="bg-brand-50/60"
           accentColor="#3b82f6"
           label="Sections"
           value={String(sectionsCount)}
@@ -180,16 +180,16 @@ export function ChecklistTemplateBoard({
         />
         <StatTile
           icon={<IconCheckCircle />}
-          iconWrapClass="bg-emerald-100 text-emerald-700"
-          bgClass="bg-emerald-50/60"
+          iconWrapClass="bg-good-100 text-good-700"
+          bgClass="bg-good-50/60"
           accentColor="#10b981"
           label="With a Due Rule"
           value={String(withDueRule)}
         />
         <StatTile
           icon={<IconGauge />}
-          iconWrapClass="bg-amber-100 text-amber-700"
-          bgClass="bg-amber-50/60"
+          iconWrapClass="bg-warn-100 text-warn-700"
+          bgClass="bg-warn-50/60"
           accentColor="#f59e0b"
           label="Due-Date Coverage"
           nowrap
@@ -268,7 +268,7 @@ export function ChecklistTemplateBoard({
                   {items.length} item{items.length === 1 ? "" : "s"}
                 </span>
                 <span className="ml-auto flex items-center gap-3">
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 whitespace-nowrap">
+                  <span className="rounded-full bg-good-50 px-2.5 py-0.5 text-xs font-medium text-good-700 whitespace-nowrap">
                     {datedInSection} with a due date
                   </span>
                   <IconChevronDown className={clsx("h-4 w-4 shrink-0 text-slate-400 transition-transform", isOpen && "rotate-180")} />

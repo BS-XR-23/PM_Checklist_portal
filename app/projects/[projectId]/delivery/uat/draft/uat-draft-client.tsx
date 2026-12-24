@@ -34,7 +34,7 @@ const MAX_TASKS_PER_RUN = 25;
 const btn =
   "inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50";
 const btnPrimary =
-  "inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50";
 const card = "rounded-lg border border-slate-200 bg-white p-4";
 const field = "w-full rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-700";
 
@@ -261,13 +261,13 @@ export function UatDraftClient({
                     <td className="p-1.5 text-slate-500">{t.sprintName ?? ""}</td>
                     <td className="p-1.5">
                       {failed ? (
-                        <span className="text-red-600" title={failed.message}>
+                        <span className="text-risk-600" title={failed.message}>
                           failed
                         </span>
                       ) : result ? (
                         <span className="text-slate-700">{result.cases.length} drafted</span>
                       ) : covered.has(uatScenarioFor(t)) ? (
-                        <span className="text-emerald-700">has cases</span>
+                        <span className="text-good-700">has cases</span>
                       ) : null}
                     </td>
                   </tr>
@@ -302,7 +302,7 @@ export function UatDraftClient({
                     className="mt-1 w-full rounded-md border border-slate-200 p-2 text-xs text-slate-700"
                   />
                   {text.length > MAX_REQUIREMENT_CHARS * 0.9 && (
-                    <p className="text-[11px] text-amber-700">
+                    <p className="text-[11px] text-warn-700">
                       {text.length.toLocaleString()} of {MAX_REQUIREMENT_CHARS.toLocaleString()} characters: the model can&apos;t read more.
                     </p>
                   )}
@@ -423,7 +423,7 @@ export function UatDraftClient({
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {r.duplicate && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Already in the register: unticked</span>}
                       {r.flags.map((f) => (
-                        <span key={f} className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">
+                        <span key={f} className="rounded bg-warn-50 px-1.5 py-0.5 text-[11px] text-warn-800">
                           {f}
                         </span>
                       ))}
@@ -453,14 +453,14 @@ export function UatDraftClient({
               {saving ? "Saving…" : `Save ${includedCount} case${includedCount === 1 ? "" : "s"} to UAT`}
             </button>
             {saveNotice && (
-              <span className="text-xs text-emerald-700">
+              <span className="text-xs text-good-700">
                 {saveNotice}{" "}
                 <Link href={`/projects/${projectId}/delivery/uat`} className="underline">
                   Open UAT
                 </Link>
               </span>
             )}
-            {saveError && <span className="text-xs text-red-600">{saveError}</span>}
+            {saveError && <span className="text-xs text-risk-600">{saveError}</span>}
           </div>
         </section>
       )}

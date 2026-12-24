@@ -12,7 +12,7 @@ export function AddUatCaseModal({ projectId, releases }: { projectId: string; re
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="rounded-md bg-slate-900 text-white text-xs font-medium px-3 py-1.5 hover:bg-slate-800">
+      <button onClick={() => setOpen(true)} className="rounded-md bg-brand-600 text-white text-xs font-medium px-3 py-1.5 hover:bg-brand-700">
         + Add Test Case
       </button>
     );
@@ -53,7 +53,7 @@ export function AddUatCaseModal({ projectId, releases }: { projectId: string; re
               })
             }
             disabled={pending || !title.trim()}
-            className="rounded-md bg-slate-900 text-white text-sm font-medium px-3 py-1.5 hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-brand-600 text-white text-sm font-medium px-3 py-1.5 hover:bg-brand-700 disabled:opacity-50"
           >
             {pending ? "Adding..." : "Add Test Case"}
           </button>

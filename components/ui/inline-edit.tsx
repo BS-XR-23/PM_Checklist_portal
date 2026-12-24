@@ -32,7 +32,7 @@ const numberCellClass = cellClass + " [appearance:textfield] [&::-webkit-outer-s
 // saved while the server-side value hadn't actually changed. Every variant
 // below now reverts the draft to the last-known-good value and surfaces
 // this on a failure, so "it didn't save" is never silent.
-const errorTextClass = "text-xs text-red-600 mt-0.5";
+const errorTextClass = "text-xs text-risk-600 mt-0.5";
 function errorMessage(err: unknown): string {
   return errorText(err, "Failed to save.");
 }
@@ -89,7 +89,7 @@ export function InlineText({
       <input
         ref={inputRef}
         type="text"
-        className={clsx(className ?? cellClass, error && "border-red-400 focus:ring-red-400")}
+        className={clsx(className ?? cellClass, error && "border-risk-400 focus:ring-risk-400")}
         value={draft}
         title={draft}
         placeholder={placeholder}
@@ -175,7 +175,7 @@ export function InlineTextarea({
     <>
       <textarea
         ref={autoGrow}
-        className={clsx(textareaClass, error && "border-red-400 focus:ring-red-400")}
+        className={clsx(textareaClass, error && "border-risk-400 focus:ring-risk-400")}
         rows={1}
         value={draft}
         placeholder={placeholder}
@@ -220,7 +220,7 @@ export function InlineNumber({
       <input
         type="number"
         step={step}
-        className={clsx(numberCellClass, error && "border-red-400 focus:ring-red-400")}
+        className={clsx(numberCellClass, error && "border-risk-400 focus:ring-risk-400")}
         value={draft}
         disabled={pending}
         onChange={(e) => setDraft(e.target.value)}
@@ -263,7 +263,7 @@ export function InlinePercent({
           step={0.5}
           min={0}
           max={100}
-          className={clsx(numberCellClass, error && "border-red-400 focus:ring-red-400")}
+          className={clsx(numberCellClass, error && "border-risk-400 focus:ring-risk-400")}
           value={draft}
           disabled={pending}
           onChange={(e) => setDraft(e.target.value)}
@@ -304,7 +304,7 @@ export function InlineDate({
     <>
       <input
         type="date"
-        className={clsx(cellClass, error && "border-red-400 focus:ring-red-400")}
+        className={clsx(cellClass, error && "border-risk-400 focus:ring-risk-400")}
         value={selected}
         disabled={pending}
         onChange={(e) => {
@@ -349,7 +349,7 @@ export function InlineSelect({
   return (
     <div>
       <select
-        className={clsx(className ?? cellClass, error && "border-red-400 focus:ring-red-400")}
+        className={clsx(className ?? cellClass, error && "border-risk-400 focus:ring-risk-400")}
         style={style}
         value={selected}
         disabled={pending}

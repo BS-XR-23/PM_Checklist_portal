@@ -86,7 +86,7 @@ export function PeopleDirectory({
 
         <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-100">
-            <SectionHeader icon={<IconUsers />} iconWrapClass="bg-blue-50 text-blue-600" title="People List" className="" />
+            <SectionHeader icon={<IconUsers />} iconWrapClass="bg-brand-50 text-brand-600" title="People List" className="" />
             <div className="flex flex-wrap items-center gap-2">
               <IconFilter className="h-3.5 w-3.5 text-slate-400" />
               <select
@@ -180,7 +180,7 @@ export function PeopleDirectory({
                       key={n}
                       type="button"
                       onClick={() => setPage(n)}
-                      className={`min-w-[1.75rem] rounded-md px-2 py-1 ${n === clampedPage ? "bg-slate-900 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50"}`}
+                      className={`min-w-[1.75rem] rounded-md px-2 py-1 ${n === clampedPage ? "bg-brand-600 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50"}`}
                     >
                       {n}
                     </button>

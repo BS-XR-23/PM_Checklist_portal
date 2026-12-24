@@ -276,7 +276,7 @@ export function PresalesFilters({
                   onClick={() => setPage(n)}
                   className={clsx(
                     "min-w-[1.75rem] rounded-md px-2 py-1",
-                    n === clampedPage ? "bg-slate-900 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    n === clampedPage ? "bg-brand-600 text-white" : "border border-slate-200 text-slate-500 hover:bg-slate-50"
                   )}
                 >
                   {n}
@@ -340,11 +340,11 @@ function PresalesRow({
     <tr className={clsx("border-b border-slate-50 last:border-0 hover:bg-slate-50/60", isDeleted && "opacity-60")}>
       <td className="px-4 py-2.5 max-w-[280px]">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Link href={`/presales/${p.id}`} prefetch={false} className="font-medium text-slate-800 hover:text-blue-600 hover:underline truncate" title={p.name}>
+          <Link href={`/presales/${p.id}`} prefetch={false} className="font-medium text-slate-800 hover:text-brand-600 hover:underline truncate" title={p.name}>
             {p.name}
           </Link>
           {!isDeleted && p.flags.stale && (
-            <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800" title="No activity for more than the stale threshold">
+            <span className="shrink-0 rounded-full bg-warn-50 px-1.5 py-0.5 text-[10px] font-semibold text-warn-800" title="No activity for more than the stale threshold">
               Idle {p.flags.idleDays}d
             </span>
           )}
@@ -366,7 +366,7 @@ function PresalesRow({
       </td>
       <td className="px-4 py-2.5 whitespace-nowrap">
         {isDeleted ? (
-          <span className="inline-flex items-center rounded-full bg-red-50 text-red-600 px-2.5 py-0.5 text-xs font-medium">Deleted</span>
+          <span className="inline-flex items-center rounded-full bg-risk-50 text-risk-600 px-2.5 py-0.5 text-xs font-medium">Deleted</span>
         ) : p.outcome === "OPEN" ? (
           canWrite ? (
             <InlineSelect
@@ -400,10 +400,10 @@ function PresalesRow({
       <td className="px-4 py-2.5 whitespace-nowrap">
         {p.expectedCloseDate ? (
           <span
-            className={clsx("inline-flex items-center gap-1.5", p.flags.closeOverdue ? "font-medium text-red-600" : "text-slate-600")}
+            className={clsx("inline-flex items-center gap-1.5", p.flags.closeOverdue ? "font-medium text-risk-600" : "text-slate-600")}
             title={`${formatDate(p.expectedCloseDate)}${p.outcome === "OPEN" ? ` — ${closeCountdownLabel(p.flags.closeInDays)}` : ""}`}
           >
-            <IconCalendar className={clsx("h-3.5 w-3.5", p.flags.closeOverdue ? "text-red-500" : "text-slate-400")} />
+            <IconCalendar className={clsx("h-3.5 w-3.5", p.flags.closeOverdue ? "text-risk-500" : "text-slate-400")} />
             {formatShortDate(p.expectedCloseDate)}
           </span>
         ) : (
@@ -421,7 +421,7 @@ function PresalesRow({
             {next.dueDate && <p className="text-[11px] text-slate-400">due {formatShortDate(next.dueDate)}</p>}
           </div>
         ) : (
-          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">None planned</span>
+          <span className="rounded-full bg-warn-50 px-2 py-0.5 text-[11px] font-medium text-warn-800">None planned</span>
         )}
       </td>
       <td className="px-4 py-2.5 text-right">{canWrite && <RowActionsMenu actions={actions} />}</td>
@@ -435,7 +435,7 @@ function FilterPill({ label, count, active, onClick }: { label: string; count: n
       onClick={onClick}
       className={clsx(
         "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-        active ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+        active ? "bg-brand-600 text-white border-brand-600" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
       )}
     >
       {label} ({count})

@@ -140,7 +140,7 @@ export function PmPlanSections({ sections, canWrite }: { sections: PmPlanSection
                         onClick={() => setEditingId(editing ? null : s.id)}
                         className={clsx(
                           "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium",
-                          editing ? "bg-slate-900 text-white hover:bg-slate-800" : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                          editing ? "bg-brand-600 text-white hover:bg-brand-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50"
                         )}
                       >
                         {!editing && <IconPencil className="h-3 w-3" />}

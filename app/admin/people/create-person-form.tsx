@@ -30,7 +30,7 @@ export function CreatePersonForm({
         onClick={() => setCollapsed((v) => !v)}
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50/60"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
           <IconUser className="h-4 w-4" />
         </span>
         <div className="flex-1">
@@ -113,11 +113,11 @@ export function CreatePersonForm({
               ))}
             </select>
           </div>
-          <button type="submit" disabled={pending} className="rounded-md bg-slate-900 text-white text-sm font-medium px-4 py-2 hover:bg-slate-800 disabled:opacity-50">
+          <button type="submit" disabled={pending} className="rounded-md bg-brand-600 text-white text-sm font-medium px-4 py-2 hover:bg-brand-700 disabled:opacity-50">
             {pending ? "Adding..." : "Add Person"}
           </button>
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className="text-xs text-risk-600">{error}</p>}
         <p className="text-xs text-slate-400">
           Link a portal account only for people who log in themselves (typically LIMITED role) — that&apos;s what
           drives their own &quot;My Engagement&quot; self-service view.

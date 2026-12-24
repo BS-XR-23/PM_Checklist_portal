@@ -24,7 +24,7 @@ export function LessonsCard({ projectId, canWrite, lessons }: { projectId: strin
         <h2 className="text-sm font-semibold text-slate-900">Lessons learned</h2>
         <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
           What to repeat and what to change, one lesson at a time. They go into the closing report and the{" "}
-          <a href="/lessons" className="font-medium text-blue-700 hover:underline">
+          <a href="/lessons" className="font-medium text-brand-700 hover:underline">
             lessons library
           </a>
           , where every PM can read them.
@@ -152,7 +152,7 @@ function LessonForm({ initial, submit, onSave, onCancel }: { initial: LessonInpu
         Internal only: leave it out of the closing report, which goes to the client
       </label>
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending || !text.trim() || tags.length === 0} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+        <button type="submit" disabled={pending || !text.trim() || tags.length === 0} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
           {pending ? "Saving…" : submit}
         </button>
         {onCancel && (

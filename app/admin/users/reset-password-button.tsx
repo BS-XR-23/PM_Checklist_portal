@@ -43,11 +43,11 @@ export function ResetPasswordButton({ userId, email }: { userId: string; email: 
           });
         }}
         disabled={pending}
-        className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline disabled:opacity-50"
+        className="text-xs font-medium text-brand-600 hover:text-brand-800 hover:underline disabled:opacity-50"
       >
         {pending ? "Resetting..." : "Reset password"}
       </button>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-risk-600">{error}</p>}
     </div>
   );
 }

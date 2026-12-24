@@ -37,7 +37,7 @@ export default async function UatDraftPage(props: { params: Promise<{ projectId:
         </Link>
         <h2 className="text-base font-semibold text-slate-900">
           Draft UAT test cases{" "}
-          <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Experimental</span>
+          <span className="ml-1 rounded bg-warn-100 px-1.5 py-0.5 text-[11px] font-medium text-warn-800">Experimental</span>
         </h2>
         <p className="text-sm text-slate-500">
           Drafts test cases for WBS tasks with a small AI model that runs in your browser. Nothing leaves your computer. You review every

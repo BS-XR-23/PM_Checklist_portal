@@ -10,9 +10,9 @@ import { errorText } from "@/lib/user-error";
 
 type Card = { id: string; column: number; text: string; authorName: string | null; hidden: boolean; votes: number; actionItem: { status: string } | null };
 
-const COLUMN_TINT = ["border-t-emerald-400", "border-t-amber-400", "border-t-sky-400", "border-t-violet-400", "border-t-risk-400"];
+const COLUMN_TINT = ["border-t-good-400", "border-t-warn-400", "border-t-sky-400", "border-t-violet-400", "border-t-risk-400"];
 const secondary = "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
-const primary = "rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
 
 export function RetroBoard({
   projectId,
@@ -108,7 +108,7 @@ export function RetroBoard({
               )}
               <button
                 type="button"
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-red-600 disabled:opacity-50"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-risk-600 disabled:opacity-50"
                 disabled={pending}
                 onClick={() => confirm("Delete this retro and its cards? Action items made from it stay.") && run(() => deleteRetro(retroId), () => router.push(`/projects/${projectId}/delivery/retros`))}
               >
@@ -121,7 +121,7 @@ export function RetroBoard({
           {cards.filter((c) => !c.hidden).length} card(s) · sprint rating {ratingAvg == null ? "—" : `${ratingAvg.toFixed(1)}/5`} from {ratingCount} {ratingCount === 1 ? "person" : "people"}
           {open ? " · updates every 10 seconds" : ""}
         </p>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-risk-600">{error}</p>}
       </section>
 
       {carryOver && carryOver.items.length > 0 && (
@@ -190,13 +190,13 @@ function BoardCard({
         </span>
         <span className="flex items-center gap-2">
           {card.actionItem ? (
-            <span className={clsx("rounded-full px-2 py-0.5 font-medium", card.actionItem.status === "Done" ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700")}>
+            <span className={clsx("rounded-full px-2 py-0.5 font-medium", card.actionItem.status === "Done" ? "bg-good-50 text-good-700" : "bg-brand-50 text-brand-700")}>
               Action item · {card.actionItem.status}
             </span>
           ) : (
             canAddActions &&
             !card.hidden && (
-              <button type="button" className="font-medium text-blue-700 hover:underline" onClick={() => setMaking((m) => !m)}>
+              <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setMaking((m) => !m)}>
                 Make action item
               </button>
             )
@@ -224,7 +224,7 @@ function BoardCard({
           </div>
           <button
             type="button"
-            className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
+            className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
             disabled={pending || !description.trim()}
             onClick={() => run(() => retroCardToActionItem(card.id, { description, ownerPersonId: owner || null, dueDate: due || null }), () => setMaking(false))}
           >

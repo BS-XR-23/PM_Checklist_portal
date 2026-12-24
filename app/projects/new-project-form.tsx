@@ -47,7 +47,7 @@ export function NewProjectDialog({
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+      <button onClick={() => setOpen(true)} className="shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
         + New Project
       </button>
 
@@ -167,7 +167,7 @@ export function NewProjectDialog({
               </label>
             )}
 
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-risk-600">{error}</p>}
 
             <div className="flex justify-end gap-2 pt-1">
               <button
@@ -178,7 +178,7 @@ export function NewProjectDialog({
               >
                 Cancel
               </button>
-              <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+              <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
                 {pending ? "Creating..." : "Create project"}
               </button>
             </div>

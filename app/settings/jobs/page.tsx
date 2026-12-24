@@ -17,9 +17,9 @@ import { can } from "@/lib/access-core";
 export const dynamic = "force-dynamic";
 
 const STATUS_STYLE: Record<string, string> = {
-  SUCCESS: "bg-emerald-50 text-emerald-700",
-  FAILED: "bg-red-50 text-red-700",
-  RUNNING: "bg-blue-50 text-blue-700",
+  SUCCESS: "bg-good-50 text-good-700",
+  FAILED: "bg-risk-50 text-risk-700",
+  RUNNING: "bg-brand-50 text-brand-700",
 };
 
 export default async function JobsPage() {
@@ -49,7 +49,7 @@ export default async function JobsPage() {
     now,
     ago,
   });
-  const toneClass = { ok: "text-emerald-700", warn: "text-amber-700", bad: "text-red-700" }[scheduler.tone];
+  const toneClass = { ok: "text-good-700", warn: "text-warn-700", bad: "text-risk-700" }[scheduler.tone];
 
   return (
     <SettingsSection title="Jobs & Email" description="Background jobs that keep alerts and digests going, the email set-up they use, and what this server runs.">
@@ -66,14 +66,14 @@ export default async function JobsPage() {
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
           <p className="text-sm font-medium text-slate-800">Email</p>
-          <p className={`text-sm ${emailOn ? "text-emerald-700" : "text-amber-700"}`}>
+          <p className={`text-sm ${emailOn ? "text-good-700" : "text-warn-700"}`}>
             {emailOn ? `On — sending from ${emailFrom()}.` : "Off — set SMTP_HOST (plus SMTP_USER, SMTP_PASS, EMAIL_FROM) to send email. Alerts still show in the portal."}
           </p>
           <TestEmailButton />
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-sm font-medium text-slate-800">AI assistant (experimental)</p>
-          <p className={`mt-1 text-sm ${aiOn ? "text-emerald-700" : "text-amber-700"}`}>
+          <p className={`mt-1 text-sm ${aiOn ? "text-good-700" : "text-warn-700"}`}>
             {aiOn
               ? "On — Super Admin and each project's PM see the AI assistant tab and the AI tools."
               : "Off — nobody sees the AI tools. To turn it on, add AI_ASSISTANT_ENABLED=true to the server's .env and restart the app (pm2 restart <app> --update-env)."}
@@ -82,7 +82,7 @@ export default async function JobsPage() {
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
           <p className="text-sm font-medium text-slate-800">Error tracking</p>
-          <p className={`text-sm ${errorHost ? "text-emerald-700" : "text-amber-700"}`}>
+          <p className={`text-sm ${errorHost ? "text-good-700" : "text-warn-700"}`}>
             {errorHost
               ? `On — server and browser errors go to ${errorHost}.`
               : "Off — errors only reach the server log. To turn it on, add NEXT_PUBLIC_SENTRY_DSN (from Sentry or GlitchTip) to the server's .env, then rebuild and restart."}
@@ -177,7 +177,7 @@ function FileStorageCard({ inDb, inStorage }: { inDb: number; inStorage: number 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <p className="text-sm font-medium text-slate-800">File storage</p>
-      <p className={`mt-1 text-sm ${bucket ? "text-emerald-700" : "text-amber-700"}`}>
+      <p className={`mt-1 text-sm ${bucket ? "text-good-700" : "text-warn-700"}`}>
         {bucket
           ? `On — evidence and reports go to the Supabase Storage bucket "${bucket}".`
           : "Off — evidence and reports are kept in the database. To move them out, add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the server's .env (bucket: SUPABASE_STORAGE_BUCKET, private) and restart."}

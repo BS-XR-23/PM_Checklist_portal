@@ -17,8 +17,8 @@ export type GateRowData = {
 
 const STATUS_STYLE: Record<string, string> = {
   "Not Started": "bg-slate-100 text-slate-500",
-  "In Progress": "bg-amber-50 text-amber-700",
-  Approved: "bg-emerald-50 text-emerald-700",
+  "In Progress": "bg-warn-50 text-warn-700",
+  Approved: "bg-good-50 text-good-700",
 };
 
 export function GateTable({ pmPlanId, projectId, rows }: { pmPlanId: string; projectId: string; rows: GateRowData[] }) {
@@ -84,7 +84,7 @@ export function GateTable({ pmPlanId, projectId, rows }: { pmPlanId: string; pro
                 <button
                   onClick={() => window.confirm(`Delete "${r.gate || "this row"}"? This can't be undone.`) && startTransition(() => deleteGateRow(r.id, projectId))}
                   disabled={pending}
-                  className="text-slate-300 hover:text-red-600 disabled:opacity-50"
+                  className="text-slate-300 hover:text-risk-600 disabled:opacity-50"
                 >
                   ✕
                 </button>

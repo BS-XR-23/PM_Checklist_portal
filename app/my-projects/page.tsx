@@ -63,7 +63,7 @@ export default async function MyProjectsPage() {
               {active.length} active project{active.length === 1 ? "" : "s"}
               {needAttention > 0 && (
                 <>
-                  , <span className="font-semibold text-amber-700">{needAttention} need attention</span> (not green, or a role not filled)
+                  , <span className="font-semibold text-warn-700">{needAttention} need attention</span> (not green, or a role not filled)
                 </>
               )}
               .
@@ -115,7 +115,7 @@ export default async function MyProjectsPage() {
                           {r.nextMilestone ? (
                             <>
                               <p className="text-slate-800">{r.nextMilestone.name}</p>
-                              <p className={overdue ? "text-xs font-medium text-red-600" : "text-xs text-slate-500"}>
+                              <p className={overdue ? "text-xs font-medium text-risk-600" : "text-xs text-slate-500"}>
                                 {overdue ? "Overdue since " : ""}
                                 {formatShortDate(r.nextMilestone.date)}
                               </p>
@@ -126,10 +126,10 @@ export default async function MyProjectsPage() {
                         </td>
                         <td className="px-3 py-2.5 text-slate-700">
                           {r.openRisks}
-                          {r.openHighRisks > 0 && <span className="ml-1 text-xs font-medium text-red-600">({r.openHighRisks} high)</span>}
+                          {r.openHighRisks > 0 && <span className="ml-1 text-xs font-medium text-risk-600">({r.openHighRisks} high)</span>}
                         </td>
                         <td className="px-3 py-2.5">
-                          {r.unfilledRoles.length ? <span className="text-amber-700">{r.unfilledRoles.join(", ")}</span> : <span className="text-slate-300">All filled</span>}
+                          {r.unfilledRoles.length ? <span className="text-warn-700">{r.unfilledRoles.join(", ")}</span> : <span className="text-slate-300">All filled</span>}
                         </td>
                       </tr>
                     );

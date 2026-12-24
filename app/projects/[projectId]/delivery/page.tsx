@@ -88,10 +88,10 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
 
   const rag = RAG_COLORS[health.rag];
   const segments = [
-    { label: "Done", value: scope.done, tasks: scope.tasks.done, color: "#16A34A" },
+    { label: "Done", value: scope.done, tasks: scope.tasks.done, color: "#10B981" },
     { label: currentSprint && runningIdx >= 0 ? `In ${currentSprint.name} (running)` : "In the running sprint", value: scope.inCurrentSprint, tasks: scope.tasks.inCurrentSprint, color: "#3B82F6" },
     { label: "Planned in later sprints", value: scope.plannedLater, tasks: scope.tasks.plannedLater, color: "#93C5FD" },
-    { label: "Not in any upcoming sprint", value: scope.backlog, tasks: scope.tasks.backlog, color: "#E2E8F0" },
+    { label: "Not in any upcoming sprint", value: scope.backlog, tasks: scope.tasks.backlog, color: "#CBD5E1" },
   ];
 
   return (
@@ -183,7 +183,7 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
           <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm">
             <Row label="Planned end (last client milestone)" value={plannedEnd ? formatDate(plannedEnd) : null} empty="No dated client milestone" href={`/projects/${projectId}/milestones`} />
             {slipDays != null && forecast && forecast.remaining > 0 && (
-              <p className={clsx("rounded-md px-2 py-1 text-xs font-medium", slipDays > 0 ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700")}>
+              <p className={clsx("rounded-md px-2 py-1 text-xs font-medium", slipDays > 0 ? "bg-warn-50 text-warn-800" : "bg-good-50 text-good-700")}>
                 {slipDays > 0
                   ? `At this pace the work finishes about ${Math.round(slipDays / 7)} week${Math.round(slipDays / 7) === 1 ? "" : "s"} (${slipDays} days) after the planned end.`
                   : `On track to finish ${-slipDays} day${slipDays === -1 ? "" : "s"} before the planned end.`}
@@ -219,7 +219,7 @@ export default async function DeliveryOverviewPage(props: { params: Promise<{ pr
                   <span className="font-semibold">{currentTotals.plannedValue ? formatPct(currentTotals.earnedValue / currentTotals.plannedValue) : "—"}</span>
                 </div>
                 <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-blue-500" style={{ width: `${currentTotals.plannedValue ? Math.min(100, (currentTotals.earnedValue / currentTotals.plannedValue) * 100) : 0}%` }} />
+                  <div className="h-full rounded-full bg-brand-500" style={{ width: `${currentTotals.plannedValue ? Math.min(100, (currentTotals.earnedValue / currentTotals.plannedValue) * 100) : 0}%` }} />
                 </div>
               </div>
               <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm">
@@ -283,7 +283,7 @@ function Row({ label, value, empty, tone, href }: { label: string; value: string
     <div className="flex items-start justify-between gap-3">
       <span className="text-slate-500">{label}</span>
       {value ? (
-        <span className={clsx("text-right font-medium", tone === "red" ? "text-risk-700" : tone === "amber" ? "text-amber-700" : "text-slate-800")}>{value}</span>
+        <span className={clsx("text-right font-medium", tone === "red" ? "text-risk-700" : tone === "amber" ? "text-warn-700" : "text-slate-800")}>{value}</span>
       ) : href ? (
         <Link href={href} className="text-right text-slate-400 hover:text-brand-600">
           {empty}

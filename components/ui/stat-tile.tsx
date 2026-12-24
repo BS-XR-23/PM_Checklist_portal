@@ -26,7 +26,7 @@ export function StatTile({
   // deliberately dark/muted for contrast on a *pale* pill background, so on
   // plain white they read as barely-there rather than "colored").
   accentColor?: string;
-  // Optional card background override (e.g. "bg-blue-50/60") for pages that
+  // Optional card background override (e.g. "bg-brand-50/60") for pages that
   // want a bolder, tinted tile instead of the plain white default — opt-in
   // so every existing call site keeps its current look untouched.
   bgClass?: string;

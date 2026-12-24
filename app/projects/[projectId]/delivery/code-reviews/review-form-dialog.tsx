@@ -113,7 +113,7 @@ export function ReviewFormDialog({
         </div>
 
         {result ? (
-          <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{result}</p>
+          <p className="rounded-md bg-good-50 px-3 py-2 text-sm text-good-800">{result}</p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -173,7 +173,7 @@ export function ReviewFormDialog({
                                     "rounded-md border px-2.5 py-1 text-xs font-semibold",
                                     a.value === v
                                       ? v === "YES"
-                                        ? "border-emerald-600 bg-emerald-600 text-white"
+                                        ? "border-good-600 bg-good-600 text-white"
                                         : v === "NO"
                                           ? "border-risk-600 bg-risk-600 text-white"
                                           : "border-slate-600 bg-slate-600 text-white"
@@ -232,7 +232,7 @@ export function ReviewFormDialog({
                   </span>
                 </div>
                 {preview.replaces && (
-                  <p className="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                  <p className="rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-900">
                     {preview.label} already has a review, saved {preview.replaces.uploaded} by {preview.replaces.by}. This one will count instead; the earlier one stays in the list.
                   </p>
                 )}
@@ -268,11 +268,11 @@ export function ReviewFormDialog({
           </button>
           {!result &&
             (preview ? (
-              <button type="button" disabled={pending} onClick={save} className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={save} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                 {pending ? "Saving…" : editing ? "Save changes" : "Save review"}
               </button>
             ) : (
-              <button type="button" disabled={pending} onClick={check} className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={check} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
                 {pending ? "Checking…" : "Check"}
               </button>
             ))}

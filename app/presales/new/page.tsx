@@ -42,7 +42,7 @@ export default async function NewPresalesPage(props: { searchParams: Promise<{ f
 
       <main className="p-4 sm:p-6 space-y-4">
         {loaded && !loaded.ok ? (
-          <div className="max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="max-w-3xl rounded-xl border border-warn-200 bg-warn-50 p-4 text-sm text-warn-900">
             {loaded.reason === "not-allowed"
               ? "Only a Super Admin or the project's PM can start a presales lead from its change requests or from the project."
               : "That change request or project wasn't found. It may have been deleted."}{" "}
